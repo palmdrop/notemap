@@ -870,3 +870,20 @@ test("a route in its window is said on its record's line, with Cancel, and after
   expect(screen.queryByText(/Routing by/)).toBeNull();
   firings.closed("rec");
 });
+
+test("two routes in their windows whose records are not read yet are both said, each with Cancel", async () => {
+  const { firings } = await import("$lib/firings.svelte");
+  pool(routed([]));
+  const until = Date.now() + 20_000;
+  firings.opened({ record: "r1", item: "routed", name: "Vault", until });
+  firings.opened({ record: "r2", item: "routed", name: "Wiki", until });
+
+  render(Item, { id: "routed" });
+
+  for (const name of ["Vault", "Wiki"]) {
+    expect(
+      await screen.findByRole("button", { name: `Cancel routing ${name}` }),
+    ).toBeDefined();
+  }
+  firings.clear();
+});

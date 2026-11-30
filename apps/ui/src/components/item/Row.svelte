@@ -36,6 +36,9 @@
   } from "$lib/motion";
   import { pickedBy, type Picked } from "$lib/marking.svelte";
   import { noteHeld } from "$lib/held-hint.svelte";
+  import { copyable } from "$lib/clipboard";
+  import { client } from "$lib/client";
+  import { copy } from "$lib/command/item";
   import { DISCARD, MANUAL, refusalFor, type ByHand } from "$lib/processing";
   import { discard, manual } from "$lib/quick";
   import { swiped } from "$lib/swiped.svelte";
@@ -63,7 +66,7 @@
     cached = false,
     motion,
     foot = true,
-    firing,
+    firings = [],
     onselect,
     onprocess,
   }: {
@@ -91,8 +94,8 @@
     cached?: boolean;
     /** Whether the list's latest change is one a read brought; absent, nothing moves. */
     motion?: { readonly still: boolean };
-    /** Its route in its window, said on the row as on the line, with Cancel. */
-    firing?: Firing | undefined;
+    /** Its routes in their windows, oldest first, said on the row as on the line, each with Cancel. */
+    firings?: readonly Firing[];
     /** Whether a selected row draws its actions under it; the item view docks its own. */
     foot?: boolean;
     /** Absent where the row is the whole surface, and there is nothing to select it from. */
@@ -137,6 +140,9 @@
     watching.observe(element);
     return () => watching.disconnect();
   }
+
+  /** Only where there is a clipboard, and words for it to take. */
+  const copies = $derived(copyable() && client.says(item) !== "");
 
   /** The pointer is over the row, where a marked row offers its `+`. */
   let pointed = $state(false);
@@ -383,9 +389,10 @@
 </script>
 
 {#snippet facts()}
-  {#if firing !== undefined}
+  {#each firings as firing (firing.record)}
     <Windowed {firing} {offline} />
-  {:else if turned !== undefined}
+  {/each}
+  {#if firings.length === 0 && turned !== undefined}
     <!-- A delivery turned down after its window: the item is back, and says why. -->
     <p class="mt-2 flex items-start gap-2 text-small text-danger">
       <Icon name="route" class="mt-px size-4 flex-none" />
@@ -422,8 +429,8 @@
     </div>
   {/if}
 
-  <!-- A route takes no room in the queue: its window is said in its own box. -->
-  {#if finished && routed && surface !== "queue"}
+  <!-- A route in its window is said in its own box, so it takes no room here. -->
+  {#if finished && routed && (surface !== "queue" || firings.length === 0)}
     <Routing
       summary={item.routing}
       records={records.all}
@@ -579,11 +586,28 @@
       {/if}
     </Rail>
 
+    {#snippet copyBox()}
+      {#if copies}
+        <Box icon="copy" title="Copy (c)" onclick={() => void copy(item)}
+          ><span class="sr-only">Copy</span></Box
+        >
+      {/if}
+    {/snippet}
+
+    {#snippet copyBeside()}
+      {#if pointed && width.wide && !marking}
+        <span transition:fade class="flex justify-end">
+          {@render copyBox()}
+        </span>
+      {/if}
+    {/snippet}
+
     {#snippet routeBeside()}
       {#if pointed && width.wide && !marking && reach !== undefined && surface === "queue"}
         {@const manualRefused = refusalFor(MANUAL, item, offline)}
         {@const discardRefused = refusalFor(DISCARD, item, offline)}
         <span transition:fade class="flex justify-end gap-1">
+          {@render copyBox()}
           <Box
             icon="check"
             title={manualRefused ?? "Manual (m)"}
@@ -610,7 +634,10 @@
       onreach={reach}
       aside={surface === "queue" && onprocess !== undefined
         ? routeBeside
-        : undefined}
+        : surface === "feed" && copies
+          ? copyBeside
+          : undefined}
+      holds={surface === "queue" ? "several" : "one"}
     >
       {#if editing !== undefined}
         <Edit {editing} />

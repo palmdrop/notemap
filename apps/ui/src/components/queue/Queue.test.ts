@@ -775,6 +775,37 @@ test("the queue is not empty while its last row is held", async () => {
   await screen.findByText("Queue is empty.");
 });
 
+test("a held row marked manual says so where it stands", async () => {
+  const record = {
+    id: "r",
+    item: "one",
+    at: "2026-09-03T10:00:00.000Z",
+    state: "delivered",
+    target: { kind: "user" },
+  };
+  let queued = [anItem("one")];
+  pool((request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/queue") return json(200, { values: queued });
+    if (route === "POST /v1/items/one/mark-processed") {
+      queued = [];
+      return json(200, record);
+    }
+    if (route === "GET /v1/items/one/routing") {
+      return json(200, { values: [record] });
+    }
+    return json(200, { values: [] });
+  });
+
+  render(Queue);
+  await screen.findByText("one");
+  await open(0);
+  await run("manual");
+
+  const row = screen.getByText("one").closest("[data-row]") as HTMLElement;
+  expect(await within(row).findByText("Manual")).toBeDefined();
+});
+
 test("walking off a held row leaves it behind", async () => {
   let queued = [anItem("one"), anItem("two")];
   pool((request) => {
@@ -2327,6 +2358,35 @@ test("a route in its window keeps its row, counting down with Cancel", async () 
   firings.clear();
 });
 
+test("two routes in their windows on one row are both said, each with its own Cancel", async () => {
+  let held = ["one", "two"];
+  pool((request) =>
+    routeOf(request) === "GET /v1/queue"
+      ? json(200, { values: held.map((id) => anItem(id)) })
+      : json(200, { values: [] }),
+  );
+
+  render(Listed);
+  await screen.findByText("one");
+
+  const until = Date.now() + 10_000;
+  firings.opened({ record: "r1", item: "one", name: "Vault", until });
+  firings.opened({ record: "r2", item: "one", name: "Wiki", until });
+  held = ["two"];
+  await client.loadQueue();
+
+  await vi.waitFor(() => {
+    expect(screen.getAllByText(/Routing by/)).toHaveLength(2);
+  });
+  expect(document.querySelectorAll('[data-row="one"]')).toHaveLength(1);
+  for (const name of ["Vault", "Wiki"]) {
+    expect(
+      screen.getByRole("button", { name: `Cancel routing ${name}` }),
+    ).toBeDefined();
+  }
+  firings.clear();
+});
+
 test("a route's row leaves once its window has closed", async () => {
   pool((request) => {
     const route = routeOf(request);
@@ -2622,6 +2682,25 @@ test("when wide a hovered row offers Manual and Discard beside Route, selected o
   const two = screen.getByText("two").closest("[data-row]") as HTMLElement;
   await fireEvent.pointerEnter(two);
   expect(within(two).getByRole("button", { name: "Route" })).toBeDefined();
+});
+
+test("when wide a hovered row offers Copy, which takes its words", async () => {
+  const writeText = vi.fn(() => Promise.resolve());
+  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+  pool(queued("one"));
+  render(Listed);
+  const row = (await screen.findByText("one")).closest(
+    "[data-row]",
+  ) as HTMLElement;
+
+  await fireEvent.pointerEnter(row);
+  await fireEvent.click(within(row).getByRole("button", { name: "Copy" }));
+
+  await vi.waitFor(() => {
+    expect(writeText).toHaveBeenCalledWith("one");
+  });
+  expect(went.to).toEqual([]);
+  vi.unstubAllGlobals();
 });
 
 test("the row last opened is tinted faintly, and not as a selection is", async () => {

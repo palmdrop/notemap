@@ -95,20 +95,20 @@ a throttled network.
 
 No dependencies.
 
-- [ ] **Manual on a held row** (decision 5): `became()` returns `"manual"` for an item whose
-  summary goes to the user and to no destination. Let the held queue row draw its routing line,
-  as shell.md says it does. Test both through `Row`, and through `Queue` with a selected row
+- [x] **Manual on a held row** (decision 5): the held queue row draws its routing line, which
+  says `✓ Manual`, as shell.md says it does. `became()` is left alone: on the feed the routing
+  line already says Manual, and a state word as well would say it twice. _(2026-11-30)_ Test both through `Row`, and through `Queue` with a selected row
   marked manual.
-- [ ] **Two trigger tags fired on one item show one window.** `Queue.svelte:564` and
+- [x] **Two trigger tags fired on one item show one window.** `Queue.svelte:564` and
   `Item.svelte:154` take `firings.open.find(...)`, so they hand on the first firing only. Pass
   every open firing for the item, and draw one `Windowed` for each, oldest first, each with its
   own Cancel. `inWindow` already keys rows by item, so it should need no change. Check that it
   does not draw the row twice.
-- [ ] **Copy on hover** (decision 6): a `copy` Box in the wide hover aside of queue and feed rows,
-  running the same command `c` runs, shown only where `copyable()`. The feed row has no aside
-  today, so this gives it one.
-- [ ] Update shell.md: several windows on one row, copy among the hover boxes.
-- [ ] Commit.
+- [x] **Copy on hover** (decision 6): a `copy` Box in the wide hover aside of queue and feed rows,
+  running the same command `c` runs, shown only where `copyable()`. The queue's aside widens
+  from `w-52` to `w-64` to hold four boxes; the feed's holds one (`w-11`). _(2026-11-30)_
+- [x] Update shell.md: several windows on one row, copy among the hover boxes.
+- [x] Commit.
 
 **Verify:** tests for the three. On stage, tag one item with two `route/` tags and see two windows,
 each cancellable on its own.

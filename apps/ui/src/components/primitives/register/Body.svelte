@@ -10,6 +10,7 @@
     onreach,
     gap = false,
     aside,
+    holds = "several",
     children,
   }: {
     /** Draws the head and the right edge of the box a selected row is. */
@@ -21,6 +22,8 @@
     gap?: boolean;
     /** Beside the words when wide, at the end of their measure: a hovered row's Route. */
     aside?: Snippet;
+    /** How many boxes the aside has room for, kept while it draws none. */
+    holds?: "one" | "several";
     /** Absent where the row is all rail: the cell still holds the column open. */
     children?: Snippet;
   } = $props();
@@ -44,6 +47,10 @@
     {@render children?.()}
   </div>
   {#if aside !== undefined}
-    <div class="hidden w-52 flex-none wide:block">{@render aside()}</div>
+    <div
+      class="hidden flex-none wide:block {holds === 'one' ? 'w-11' : 'w-64'}"
+    >
+      {@render aside()}
+    </div>
   {/if}
 </div>

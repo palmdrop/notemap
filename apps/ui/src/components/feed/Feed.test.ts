@@ -961,3 +961,23 @@ test("on a phone a feed row swiped right stands open on nothing: Manual and Disc
   expect((row as HTMLElement).style.translate).toBe("");
   await fireEvent.pointerUp(row, { pointerType: "touch", clientX: 250 });
 });
+
+test("when wide a hovered row offers Copy, and nothing else beside its words", async () => {
+  const writeText = vi.fn(() => Promise.resolve());
+  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+  pool(held(anItem("one")));
+  render(Feed);
+  const row = (await screen.findByText("one")).closest(
+    "[data-row]",
+  ) as HTMLElement;
+
+  await fireEvent.pointerEnter(row);
+  const beside = within(row).getByRole("button", { name: "Copy" });
+  expect(within(row).queryByRole("button", { name: "Manual" })).toBeNull();
+  await fireEvent.click(beside);
+
+  await vi.waitFor(() => {
+    expect(writeText).toHaveBeenCalledWith("one");
+  });
+  vi.unstubAllGlobals();
+});

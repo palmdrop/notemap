@@ -1265,7 +1265,8 @@ row leaves the queue and is seen on the feed, which offers nothing and keeps eve
 before, and a first trigger tag only seemed to hold it)*: a decision made on it — `manual`,
 `discard`, a trigger tag, a route made on the surface and come back from — takes it off the queue
 and leaves it drawn where it stood, from the client's own copy, with its state word and its routing
-line, so the decision can be looked at and taken back from the row it was made on. `esc`, `j`/`k`
+line (`✓ Manual` for a manual mark; until 2026-11-30 the queue drew no routing line, so a manual
+mark said nothing on its row), so the decision can be looked at and taken back from the row it was made on. `esc`, `j`/`k`
 or selecting another row lets it go, and **letting go is when it slides out** *(2026-09-25)*: the
 selection is already on the next row while it does, and no key can land on a row on its way out.
 So `D` `D` `D` no longer walks the list — `D` `j` `D` `j` does — which is the price of being able to
@@ -1557,7 +1558,9 @@ and on its row.
 **A route in its window keeps its row** *(2026-11-13)*, by hand or by trigger tag. The pool has
 already taken the item off the queue, so the row is drawn from what the list last held of it, at
 its place in the order, with a box-grey line: the spinner, `Routing by **Todo**, list Next`, the
-seconds left, and **Cancel** (not offline). Cancelled, it is work again and stays. When the window
+seconds left, and **Cancel** (not offline). **Each route in its window has a line of its own**
+*(2026-11-30)*: two trigger tags on one item are two lines, oldest first, each with its Cancel,
+rather than the second waiting unseen behind the first. Cancelled, it is work again and stays. When the window
 closes the row **slides out sideways and the rows below close up**; the line goes on saying the
 delivery's next step, `Sending to Vault`, until it lands. *(Amended 2026-11-18, after the
 review.)* **A reload does not lose a window**: on start the shell reads the log for windows still
@@ -2540,7 +2543,10 @@ whole row, drawn only while the keys are what is being used. **No strip** opens 
 a selected row: its actions are the keys and the hovered Route. **A queue row under the pointer,
 selected or not, offers Manual and Discard beside its Route** *(2026-11-25)*, the two as icons
 named on hover, acting at once with `undo` as from the item; the column beside the words is held
-wide enough for all three, so a hover moves nothing. **While rows are selected the
+wide enough for all of them, so a hover moves nothing. **A row under the pointer, on the queue
+and on the feed, offers Copy** *(2026-11-30)*, an icon first among them, taking the item's words as
+`c` does, where the browser has a clipboard and the item has words; the feed holds a column of
+one box's width for it. **While rows are selected the
 header is the selection's** — × and `n selected` with All, and when wide Discard, Tag and Route
 beside them; on a phone those dock at the foot and the + stands aside. When wide, a row under
 the pointer offers **+ tag**, so a tag is added without leaving the list. **The batch's bar** says `n selected` on its line, with All and Clear, and holds
