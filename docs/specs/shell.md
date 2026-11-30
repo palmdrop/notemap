@@ -1,8 +1,16 @@
 # Spec: The web shell
 
 **Status**: Implemented
-**Last updated**: 2026-11-27
+**Last updated**: 2026-11-30
 **Shipped**:
+
+- 2026-11-30 — **Fixes after the phone-first rebuild.** A scroll never moves a row, and a flick
+  swipes; a swipe left says Route; a held row marked manual says so; each route in its window has
+  its own line; a hovered row offers Copy; a list read cold draws its skeleton, never `load more`;
+  a link preview keeps one shape and marks a missing picture; search is a box on a phone; a filter
+  tag changes only when pressed; a template's place is cut in its folders; the status line spaces
+  what happened from what it happened to; the installed app's splash is the icon's grey. See
+  [new-design-fixes](../plans/new-design-fixes.md).
 
 - 2026-11-27 — **Starts offline-first.** Nothing waits on knowing who is signed in: the store is
   drawn at once, and sign-in only on an answer that nobody is. Reach is said only once known, and a
