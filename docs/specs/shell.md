@@ -3845,7 +3845,11 @@ image already follows, and with no referrer. It is **automatic, everywhere a not
 the rows on the queue and the feed, the item surface, and the process surface. **The picture's
 room is kept in every state** *(2026-09-25)*, a square at the block's left whether or not a picture
 comes, and a picture fades in over it once it has arrived, so the words beside it never move.
-A block still asking draws the host alone. **A link with nothing to show folds away**
+**The square holds a link mark until a picture covers it** *(2026-11-30)*: where the page offers
+none, and where the one it offers fails to load, the mark stays, so the room reads as no picture
+rather than as empty space. A block still asking draws the host alone. **A link already answered
+is drawn answered** *(2026-11-30)*: a row drawn again starts from the answer in hand, never asking
+for a frame first. **A link with nothing to show folds away**
 *(2026-10-01; each said so in a block of its own before it — `says nothing about itself`, `out of
 reach`, `not read`)*: one whose page said nothing, one that could not be reached — by the daemon,
 or the daemon by this device, which is asked again the next time it is drawn — and one the daemon

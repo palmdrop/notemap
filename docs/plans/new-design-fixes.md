@@ -149,19 +149,21 @@ scroll the queue fast and diagonally and see no row move; flick both ways to ope
 
 No dependencies. Decision 2 shapes it.
 
-- [ ] **Every mount starts in `asking`, even for an answer already held.** `unfurled()` hands
+- [x] **Every mount starts in `asking`, even for an answer already held.** `unfurled()` hands
   back a promise, so a row drawn again paints `asking` for one frame and then the answer. Keep
   resolved answers in `lib/unfurls.ts` next to the promises, so the component can start from the
   held answer when there is one.
-- [ ] **`asking` and `read` differ in height.** Asking is host plus mark; read is title,
+- [x] **`asking` and `read` differ in height.** Asking is host plus mark; read is title,
   description and site, with a 48px square. Give the block one fixed height for both states, the
   "four lines" its comment promises, and lay `asking` out in the same slots, with the square
   drawn.
-- [ ] **No picture, or one that fails.** `revealed` sets `data-failed` and nothing reads it, so
-  the slot stays empty. Draw the placeholder (decision 2) when there is no image and on
-  `data-failed`.
-- [ ] Update shell.md's unfurl line.
-- [ ] Commit.
+- [x] **No picture, or one that fails.** `revealed` sets `data-failed` and nothing reads it, so
+  the slot stays empty. The square is now always drawn with a link mark in it, and a picture
+  fades in over the mark; one that fails never fades in, so the mark shows. shell.md already
+  promised the square in every state (2026-09-25); the code drew it only when a picture was
+  offered. _(2026-11-30)_
+- [x] Update shell.md's unfurl line.
+- [x] Commit.
 
 **Verify:** Unfurl tests: a held answer renders `read` on first paint; `asking` and `read` blocks
 report the same class-driven height; a failed image shows the placeholder. On stage, scroll a feed
