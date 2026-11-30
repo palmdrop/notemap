@@ -620,6 +620,7 @@
     <More
       loading={$queue.loading}
       first={rows.length === 0}
+      answered={!$queue.fromCache}
       view="lines"
       shown={rows.length}
       offline={!pool.yes}
@@ -652,6 +653,7 @@
       <More
         loading={$queue.loading}
         first={rows.length === 0}
+        answered={!$queue.fromCache}
         shown={rows.length}
         offline={!pool.yes}
         failed={$queue.failure !== undefined}

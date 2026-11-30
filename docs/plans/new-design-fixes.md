@@ -74,16 +74,18 @@ place. Then stage and check each fix on a phone and when wide.
 
 No dependencies.
 
-- [ ] Before the pool's first answer, the client's page reads `loading: false, exhausted: false,
+- [x] Before the pool's first answer, the client's page reads `loading: false, exhausted: false,
   answered: false` with no rows. In `Feed.svelte` and `Queue.svelte`, `footed` is true in that
   state, and `More` is not `loading`, so it draws `Load more`. Its `IntersectionObserver` then
   fires `onmore` into a read that has not started. Change both so that a page with no rows that
   has not been answered draws the skeleton, whether or not `loading` is set yet. `load more` is
   then offered only after an answer.
-- [ ] Check whether that early `onmore` started a second read. If it did, the fix above removes
-  it; add a test so it stays removed.
-- [ ] Update shell.md's `load more` bullet.
-- [ ] Commit.
+- [x] Check whether that early `onmore` started a second read. Moot: the foot is no longer
+  mounted before the answer, and `register.test.ts` holds that it asks for nothing then. Two
+  tests in Feed and Queue only passed through the bug, finding `Load more` before the answer;
+  they now serve a page with more. _(2026-11-30)_
+- [-] Update shell.md's `load more` bullet. _(dropped — shell.md already says a list read cold draws no `load more`; the code now agrees)_
+- [x] Commit.
 
 **Verify:** Feed and Queue tests: a client that has not answered draws the skeleton and no `Load
 more`, and `loadFeed`/`loadQueue` are not called from the foot. Then reload the queue on stage with

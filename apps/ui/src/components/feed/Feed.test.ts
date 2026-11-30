@@ -377,7 +377,11 @@ test("says nothing in the register about a feed the pool has not answered for", 
 });
 
 test("offers no page it cannot fetch while the pool is out of reach", async () => {
-  const transport = pool(held(anItem("one")));
+  const transport = pool((request) =>
+    routeOf(request) === "GET /v1/feed"
+      ? json(200, { values: [anItem("one")], next: "/v1/feed?after=one" })
+      : json(200, { values: [] }),
+  );
 
   render(Feed);
   expect(

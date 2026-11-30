@@ -11,6 +11,7 @@
     offline,
     failed,
     first = false,
+    answered = true,
     shown,
     view = "rows",
     onmore,
@@ -21,6 +22,11 @@
     failed: boolean;
     /** Nothing is drawn yet, so the read is the page itself rather than more of it. */
     first?: boolean;
+    /**
+     * The pool has answered for the first page. Before it has, there is
+     * nothing to have more of, whether or not the read has set out yet.
+     */
+    answered?: boolean;
     /** How many rows are drawn: the pool's pages carry no total, so only this is said. */
     shown?: number;
     /** How the list draws, for the skeleton standing in for its first page. */
@@ -52,7 +58,7 @@
   });
 </script>
 
-{#if first && loading && !offline}
+{#if first && !offline && !failed && (loading || !answered)}
   <Skeleton shape={view} />
 {:else}
   <Foot>

@@ -451,7 +451,11 @@ test("says nothing in the register about a queue the pool has not answered for",
 });
 
 test("offers no page it cannot fetch while the pool is out of reach", async () => {
-  const transport = pool(queued("one"));
+  const transport = pool((request) =>
+    routeOf(request) === "GET /v1/queue"
+      ? json(200, { values: [anItem("one")], next: "/v1/queue?after=one" })
+      : json(200, { values: [] }),
+  );
 
   render(Queue);
   expect(

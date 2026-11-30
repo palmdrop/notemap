@@ -440,6 +440,7 @@
     <More
       loading={$feed.loading}
       first={rows.length === 0}
+      answered={!$feed.fromCache}
       view="lines"
       shown={rows.length}
       offline={!pool.yes}
@@ -485,6 +486,7 @@
       <More
         loading={$feed.loading}
         first={rows.length === 0}
+        answered={!$feed.fromCache}
         shown={rows.length}
         offline={!pool.yes}
         failed={$feed.failure !== undefined}
