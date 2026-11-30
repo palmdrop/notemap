@@ -122,20 +122,23 @@ is a **swipe** (sideways) or a **scroll** (up and down). Once a touch is read as
 stays still for the rest of that touch. Today any sideways drift during a scroll moves the row
 until the browser cancels the pointer, which is the jitter.
 
-- [ ] A pure classifier in `lib/`, taking pointer samples `(x, y, t)` and answering: undecided,
+- [x] A pure classifier in `lib/`, taking pointer samples `(x, y, t)` and answering: undecided,
   swipe or scroll. Nothing moves until the finger has travelled about 10px. A touch counts as a
   swipe only if its sideways travel is clearly larger than its vertical travel at that point
   (start near 2:1). Otherwise it is a scroll, and the answer holds until the finger lifts.
-- [ ] Flick on release: speed in the swipe's direction over the last ~100ms of samples. A flick
+- [x] Flick on release: speed in the swipe's direction over the last ~100ms of samples. A flick
   commits only when all of these hold, so a sloppy scroll never triggers one: the touch was
   already read as a swipe, the speed is over a deliberately high threshold (start near 0.6px/ms),
   the finger has travelled at least ~30px, and the release was not a reversal. A flick commits the
   same action a full drag would.
-- [ ] `Row.svelte` takes its drag through the classifier. A swipe left opens the route; a swipe
+- [x] `Row.svelte` takes its drag through the classifier. A swipe left opens the route; a swipe
   right on the queue opens the shelf; a swipe or flick left on an open row puts it back. The edge
   exclusion and hold-to-select still apply.
-- [ ] Update shell.md's swipe paragraphs: the swipe/scroll split and the flick.
-- [ ] Commit.
+- [x] Update shell.md's swipe paragraphs: the swipe/scroll split and the flick.
+- [x] Tests fire pointer events back to back, which reads as a finger faster than any, so a
+  test's gesture now goes through `drag` in `testing/dom.ts`, which takes 300ms a step unless
+  told otherwise. _(2026-11-30)_
+- [x] Commit.
 
 **Verify:** unit tests on the classifier. A mostly vertical move with some sideways drift reads as
 a scroll and stays one. A short, fast, straight sideways move commits. A fast move under 30px does

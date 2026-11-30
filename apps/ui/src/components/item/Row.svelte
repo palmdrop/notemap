@@ -42,6 +42,13 @@
   import { DISCARD, MANUAL, refusalFor, type ByHand } from "$lib/processing";
   import { discard, manual } from "$lib/quick";
   import { swiped } from "$lib/swiped.svelte";
+  import {
+    FLICK_WINDOW,
+    flickOf,
+    readingOf,
+    type Reading,
+    type Sample,
+  } from "$lib/swipe";
   import { recordsOf } from "$lib/records.svelte";
   import { undrainedSince } from "$lib/undrained-since";
 
@@ -207,14 +214,21 @@
    * finger. On the queue a swipe right stands the row open on Manual and
    * Discard, until one is taken, the row is tapped or the list moves. One that
    * starts within the edge's 24px is the system's back gesture, not the row's.
+   * A touch read as a scroll leaves the row where it is until it lifts.
    */
   const EDGE = 24;
   const ENOUGH = 80;
   /** How far a row swiped right stands open: two actions of 88px. */
   const SHELF = 176;
-  let swipe = $state<{ from: number; base: number; dx: number } | undefined>(
-    undefined,
-  );
+  type Swipe = {
+    readonly from: Sample;
+    readonly base: number;
+    readonly dx: number;
+    readonly reading: Reading;
+    /** The start, and the moments the flick is read from. */
+    readonly samples: readonly Sample[];
+  };
+  let swipe = $state<Swipe | undefined>(undefined);
   const swipes = $derived(
     !width.wide && !marking && surface !== "item" && onprocess !== undefined,
   );
@@ -284,15 +298,38 @@
     const x = event.clientX;
     if (x < EDGE || x > window.innerWidth - EDGE) return;
     const base = shelved ? SHELF : 0;
-    swipe = { from: x, base, dx: base };
+    const from = sampled(event);
+    swipe = { from, base, dx: base, reading: "undecided", samples: [from] };
+  }
+
+  function sampled(event: PointerEvent): Sample {
+    return { x: event.clientX, y: event.clientY, t: event.timeStamp };
   }
 
   function swipeAlong(event: PointerEvent): void {
-    if (swipe === undefined) return;
-    const moved = event.clientX - swipe.from;
-    if (Math.abs(moved) > 10) letGo();
+    if (swipe === undefined || swipe.reading === "scroll") return;
+    const at = sampled(event);
+    const reading =
+      swipe.reading === "undecided" ? readingOf(swipe.from, at) : swipe.reading;
+    if (reading !== "undecided") letGo();
+    if (reading === "scroll") {
+      swipe = { ...swipe, reading, dx: swipe.base };
+      return;
+    }
+    const samples = [
+      swipe.from,
+      ...swipe.samples.slice(1).filter((one) => one.t >= at.t - FLICK_WINDOW),
+      at,
+    ];
+    if (reading === "undecided") {
+      swipe = { ...swipe, samples };
+      return;
+    }
+    const moved = at.x - swipe.from.x;
     swipe = {
       ...swipe,
+      reading,
+      samples,
       // From an open row a drag left only puts it back.
       dx: Math.max(
         swipe.base > 0 ? 0 : -Infinity,
@@ -306,12 +343,15 @@
     const was = swipe;
     swipe = undefined;
     if (was === undefined) return;
-    if (was.dx <= -ENOUGH) {
+    const flick = was.reading === "swipe" ? flickOf(was.samples) : 0;
+    const open = was.base > 0;
+    if (was.dx <= -ENOUGH || (!open && flick === -1)) {
       swiped.shut();
       onprocess?.();
     } else if (
       shelves &&
-      was.dx >= was.base + (was.base === 0 ? ENOUGH : -ENOUGH)
+      flick !== -1 &&
+      (flick === 1 || was.dx >= was.base + (open ? -ENOUGH : ENOUGH))
     ) {
       swiped.open(item.id);
     } else if (shelved) {

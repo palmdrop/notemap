@@ -1550,6 +1550,12 @@ or leaving the queue puts it back and opens nothing; from an open row a drag lef
 back, never as far as the route. Buttons rather
 than a second, longer swipe: two actions told apart by how far a finger went are taken by mistake.
 The feed swipes left only, its rows not all still to be decided.
+**A touch is a swipe or a scroll, decided once** *(2026-11-30)*: nothing moves until the finger
+has gone 10px, and only a move at least twice as far sideways as up or down is a swipe. Anything
+else is the list's scroll, and the row stays still until the finger lifts, however it drifts
+after, so scrolling the queue never moves a row. **A flick does what a full swipe would**: a
+swipe of at least 30px, released at 0.6px/ms or more in the way it went, opens the route or the
+shelf, or puts an open row back. A swipe slowed or pulled back before it is let go is no flick.
 `process` is the quick route's command now; the route page is reached through it.
 
 **A route made from it is in its window at once** ([below](#the-status-line)): drawn on the line,
