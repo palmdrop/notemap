@@ -73,15 +73,16 @@
   });
 </script>
 
-<!-- Every block has one shape, asking or read, a picture or none: the square
-     is always drawn, and the words have four lines' room whatever they say. -->
+<!-- Every block has one shape, asking or read, a picture or none, wherever it
+     is drawn: the square is always there, and the words have four lines' room
+     in the block's own size, never the larger one of the item it sits in. -->
 {#if drawn.kind !== "nothing"}
   <!-- Not a link: the address in the words is, and a press on the row opens
        the item, as a press anywhere on it does. -->
   <div class="pt-2" out:slide={{ fade: true }}>
     <div
       data-unfurl={drawn.kind}
-      class="flex max-w-prose gap-3 overflow-hidden rounded-control border border-tag-line bg-tag px-3 py-2.5"
+      class="flex max-w-prose gap-3 overflow-hidden rounded-control border border-tag-line bg-tag px-3 py-2.5 text-body"
     >
       <!-- No picture, or one that fails, leaves the placeholder showing
            rather than an empty square. -->
