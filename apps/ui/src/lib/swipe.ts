@@ -10,8 +10,12 @@ export type Reading = "undecided" | "swipe" | "scroll";
 
 /** How far a finger goes before what it is doing is decided. */
 export const SLOP = 10;
-/** How much more sideways than up or down a swipe has to be. */
-export const SIDEWAYS = 2;
+/**
+ * How much more sideways than up or down a swipe has to be: as much as the
+ * browser asks before it declines to scroll a row that pans only up and down,
+ * so every touch moves either the row or the list.
+ */
+export const SIDEWAYS = 1;
 /** Fast enough to be a flick, in px/ms: a deliberate one, not a scroll's drift. */
 export const FLICK_SPEED = 0.6;
 /** A flick goes at least this far, so a twitch is never one. */

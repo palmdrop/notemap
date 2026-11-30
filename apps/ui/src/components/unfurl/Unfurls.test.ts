@@ -155,6 +155,10 @@ test("holds the block's place while the answer is in flight, and keeps it after"
   const asking = block("a.example");
   expect(asking.dataset["unfurl"]).toBe("asking");
   const reserved = asking.className;
+  const words = asking.lastElementChild?.className;
+  const picture = asking.querySelector("[data-picture]")?.className;
+  expect(words).toContain("h-[calc(");
+  expect(picture).toBeDefined();
 
   settle(
     json(200, { url: "https://a.example/", reached: true, title: "Arrived" }),
@@ -163,6 +167,9 @@ test("holds the block's place while the answer is in flight, and keeps it after"
   const read = block("a.example");
   expect(read.dataset["unfurl"]).toBe("read");
   expect(read.className).toBe(reserved);
+  // The words' room and the picture's are the same asking as read.
+  expect(read.lastElementChild?.className).toBe(words);
+  expect(read.querySelector("[data-picture]")?.className).toBe(picture);
 });
 
 test("draws one block per link in a note", async () => {

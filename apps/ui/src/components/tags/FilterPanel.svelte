@@ -260,8 +260,7 @@
   {@const index = walked.indexOf(one.name)}
   {@const taken = filter.tags.includes(one.name)}
   <div bind:this={rows[one.name]} data-tag={one.name} role="none">
-    <!-- The walk is marked by an outline, never by weight, and only the line
-         moves it: a chip changes when it is pressed and not when pointed at. -->
+    <!-- Only the line moves the walk. -->
     <Walked
       id={marked === one.name ? `${id}-tag-${index}` : undefined}
       selected={taken}

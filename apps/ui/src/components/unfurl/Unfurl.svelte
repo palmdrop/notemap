@@ -84,8 +84,7 @@
       data-unfurl={drawn.kind}
       class="flex max-w-prose gap-3 overflow-hidden rounded-control border border-tag-line bg-tag px-3 py-2.5 text-body"
     >
-      <!-- No picture, or one that fails, leaves the placeholder showing
-           rather than an empty square. -->
+      <!-- A picture that fails never fades in, so the mark under it stays. -->
       <div
         data-picture
         class="relative grid aspect-square h-12 flex-none place-items-center overflow-hidden rounded-tag bg-off text-muted"

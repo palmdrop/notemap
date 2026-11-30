@@ -4,15 +4,17 @@ import { expect, test } from "vitest";
 import LinkRow from "./LinkRow.svelte";
 
 test("a place in the line is kept to one row, cut in its folders and never in its name", () => {
-  const place = `${"very-long-folder/".repeat(8)}todo.md in Vault`;
-  render(LinkRow, { title: "Todo", line: place, path: true, href: "/" });
+  const path = `${"very-long-folder/".repeat(8)}todo.md`;
+  const line = `${path} in Notes/Work`;
+  render(LinkRow, { title: "Todo", line, path, href: "/" });
 
-  const line = screen.getByTitle(place);
-  expect(line.className).toContain("whitespace-pre");
-  const [head, end] = [...line.children];
+  const drawn = screen.getByTitle(line);
+  expect(drawn.className).toContain("whitespace-pre");
+  const [head, end] = [...drawn.children];
   expect(head?.textContent).toBe("very-long-folder/".repeat(8));
   expect(head?.className).toContain("truncate");
-  expect(end?.textContent).toBe("todo.md in Vault");
+  // A destination's name holding a slash is not taken for a folder.
+  expect(end?.textContent).toBe("todo.md in Notes/Work");
   expect(end?.className).toContain("flex-none");
 });
 

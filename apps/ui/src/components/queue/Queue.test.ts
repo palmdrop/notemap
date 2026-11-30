@@ -5,7 +5,14 @@ import {
   screen,
   within,
 } from "@testing-library/svelte";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from "vitest";
 import { tick } from "svelte";
 
 import { anItem, json, read, routeOf } from "@notemap/client/testing";
@@ -2602,9 +2609,9 @@ test("on a phone a row swiped left far enough opens the quick route, and a short
   await screen.findByText("one");
   const row = document.querySelector('[data-row="one"]')!;
 
-  await drag(row, [300, 300 - SLOP, 250], { lift: false });
+  const finger = await drag(row, [300, 300 - SLOP, 250], { lift: false });
   expect(uncovered("one", "route")?.textContent?.trim()).toBe("Route");
-  await fireEvent.pointerUp(row, { pointerType: "touch", clientX: 250 });
+  await finger.lift();
   expect(quick.item).toBeUndefined();
   expect(uncovered("one", "route")).toBeNull();
 
@@ -2666,11 +2673,11 @@ test("on a phone a row starts to follow the finger from where the swipe was told
   await screen.findByText("one");
   const row = document.querySelector('[data-row="one"]') as HTMLElement;
 
-  await drag(row, [300, 300 - SLOP], { lift: false });
+  const finger = await drag(row, [300, 300 - SLOP], { lift: false });
   expect(row.style.translate).toBe("");
-  await fireEvent.pointerMove(row, { pointerType: "touch", clientX: 285 });
+  await finger.move(285);
   expect(row.style.translate).toBe("-5px 0");
-  await fireEvent.pointerCancel(row, { pointerType: "touch" });
+  await finger.cancel();
 });
 
 test("on a phone a flick does what a full swipe would, and a slow short swipe does not", async () => {
@@ -2689,6 +2696,14 @@ test("on a phone a flick does what a full swipe would, and a slow short swipe do
 
   await drag(two, [300, 280, 250], { every: 20 });
   expect(quick.item).toBe("two");
+  quick.close();
+
+  // From a row standing open, a flick left only puts it back.
+  await swipe(one, 100, 200);
+  expect(uncovered("one", "by-hand")).not.toBeNull();
+  await drag(one, [300, 280, 250], { every: 20 });
+  expect(uncovered("one", "by-hand")).toBeNull();
+  expect(quick.item).toBeUndefined();
 });
 
 test("a row standing open puts itself back on a tap, a scroll, or another row's swipe, and opens nothing", async () => {
@@ -2739,7 +2754,13 @@ test("when wide a hovered row offers Manual and Discard beside Route, selected o
 
 test("when wide a hovered row offers Copy, which takes its words", async () => {
   const writeText = vi.fn(() => Promise.resolve());
-  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText },
+  });
+  onTestFinished(() => {
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
   pool(queued("one"));
   render(Listed);
   const row = (await screen.findByText("one")).closest(
@@ -2753,7 +2774,6 @@ test("when wide a hovered row offers Copy, which takes its words", async () => {
     expect(writeText).toHaveBeenCalledWith("one");
   });
   expect(went.to).toEqual([]);
-  vi.unstubAllGlobals();
 });
 
 test("the row last opened is tinted faintly, and not as a selection is", async () => {
@@ -2847,11 +2867,11 @@ test("what a swipe left uncovers turns to ink once letting go would open the rou
   await screen.findByText("one");
   const row = document.querySelector('[data-row="one"]')!;
 
-  await drag(row, [300, 300 - SLOP, 250], { lift: false });
+  const finger = await drag(row, [300, 300 - SLOP, 250], { lift: false });
   expect(uncovered("one", "route")?.className).not.toContain("bg-ink");
-  await fireEvent.pointerMove(row, { pointerType: "touch", clientX: 200 });
+  await finger.move(200);
   expect(uncovered("one", "route")?.className).toContain("bg-ink");
-  await fireEvent.pointerCancel(row, { pointerType: "touch" });
+  await finger.cancel();
 });
 
 test("from a row standing open, a long drag left only puts it back", async () => {
@@ -2959,4 +2979,23 @@ test("on a phone a press held inside a sheet opened from a row does not select t
 
   expect(screen.queryByText("1 selected")).toBeNull();
   sheet.remove();
+});
+
+test("a queue whose first read has not set out draws its skeleton, and asks for no next page", async () => {
+  pool(queued("one"));
+  vi.spyOn(client, "enter").mockReturnValue(new Promise(() => undefined));
+  const more = vi.spyOn(client, "loadQueue");
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+  });
+
+  render(Queue);
+  await vi.waitFor(() => {
+    expect(document.querySelector("[data-skeleton]")).not.toBeNull();
+  });
+  await new Promise((settle) => setTimeout(settle, 50));
+
+  expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+  expect(document.querySelector("[data-skeleton]")).not.toBeNull();
+  expect(more).not.toHaveBeenCalled();
 });

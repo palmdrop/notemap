@@ -20,7 +20,7 @@
     onreach?: () => void;
     /** More than half a day passed before this row: the index's gap, opened here. */
     gap?: boolean;
-    /** Beside the words when wide, at the end of their measure: a hovered row's Route. */
+    /** Beside the words when wide, at the end of their measure: what a hovered row offers. */
     aside?: Snippet;
     /** How many boxes the aside has room for, kept while it draws none. */
     holds?: "one" | "several";
@@ -48,7 +48,7 @@
   </div>
   {#if aside !== undefined}
     <div
-      class="hidden flex-none wide:block {holds === 'one' ? 'w-11' : 'w-64'}"
+      class="hidden flex-none wide:block {holds === 'one' ? 'w-12' : 'w-64'}"
     >
       {@render aside()}
     </div>

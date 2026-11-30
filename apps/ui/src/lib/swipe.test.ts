@@ -21,8 +21,9 @@ describe("what a touch is", () => {
     expect(readingOf(at(100, 100), at(108, 130))).toBe("scroll");
   });
 
-  test("a diagonal move is a scroll, not a swipe", () => {
-    expect(readingOf(at(100, 100), at(120, 115))).toBe("scroll");
+  test("a move more up or down than sideways is a scroll, and one more sideways a swipe", () => {
+    expect(readingOf(at(100, 100), at(112, 116))).toBe("scroll");
+    expect(readingOf(at(100, 100), at(116, 112))).toBe("swipe");
   });
 
   test("a clearly sideways move is a swipe, either way", () => {

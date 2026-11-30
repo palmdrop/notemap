@@ -1,7 +1,7 @@
 # Review: Fixes after the phone-first rebuild
 
 **Date**: 2026-11-30
-**Status**: Open
+**Status**: Resolved — every finding taken on the branch, 2026-11-30; 3 by recording the behaviour rather than changing it
 **Scope**: `git diff main...agent/new-design-fixes`, `apps/ui/src/**`, `apps/ui/static/manifest.webmanifest`, `docs/specs/shell.md`
 **Plan**: `docs/plans/new-design-fixes.md`
 **Spec**: `docs/specs/shell.md`
@@ -171,3 +171,24 @@ the line, so a destination whose name contains `/` ("in Notes/Work") gets cut in
   add without a device.
 
 ---
+
+## Resolution
+
+1. Every feed row holds the Copy column, words or none; the snippet draws nothing where there is
+   nothing to copy. Tested.
+2. `SIDEWAYS` is 1, the browser's own split under `touch-pan-y`, so every touch moves the row or
+   the list. The spec says so.
+3. Kept, and recorded in the spec and the plan: the outline shows whenever the line holds a word,
+   on a phone too, since `⏎` takes that chip from any keyboard.
+4. The feed's column is `w-12`, the box's 48px.
+5. Copy is not offered on a feed row being edited. Tested.
+6. The Copy tests define `navigator.clipboard` alone and remove it in `onTestFinished`.
+7. `drag` fakes no clock: it stamps each event's `timeStamp` itself, so nothing is turned back and
+   it works under any fake timers. Held with `lift: false`, it answers a handle that goes on at the
+   same pace, which the tests that went on with raw events now use.
+8. Added: the asking and read blocks keep the same words' and picture's room; Feed and Queue with a
+   first read that has not set out draw the skeleton and ask for no next page (both fail on
+   `main`); a flick left on a row standing open puts it back.
+9. The plan names `folderCut`. `LinkRow` takes the place apart from the rest of the line, so a
+   destination whose name holds a `/` is not cut. Tested.
+10. The five comments are rewritten or gone.

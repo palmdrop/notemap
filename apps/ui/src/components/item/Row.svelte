@@ -58,9 +58,9 @@
   import { undrainedSince } from "$lib/undrained-since";
 
   /**
-   * One row, on either register. The queue's says nothing about what became
-   * of an item, every row on it being unrouted; the feed's says it in a word
-   * where there is one, and in a line saying where it went.
+   * One row, on either register. What became of an item is said in a word
+   * where there is one, and in a line saying where it went: on the feed for
+   * every row, on the queue only for a row held after a decision on it.
    */
   let {
     item,
@@ -153,7 +153,6 @@
     return () => watching.disconnect();
   }
 
-  /** Only where there is a clipboard, and words for it to take. */
   const copies = $derived(copyable() && client.says(item) !== "");
 
   /** The pointer is over the row, where a marked row offers its `+`. */
@@ -683,7 +682,7 @@
     {/snippet}
 
     {#snippet copyBeside()}
-      {#if pointed && width.wide && !marking}
+      {#if pointed && width.wide && !marking && editing === undefined}
         <span transition:fade class="flex justify-end">
           {@render copyBox()}
         </span>
@@ -722,7 +721,7 @@
       onreach={reach}
       aside={surface === "queue" && onprocess !== undefined
         ? routeBeside
-        : surface === "feed" && copies
+        : surface === "feed"
           ? copyBeside
           : undefined}
       holds={surface === "queue" ? "several" : "one"}

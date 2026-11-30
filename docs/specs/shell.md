@@ -1428,7 +1428,8 @@ tag.
   either surface.
 - **Pressing a tag, or `⏎` on the walked one, takes it into the filter or out of it**, and the
   panel stays open for the next. `↑`/`↓` walk the lines, the walked one outlined *(2026-11-30; it
-  was bold, and followed the pointer)*; only the line moves the walk, so a tag changes when it is
+  was bold, and followed the pointer)* — whenever the line holds a word, on a phone too, since
+  `⏎` takes it from any keyboard; only the line moves the walk, so a tag changes when it is
   pressed and never when pointed at. A tag in the filter is marked `▸`. `esc`, or leaving the panel, shuts it and changes nothing.
 - **`clear 2` beside the line takes the whole filter off** at once, one entry on the history, the
   count saying how much it takes. Drawn only while there is a filter, and it has no key.
@@ -1559,9 +1560,10 @@ back, never as far as the route. Buttons rather
 than a second, longer swipe: two actions told apart by how far a finger went are taken by mistake.
 The feed swipes left only, its rows not all still to be decided.
 **A touch is a swipe or a scroll, decided once** *(2026-11-30)*: nothing moves until the finger
-has gone 10px, and only a move at least twice as far sideways as up or down is a swipe. Anything
-else is the list's scroll, and the row stays still until the finger lifts, however it drifts
-after, so scrolling the queue never moves a row. **The row follows from where the swipe was told
+has gone 10px, and a move further sideways than up or down is a swipe — the same split the
+browser makes, which scrolls a row only up and down, so every touch moves the row or the list and
+none moves nothing. Anything else is the list's scroll, and the row stays still until the finger
+lifts, however it drifts after, so scrolling the queue never moves a row. **The row follows from where the swipe was told
 apart**, not from where the finger came down, so it sets off from rest rather than jumping the
 10px it waited. **Let go, it glides to rest**, setting out at the speed the finger left it at and
 slowing into place, on `--ease-glide`; what it uncovered stays drawn under it until it is home. **A flick does what a full swipe would**: a
@@ -2563,7 +2565,8 @@ named on hover, acting at once with `undo` as from the item; the column beside t
 wide enough for all of them, so a hover moves nothing. **A row under the pointer, on the queue
 and on the feed, offers Copy** *(2026-11-30)*, an icon first among them, taking the item's words as
 `c` does, where the browser has a clipboard and the item has words; the feed holds a column of
-one box's width for it. **While rows are selected the
+one box's width for it on every row, words or none, and offers it
+only while the row is not being edited. **While rows are selected the
 header is the selection's** — × and `n selected` with All, and when wide Discard, Tag and Route
 beside them; on a phone those dock at the foot and the + stands aside. When wide, a row under
 the pointer offers **+ tag**, so a tag is added without leaving the list. **The batch's bar** says `n selected` on its line, with All and Clear, and holds

@@ -50,12 +50,16 @@ No dependencies. Each fix stands alone.
 - [x] **Filter panel tags go bold on hover.** `FilterPanel.svelte` hands `Walked` an `onhover`
   that moves the walk, and `Walked` draws the walked row `font-semibold`. Drop `onhover` in the
   filter panel so the pointer no longer moves the walk. Then draw the keyboard walk on a chip as
-  an outline, and only under `modality.keys`, never in bold. A chip changes only when it is
-  pressed. The composer's `TagSet` keeps its bold walk, since a line drives that one.
+  an outline, never in bold. A chip changes only when it is pressed. The composer's `TagSet`
+  keeps its bold walk, since a line drives that one. *Changed in review:* the outline shows
+  whenever the line holds a word, not only under `modality.keys`, because `⏎` takes that chip
+  from a phone's keyboard as well.
 - [x] **Long template paths overlap the trigger tag.** `LinkRow`'s line is `block` with no
   truncation, so an unbroken path overflows into the aside. Cut the line to one row and keep its
-  end ("…/deep/todo.md in Vault"), reusing `endKept` from `lib/attachments.ts`, which
-  `AttachmentLine` already uses. The aside must not shrink. Check `Template.svelte`'s `dd` for the
+  end ("…/deep/todo.md in Vault"). *Built as* `folderCut` in `lib/cut.ts` rather than
+  `endKept`: it cuts at the last folder, so the file name stays whole, and `LinkRow` is handed
+  the place apart from the rest of the line, so a destination named with a `/` is never cut. The
+  aside must not shrink. Check `Template.svelte`'s `dd` for the
   same overflow at its narrowest.
 - [x] **A swipe left shows the route icon with no word.** Label it `Route`, stacked icon over word
   like the shelf's buttons, and keep it pinned to the right edge as the row slides.
@@ -126,6 +130,8 @@ until the browser cancels the pointer, which is the jitter.
   swipe or scroll. Nothing moves until the finger has travelled about 10px. A touch counts as a
   swipe only if its sideways travel is clearly larger than its vertical travel at that point
   (start near 2:1). Otherwise it is a scroll, and the answer holds until the finger lifts.
+  *Changed in review:* 1:1, the browser's own split under `touch-pan-y`. At 2:1 a touch between
+  about 27° and 45° moved neither the row nor the list.
 - [x] Flick on release: speed in the swipe's direction over the last ~100ms of samples. A flick
   commits only when all of these hold, so a sloppy scroll never triggers one: the touch was
   already read as a swipe, the speed is over a deliberately high threshold (start near 0.6px/ms),
@@ -136,8 +142,8 @@ until the browser cancels the pointer, which is the jitter.
   exclusion and hold-to-select still apply.
 - [x] Update shell.md's swipe paragraphs: the swipe/scroll split and the flick.
 - [x] Tests fire pointer events back to back, which reads as a finger faster than any, so a
-  test's gesture now goes through `drag` in `testing/dom.ts`, which takes 300ms a step unless
-  told otherwise. _(2026-11-30)_
+  test's gesture now goes through `drag` in `testing/dom.ts`, which stamps each event 300ms
+  after the last unless told otherwise, on its own clock, faking none. _(2026-11-30)_
 - [x] Commit.
 
 **Verify:** unit tests on the classifier. A mostly vertical move with some sideways drift reads as

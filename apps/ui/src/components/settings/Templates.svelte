@@ -57,8 +57,11 @@
     }
   });
 
-  /** Where a template files, by name: "todo.md in Vault". */
-  function whereOf(one: RoutingTemplate): string {
+  /** Where a template files, by name: "todo.md in Vault", and the place alone. */
+  function whereOf(one: RoutingTemplate): {
+    readonly said: string;
+    readonly place?: string;
+  } {
     const reading = readingHeld(one.destination, one.capability);
     void capabilityHeld(one.destination, one.capability);
     const place =
@@ -78,7 +81,9 @@
     const name =
       $destinations.find((each) => each.id === one.destination)?.name ??
       "a destination";
-    return place === "" || place === "—" ? name : `${place} in ${name}`;
+    return place === "" || place === "—"
+      ? { said: name }
+      : { said: `${place} in ${name}`, place };
   }
 
   /** A form done with gives way to what it was opened from, in its place in history. */
@@ -264,19 +269,21 @@
             reports[each.id],
             asking[each.id] === true,
           )}
+          {@const where =
+            destination === undefined ||
+            report.alarm ||
+            report.text === "not reachable"
+              ? undefined
+              : whereOf(each)}
           <LinkRow
             icon={templateIcon(each, destination?.kind)}
             title={each.name}
             label={each.name}
             line={destination === undefined
               ? "stranded: its destination was deleted. Does nothing until repointed."
-              : report.alarm || report.text === "not reachable"
-                ? report.text
-                : whereOf(each)}
+              : (where?.said ?? report.text)}
             lineDanger={destination === undefined || report.alarm}
-            path={destination !== undefined &&
-              !report.alarm &&
-              report.text !== "not reachable"}
+            path={where?.place}
             href={openHref("templates", each.id)}
           >
             {#snippet aside()}
