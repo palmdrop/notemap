@@ -57,7 +57,7 @@ test("a refused sign-in is said where the person is looking, and stays signable"
   await fireEvent.click(screen.getByRole("button", { name: /sign in/i }));
 
   const alarm = await screen.findByRole("alert");
-  expect(alarm.textContent).toMatch(/signed out|sign in/i);
+  expect(alarm.textContent).toBe("wrong name or password");
   expect(
     (screen.getByRole("button", { name: /sign in/i }) as HTMLButtonElement)
       .disabled,

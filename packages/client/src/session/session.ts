@@ -1,6 +1,7 @@
 import type { Observable } from "rxjs";
 
 import { acknowledged, answered, type Api } from "#api/http";
+import { Unauthenticated } from "../errors";
 import { writable, type Writable } from "../observable/observable";
 
 /** What signed this request in, where anything did. */
@@ -22,6 +23,9 @@ export type SessionState = {
    */
   readonly known: boolean;
 };
+
+/** Which of the two was wrong is not said, as the daemon does not say it. */
+export const WRONG_CREDENTIALS = "wrong name or password";
 
 /** Nothing asked yet, and nothing assumed: not signed in, and not drawing a login either. */
 export const UNKNOWN: SessionState = {
@@ -91,11 +95,21 @@ export function createSessions({ api, forget }: SessionDeps): Sessions {
     },
 
     login: async (name, password) => {
-      state.set(
-        took(
-          await answered(api.POST("/v1/session", { body: { name, password } })),
-        ),
-      );
+      try {
+        state.set(
+          took(
+            await answered(
+              api.POST("/v1/session", { body: { name, password } }),
+            ),
+          ),
+        );
+      } catch (error) {
+        // Here, and only here, a shut door is the credentials turned away.
+        if (error instanceof Unauthenticated) {
+          throw new Unauthenticated(WRONG_CREDENTIALS);
+        }
+        throw error;
+      }
     },
 
     logout: async () => {

@@ -10,7 +10,9 @@ import {
   refusal,
   type Handler,
 } from "../testing/transport";
+import { Unauthenticated } from "../errors";
 import type { Client } from "../types";
+import { WRONG_CREDENTIALS } from "./session";
 
 const clock = stoppedClock();
 const built: Client[] = [];
@@ -112,9 +114,9 @@ describe("signing in", () => {
         : json(200, {}),
     );
 
-    await expect(
-      client.login("anton", "not the password"),
-    ).rejects.toBeDefined();
+    await expect(client.login("anton", "not the password")).rejects.toThrow(
+      new Unauthenticated(WRONG_CREDENTIALS),
+    );
 
     expect(await read(client.session)).toMatchObject({ signedIn: false });
   });

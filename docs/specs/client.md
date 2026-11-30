@@ -841,6 +841,9 @@ terminal, so a session that expired while the shell was away would burn every ca
 it, which is data loss wearing a refusal's clothes. It is kept apart from `Unreachable` because a
 surface has to tell them apart: a daemon having trouble is waited out, a door is waited on by a
 person. A `403` stays a refusal — an access token on a token route will not start working.
+**A `401` answering `login` is the credentials turned away** *(2026-11-30)*, so it says `wrong name
+or password` rather than that nobody is signed in. Which of the two was wrong is not said, as the
+daemon does not say it.
 
 **Routing is not in it.** Marking an item processed by hand is routing to the user destination
 ([core.md](core.md#the-queue)), and routing is a decision that must reach the pool
