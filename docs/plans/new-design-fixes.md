@@ -1,7 +1,7 @@
 # Fixes after the phone-first rebuild
 
 **Date**: 2026-11-30
-**Status**: Todo
+**Status**: In progress
 **Spec**: `docs/specs/shell.md`
 **Closed**:
 
@@ -37,34 +37,33 @@ Every item under "misc new design fixes" in `docs/todo.md` is fixed, or rejected
 
 ### Phase 0
 
-- [ ] Branch `agent/new-design-fixes`.
+- [x] Branch `agent/new-design-fixes`. _(2026-11-30)_
 
 ### Phase 1: small visual fixes
 
 No dependencies. Each fix stands alone.
 
-- [ ] **Status line `routed` + destination run together.** `components/status/Message.svelte`
+- [x] **Status line `routed` + destination run together.** `components/status/Message.svelte`
   writes `{notice.what}{#if …}<b>`. Svelte drops the whitespace at the start of a block, so the
   text reads `routedVault`. Put a real space between the two, the same way `Entry.svelte` (the
   panel) already gets one. Check the `about:` branch for the same problem.
-- [ ] **Filter panel tags go bold on hover.** `FilterPanel.svelte` hands `Walked` an `onhover`
+- [x] **Filter panel tags go bold on hover.** `FilterPanel.svelte` hands `Walked` an `onhover`
   that moves the walk, and `Walked` draws the walked row `font-semibold`. Drop `onhover` in the
   filter panel so the pointer no longer moves the walk. Then draw the keyboard walk on a chip as
   an outline, and only under `modality.keys`, never in bold. A chip changes only when it is
   pressed. The composer's `TagSet` keeps its bold walk, since a line drives that one.
-- [ ] **Long template paths overlap the trigger tag.** `LinkRow`'s line is `block` with no
+- [x] **Long template paths overlap the trigger tag.** `LinkRow`'s line is `block` with no
   truncation, so an unbroken path overflows into the aside. Cut the line to one row and keep its
   end ("…/deep/todo.md in Vault"), reusing `endKept` from `lib/attachments.ts`, which
   `AttachmentLine` already uses. The aside must not shrink. Check `Template.svelte`'s `dd` for the
   same overflow at its narrowest.
-- [ ] **A swipe left shows the route icon with no word.** Label it `Route`, stacked icon over word
+- [x] **A swipe left shows the route icon with no word.** Label it `Route`, stacked icon over word
   like the shelf's buttons, and keep it pinned to the right edge as the row slides.
-- [ ] **Search on a phone** (decision 4): boxed at every width. Drop the `boxed` prop if nothing
-  else uses it.
-- [ ] **`load more` centred.** `More.svelte` lays out `n shown` and the box `justify-between`.
+- [x] **Search on a phone** (decision 4): boxed at every width. The `boxed` prop is gone. _(2026-11-30)_
+- [x] **`load more` centred.** `More.svelte` lays out `n shown` and the box `justify-between`.
   Centre the box, and put the count under it, muted.
-- [ ] Update shell.md: swipe-left label, search box on a phone, filter-panel walk mark.
-- [ ] Commit.
+- [x] Update shell.md: swipe-left label, search box on a phone, filter-panel walk mark.
+- [x] Commit.
 
 **Verify:** `pnpm -r --no-sort --silent test`, typecheck, lint. Component tests:
 `Message` renders `routed Vault` with the space; a filter chip's class does not change on

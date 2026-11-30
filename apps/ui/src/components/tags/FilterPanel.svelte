@@ -55,8 +55,8 @@
   /** An option drawn as a box that can be on, beside the others. */
   const BOX =
     "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-control border px-3.5 transition-colors duration-(--duration-short) ease-fade";
-  const boxed = (on: boolean): string =>
-    `${BOX} ${on ? "border-ink bg-ink pl-2.5 text-paper" : "border-off-line bg-off text-ink"}`;
+  const boxed = (on: boolean, walkedTo = false): string =>
+    `${BOX} ${on ? "border-ink bg-ink pl-2.5 text-paper" : "border-off-line bg-off text-ink"} ${walkedTo ? "outline-2 outline-offset-2 outline-ink" : ""}`;
 
   const inUse = client.tags.inUse;
   const templates = client.templates.all;
@@ -260,14 +260,14 @@
   {@const index = walked.indexOf(one.name)}
   {@const taken = filter.tags.includes(one.name)}
   <div bind:this={rows[one.name]} data-tag={one.name} role="none">
+    <!-- The walk is marked by an outline, never by weight, and only the line
+         moves it: a chip changes when it is pressed and not when pointed at. -->
     <Walked
       id={marked === one.name ? `${id}-tag-${index}` : undefined}
-      on={marked === one.name}
       selected={taken}
-      onhover={() => (at = index)}
       ontake={() => ontoggle("tags", one.name)}
     >
-      <span class={boxed(taken)}>
+      <span class={boxed(taken, marked === one.name)}>
         {#if taken}<Icon name="check" class="size-4" />{/if}
         <span class={one.template === undefined ? "" : TRIGGER}>
           {#if one.template === undefined}<span aria-hidden="true">#</span

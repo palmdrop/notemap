@@ -1399,7 +1399,9 @@ source, then the **tags** — each a box that can be on, filled and ticked when 
 found by typing into a line, and the trigger tags apart under **Templates**, each the route icon
 and its name. Its foot is `clear n` and **Show**. **Search moved to the header** *(2026-11-13)*: on
 a phone the search icon, or `/`, turns the header into the search line, `Search the queue`, with a
-way back; when wide the line is always in the header. The list head holds only what a batch does.*
+way back; when wide the line is always in the header. The list head holds only what a batch does.
+**The search line is a box at every width** *(2026-11-30; on a phone it was ruled under until
+then)*.*
 
 *Added 2026-09-28.* **The list head holds a `tags ▾` control beside the order**, the way to a
 **filter** ([CONTEXT.md](../../CONTEXT.md)) and what answers which tags exist at all, which nothing
@@ -1416,8 +1418,9 @@ tag.
   one, as the pool counts them. Typing narrows the list as completion does. `f` opens it from
   either surface.
 - **Pressing a tag, or `⏎` on the walked one, takes it into the filter or out of it**, and the
-  panel stays open for the next. `↑`/`↓` walk the lines, the walked one bold; a tag in the filter is
-  marked `▸`. `esc`, or leaving the panel, shuts it and changes nothing.
+  panel stays open for the next. `↑`/`↓` walk the lines, the walked one outlined *(2026-11-30; it
+  was bold, and followed the pointer)*; only the line moves the walk, so a tag changes when it is
+  pressed and never when pointed at. A tag in the filter is marked `▸`. `esc`, or leaving the panel, shuts it and changes nothing.
 - **`clear 2` beside the line takes the whole filter off** at once, one entry on the history, the
   count saying how much it takes. Drawn only while there is a filter, and it has no key.
 - **Any set can be taken**, whether or not an item carries all of it: a filter no item answers says
@@ -1535,8 +1538,9 @@ it says so, and its templates stay drawn and cannot be pressed.
 **It is reached** from the item's Route, from a row's Route under the pointer when wide, by **a
 swipe left on a row** on a phone — the row following the finger, and a swipe that starts within
 24px of either edge left to the system's back gesture — and with `p` wherever an item is in hand.
-**What the swipe uncovers is the route** *(2026-11-25)*: the route mark on the grey `off` behind
-the row, turning ink once the swipe has gone far enough to open it.
+**What the swipe uncovers is the route** *(2026-11-25)*: the route mark over the word `Route`
+*(2026-11-30)*, as the shelf's buttons are drawn, on the grey `off` behind the row, turning ink once
+the swipe has gone far enough to open it.
 
 **A queue row swiped right stands open on Manual and Discard** *(2026-11-25)*, two buttons behind
 it, Discard in red. A tap on either acts at once, with `undo` on the status line as from the item;
@@ -3216,7 +3220,8 @@ there. `j` past the last row held reads the next page and steps into it — wait
 already being read rather than giving up on the step — unless the reader has moved or let go in
 the meantime. `load more` stays: it is how the keyboard asks without walking, and how a read that
 failed is asked for again, since scrolling never retries one. While a page is read the foot draws
-the asking mark in the width `load more` already took. **The drained queue is one line where the rows were** —
+the asking mark in the width `load more` already took, centred in the foot with `n shown` under it
+*(2026-11-30)*. **The drained queue is one line where the rows were** —
 `Queue is empty.` — at the queue's left, with no room above it beyond the list's own *(amended
 2026-10-08; it was `Nothing left to process.`, set in the body column's position)*. The empty
 list stays under it *(2026-10-01)*, so the last row out slides out and the first capture into it
@@ -3429,7 +3434,7 @@ of a grid.
 
 **Templates** sits under Destinations, unchanged in what it draws and how it asks: one line per
 template — name, destination, its trigger tag as the queue draws one (the route icon and the name
-after `route/` since 2026-11-13; bold small-caps of it before), the place it files to, and what it last answered — and, opened, the facts `TAG`,
+after `route/` since 2026-11-13; bold small-caps of it before), the place it files to — kept to one line by cutting its folders, never its name or the destination's *(2026-11-30)* — and what it last answered — and, opened, the facts `TAG`,
 `DESTINATION`, `ACTION` and `PLACE` — `OUTPUT attachments only` in place of `ACTION` for a template that
 places the attachments alone *(2026-10-08)* — then **one fact per setting the template takes for its deliveries**
 — `FRONTMATTER none` on its own line rather than after the place *(2026-10-01)* — then `IF MISSING` and

@@ -159,7 +159,7 @@ test("draws each template with its tag, its place and what it last answered", as
   render(Templates);
 
   await screen.findByRole("link", { name: "research" });
-  expect(await screen.findByText("research/ in Vault")).toBeTruthy();
+  expect(await screen.findByTitle("research/ in Vault")).toBeTruthy();
   await vi.waitFor(() => {
     expect(asked()).toContain(`GET /v1/templates/${RESEARCH}/report`);
   });
@@ -182,7 +182,7 @@ test("draws a place split into folders and a leaf as one path", async () => {
 
   render(Templates);
 
-  expect(await screen.findByText("research/ in Vault")).toBeTruthy();
+  expect(await screen.findByTitle("research/ in Vault")).toBeTruthy();
 });
 
 test("asks each row for its own report, and asks a settled one once", async () => {

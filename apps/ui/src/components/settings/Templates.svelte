@@ -274,6 +274,9 @@
                 ? report.text
                 : whereOf(each)}
             lineDanger={destination === undefined || report.alarm}
+            path={destination !== undefined &&
+              !report.alarm &&
+              report.text !== "not reachable"}
             href={openHref("templates", each.id)}
           >
             {#snippet aside()}

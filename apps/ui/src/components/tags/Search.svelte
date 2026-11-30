@@ -14,14 +14,11 @@
     words,
     onsearch,
     placeholder = "search",
-    boxed = false,
   }: {
     /** As the address holds them, which back and Clear move. */
     words: string;
     onsearch: (words: string, push: boolean) => void;
     placeholder?: string;
-    /** A box, as a wide header holds it; ruled under, as a phone's does. */
-    boxed?: boolean;
   } = $props();
 
   const SETTLES = 250;
@@ -68,9 +65,7 @@
     type="search"
     aria-label="search"
     {placeholder}
-    class="min-h-9 w-full min-w-0 bg-transparent pr-9 outline-none [&::-webkit-search-cancel-button]:appearance-none {boxed
-      ? 'rounded-control border border-edge pl-3'
-      : 'border-b border-rule pl-2'}"
+    class="min-h-9 w-full min-w-0 rounded-control border border-edge bg-transparent pr-9 pl-3 outline-none [&::-webkit-search-cancel-button]:appearance-none"
   />
   {#if typed !== ""}
     <button

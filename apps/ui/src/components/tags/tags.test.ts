@@ -401,6 +401,29 @@ test("says which tags are in the filter as the listbox's selection", async () =>
   ).toEqual([expect.stringContaining("kind/quote")]);
 });
 
+test("a tag in the filter panel changes when pressed, never when pointed at", async () => {
+  serving({
+    tags: [
+      { name: "kind/quote", items: 2, unprocessed: 0 },
+      { name: "project/a", items: 2, unprocessed: 0 },
+    ],
+  });
+
+  render(Feed);
+  await fireEvent.keyDown(window, { key: "f" });
+  const listed = await screen.findByRole("listbox", { name: "Tags" });
+  const chip = await within(listed).findByRole("option", {
+    name: /project\/a/,
+  });
+  const line = screen.getByRole("combobox", { name: "Find a tag" });
+  const drawn = chip.outerHTML;
+
+  await fireEvent.mouseEnter(chip);
+
+  expect(chip.outerHTML).toBe(drawn);
+  expect(line.getAttribute("aria-activedescendant")).toBeNull();
+});
+
 test("opens a new filter at the top, not where the list shrinking under it scrolled", async () => {
   let release: () => void = () => undefined;
   const gate = new Promise<void>((done) => (release = done));

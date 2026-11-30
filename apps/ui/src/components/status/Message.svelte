@@ -16,6 +16,15 @@
     ontoggle: () => void;
     ontake: (id: string) => void;
   } = $props();
+
+  /** What it happened to, and what parts it from what happened. */
+  const named = $derived(
+    notice.subject !== undefined
+      ? { lead: " ", said: notice.subject }
+      : notice.about !== undefined
+        ? { lead: ": ", said: notice.about }
+        : undefined,
+  );
 </script>
 
 {#key notice.id}
@@ -28,9 +37,7 @@
       : ''}"
   >
     <span role={notice.alarm === true ? "alert" : "status"}>
-      {notice.what}{#if notice.subject !== undefined}
-        <b>{notice.subject}</b>{:else if notice.about !== undefined}:
-        <b>{notice.about}</b
+      {notice.what}{#if named !== undefined}{named.lead}<b>{named.said}</b
         >{/if}{#if notice.alarm === true && notice.why !== undefined}: {notice.why}{/if}
     </span>
   </button>

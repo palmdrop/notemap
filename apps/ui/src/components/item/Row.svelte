@@ -468,13 +468,18 @@
     <div
       aria-hidden="true"
       data-uncovered="route"
-      class="absolute inset-y-0 right-0 flex items-center justify-end overflow-hidden pr-gutter transition-[background-color,color] duration-(--duration-short) ease-fade {offset <=
+      class="absolute inset-y-0 right-0 flex items-center justify-end overflow-hidden transition-[background-color,color] duration-(--duration-short) ease-fade {offset <=
       -ENOUGH
         ? 'bg-ink text-paper'
         : 'bg-off text-ink'}"
       style:width="{-offset}px"
     >
-      <Icon name="route" />
+      <span
+        class="flex w-[88px] flex-none flex-col items-center justify-center gap-1 text-small"
+      >
+        <Icon name="route" />
+        Route
+      </span>
     </div>
   {:else if offset > 0}
     <div

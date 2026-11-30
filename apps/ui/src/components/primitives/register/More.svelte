@@ -58,15 +58,15 @@
   <Foot>
     <div
       bind:this={foot}
-      class="flex items-center justify-between gap-3 text-small text-muted"
+      class="flex flex-col items-center gap-2 text-center text-small text-muted"
     >
-      {#if shown !== undefined && shown > 0}
-        <span class="tabular-nums">{shown} shown</span>
-      {/if}
       {#if offline}
         <span>{NO_MORE_OFFLINE}</span>
       {:else}
         <Box working={loading} onclick={onmore}>Load more</Box>
+      {/if}
+      {#if shown !== undefined && shown > 0}
+        <span class="tabular-nums">{shown} shown</span>
       {/if}
     </div>
   </Foot>

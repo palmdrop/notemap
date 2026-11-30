@@ -2539,7 +2539,7 @@ test("on a phone a row swiped left far enough opens the quick route, and a short
 
   await fireEvent.pointerDown(row, { pointerType: "touch", clientX: 300 });
   await fireEvent.pointerMove(row, { pointerType: "touch", clientX: 250 });
-  expect(uncovered("one", "route")).not.toBeNull();
+  expect(uncovered("one", "route")?.textContent?.trim()).toBe("Route");
   await fireEvent.pointerUp(row, { pointerType: "touch", clientX: 250 });
   expect(quick.item).toBeUndefined();
   expect(uncovered("one", "route")).toBeNull();
