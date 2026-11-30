@@ -183,6 +183,33 @@ test("the first page read is a skeleton of the list's view, there being nothing 
   expect(document.querySelector("[data-skeleton='lines']")).not.toBeNull();
 });
 
+test("before the pool has answered for the first page, the foot is a skeleton, whether or not the read has set out", async () => {
+  const scroll = watchingTheFoot();
+  const more = vi.fn();
+  const { rerender } = render(More, {
+    ...reading,
+    first: true,
+    answered: false,
+    onmore: more,
+  });
+
+  expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+  expect(document.querySelector("[data-skeleton]")).not.toBeNull();
+  scroll(true);
+  await Promise.resolve();
+  expect(more).not.toHaveBeenCalled();
+
+  // A first read that failed is asked for again by a press.
+  await rerender({
+    ...reading,
+    failed: true,
+    first: true,
+    answered: false,
+    onmore: more,
+  });
+  expect(screen.getByRole("button", { name: "Load more" })).toBeDefined();
+});
+
 test("the foot is watched whenever it is drawn, and not while a skeleton stands in for it", async () => {
   const watched: Element[] = [];
   vi.stubGlobal(

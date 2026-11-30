@@ -155,6 +155,10 @@ test("holds the block's place while the answer is in flight, and keeps it after"
   const asking = block("a.example");
   expect(asking.dataset["unfurl"]).toBe("asking");
   const reserved = asking.className;
+  const words = asking.lastElementChild?.className;
+  const picture = asking.querySelector("[data-picture]")?.className;
+  expect(words).toContain("h-[calc(");
+  expect(picture).toBeDefined();
 
   settle(
     json(200, { url: "https://a.example/", reached: true, title: "Arrived" }),
@@ -163,6 +167,9 @@ test("holds the block's place while the answer is in flight, and keeps it after"
   const read = block("a.example");
   expect(read.dataset["unfurl"]).toBe("read");
   expect(read.className).toBe(reserved);
+  // The words' room and the picture's are the same asking as read.
+  expect(read.lastElementChild?.className).toBe(words);
+  expect(read.querySelector("[data-picture]")?.className).toBe(picture);
 });
 
 test("draws one block per link in a note", async () => {
@@ -244,7 +251,7 @@ test("stands the asking mark inside the block while the daemon reads the link", 
   expect(block("A post").querySelector("[data-asking]")).toBeNull();
 });
 
-test("keeps no picture's room where the page offers none", async () => {
+test("draws a placeholder in the picture's room where the page offers none", async () => {
   await serving(true, {
     "https://a.example/post": () =>
       json(200, {
@@ -257,7 +264,47 @@ test("keeps no picture's room where the page offers none", async () => {
   render(Unfurls, { text: "read https://a.example/post" });
   await screen.findByText("A post");
 
-  expect(block("A post").querySelector(".aspect-square")).toBeNull();
+  const picture = block("A post").querySelector("[data-picture]");
+  expect(picture?.querySelector("svg")).not.toBeNull();
+  expect(picture?.querySelector("img")).toBeNull();
+});
+
+test("a picture that fails to load leaves the placeholder showing, in the same room", async () => {
+  await serving(true, {
+    "https://a.example/post": () =>
+      json(200, {
+        url: "https://a.example/post",
+        reached: true,
+        title: "A post",
+        image: "https://img.example/gone.png",
+      }),
+  });
+
+  render(Unfurls, { text: "read https://a.example/post" });
+  await screen.findByText("A post");
+  const picture = block("A post").querySelector("[data-picture]")!;
+  const image = picture.querySelector("img")!;
+
+  image.dispatchEvent(new Event("error"));
+
+  expect(image.hasAttribute("data-loaded")).toBe(false);
+  expect(image.className).toContain("opacity-0");
+  expect(picture.querySelector("svg")).not.toBeNull();
+});
+
+test("a link already answered is drawn as read at once when drawn again, never asking first", async () => {
+  await serving(true, {
+    "https://a.example/": () =>
+      json(200, { url: "https://a.example/", reached: true, title: "Held" }),
+  });
+
+  const first = render(Unfurls, { text: "https://a.example/" });
+  await screen.findByText("Held");
+  first.unmount();
+
+  render(Unfurls, { text: "https://a.example/" });
+  expect(block("Held").dataset["unfurl"]).toBe("read");
+  expect(unfurls()).toHaveLength(1);
 });
 
 test("draws nothing and asks nothing offline, and draws once the pool answers again", async () => {

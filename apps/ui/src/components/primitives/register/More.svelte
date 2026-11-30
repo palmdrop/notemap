@@ -11,6 +11,7 @@
     offline,
     failed,
     first = false,
+    answered = true,
     shown,
     view = "rows",
     onmore,
@@ -21,6 +22,11 @@
     failed: boolean;
     /** Nothing is drawn yet, so the read is the page itself rather than more of it. */
     first?: boolean;
+    /**
+     * The pool has answered for the first page. Before it has, there is
+     * nothing to have more of, whether or not the read has set out yet.
+     */
+    answered?: boolean;
     /** How many rows are drawn: the pool's pages carry no total, so only this is said. */
     shown?: number;
     /** How the list draws, for the skeleton standing in for its first page. */
@@ -52,21 +58,21 @@
   });
 </script>
 
-{#if first && loading && !offline}
+{#if first && !offline && !failed && (loading || !answered)}
   <Skeleton shape={view} />
 {:else}
   <Foot>
     <div
       bind:this={foot}
-      class="flex items-center justify-between gap-3 text-small text-muted"
+      class="flex flex-col items-center gap-2 text-center text-small text-muted"
     >
-      {#if shown !== undefined && shown > 0}
-        <span class="tabular-nums">{shown} shown</span>
-      {/if}
       {#if offline}
         <span>{NO_MORE_OFFLINE}</span>
       {:else}
         <Box working={loading} onclick={onmore}>Load more</Box>
+      {/if}
+      {#if shown !== undefined && shown > 0}
+        <span class="tabular-nums">{shown} shown</span>
       {/if}
     </div>
   </Foot>

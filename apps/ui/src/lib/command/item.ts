@@ -34,7 +34,7 @@ export type Surroundings = {
  * either changes the row or takes you somewhere. So every outcome speaks in
  * the status line, naming what it took rather than saying *copied* into the air.
  */
-async function copy(item: Item): Promise<void> {
+export async function copy(item: Item): Promise<void> {
   const about = aboutItem(item);
   try {
     await navigator.clipboard.writeText(client.says(item));

@@ -151,7 +151,11 @@
     ),
   );
 
-  const firing = $derived(firings.open.find((one) => one.item === id));
+  const flying = $derived(firings.open.filter((one) => one.item === id));
+  /** Routes in their windows whose records have not been read yet. */
+  const unread = $derived(
+    flying.filter((firing) => !drawn.some((one) => one.id === firing.record)),
+  );
 
   /** The manual mark standing on the item, which its box takes back. */
   const marked = $derived(
@@ -175,10 +179,9 @@
 
   // A route made here is drawn on its record's line, which is read for it.
   $effect(() => {
-    const flying = firing;
-    if (flying === undefined) return;
+    if (flying.length === 0) return;
     untrack(() => {
-      if (!drawn.some((one) => one.id === flying.record)) records.reread();
+      if (unread.length > 0) records.reread();
     });
   });
 
@@ -224,9 +227,9 @@
 
       <!-- A route in its window is said on its record's line; the box only
            stands in until that record has been read. -->
-      {#if firing !== undefined && !drawn.some((one) => one.id === firing.record)}
+      {#each unread as firing (firing.record)}
         <Windowed {firing} offline={!pool.yes} />
-      {/if}
+      {/each}
       <Routing
         boxed
         summary={item.routing}

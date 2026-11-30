@@ -561,7 +561,7 @@
     onbatch={(action) => batch.do(action)}
     offline={!pool.yes}
     pending={undrained.has(row.id)}
-    firing={firings.open.find((firing) => firing.item === row.id)}
+    firings={firings.open.filter((firing) => firing.item === row.id)}
     {opens}
     onselect={(how) => select(row.id, how)}
     onprocess={marking.on ? undefined : () => process(row)}
@@ -620,6 +620,7 @@
     <More
       loading={$queue.loading}
       first={rows.length === 0}
+      answered={!$queue.fromCache}
       view="lines"
       shown={rows.length}
       offline={!pool.yes}
@@ -652,6 +653,7 @@
       <More
         loading={$queue.loading}
         first={rows.length === 0}
+        answered={!$queue.fromCache}
         shown={rows.length}
         offline={!pool.yes}
         failed={$queue.failure !== undefined}

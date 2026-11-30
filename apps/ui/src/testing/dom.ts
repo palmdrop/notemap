@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, vi } from "vitest";
-import { cleanup } from "@testing-library/svelte";
+import { cleanup, createEvent, fireEvent } from "@testing-library/svelte";
 import { arriving } from "$lib/arrival";
 import { forgetEverything } from "$lib/candidate-cache";
 import { chordFor } from "$lib/command/bindings";
@@ -117,6 +117,53 @@ export function viewport(width: number): void {
     value: width,
   });
   window.dispatchEvent(new Event("resize"));
+}
+
+/** A finger still on an element after `drag`, going on at the drag's own pace. */
+export type Dragging = {
+  move(x: number): Promise<void>;
+  lift(): Promise<void>;
+  cancel(): Promise<void>;
+};
+
+/**
+ * A finger drawn across an element through `xs`, `every` ms apart. Events
+ * fired back to back would be a finger moving faster than any can, which a
+ * row reads as a flick: a gesture in a test takes as long as it says. Each
+ * event carries its own time, so no clock is faked and none turned back.
+ * Held, with `lift: false`, what it answers goes on from where it stopped.
+ */
+export async function drag(
+  element: Element,
+  xs: readonly number[],
+  { every = 300, lift = true }: { every?: number; lift?: boolean } = {},
+): Promise<Dragging> {
+  let at = 0;
+  let x = xs[0] ?? 0;
+  const fire = async (
+    kind: "pointerDown" | "pointerMove" | "pointerUp" | "pointerCancel",
+  ) => {
+    const event = createEvent[kind](element, {
+      pointerType: "touch",
+      clientX: x,
+    });
+    Object.defineProperty(event, "timeStamp", { value: at });
+    await fireEvent(element, event);
+  };
+  const dragging: Dragging = {
+    async move(to) {
+      at += every;
+      x = to;
+      await fire("pointerMove");
+    },
+    lift: () => fire("pointerUp"),
+    cancel: () => fire("pointerCancel"),
+  };
+
+  await fire("pointerDown");
+  for (const to of xs.slice(1)) await dragging.move(to);
+  if (lift) await dragging.lift();
+  return dragging;
 }
 
 /** What the browser says about reachability, which jsdom fixes at `true`. */

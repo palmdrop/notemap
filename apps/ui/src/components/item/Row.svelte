@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from "svelte";
+
   import type { BatchAction, Item } from "@notemap/client";
 
   import Edit from "$components/item/Edit.svelte";
@@ -28,6 +30,7 @@
   import { became, editable } from "$lib/lineage";
   import {
     bringIntoView,
+    duration,
     fade,
     following,
     leave,
@@ -36,16 +39,28 @@
   } from "$lib/motion";
   import { pickedBy, type Picked } from "$lib/marking.svelte";
   import { noteHeld } from "$lib/held-hint.svelte";
+  import { copyable } from "$lib/clipboard";
+  import { client } from "$lib/client";
+  import { copy } from "$lib/command/item";
   import { DISCARD, MANUAL, refusalFor, type ByHand } from "$lib/processing";
   import { discard, manual } from "$lib/quick";
   import { swiped } from "$lib/swiped.svelte";
+  import {
+    FLICK_WINDOW,
+    flickOf,
+    glideMs,
+    readingOf,
+    speedOf,
+    type Reading,
+    type Sample,
+  } from "$lib/swipe";
   import { recordsOf } from "$lib/records.svelte";
   import { undrainedSince } from "$lib/undrained-since";
 
   /**
-   * One row, on either register. The queue's says nothing about what became
-   * of an item, every row on it being unrouted; the feed's says it in a word
-   * where there is one, and in a line saying where it went.
+   * One row, on either register. What became of an item is said in a word
+   * where there is one, and in a line saying where it went: on the feed for
+   * every row, on the queue only for a row held after a decision on it.
    */
   let {
     item,
@@ -63,7 +78,7 @@
     cached = false,
     motion,
     foot = true,
-    firing,
+    firings = [],
     onselect,
     onprocess,
   }: {
@@ -91,8 +106,8 @@
     cached?: boolean;
     /** Whether the list's latest change is one a read brought; absent, nothing moves. */
     motion?: { readonly still: boolean };
-    /** Its route in its window, said on the row as on the line, with Cancel. */
-    firing?: Firing | undefined;
+    /** Its routes in their windows, oldest first, said on the row as on the line, each with Cancel. */
+    firings?: readonly Firing[];
     /** Whether a selected row draws its actions under it; the item view docks its own. */
     foot?: boolean;
     /** Absent where the row is the whole surface, and there is nothing to select it from. */
@@ -137,6 +152,8 @@
     watching.observe(element);
     return () => watching.disconnect();
   }
+
+  const copies = $derived(copyable() && client.says(item) !== "");
 
   /** The pointer is over the row, where a marked row offers its `+`. */
   let pointed = $state(false);
@@ -201,20 +218,61 @@
    * finger. On the queue a swipe right stands the row open on Manual and
    * Discard, until one is taken, the row is tapped or the list moves. One that
    * starts within the edge's 24px is the system's back gesture, not the row's.
+   * A touch read as a scroll leaves the row where it is until it lifts.
    */
   const EDGE = 24;
   const ENOUGH = 80;
   /** How far a row swiped right stands open: two actions of 88px. */
   const SHELF = 176;
-  let swipe = $state<{ from: number; base: number; dx: number } | undefined>(
-    undefined,
-  );
+  type Swipe = {
+    readonly from: Sample;
+    readonly base: number;
+    readonly dx: number;
+    readonly reading: Reading;
+    /** Where the finger was when it became a swipe: the row moves from there, not with a jump. */
+    readonly follows?: number;
+    /** The start, and the moments the flick is read from. */
+    readonly samples: readonly Sample[];
+  };
+  let swipe = $state<Swipe | undefined>(undefined);
   const swipes = $derived(
     !width.wide && !marking && surface !== "item" && onprocess !== undefined,
   );
   const shelves = $derived(swipes && surface === "queue");
   const shelved = $derived(shelves && swiped.id === item.id);
   const offset = $derived(swipe?.dx ?? (shelved ? SHELF : 0));
+
+  /** How long the glide to rest takes, timed as the row is let go. */
+  let glideFor = $state<number | undefined>(undefined);
+  /** Where a row let go set out from: what it uncovered stays under it until it is home. */
+  let gliding = $state<number | undefined>(undefined);
+  const uncovers = $derived(offset !== 0 ? offset : (gliding ?? 0));
+  let rested = 0;
+  let glided: ReturnType<typeof setTimeout> | undefined;
+  let timed: ReturnType<typeof setTimeout> | undefined;
+
+  $effect.pre(() => {
+    const now = offset;
+    const was = rested;
+    rested = now;
+    untrack(() => {
+      clearTimeout(glided);
+      const home =
+        now === 0 && was !== 0 && swipe === undefined && duration("long") > 0;
+      gliding = home ? was : undefined;
+      if (home) {
+        glided = setTimeout(
+          () => (gliding = undefined),
+          glideFor ?? duration("long"),
+        );
+      }
+    });
+  });
+
+  $effect(() => () => {
+    clearTimeout(glided);
+    clearTimeout(timed);
+  });
 
   /** The row last opened from this list, marked as the reader's place and not as a selection. */
   $effect(() => {
@@ -278,15 +336,40 @@
     const x = event.clientX;
     if (x < EDGE || x > window.innerWidth - EDGE) return;
     const base = shelved ? SHELF : 0;
-    swipe = { from: x, base, dx: base };
+    const from = sampled(event);
+    swipe = { from, base, dx: base, reading: "undecided", samples: [from] };
+  }
+
+  function sampled(event: PointerEvent): Sample {
+    return { x: event.clientX, y: event.clientY, t: event.timeStamp };
   }
 
   function swipeAlong(event: PointerEvent): void {
-    if (swipe === undefined) return;
-    const moved = event.clientX - swipe.from;
-    if (Math.abs(moved) > 10) letGo();
+    if (swipe === undefined || swipe.reading === "scroll") return;
+    const at = sampled(event);
+    const reading =
+      swipe.reading === "undecided" ? readingOf(swipe.from, at) : swipe.reading;
+    if (reading !== "undecided") letGo();
+    if (reading === "scroll") {
+      swipe = { ...swipe, reading, dx: swipe.base };
+      return;
+    }
+    const samples = [
+      swipe.from,
+      ...swipe.samples.slice(1).filter((one) => one.t >= at.t - FLICK_WINDOW),
+      at,
+    ];
+    if (reading === "undecided") {
+      swipe = { ...swipe, samples };
+      return;
+    }
+    const follows = swipe.follows ?? at.x;
+    const moved = at.x - follows;
     swipe = {
       ...swipe,
+      reading,
+      follows,
+      samples,
       // From an open row a drag left only puts it back.
       dx: Math.max(
         swipe.base > 0 ? 0 : -Infinity,
@@ -300,17 +383,24 @@
     const was = swipe;
     swipe = undefined;
     if (was === undefined) return;
-    if (was.dx <= -ENOUGH) {
+    const flick = was.reading === "swipe" ? flickOf(was.samples) : 0;
+    const open = was.base > 0;
+    if (was.dx <= -ENOUGH || (!open && flick === -1)) {
       swiped.shut();
       onprocess?.();
     } else if (
       shelves &&
-      was.dx >= was.base + (was.base === 0 ? ENOUGH : -ENOUGH)
+      flick !== -1 &&
+      (flick === 1 || was.dx >= was.base + (open ? -ENOUGH : ENOUGH))
     ) {
       swiped.open(item.id);
     } else if (shelved) {
       swiped.shut();
     }
+    const rest = shelves && swiped.id === item.id ? SHELF : 0;
+    glideFor = glideMs(rest - was.dx, speedOf(was.samples));
+    clearTimeout(timed);
+    timed = setTimeout(() => (glideFor = undefined), glideFor);
   }
 
   /** The editable shape, for the bar that saves it. */
@@ -383,9 +473,10 @@
 </script>
 
 {#snippet facts()}
-  {#if firing !== undefined}
+  {#each firings as firing (firing.record)}
     <Windowed {firing} {offline} />
-  {:else if turned !== undefined}
+  {/each}
+  {#if firings.length === 0 && turned !== undefined}
     <!-- A delivery turned down after its window: the item is back, and says why. -->
     <p class="mt-2 flex items-start gap-2 text-small text-danger">
       <Icon name="route" class="mt-px size-4 flex-none" />
@@ -422,8 +513,8 @@
     </div>
   {/if}
 
-  <!-- A route takes no room in the queue: its window is said in its own box. -->
-  {#if finished && routed && surface !== "queue"}
+  <!-- A route in its window is said in its own box, so it takes no room here. -->
+  {#if finished && routed && (surface !== "queue" || firings.length === 0)}
     <Routing
       summary={item.routing}
       records={records.all}
@@ -463,25 +554,30 @@
   out:leave={{ still: motion?.still ?? true }}
   {@attach following}
 >
-  {#if offset < 0}
+  {#if uncovers < 0}
     <!-- What a swipe left uncovers: the route it opens, in ink once it would. -->
     <div
       aria-hidden="true"
       data-uncovered="route"
-      class="absolute inset-y-0 right-0 flex items-center justify-end overflow-hidden pr-gutter transition-[background-color,color] duration-(--duration-short) ease-fade {offset <=
+      class="absolute inset-y-0 right-0 flex items-center justify-end overflow-hidden transition-[background-color,color] duration-(--duration-short) ease-fade {uncovers <=
       -ENOUGH
         ? 'bg-ink text-paper'
         : 'bg-off text-ink'}"
-      style:width="{-offset}px"
+      style:width="{-uncovers}px"
     >
-      <Icon name="route" />
+      <span
+        class="flex w-[88px] flex-none flex-col items-center justify-center gap-1 text-small"
+      >
+        <Icon name="route" />
+        Route
+      </span>
     </div>
-  {:else if offset > 0}
+  {:else if uncovers > 0}
     <div
       data-uncovered="by-hand"
       inert={!shelved}
       class="absolute inset-y-0 left-0 flex overflow-hidden"
-      style:width="{offset}px"
+      style:width="{uncovers}px"
     >
       {@render shelf(MANUAL, "check", "Manual")}
       {@render shelf(DISCARD, "trash", "Discard")}
@@ -518,11 +614,14 @@
       swiped.shut();
     }}
     style:translate={offset === 0 ? undefined : `${String(offset)}px 0`}
+    style:--glide={glideFor === undefined ? undefined : `${String(glideFor)}ms`}
     class="relative col-span-full grid min-h-row scroll-mt-held grid-cols-subgrid self-start border-b border-rule {swipes
       ? 'touch-pan-y'
-      : ''} {swipe === undefined
-      ? 'transition-[background-color,translate]'
-      : 'transition-[background-color]'} duration-(--duration-short) ease-fade has-[[data-stamp]:focus-visible]:outline-2 has-[[data-stamp]:focus-visible]:-outline-offset-2 has-[[data-stamp]:focus-visible]:outline-ink {cursor &&
+      : ''} {swipe !== undefined
+      ? 'transition-[background-color] duration-(--duration-short) ease-fade'
+      : swipes
+        ? '[transition:background-color_var(--duration-short)_var(--ease-fade),translate_var(--glide,var(--duration-long))_var(--ease-glide)]'
+        : 'transition-[background-color,translate] duration-(--duration-short) ease-fade'} has-[[data-stamp]:focus-visible]:outline-2 has-[[data-stamp]:focus-visible]:-outline-offset-2 has-[[data-stamp]:focus-visible]:outline-ink {cursor &&
     modality.keys
       ? 'outline-1 -outline-offset-1 outline-ink'
       : ''} {marked
@@ -574,11 +673,28 @@
       {/if}
     </Rail>
 
+    {#snippet copyBox()}
+      {#if copies}
+        <Box icon="copy" title="Copy (c)" onclick={() => void copy(item)}
+          ><span class="sr-only">Copy</span></Box
+        >
+      {/if}
+    {/snippet}
+
+    {#snippet copyBeside()}
+      {#if pointed && width.wide && !marking && editing === undefined}
+        <span transition:fade class="flex justify-end">
+          {@render copyBox()}
+        </span>
+      {/if}
+    {/snippet}
+
     {#snippet routeBeside()}
       {#if pointed && width.wide && !marking && reach !== undefined && surface === "queue"}
         {@const manualRefused = refusalFor(MANUAL, item, offline)}
         {@const discardRefused = refusalFor(DISCARD, item, offline)}
         <span transition:fade class="flex justify-end gap-1">
+          {@render copyBox()}
           <Box
             icon="check"
             title={manualRefused ?? "Manual (m)"}
@@ -605,7 +721,10 @@
       onreach={reach}
       aside={surface === "queue" && onprocess !== undefined
         ? routeBeside
-        : undefined}
+        : surface === "feed"
+          ? copyBeside
+          : undefined}
+      holds={surface === "queue" ? "several" : "one"}
     >
       {#if editing !== undefined}
         <Edit {editing} />

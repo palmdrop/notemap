@@ -18,12 +18,26 @@ export function refusedLink(error: unknown): boolean {
  */
 const asked = new WeakMap<Client, Map<string, Promise<Unfurl | undefined>>>();
 
-export function unfurled(url: string): Promise<Unfurl | undefined> {
-  let held = asked.get(client);
+/** What was answered, kept so a block drawn again starts from it rather than asking. */
+export type Answered = Unfurl | "refused";
+const answered = new WeakMap<Client, Map<string, Answered>>();
+
+function heldFor<T>(by: WeakMap<Client, Map<string, T>>): Map<string, T> {
+  let held = by.get(client);
   if (held === undefined) {
     held = new Map();
-    asked.set(client, held);
+    by.set(client, held);
   }
+  return held;
+}
+
+/** An answer already in hand for this link, without waiting a turn for it. */
+export function unfurledNow(url: string): Answered | undefined {
+  return answered.get(client)?.get(url);
+}
+
+export function unfurled(url: string): Promise<Unfurl | undefined> {
+  const held = heldFor(asked);
   const reading = held.get(url);
   if (reading !== undefined) return reading;
 
@@ -32,9 +46,11 @@ export function unfurled(url: string): Promise<Unfurl | undefined> {
   answer.then(
     (unfurl) => {
       if (unfurl === undefined) held.delete(url);
+      else heldFor(answered).set(url, unfurl);
     },
     (error: unknown) => {
-      if (!refusedLink(error)) held.delete(url);
+      if (refusedLink(error)) heldFor(answered).set(url, "refused");
+      else held.delete(url);
     },
   );
   return answer;

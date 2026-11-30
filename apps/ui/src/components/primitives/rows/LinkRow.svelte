@@ -2,6 +2,7 @@
   import type { Snippet } from "svelte";
 
   import Icon, { type IconName } from "$components/primitives/icon/Icon.svelte";
+  import { folderCut } from "$lib/cut";
 
   /**
    * A row that goes somewhere or does one thing: an icon, a name with a line
@@ -24,6 +25,7 @@
     aside,
     label,
     lineDanger = false,
+    path,
     strong = false,
     why,
   }: {
@@ -45,6 +47,11 @@
     label?: string;
     /** The line says something wrong. */
     lineDanger?: boolean;
+    /**
+     * Where the line starts with a place: the line is kept to one row by
+     * cutting that place's folders, and the rest of it is kept whole.
+     */
+    path?: string;
     /** The one a typed line has narrowed to. */
     strong?: boolean;
     /** Why it cannot be taken, said in its line's place. */
@@ -73,7 +80,7 @@
   {/if}
   <span class="min-w-0">
     <span
-      class="flex flex-wrap items-center gap-2 {strong
+      class="flex flex-wrap items-center gap-2 wrap-anywhere {strong
         ? 'font-semibold'
         : ''} {danger && why === undefined
         ? 'text-danger'
@@ -84,9 +91,21 @@
       {title}
       {#if badge !== undefined}{@render badge()}{/if}
     </span>
-    {#if (why ?? line) !== undefined}
+    {#if why === undefined && line !== undefined && path !== undefined && line.startsWith(path)}
+      {@const cut = folderCut(path)}
       <small
-        class="block text-small {lineDanger && why === undefined
+        title={line}
+        class="flex min-w-0 text-small whitespace-pre {lineDanger
+          ? 'text-danger'
+          : 'text-muted'}"
+        ><span class="min-w-0 truncate">{cut.head}</span><span
+          class="max-w-full flex-none truncate"
+          >{cut.end}{line.slice(path.length)}</span
+        ></small
+      >
+    {:else if (why ?? line) !== undefined}
+      <small
+        class="block text-small wrap-anywhere {lineDanger && why === undefined
           ? 'text-danger'
           : 'text-muted'}">{why ?? line}</small
       >

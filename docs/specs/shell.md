@@ -1,8 +1,16 @@
 # Spec: The web shell
 
 **Status**: Implemented
-**Last updated**: 2026-11-27
+**Last updated**: 2026-11-30
 **Shipped**:
+
+- 2026-11-30 — **Fixes after the phone-first rebuild.** A scroll never moves a row, and a flick
+  swipes; a swipe left says Route; a held row marked manual says so; each route in its window has
+  its own line; a hovered row offers Copy; a list read cold draws its skeleton, never `load more`;
+  a link preview keeps one shape and marks a missing picture; search is a box on a phone; a filter
+  tag changes only when pressed; a template's place is cut in its folders; the status line spaces
+  what happened from what it happened to; the installed app's splash is the icon's grey. See
+  [new-design-fixes](../plans/new-design-fixes.md).
 
 - 2026-11-27 — **Starts offline-first.** Nothing waits on knowing who is signed in: the store is
   drawn at once, and sign-in only on an answer that nobody is. Reach is said only once known, and a
@@ -1265,7 +1273,8 @@ row leaves the queue and is seen on the feed, which offers nothing and keeps eve
 before, and a first trigger tag only seemed to hold it)*: a decision made on it — `manual`,
 `discard`, a trigger tag, a route made on the surface and come back from — takes it off the queue
 and leaves it drawn where it stood, from the client's own copy, with its state word and its routing
-line, so the decision can be looked at and taken back from the row it was made on. `esc`, `j`/`k`
+line (`✓ Manual` for a manual mark; until 2026-11-30 the queue drew no routing line, so a manual
+mark said nothing on its row), so the decision can be looked at and taken back from the row it was made on. `esc`, `j`/`k`
 or selecting another row lets it go, and **letting go is when it slides out** *(2026-09-25)*: the
 selection is already on the next row while it does, and no key can land on a row on its way out.
 So `D` `D` `D` no longer walks the list — `D` `j` `D` `j` does — which is the price of being able to
@@ -1399,7 +1408,9 @@ source, then the **tags** — each a box that can be on, filled and ticked when 
 found by typing into a line, and the trigger tags apart under **Templates**, each the route icon
 and its name. Its foot is `clear n` and **Show**. **Search moved to the header** *(2026-11-13)*: on
 a phone the search icon, or `/`, turns the header into the search line, `Search the queue`, with a
-way back; when wide the line is always in the header. The list head holds only what a batch does.*
+way back; when wide the line is always in the header. The list head holds only what a batch does.
+**The search line is a box at every width** *(2026-11-30; on a phone it was ruled under until
+then)*.*
 
 *Added 2026-09-28.* **The list head holds a `tags ▾` control beside the order**, the way to a
 **filter** ([CONTEXT.md](../../CONTEXT.md)) and what answers which tags exist at all, which nothing
@@ -1416,8 +1427,10 @@ tag.
   one, as the pool counts them. Typing narrows the list as completion does. `f` opens it from
   either surface.
 - **Pressing a tag, or `⏎` on the walked one, takes it into the filter or out of it**, and the
-  panel stays open for the next. `↑`/`↓` walk the lines, the walked one bold; a tag in the filter is
-  marked `▸`. `esc`, or leaving the panel, shuts it and changes nothing.
+  panel stays open for the next. `↑`/`↓` walk the lines, the walked one outlined *(2026-11-30; it
+  was bold, and followed the pointer)* — whenever the line holds a word, on a phone too, since
+  `⏎` takes it from any keyboard; only the line moves the walk, so a tag changes when it is
+  pressed and never when pointed at. A tag in the filter is marked `▸`. `esc`, or leaving the panel, shuts it and changes nothing.
 - **`clear 2` beside the line takes the whole filter off** at once, one entry on the history, the
   count saying how much it takes. Drawn only while there is a filter, and it has no key.
 - **Any set can be taken**, whether or not an item carries all of it: a filter no item answers says
@@ -1535,8 +1548,9 @@ it says so, and its templates stay drawn and cannot be pressed.
 **It is reached** from the item's Route, from a row's Route under the pointer when wide, by **a
 swipe left on a row** on a phone — the row following the finger, and a swipe that starts within
 24px of either edge left to the system's back gesture — and with `p` wherever an item is in hand.
-**What the swipe uncovers is the route** *(2026-11-25)*: the route mark on the grey `off` behind
-the row, turning ink once the swipe has gone far enough to open it.
+**What the swipe uncovers is the route** *(2026-11-25)*: the route mark over the word `Route`
+*(2026-11-30)*, as the shelf's buttons are drawn, on the grey `off` behind the row, turning ink once
+the swipe has gone far enough to open it.
 
 **A queue row swiped right stands open on Manual and Discard** *(2026-11-25)*, two buttons behind
 it, Discard in red. A tap on either acts at once, with `undo` on the status line as from the item;
@@ -1545,6 +1559,16 @@ or leaving the queue puts it back and opens nothing; from an open row a drag lef
 back, never as far as the route. Buttons rather
 than a second, longer swipe: two actions told apart by how far a finger went are taken by mistake.
 The feed swipes left only, its rows not all still to be decided.
+**A touch is a swipe or a scroll, decided once** *(2026-11-30)*: nothing moves until the finger
+has gone 10px, and a move further sideways than up or down is a swipe — the same split the
+browser makes, which scrolls a row only up and down, so every touch moves the row or the list and
+none moves nothing. Anything else is the list's scroll, and the row stays still until the finger
+lifts, however it drifts after, so scrolling the queue never moves a row. **The row follows from where the swipe was told
+apart**, not from where the finger came down, so it sets off from rest rather than jumping the
+10px it waited. **Let go, it glides to rest**, setting out at the speed the finger left it at and
+slowing into place, on `--ease-glide`; what it uncovered stays drawn under it until it is home. **A flick does what a full swipe would**: a
+swipe of at least 30px, released at 0.6px/ms or more in the way it went, opens the route or the
+shelf, or puts an open row back. A swipe slowed or pulled back before it is let go is no flick.
 `process` is the quick route's command now; the route page is reached through it.
 
 **A route made from it is in its window at once** ([below](#the-status-line)): drawn on the line,
@@ -1553,7 +1577,9 @@ and on its row.
 **A route in its window keeps its row** *(2026-11-13)*, by hand or by trigger tag. The pool has
 already taken the item off the queue, so the row is drawn from what the list last held of it, at
 its place in the order, with a box-grey line: the spinner, `Routing by **Todo**, list Next`, the
-seconds left, and **Cancel** (not offline). Cancelled, it is work again and stays. When the window
+seconds left, and **Cancel** (not offline). **Each route in its window has a line of its own**
+*(2026-11-30)*: two trigger tags on one item are two lines, oldest first, each with its Cancel,
+rather than the second waiting unseen behind the first. Cancelled, it is work again and stays. When the window
 closes the row **slides out sideways and the rows below close up**; the line goes on saying the
 delivery's next step, `Sending to Vault`, until it lands. *(Amended 2026-11-18, after the
 review.)* **A reload does not lose a window**: on start the shell reads the log for windows still
@@ -2536,7 +2562,11 @@ whole row, drawn only while the keys are what is being used. **No strip** opens 
 a selected row: its actions are the keys and the hovered Route. **A queue row under the pointer,
 selected or not, offers Manual and Discard beside its Route** *(2026-11-25)*, the two as icons
 named on hover, acting at once with `undo` as from the item; the column beside the words is held
-wide enough for all three, so a hover moves nothing. **While rows are selected the
+wide enough for all of them, so a hover moves nothing. **A row under the pointer, on the queue
+and on the feed, offers Copy** *(2026-11-30)*, an icon first among them, taking the item's words as
+`c` does, where the browser has a clipboard and the item has words; the feed holds a column of
+one box's width for it on every row, words or none, and offers it
+only while the row is not being edited. **While rows are selected the
 header is the selection's** — × and `n selected` with All, and when wide Discard, Tag and Route
 beside them; on a phone those dock at the foot and the + stands aside. When wide, a row under
 the pointer offers **+ tag**, so a tag is added without leaving the list. **The batch's bar** says `n selected` on its line, with All and Clear, and holds
@@ -3216,7 +3246,8 @@ there. `j` past the last row held reads the next page and steps into it — wait
 already being read rather than giving up on the step — unless the reader has moved or let go in
 the meantime. `load more` stays: it is how the keyboard asks without walking, and how a read that
 failed is asked for again, since scrolling never retries one. While a page is read the foot draws
-the asking mark in the width `load more` already took. **The drained queue is one line where the rows were** —
+the asking mark in the width `load more` already took, centred in the foot with `n shown` under it
+*(2026-11-30)*. **The drained queue is one line where the rows were** —
 `Queue is empty.` — at the queue's left, with no room above it beyond the list's own *(amended
 2026-10-08; it was `Nothing left to process.`, set in the body column's position)*. The empty
 list stays under it *(2026-10-01)*, so the last row out slides out and the first capture into it
@@ -3429,7 +3460,7 @@ of a grid.
 
 **Templates** sits under Destinations, unchanged in what it draws and how it asks: one line per
 template — name, destination, its trigger tag as the queue draws one (the route icon and the name
-after `route/` since 2026-11-13; bold small-caps of it before), the place it files to, and what it last answered — and, opened, the facts `TAG`,
+after `route/` since 2026-11-13; bold small-caps of it before), the place it files to — kept to one line by cutting its folders, never its name or the destination's *(2026-11-30)* — and what it last answered — and, opened, the facts `TAG`,
 `DESTINATION`, `ACTION` and `PLACE` — `OUTPUT attachments only` in place of `ACTION` for a template that
 places the attachments alone *(2026-10-08)* — then **one fact per setting the template takes for its deliveries**
 — `FRONTMATTER none` on its own line rather than after the place *(2026-10-01)* — then `IF MISSING` and
@@ -3828,7 +3859,13 @@ image already follows, and with no referrer. It is **automatic, everywhere a not
 the rows on the queue and the feed, the item surface, and the process surface. **The picture's
 room is kept in every state** *(2026-09-25)*, a square at the block's left whether or not a picture
 comes, and a picture fades in over it once it has arrived, so the words beside it never move.
-A block still asking draws the host alone. **A link with nothing to show folds away**
+**The square holds a link mark until a picture covers it** *(2026-11-30)*: where the page offers
+none, and where the one it offers fails to load, the mark stays, so the room reads as no picture
+rather than as empty space. **The block keeps the body's size wherever it is drawn**
+*(2026-11-30)*: on the item, whose words are larger, its four lines are still the body's four, so
+its last line is never cut. A block still asking draws the host alone. **A link already answered
+is drawn answered** *(2026-11-30)*: a row drawn again starts from the answer in hand, never asking
+for a frame first. **A link with nothing to show folds away**
 *(2026-10-01; each said so in a block of its own before it — `says nothing about itself`, `out of
 reach`, `not read`)*: one whose page said nothing, one that could not be reached — by the daemon,
 or the daemon by this device, which is asked again the next time it is drawn — and one the daemon
@@ -3860,7 +3897,10 @@ row, and adding a renderer later is additive.
 **The shell can be installed** from a browser that installs web apps. It runs standalone, with its
 own icon, name and window. It is the same shell, served by the same daemon from the same origin:
 installing changes where it opens from, not what it is or how it reaches the pool. The daemon has to
-be reached over HTTPS for a browser to offer it.
+be reached over HTTPS for a browser to offer it. **Its splash is the icon's grey** *(2026-11-30)*: the
+manifest's `background_color` is the icon's own `#e9e6df`, in either theme, there being no dark
+variant of it. On Android the browser draws the splash and sets the name under the icon in the
+system's face, not the display face, and nothing the shell says changes that.
 
 **It opens without the daemon.** A service worker keeps the shell's own files: the build, the faces,
 the icons and the manifest. **Every page is drawn from those, at once** *(amended 2026-11-26)*:

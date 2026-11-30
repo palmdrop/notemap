@@ -5,7 +5,14 @@ import {
   screen,
   within,
 } from "@testing-library/svelte";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from "vitest";
 import { tick } from "svelte";
 
 import { anItem, json, read, routeOf } from "@notemap/client/testing";
@@ -15,7 +22,8 @@ import { notices } from "$lib/notices.svelte";
 import { quick } from "$lib/quicking.svelte";
 import { arriving } from "$lib/arrival";
 import { NO_MORE_OFFLINE } from "$lib/said";
-import { keyboard, online, viewport } from "$testing/dom";
+import { drag, keyboard, online, viewport } from "$testing/dom";
+import { SLOP } from "$lib/swipe";
 import { registering, said } from "$testing/highlights";
 import { remember } from "$lib/order";
 import { remember as rememberView } from "$lib/view";
@@ -451,7 +459,11 @@ test("says nothing in the register about a queue the pool has not answered for",
 });
 
 test("offers no page it cannot fetch while the pool is out of reach", async () => {
-  const transport = pool(queued("one"));
+  const transport = pool((request) =>
+    routeOf(request) === "GET /v1/queue"
+      ? json(200, { values: [anItem("one")], next: "/v1/queue?after=one" })
+      : json(200, { values: [] }),
+  );
 
   render(Queue);
   expect(
@@ -769,6 +781,37 @@ test("the queue is not empty while its last row is held", async () => {
 
   await fireEvent.keyDown(window, { key: "Escape" });
   await screen.findByText("Queue is empty.");
+});
+
+test("a held row marked manual says so where it stands", async () => {
+  const record = {
+    id: "r",
+    item: "one",
+    at: "2026-09-03T10:00:00.000Z",
+    state: "delivered",
+    target: { kind: "user" },
+  };
+  let queued = [anItem("one")];
+  pool((request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/queue") return json(200, { values: queued });
+    if (route === "POST /v1/items/one/mark-processed") {
+      queued = [];
+      return json(200, record);
+    }
+    if (route === "GET /v1/items/one/routing") {
+      return json(200, { values: [record] });
+    }
+    return json(200, { values: [] });
+  });
+
+  render(Queue);
+  await screen.findByText("one");
+  await open(0);
+  await run("manual");
+
+  const row = screen.getByText("one").closest("[data-row]") as HTMLElement;
+  expect(await within(row).findByText("Manual")).toBeDefined();
 });
 
 test("walking off a held row leaves it behind", async () => {
@@ -2323,6 +2366,35 @@ test("a route in its window keeps its row, counting down with Cancel", async () 
   firings.clear();
 });
 
+test("two routes in their windows on one row are both said, each with its own Cancel", async () => {
+  let held = ["one", "two"];
+  pool((request) =>
+    routeOf(request) === "GET /v1/queue"
+      ? json(200, { values: held.map((id) => anItem(id)) })
+      : json(200, { values: [] }),
+  );
+
+  render(Listed);
+  await screen.findByText("one");
+
+  const until = Date.now() + 10_000;
+  firings.opened({ record: "r1", item: "one", name: "Vault", until });
+  firings.opened({ record: "r2", item: "one", name: "Wiki", until });
+  held = ["two"];
+  await client.loadQueue();
+
+  await vi.waitFor(() => {
+    expect(screen.getAllByText(/Routing by/)).toHaveLength(2);
+  });
+  expect(document.querySelectorAll('[data-row="one"]')).toHaveLength(1);
+  for (const name of ["Vault", "Wiki"]) {
+    expect(
+      screen.getByRole("button", { name: `Cancel routing ${name}` }),
+    ).toBeDefined();
+  }
+  firings.clear();
+});
+
 test("a route's row leaves once its window has closed", async () => {
   pool((request) => {
     const route = routeOf(request);
@@ -2518,12 +2590,12 @@ test("selecting takes the head, × lets go, and on a phone the + gives the foot 
   expect(screen.queryByText("1 selected")).toBeNull();
 });
 
-/** A finger drawn across a row, from one x to another. */
-async function swipe(row: Element, from: number, to: number) {
-  await fireEvent.pointerDown(row, { pointerType: "touch", clientX: from });
-  await fireEvent.pointerMove(row, { pointerType: "touch", clientX: to });
-  await fireEvent.pointerUp(row, { pointerType: "touch", clientX: to });
-}
+/**
+ * A finger drawn unhurried across a row, from one x to another, through the
+ * slop where the row has not yet decided to follow it.
+ */
+const swipe = (row: Element, from: number, to: number) =>
+  drag(row, [from, from + Math.sign(to - from) * SLOP, to]);
 
 const uncovered = (id: string, what: string) =>
   document
@@ -2537,10 +2609,9 @@ test("on a phone a row swiped left far enough opens the quick route, and a short
   await screen.findByText("one");
   const row = document.querySelector('[data-row="one"]')!;
 
-  await fireEvent.pointerDown(row, { pointerType: "touch", clientX: 300 });
-  await fireEvent.pointerMove(row, { pointerType: "touch", clientX: 250 });
-  expect(uncovered("one", "route")).not.toBeNull();
-  await fireEvent.pointerUp(row, { pointerType: "touch", clientX: 250 });
+  const finger = await drag(row, [300, 300 - SLOP, 250], { lift: false });
+  expect(uncovered("one", "route")?.textContent?.trim()).toBe("Route");
+  await finger.lift();
   expect(quick.item).toBeUndefined();
   expect(uncovered("one", "route")).toBeNull();
 
@@ -2572,6 +2643,67 @@ test("on a phone a queue row swiped right stands open on Manual and Discard, and
   });
   expect(notices.shown.at(-1)?.offer?.label).toBe("undo");
   expect(uncovered("one", "by-hand")).toBeNull();
+});
+
+test("on a phone a touch read as a scroll moves no row, however far it drifts sideways after", async () => {
+  viewport(390);
+  pool(queued("one"));
+  render(Listed);
+  await screen.findByText("one");
+  const row = document.querySelector('[data-row="one"]')!;
+  const touch = { pointerType: "touch" };
+
+  await fireEvent.pointerDown(row, { ...touch, clientX: 100, clientY: 300 });
+  await fireEvent.pointerMove(row, { ...touch, clientX: 104, clientY: 304 });
+  expect((row as HTMLElement).style.translate).toBe("");
+  await fireEvent.pointerMove(row, { ...touch, clientX: 112, clientY: 340 });
+  await fireEvent.pointerMove(row, { ...touch, clientX: 220, clientY: 360 });
+  expect((row as HTMLElement).style.translate).toBe("");
+  expect(uncovered("one", "by-hand")).toBeNull();
+  await fireEvent.pointerUp(row, { ...touch, clientX: 220, clientY: 360 });
+
+  expect(uncovered("one", "by-hand")).toBeNull();
+  expect(quick.item).toBeUndefined();
+});
+
+test("on a phone a row starts to follow the finger from where the swipe was told apart, without a jump", async () => {
+  viewport(390);
+  pool(queued("one"));
+  render(Listed);
+  await screen.findByText("one");
+  const row = document.querySelector('[data-row="one"]') as HTMLElement;
+
+  const finger = await drag(row, [300, 300 - SLOP], { lift: false });
+  expect(row.style.translate).toBe("");
+  await finger.move(285);
+  expect(row.style.translate).toBe("-5px 0");
+  await finger.cancel();
+});
+
+test("on a phone a flick does what a full swipe would, and a slow short swipe does not", async () => {
+  viewport(390);
+  pool(queued("one", "two"));
+  render(Listed);
+  await screen.findByText("one");
+  const one = document.querySelector('[data-row="one"]')!;
+  const two = document.querySelector('[data-row="two"]')!;
+
+  await drag(one, [100, 120, 150]);
+  expect(uncovered("one", "by-hand")).toBeNull();
+
+  await drag(one, [100, 120, 150], { every: 20 });
+  expect(uncovered("one", "by-hand")).not.toBeNull();
+
+  await drag(two, [300, 280, 250], { every: 20 });
+  expect(quick.item).toBe("two");
+  quick.close();
+
+  // From a row standing open, a flick left only puts it back.
+  await swipe(one, 100, 200);
+  expect(uncovered("one", "by-hand")).not.toBeNull();
+  await drag(one, [300, 280, 250], { every: 20 });
+  expect(uncovered("one", "by-hand")).toBeNull();
+  expect(quick.item).toBeUndefined();
 });
 
 test("a row standing open puts itself back on a tap, a scroll, or another row's swipe, and opens nothing", async () => {
@@ -2618,6 +2750,30 @@ test("when wide a hovered row offers Manual and Discard beside Route, selected o
   const two = screen.getByText("two").closest("[data-row]") as HTMLElement;
   await fireEvent.pointerEnter(two);
   expect(within(two).getByRole("button", { name: "Route" })).toBeDefined();
+});
+
+test("when wide a hovered row offers Copy, which takes its words", async () => {
+  const writeText = vi.fn(() => Promise.resolve());
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText },
+  });
+  onTestFinished(() => {
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
+  pool(queued("one"));
+  render(Listed);
+  const row = (await screen.findByText("one")).closest(
+    "[data-row]",
+  ) as HTMLElement;
+
+  await fireEvent.pointerEnter(row);
+  await fireEvent.click(within(row).getByRole("button", { name: "Copy" }));
+
+  await vi.waitFor(() => {
+    expect(writeText).toHaveBeenCalledWith("one");
+  });
+  expect(went.to).toEqual([]);
 });
 
 test("the row last opened is tinted faintly, and not as a selection is", async () => {
@@ -2711,12 +2867,11 @@ test("what a swipe left uncovers turns to ink once letting go would open the rou
   await screen.findByText("one");
   const row = document.querySelector('[data-row="one"]')!;
 
-  await fireEvent.pointerDown(row, { pointerType: "touch", clientX: 300 });
-  await fireEvent.pointerMove(row, { pointerType: "touch", clientX: 250 });
+  const finger = await drag(row, [300, 300 - SLOP, 250], { lift: false });
   expect(uncovered("one", "route")?.className).not.toContain("bg-ink");
-  await fireEvent.pointerMove(row, { pointerType: "touch", clientX: 210 });
+  await finger.move(200);
   expect(uncovered("one", "route")?.className).toContain("bg-ink");
-  await fireEvent.pointerCancel(row, { pointerType: "touch" });
+  await finger.cancel();
 });
 
 test("from a row standing open, a long drag left only puts it back", async () => {
@@ -2824,4 +2979,23 @@ test("on a phone a press held inside a sheet opened from a row does not select t
 
   expect(screen.queryByText("1 selected")).toBeNull();
   sheet.remove();
+});
+
+test("a queue whose first read has not set out draws its skeleton, and asks for no next page", async () => {
+  pool(queued("one"));
+  vi.spyOn(client, "enter").mockReturnValue(new Promise(() => undefined));
+  const more = vi.spyOn(client, "loadQueue");
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+  });
+
+  render(Queue);
+  await vi.waitFor(() => {
+    expect(document.querySelector("[data-skeleton]")).not.toBeNull();
+  });
+  await new Promise((settle) => setTimeout(settle, 50));
+
+  expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+  expect(document.querySelector("[data-skeleton]")).not.toBeNull();
+  expect(more).not.toHaveBeenCalled();
 });

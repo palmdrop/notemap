@@ -87,6 +87,19 @@ test("says the newest live notice on the line", async () => {
   expect(wrong.textContent).toContain("routing failed: taken.md");
 });
 
+test("what happened and what it happened to are two words apart", async () => {
+  pool(quiet);
+  render(StatusLine);
+
+  notices.raise({ what: "routed", subject: "Vault" });
+  expect((await screen.findByRole("status")).textContent).toBe("routed Vault");
+
+  notices.raise({ what: "manual", about: "a note" });
+  await vi.waitFor(() =>
+    expect(screen.getByRole("status").textContent).toBe("manual: a note"),
+  );
+});
+
 /** The line has room for a few words; the rest of a notice is the panel's. */
 test("the line says what happened, and leaves why to the panel", async () => {
   pool(quiet);

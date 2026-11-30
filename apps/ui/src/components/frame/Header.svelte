@@ -184,7 +184,6 @@
           words={field?.words ?? ""}
           onsearch={(words, push) => field?.onsearch(words, push)}
           placeholder={`Search the ${title}`}
-          boxed
         />
       </div>
     {/if}

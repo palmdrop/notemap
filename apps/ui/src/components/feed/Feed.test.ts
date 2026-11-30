@@ -5,7 +5,7 @@ import {
   screen,
   within,
 } from "@testing-library/svelte";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, expect, onTestFinished, test, vi } from "vitest";
 import { commandOf } from "$lib/command/stack.svelte";
 import { tick } from "svelte";
 
@@ -377,7 +377,11 @@ test("says nothing in the register about a feed the pool has not answered for", 
 });
 
 test("offers no page it cannot fetch while the pool is out of reach", async () => {
-  const transport = pool(held(anItem("one")));
+  const transport = pool((request) =>
+    routeOf(request) === "GET /v1/feed"
+      ? json(200, { values: [anItem("one")], next: "/v1/feed?after=one" })
+      : json(200, { values: [] }),
+  );
 
   render(Feed);
   expect(
@@ -956,4 +960,91 @@ test("on a phone a feed row swiped right stands open on nothing: Manual and Disc
   ).toBeNull();
   expect((row as HTMLElement).style.translate).toBe("");
   await fireEvent.pointerUp(row, { pointerType: "touch", clientX: 250 });
+});
+
+test("when wide a hovered row offers Copy, and nothing else beside its words", async () => {
+  const writeText = vi.fn(() => Promise.resolve());
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText },
+  });
+  onTestFinished(() => {
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
+  pool(held(anItem("one")));
+  render(Feed);
+  const row = (await screen.findByText("one")).closest(
+    "[data-row]",
+  ) as HTMLElement;
+
+  await fireEvent.pointerEnter(row);
+  const beside = within(row).getByRole("button", { name: "Copy" });
+  expect(within(row).queryByRole("button", { name: "Manual" })).toBeNull();
+  await fireEvent.click(beside);
+
+  await vi.waitFor(() => {
+    expect(writeText).toHaveBeenCalledWith("one");
+  });
+});
+
+test("when wide a feed row with no words to copy still holds the column Copy stands in", async () => {
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: vi.fn(() => Promise.resolve()) },
+  });
+  onTestFinished(() => {
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
+  const wordless = anItem("bare", {
+    payload: { type: "note", content: { text: "" }, metadata: {}, assets: [] },
+  });
+  pool(held(anItem("one"), wordless));
+  render(Feed);
+  await screen.findByText("one");
+
+  const besides = [...document.querySelectorAll("[data-row]")].map(
+    (row) => row.querySelector("[data-body]")?.children.length,
+  );
+  expect(besides).toEqual([2, 2]);
+});
+
+test("a feed row open for editing offers no Copy, whose words would be the saved ones", async () => {
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: vi.fn(() => Promise.resolve()) },
+  });
+  onTestFinished(() => {
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
+  pool(held(anItem("one")));
+  render(Feed);
+  const row = (await screen.findByText("one")).closest(
+    "[data-row]",
+  ) as HTMLElement;
+
+  await fireEvent.click(stamps(false)[0]!);
+  await fireEvent.keyDown(window, { key: "e" });
+  await screen.findByLabelText("What it says");
+  await fireEvent.pointerEnter(row);
+
+  expect(within(row).queryByRole("button", { name: "Copy" })).toBeNull();
+});
+
+test("a feed whose first read has not set out draws its skeleton, and asks for no next page", async () => {
+  pool(held(anItem("one")));
+  vi.spyOn(client, "enter").mockReturnValue(new Promise(() => undefined));
+  const more = vi.spyOn(client, "loadFeed");
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+  });
+
+  render(Feed);
+  await vi.waitFor(() => {
+    expect(document.querySelector("[data-skeleton]")).not.toBeNull();
+  });
+  await new Promise((settle) => setTimeout(settle, 50));
+
+  expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+  expect(document.querySelector("[data-skeleton]")).not.toBeNull();
+  expect(more).not.toHaveBeenCalled();
 });

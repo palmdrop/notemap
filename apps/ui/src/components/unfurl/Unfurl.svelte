@@ -1,11 +1,14 @@
 <script lang="ts">
+  import { untrack } from "svelte";
+
   import { Refused, type Unfurl } from "@notemap/client";
 
+  import Icon from "$components/primitives/icon/Icon.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
   import { revealed, slide } from "$lib/motion";
 
   import { client } from "$lib/client";
-  import { unfurled } from "$lib/unfurls";
+  import { unfurled, unfurledNow, type Answered } from "$lib/unfurls";
 
   /**
    * One link's block, the same height while it asks as once it has an answer,
@@ -21,23 +24,32 @@
     | { readonly kind: "read"; readonly unfurl: Unfurl }
     | { readonly kind: "nothing" };
 
-  let drawn = $state<Drawn>({ kind: "asking" });
+  function drawnOf(answer: Answered | undefined): Drawn {
+    if (answer === undefined) return { kind: "asking" };
+    if (
+      answer === "refused" ||
+      !answer.reached ||
+      (answer.title === undefined &&
+        answer.description === undefined &&
+        answer.image === undefined)
+    ) {
+      return { kind: "nothing" };
+    }
+    return { kind: "read", unfurl: answer };
+  }
+
+  // An answer already in hand is drawn on the first paint, not a turn later.
+  let drawn = $state<Drawn>(drawnOf(unfurledNow(untrack(() => url))));
 
   $effect(() => {
     const asking = url;
-    drawn = { kind: "asking" };
+    const now = drawnOf(unfurledNow(asking));
+    drawn = now;
+    if (now.kind !== "asking") return;
     unfurled(asking).then(
       (unfurl) => {
         if (asking !== url) return;
-        if (unfurl === undefined) drawn = { kind: "asking" };
-        else if (
-          !unfurl.reached ||
-          (unfurl.title === undefined &&
-            unfurl.description === undefined &&
-            unfurl.image === undefined)
-        ) {
-          drawn = { kind: "nothing" };
-        } else drawn = { kind: "read", unfurl };
+        drawn = drawnOf(unfurl);
       },
       (error: unknown) => {
         if (asking !== url) return;
@@ -61,31 +73,37 @@
   });
 </script>
 
-<!-- The height is on the inside, so the rule and the padding add to four lines
-     rather than coming out of them. -->
+<!-- Every block has one shape, asking or read, a picture or none, wherever it
+     is drawn: the square is always there, and the words have four lines' room
+     in the block's own size, never the larger one of the item it sits in. -->
 {#if drawn.kind !== "nothing"}
   <!-- Not a link: the address in the words is, and a press on the row opens
        the item, as a press anywhere on it does. -->
   <div class="pt-2" out:slide={{ fade: true }}>
     <div
       data-unfurl={drawn.kind}
-      class="flex max-w-prose gap-3 overflow-hidden rounded-control border border-tag-line bg-tag px-3 py-2.5"
+      class="flex max-w-prose gap-3 overflow-hidden rounded-control border border-tag-line bg-tag px-3 py-2.5 text-body"
     >
-      {#if drawn.kind === "read" && drawn.unfurl.image !== undefined}
-        <!-- The picture's room is kept once one is offered, so the words
-             beside it never move when it loads. -->
-        <div class="aspect-square h-12 flex-none overflow-hidden rounded-tag">
+      <!-- A picture that fails never fades in, so the mark under it stays. -->
+      <div
+        data-picture
+        class="relative grid aspect-square h-12 flex-none place-items-center overflow-hidden rounded-tag bg-off text-muted"
+      >
+        <Icon name="link" class="size-5" />
+        {#if drawn.kind === "read" && drawn.unfurl.image !== undefined}
           <img
             src={drawn.unfurl.image}
             alt=""
             loading="lazy"
             referrerpolicy="no-referrer"
             {@attach revealed}
-            class="size-full object-cover opacity-0 transition-opacity duration-(--duration-short) ease-fade data-loaded:opacity-100"
+            class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-(--duration-short) ease-fade data-loaded:opacity-100"
           />
-        </div>
-      {/if}
-      <div class="min-w-0 flex-1">
+        {/if}
+      </div>
+      <div
+        class="h-[calc(var(--text-body)*var(--text-body--line-height)+3*var(--text-small)*var(--text-small--line-height))] min-w-0 flex-1 overflow-hidden"
+      >
         {#if drawn.kind === "read"}
           {#if drawn.unfurl.title !== undefined}
             <div class="truncate font-semibold">{drawn.unfurl.title}</div>
