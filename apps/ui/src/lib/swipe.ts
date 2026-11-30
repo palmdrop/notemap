@@ -30,6 +30,15 @@ export function readingOf(from: Sample, at: Sample): Reading {
   return dx >= SIDEWAYS * dy ? "swipe" : "scroll";
 }
 
+/** How fast the finger was going as it let go, in px/ms, signed; `0` where it cannot be read. */
+export function speedOf(samples: readonly Sample[]): number {
+  const last = samples.at(-1);
+  if (last === undefined) return 0;
+  const since = samples.find((one) => one.t >= last.t - FLICK_WINDOW) ?? last;
+  const elapsed = last.t - since.t;
+  return elapsed <= 0 ? 0 : (last.x - since.x) / elapsed;
+}
+
 /**
  * Which way a swipe was flicked as it ended, `0` for none. Its speed is read
  * from its last moments, and has to agree with the way it went overall, so a
@@ -43,13 +52,27 @@ export function flickOf(samples: readonly Sample[]): -1 | 0 | 1 {
   const travel = last.x - first.x;
   if (Math.abs(travel) < FLICK_TRAVEL) return 0;
 
-  const since = samples.find((one) => one.t >= last.t - FLICK_WINDOW) ?? first;
-  const elapsed = last.t - since.t;
-  if (elapsed <= 0) return 0;
-
-  const speed = (last.x - since.x) / elapsed;
+  const speed = speedOf(samples);
   if (Math.abs(speed) < FLICK_SPEED || Math.sign(speed) !== Math.sign(travel)) {
     return 0;
   }
   return travel < 0 ? -1 : 1;
+}
+
+/** How steeply `--ease-glide` sets out: the speed it starts at, over the average. */
+export const GLIDE_SLOPE = 4;
+export const GLIDE_SHORTEST = 120;
+export const GLIDE_LONGEST = 320;
+const GLIDE_UNHURRIED = 240;
+
+/**
+ * How long a row let go takes to glide `distance` px to where it rests, so it
+ * sets out at the speed the finger left it at and slows into place. A finger
+ * still, or going the other way, gets an unhurried glide.
+ */
+export function glideMs(distance: number, speed: number): number {
+  if (distance === 0) return GLIDE_SHORTEST;
+  if (Math.sign(speed) !== Math.sign(distance)) return GLIDE_UNHURRIED;
+  const ms = (GLIDE_SLOPE * Math.abs(distance)) / Math.abs(speed);
+  return Math.min(GLIDE_LONGEST, Math.max(GLIDE_SHORTEST, Math.round(ms)));
 }

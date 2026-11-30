@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from "svelte";
+
   import type { BatchAction, Item } from "@notemap/client";
 
   import Edit from "$components/item/Edit.svelte";
@@ -28,6 +30,7 @@
   import { became, editable } from "$lib/lineage";
   import {
     bringIntoView,
+    duration,
     fade,
     following,
     leave,
@@ -45,7 +48,9 @@
   import {
     FLICK_WINDOW,
     flickOf,
+    glideMs,
     readingOf,
+    speedOf,
     type Reading,
     type Sample,
   } from "$lib/swipe";
@@ -225,6 +230,8 @@
     readonly base: number;
     readonly dx: number;
     readonly reading: Reading;
+    /** Where the finger was when it became a swipe: the row moves from there, not with a jump. */
+    readonly follows?: number;
     /** The start, and the moments the flick is read from. */
     readonly samples: readonly Sample[];
   };
@@ -235,6 +242,38 @@
   const shelves = $derived(swipes && surface === "queue");
   const shelved = $derived(shelves && swiped.id === item.id);
   const offset = $derived(swipe?.dx ?? (shelved ? SHELF : 0));
+
+  /** How long the glide to rest takes, timed as the row is let go. */
+  let glideFor = $state<number | undefined>(undefined);
+  /** Where a row let go set out from: what it uncovered stays under it until it is home. */
+  let gliding = $state<number | undefined>(undefined);
+  const uncovers = $derived(offset !== 0 ? offset : (gliding ?? 0));
+  let rested = 0;
+  let glided: ReturnType<typeof setTimeout> | undefined;
+  let timed: ReturnType<typeof setTimeout> | undefined;
+
+  $effect.pre(() => {
+    const now = offset;
+    const was = rested;
+    rested = now;
+    untrack(() => {
+      clearTimeout(glided);
+      const home =
+        now === 0 && was !== 0 && swipe === undefined && duration("long") > 0;
+      gliding = home ? was : undefined;
+      if (home) {
+        glided = setTimeout(
+          () => (gliding = undefined),
+          glideFor ?? duration("long"),
+        );
+      }
+    });
+  });
+
+  $effect(() => () => {
+    clearTimeout(glided);
+    clearTimeout(timed);
+  });
 
   /** The row last opened from this list, marked as the reader's place and not as a selection. */
   $effect(() => {
@@ -325,10 +364,12 @@
       swipe = { ...swipe, samples };
       return;
     }
-    const moved = at.x - swipe.from.x;
+    const follows = swipe.follows ?? at.x;
+    const moved = at.x - follows;
     swipe = {
       ...swipe,
       reading,
+      follows,
       samples,
       // From an open row a drag left only puts it back.
       dx: Math.max(
@@ -357,6 +398,10 @@
     } else if (shelved) {
       swiped.shut();
     }
+    const rest = shelves && swiped.id === item.id ? SHELF : 0;
+    glideFor = glideMs(rest - was.dx, speedOf(was.samples));
+    clearTimeout(timed);
+    timed = setTimeout(() => (glideFor = undefined), glideFor);
   }
 
   /** The editable shape, for the bar that saves it. */
@@ -510,16 +555,16 @@
   out:leave={{ still: motion?.still ?? true }}
   {@attach following}
 >
-  {#if offset < 0}
+  {#if uncovers < 0}
     <!-- What a swipe left uncovers: the route it opens, in ink once it would. -->
     <div
       aria-hidden="true"
       data-uncovered="route"
-      class="absolute inset-y-0 right-0 flex items-center justify-end overflow-hidden transition-[background-color,color] duration-(--duration-short) ease-fade {offset <=
+      class="absolute inset-y-0 right-0 flex items-center justify-end overflow-hidden transition-[background-color,color] duration-(--duration-short) ease-fade {uncovers <=
       -ENOUGH
         ? 'bg-ink text-paper'
         : 'bg-off text-ink'}"
-      style:width="{-offset}px"
+      style:width="{-uncovers}px"
     >
       <span
         class="flex w-[88px] flex-none flex-col items-center justify-center gap-1 text-small"
@@ -528,12 +573,12 @@
         Route
       </span>
     </div>
-  {:else if offset > 0}
+  {:else if uncovers > 0}
     <div
       data-uncovered="by-hand"
       inert={!shelved}
       class="absolute inset-y-0 left-0 flex overflow-hidden"
-      style:width="{offset}px"
+      style:width="{uncovers}px"
     >
       {@render shelf(MANUAL, "check", "Manual")}
       {@render shelf(DISCARD, "trash", "Discard")}
@@ -570,11 +615,14 @@
       swiped.shut();
     }}
     style:translate={offset === 0 ? undefined : `${String(offset)}px 0`}
+    style:--glide={glideFor === undefined ? undefined : `${String(glideFor)}ms`}
     class="relative col-span-full grid min-h-row scroll-mt-held grid-cols-subgrid self-start border-b border-rule {swipes
       ? 'touch-pan-y'
-      : ''} {swipe === undefined
-      ? 'transition-[background-color,translate]'
-      : 'transition-[background-color]'} duration-(--duration-short) ease-fade has-[[data-stamp]:focus-visible]:outline-2 has-[[data-stamp]:focus-visible]:-outline-offset-2 has-[[data-stamp]:focus-visible]:outline-ink {cursor &&
+      : ''} {swipe !== undefined
+      ? 'transition-[background-color] duration-(--duration-short) ease-fade'
+      : swipes
+        ? '[transition:background-color_var(--duration-short)_var(--ease-fade),translate_var(--glide,var(--duration-long))_var(--ease-glide)]'
+        : 'transition-[background-color,translate] duration-(--duration-short) ease-fade'} has-[[data-stamp]:focus-visible]:outline-2 has-[[data-stamp]:focus-visible]:-outline-offset-2 has-[[data-stamp]:focus-visible]:outline-ink {cursor &&
     modality.keys
       ? 'outline-1 -outline-offset-1 outline-ink'
       : ''} {marked

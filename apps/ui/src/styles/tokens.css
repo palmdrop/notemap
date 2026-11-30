@@ -148,6 +148,10 @@
      Even at both ends: on `motion`'s curve a fade is most of the way there in
      its first frames and reads as a snap on the way in. */
   --ease-fade: cubic-bezier(0.4, 0, 0.6, 1);
+  /* A row let go, gliding home: it sets out fast, at the finger's speed when
+     timed for it, and slows into place. Four times its average speed at the
+     start, which is what the glide's timing assumes. */
+  --ease-glide: cubic-bezier(0.25, 1, 0.5, 1);
 
   --animate-turning: spin var(--duration-turn) linear infinite;
 

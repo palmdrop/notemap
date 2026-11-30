@@ -16,6 +16,7 @@ import { quick } from "$lib/quicking.svelte";
 import { arriving } from "$lib/arrival";
 import { NO_MORE_OFFLINE } from "$lib/said";
 import { drag, keyboard, online, viewport } from "$testing/dom";
+import { SLOP } from "$lib/swipe";
 import { registering, said } from "$testing/highlights";
 import { remember } from "$lib/order";
 import { remember as rememberView } from "$lib/view";
@@ -2582,8 +2583,12 @@ test("selecting takes the head, × lets go, and on a phone the + gives the foot 
   expect(screen.queryByText("1 selected")).toBeNull();
 });
 
-/** A finger drawn unhurried across a row, from one x to another. */
-const swipe = (row: Element, from: number, to: number) => drag(row, [from, to]);
+/**
+ * A finger drawn unhurried across a row, from one x to another, through the
+ * slop where the row has not yet decided to follow it.
+ */
+const swipe = (row: Element, from: number, to: number) =>
+  drag(row, [from, from + Math.sign(to - from) * SLOP, to]);
 
 const uncovered = (id: string, what: string) =>
   document
@@ -2597,7 +2602,7 @@ test("on a phone a row swiped left far enough opens the quick route, and a short
   await screen.findByText("one");
   const row = document.querySelector('[data-row="one"]')!;
 
-  await drag(row, [300, 250], { lift: false });
+  await drag(row, [300, 300 - SLOP, 250], { lift: false });
   expect(uncovered("one", "route")?.textContent?.trim()).toBe("Route");
   await fireEvent.pointerUp(row, { pointerType: "touch", clientX: 250 });
   expect(quick.item).toBeUndefined();
@@ -2652,6 +2657,20 @@ test("on a phone a touch read as a scroll moves no row, however far it drifts si
 
   expect(uncovered("one", "by-hand")).toBeNull();
   expect(quick.item).toBeUndefined();
+});
+
+test("on a phone a row starts to follow the finger from where the swipe was told apart, without a jump", async () => {
+  viewport(390);
+  pool(queued("one"));
+  render(Listed);
+  await screen.findByText("one");
+  const row = document.querySelector('[data-row="one"]') as HTMLElement;
+
+  await drag(row, [300, 300 - SLOP], { lift: false });
+  expect(row.style.translate).toBe("");
+  await fireEvent.pointerMove(row, { pointerType: "touch", clientX: 285 });
+  expect(row.style.translate).toBe("-5px 0");
+  await fireEvent.pointerCancel(row, { pointerType: "touch" });
 });
 
 test("on a phone a flick does what a full swipe would, and a slow short swipe does not", async () => {
@@ -2828,10 +2847,9 @@ test("what a swipe left uncovers turns to ink once letting go would open the rou
   await screen.findByText("one");
   const row = document.querySelector('[data-row="one"]')!;
 
-  await fireEvent.pointerDown(row, { pointerType: "touch", clientX: 300 });
-  await fireEvent.pointerMove(row, { pointerType: "touch", clientX: 250 });
+  await drag(row, [300, 300 - SLOP, 250], { lift: false });
   expect(uncovered("one", "route")?.className).not.toContain("bg-ink");
-  await fireEvent.pointerMove(row, { pointerType: "touch", clientX: 210 });
+  await fireEvent.pointerMove(row, { pointerType: "touch", clientX: 200 });
   expect(uncovered("one", "route")?.className).toContain("bg-ink");
   await fireEvent.pointerCancel(row, { pointerType: "touch" });
 });

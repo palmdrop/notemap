@@ -1,6 +1,14 @@
 import { describe, expect, test } from "vitest";
 
-import { flickOf, readingOf, type Sample } from "./swipe";
+import {
+  GLIDE_LONGEST,
+  GLIDE_SHORTEST,
+  flickOf,
+  glideMs,
+  readingOf,
+  speedOf,
+  type Sample,
+} from "./swipe";
 
 const at = (x: number, y: number, t = 0): Sample => ({ x, y, t });
 
@@ -54,5 +62,34 @@ describe("a flick", () => {
 
   test("a move whose time cannot be read is no flick", () => {
     expect(flickOf([at(100, 0, 5), at(200, 0, 5)])).toBe(0);
+  });
+});
+
+describe("the speed a finger let go at", () => {
+  test("is read from the last moments, signed", () => {
+    expect(speedOf([at(100, 0, 0), at(110, 0, 200), at(150, 0, 240)])).toBe(1);
+    expect(speedOf([at(150, 0, 0), at(110, 0, 40)])).toBe(-1);
+  });
+
+  test("is nothing where no time passed", () => {
+    expect(speedOf([at(100, 0, 5), at(200, 0, 5)])).toBe(0);
+    expect(speedOf([])).toBe(0);
+  });
+});
+
+describe("a glide home", () => {
+  test("sets out at the speed the finger left at", () => {
+    // 100px at 2px/ms, setting out four times faster than it averages.
+    expect(glideMs(100, 2)).toBe(200);
+  });
+
+  test("is never so short it snaps, nor so long it drags", () => {
+    expect(glideMs(20, 5)).toBe(GLIDE_SHORTEST);
+    expect(glideMs(170, 0.1)).toBe(GLIDE_LONGEST);
+  });
+
+  test("is unhurried where the finger stopped or went the other way", () => {
+    expect(glideMs(100, 0)).toBe(glideMs(-100, 1));
+    expect(glideMs(100, 0)).toBeGreaterThan(GLIDE_SHORTEST);
   });
 });

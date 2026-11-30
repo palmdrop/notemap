@@ -1561,7 +1561,10 @@ The feed swipes left only, its rows not all still to be decided.
 **A touch is a swipe or a scroll, decided once** *(2026-11-30)*: nothing moves until the finger
 has gone 10px, and only a move at least twice as far sideways as up or down is a swipe. Anything
 else is the list's scroll, and the row stays still until the finger lifts, however it drifts
-after, so scrolling the queue never moves a row. **A flick does what a full swipe would**: a
+after, so scrolling the queue never moves a row. **The row follows from where the swipe was told
+apart**, not from where the finger came down, so it sets off from rest rather than jumping the
+10px it waited. **Let go, it glides to rest**, setting out at the speed the finger left it at and
+slowing into place, on `--ease-glide`; what it uncovered stays drawn under it until it is home. **A flick does what a full swipe would**: a
 swipe of at least 30px, released at 0.6px/ms or more in the way it went, opens the route or the
 shelf, or puts an open row back. A swipe slowed or pulled back before it is let go is no flick.
 `process` is the quick route's command now; the route page is reached through it.
@@ -3855,7 +3858,9 @@ room is kept in every state** *(2026-09-25)*, a square at the block's left wheth
 comes, and a picture fades in over it once it has arrived, so the words beside it never move.
 **The square holds a link mark until a picture covers it** *(2026-11-30)*: where the page offers
 none, and where the one it offers fails to load, the mark stays, so the room reads as no picture
-rather than as empty space. A block still asking draws the host alone. **A link already answered
+rather than as empty space. **The block keeps the body's size wherever it is drawn**
+*(2026-11-30)*: on the item, whose words are larger, its four lines are still the body's four, so
+its last line is never cut. A block still asking draws the host alone. **A link already answered
 is drawn answered** *(2026-11-30)*: a row drawn again starts from the answer in hand, never asking
 for a frame first. **A link with nothing to show folds away**
 *(2026-10-01; each said so in a block of its own before it — `says nothing about itself`, `out of
