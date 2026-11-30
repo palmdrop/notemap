@@ -3881,7 +3881,10 @@ row, and adding a renderer later is additive.
 **The shell can be installed** from a browser that installs web apps. It runs standalone, with its
 own icon, name and window. It is the same shell, served by the same daemon from the same origin:
 installing changes where it opens from, not what it is or how it reaches the pool. The daemon has to
-be reached over HTTPS for a browser to offer it.
+be reached over HTTPS for a browser to offer it. **Its splash is the icon's grey** *(2026-11-30)*: the
+manifest's `background_color` is the icon's own `#e9e6df`, in either theme, there being no dark
+variant of it. On Android the browser draws the splash and sets the name under the icon in the
+system's face, not the display face, and nothing the shell says changes that.
 
 **It opens without the daemon.** A service worker keeps the shell's own files: the build, the faces,
 the icons and the manifest. **Every page is drawn from those, at once** *(amended 2026-11-26)*:

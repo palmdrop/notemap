@@ -174,7 +174,16 @@ of links back and forth and watch for anything moving.
 No dependencies. **The cause is unknown.** Diagnose this phase before fixing anything in it. It
 happens at phone width only, not when wide.
 
-- [ ] Measure on stage at phone width: on a short note, compare
+- [x] Measured 2026-11-30, headless Chromium over CDP with phone emulation (390×844 and
+  360×640, touch, DPR 3), a local daemon built from this branch and seeded: **not reproduced.**
+  Loaded directly and opened from the queue by tap-tap, the item page's `scrollHeight` equals
+  `innerHeight`, `scrollWidth` equals `innerWidth`, and no element reaches past either edge, for
+  every seeded item including the one with a picture. What emulation does not have: a real
+  browser's collapsing URL bar (`dvh` changing as it shows and hides), the installed app's
+  standalone window, the system font size, a real keyboard. Needs the developer: which of a
+  browser tab or the installed app, how far it scrolls, and ideally a remote-debugging look from
+  the phone.
+- [ ] (was) Measure on stage at phone width: on a short note, compare
   `document.scrollingElement.scrollHeight` with `innerHeight`, and find which box overflows.
   Suspects, none confirmed: the item's `h-28` spacer for the fixed `ItemBar` *and* the sheet's
   `pb-24` (`clears`, there for the phone's `+`) both leaving foot room, inside a `min-h-dvh` pane;
@@ -192,10 +201,10 @@ scrolls to its last line clear of the bar.
 
 No dependencies. Decision 3 shapes it.
 
-- [ ] `manifest.webmanifest`: set `background_color` to `#e9e6df`, the icon's own grey. Leave
+- [x] `manifest.webmanifest`: set `background_color` to `#e9e6df`, the icon's own grey. Leave
   `theme_color` alone: it tints the browser chrome, not the splash.
-- [ ] Say in shell.md (installable shell) that the splash's name is drawn in the system font.
-- [ ] Commit.
+- [x] Say in shell.md (installable shell) that the splash's name is drawn in the system font.
+- [x] Commit.
 
 **Verify:** reinstall the PWA on Android, cold start it, and check that the background and the
 icon tile match.
