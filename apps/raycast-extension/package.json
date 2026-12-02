@@ -78,6 +78,13 @@
       "description": "A token the daemon issued, for a daemon that asks for one",
       "type": "password",
       "required": false
+    },
+    {
+      "name": "caCertificate",
+      "title": "CA certificate",
+      "description": "A PEM file, for a pool served by a private certificate authority",
+      "type": "file",
+      "required": false
     }
   ]
 }

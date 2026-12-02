@@ -19,6 +19,7 @@ background every ten minutes and can be run by hand.
 
 - **Daemon URL** — where the Notemap daemon answers.
 - **Access token** — a token the daemon issued, for a daemon that asks for one.
+- **CA certificate** — a PEM file, for a pool served by a private certificate authority.
 
 ## Developing
 
