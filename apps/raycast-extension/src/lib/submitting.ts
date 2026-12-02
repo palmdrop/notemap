@@ -1,7 +1,7 @@
 import type { Client } from "@notemap/client";
 
 import type { Supplied } from "./asked";
-import { capturing, chosen, described, landing } from "./note";
+import { capturing, chosen, described, excerpt, landing } from "./note";
 
 /** What the form holds when it is submitted. */
 export type Values = {
@@ -29,7 +29,11 @@ export type Form = {
 const whole = (landed: boolean | undefined, said: string) =>
   landed === true ? `Captured — ${said}` : `Waiting to send — ${said}`;
 
-const partly = (said: string) => `Captured, but not all of it — ${said}`;
+const why = (error: unknown, otherwise: string) =>
+  error instanceof Error && error.message !== "" ? error.message : otherwise;
+
+const partly = (error: unknown, said: string) =>
+  `Captured, but not all of it — ${excerpt(why(error, said))}`;
 
 const pause = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -61,31 +65,28 @@ export async function submitting(form: Form, values: Values): Promise<void> {
     if (captured.kind === "refused") {
       // Stays on the form, which still holds the words: leaving would take them
       // with it, and there is nothing captured to leave over.
-      const { error } = captured;
-      form.failing(
-        "Nothing was captured",
-        error instanceof Error ? error.message : said,
-      );
+      form.failing("Nothing was captured", why(captured.error, said));
       return;
     }
 
     if (captured.kind === "partly") console.error(captured.error);
 
     // Whichever comes first: a pool that answered, or a wait worth no more of
-    // the person's time. What is still waiting, the drain command sends. A
-    // partial capture waits too: closing at once would abandon the capture
-    // that is already on the wire.
+    // the person's time. What is still waiting, the drain command sends.
     const landed = await Promise.race([
       landing(client),
       pause(form.settleMs).then(() => undefined),
     ]);
 
-    line = captured.kind === "partly" ? partly(said) : whole(landed, said);
+    line =
+      captured.kind === "partly"
+        ? partly(captured.error, said)
+        : whole(landed, said);
   } catch (error) {
     // Past the capture the note is in the outbox and safe, so anything that
     // fails here is no longer a failure to capture.
     console.error(error);
-    line = partly(said);
+    line = partly(error, said);
   } finally {
     await client.close();
   }
