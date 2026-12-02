@@ -69,20 +69,22 @@ export async function submitting(form: Form, values: Values): Promise<void> {
       return;
     }
 
+    if (captured.kind === "partly") console.error(captured.error);
+
     // Whichever comes first: a pool that answered, or a wait worth no more of
-    // the person's time. What is still waiting, the drain command sends.
-    const landed =
-      captured.kind === "partly"
-        ? undefined
-        : await Promise.race([
-            landing(client),
-            pause(form.settleMs).then(() => undefined),
-          ]);
+    // the person's time. What is still waiting, the drain command sends. A
+    // partial capture waits too: closing at once would abandon the capture
+    // that is already on the wire.
+    const landed = await Promise.race([
+      landing(client),
+      pause(form.settleMs).then(() => undefined),
+    ]);
 
     line = captured.kind === "partly" ? partly(said) : whole(landed, said);
-  } catch {
+  } catch (error) {
     // Past the capture the note is in the outbox and safe, so anything that
     // fails here is no longer a failure to capture.
+    console.error(error);
     line = partly(said);
   } finally {
     await client.close();

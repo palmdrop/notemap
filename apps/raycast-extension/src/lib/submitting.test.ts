@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { Client } from "@notemap/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { submitting, type Form, type Values } from "./submitting";
 
@@ -13,7 +13,10 @@ beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), "notemap-raycast-"));
 });
 
-afterEach(() => rm(directory, { recursive: true, force: true }));
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await rm(directory, { recursive: true, force: true });
+});
 
 type Answers = {
   readonly capture?: () => Promise<{ readonly id: string }>;
@@ -154,6 +157,47 @@ describe("what the capture form does with what it holds", () => {
 
     expect(watched.done[0]).toBe("closed");
     expect(watched.done[1]).toBe("Captured, but not all of it — a note");
+  });
+
+  it("reports why a capture was made only in part", async () => {
+    const reported = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failure = new Error("no such tag");
+    const watched = watching({ tag: () => Promise.reject(failure) });
+
+    await submitting(watched.form, typed({ tags: ["reading"] }));
+
+    expect(reported).toHaveBeenCalledWith(failure);
+  });
+
+  it("gives a partial capture the chance to land before closing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let drained = false;
+    const watched = watching({
+      waiting: 1,
+      tag: () => Promise.reject(new Error("no such tag")),
+      drain: () => {
+        drained = true;
+        return Promise.resolve();
+      },
+    });
+
+    await submitting(watched.form, typed({ tags: ["reading"] }));
+
+    expect(drained).toBe(true);
+    expect(watched.done).toEqual([
+      "closed",
+      "Captured, but not all of it — a note",
+    ]);
+  });
+
+  it("reports what threw after the capture, too", async () => {
+    const reported = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failure = new Error("the drain went nowhere");
+    const watched = watching({ drain: () => Promise.reject(failure) });
+
+    await submitting(watched.form, typed());
+
+    expect(reported).toHaveBeenCalledWith(failure);
   });
 
   it("says as much where the capture landed and something after it threw", async () => {
