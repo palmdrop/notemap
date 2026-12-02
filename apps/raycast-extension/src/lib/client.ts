@@ -1,6 +1,12 @@
 import { File as NodeFile } from "node:buffer";
 import { webcrypto } from "node:crypto";
-import { environment, getPreferenceValues } from "@raycast/api";
+import {
+  environment,
+  getPreferenceValues,
+  LaunchType,
+  showToast,
+  Toast,
+} from "@raycast/api";
 import {
   createClient,
   createFetchTransport,
@@ -17,7 +23,19 @@ type Preferences = {
   readonly caCertificate?: string;
 };
 
-trusting(getPreferenceValues<Preferences>().caCertificate);
+const { caCertificate } = getPreferenceValues<Preferences>();
+
+// Every command still works without it: what is captured waits in the outbox.
+trusting(caCertificate, (path, error) => {
+  console.error(error);
+  if (environment.launchType === LaunchType.UserInitiated) {
+    void showToast({
+      style: Toast.Style.Failure,
+      title: "CA certificate could not be read",
+      message: path,
+    });
+  }
+});
 
 /**
  * Raycast's global object is missing `crypto`, which uuid reaches for rather
