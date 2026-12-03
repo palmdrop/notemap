@@ -12,6 +12,8 @@ export type Context = {
   readonly config: () => Promise<Config>;
   /** A client over the store, closed by whoever opened it. */
   readonly open: (config: Config) => Client;
+  /** A client for asking the pool something, over memory, so it never races a capture for the store. */
+  readonly ask: (config: Config) => Client;
   /** The store alone, for what is read without a client. */
   readonly store: () => ClientStore;
   readonly stdin: {

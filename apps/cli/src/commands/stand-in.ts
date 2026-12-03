@@ -64,6 +64,7 @@ export function standIn(
         opened.push(config);
         return createClient({ transport, store });
       },
+      ask: () => createClient({ transport, store: createMemoryStore() }),
       store: () => store,
       stdin: { isTerminal: true, read: () => Promise.resolve("") },
       run,

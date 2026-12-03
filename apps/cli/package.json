@@ -13,7 +13,8 @@
     "#config/*": "./src/config/*.ts",
     "#commands/*": "./src/commands/*.ts",
     "#system/*": "./src/system/*.ts",
-    "#attach/*": "./src/attach/*.ts"
+    "#attach/*": "./src/attach/*.ts",
+    "#tui/*": "./src/tui/*.ts"
   },
   "scripts": {
     "dev": "bun src/main.ts",

@@ -130,13 +130,14 @@ within the backoff's ceiling; with the network up, it lands within a second of `
 
 Depends on phase 3; independent of phase 4.
 
-- [ ] Note, tags from the cache with new ones typed, asked fields (closed and default values offline,
-      the destination's list when it answers)
-- [ ] Attachments: a key for fzf over `fd`, a key for the native dialog, pasted or dropped paths,
-      a clipboard image
-- [ ] The draft kept across launches, as the Raycast form keeps one
-- [ ] Closes the moment the capture is in the outbox, saying it is held
-- [ ] Commit
+- [x] Note, tags from the cache with new ones typed, asked fields (closed and default values offline,
+      the destination's list when it answers) _(2026-12-03)_
+- [x] Attachments: a key for fzf over `fd`, a key for the native dialog, pasted or dropped paths,
+      a clipboard image _(2026-12-03)_
+- [x] The draft kept across launches, as the Raycast form keeps one — on every change, and on a
+      closed terminal _(2026-12-03)_
+- [x] Closes the moment the capture is in the outbox, saying it is held _(2026-12-03)_
+- [x] Commit _(2026-12-03)_
 
 Verify: launched from a hotkey into a floating terminal, the box takes keys before the pool answers;
 each attachment route attaches on Wayland and on macOS.

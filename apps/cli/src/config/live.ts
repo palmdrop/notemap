@@ -8,7 +8,7 @@ import type { Context } from "#commands/context";
 import { processIo, said, type Io } from "#system/io";
 import { run } from "#system/run";
 
-import { opened } from "./client";
+import { asking, opened } from "./client";
 import { configured } from "./config";
 import { dataDirectory, type Place } from "./paths";
 
@@ -40,6 +40,7 @@ export function live(
     place,
     config: () => configured(place),
     open: (config) => opened(config, directory, report),
+    ask: (config) => asking(config, report),
     store: () => createFilesystemStore(directory, { onError: report }),
     stdin: {
       isTerminal: process.stdin.isTTY === true,
