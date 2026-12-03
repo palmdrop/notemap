@@ -4,6 +4,12 @@
 **Last updated**: 2026-12-03
 **Shipped**:
 
+- 2026-12-03 — **A command line and a capture box that never wait on the network.** `notemap
+  capture` and the box `notemap` opens hold a capture in the outbox and are gone; `drain --watch`
+  sends it, at once where the pool answers and on a pause doubling to a minute where it does not.
+  Packaged as a flake with a home-manager module that runs the drain as a user service. Not yet
+  tried on the NixOS laptop it was built for. ([plan](../plans/cli-tui.md))
+
 ---
 
 ## Outcome
@@ -32,7 +38,7 @@ long that takes.
 - Routing and processing. A shell that cannot reach the pool cannot route, and this one is built to
   be used without it.
 - Signing in. The command line carries an access token and nothing else.
-- Windows.
+- Windows, and Intel Macs, which nixpkgs no longer builds for.
 - Its own file picker, clipboard reader or fuzzy finder. Each of those is a tool the machine already
   has, named under [Constraints](#constraints).
 

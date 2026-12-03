@@ -150,8 +150,11 @@ Depends on phase 4; phase 5 for the TUI in the binary.
 - [x] `flake.nix`: the package, and a home-manager module running `notemap drain --watch` as a
       systemd user service on Linux and a launchd agent on macOS, with `url` and `tokenFile` as
       options _(2026-12-03)_
-- [ ] A hotkey recipe for a floating terminal: Hyprland, Sway, GNOME, macOS
-- [ ] Commit
+- [x] A hotkey recipe for a floating terminal: Hyprland, Sway, GNOME, macOS — in the README
+      _(2026-12-03)_
+- [x] Commit _(2026-12-03)_
+- [ ] On the NixOS laptop: the service drains a capture made offline once wifi returns; the file
+      dialog and the clipboard's picture attach on Wayland
 
 Verify: `nix build`, `nix flake check`, and the module evaluated in a home-manager configuration;
 the service running on the NixOS laptop drains a capture made offline once wifi returns.

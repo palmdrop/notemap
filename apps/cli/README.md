@@ -44,6 +44,59 @@ paths anywhere attaches them; any other paste is text. On the attachments, `Back
 The tools it reaches for are looked for when used: `fzf` and `fd`; `zenity` or `kdialog` on Linux;
 `wl-paste` on Wayland or `xclip` on X11; `osascript` on macOS.
 
+## Installing with Nix
+
+The flake builds `notemap` for x86_64-linux, aarch64-linux and aarch64-darwin, with completions for
+bash, zsh and fish.
+
+```sh
+nix run github:palmdrop/notemap -- --help
+nix profile install github:palmdrop/notemap
+```
+
+Add the flake as an input and import its home-manager module:
+
+```nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    home-manager.url = "github:nix-community/home-manager";
+    notemap = {
+      url = "github:palmdrop/notemap";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+  };
+
+  outputs = { nixpkgs, home-manager, notemap, ... }: {
+    homeConfigurations.me = home-manager.lib.homeManagerConfiguration {
+      pkgs = nixpkgs.legacyPackages.x86_64-linux;
+      modules = [ notemap.homeManagerModules.default ./home.nix ];
+    };
+  };
+}
+```
+
+Then, in `home.nix`:
+
+```nix
+{ config, ... }:
+{
+  programs.notemap = {
+    enable = true;
+    url = "https://notemap.example.org";
+    # A path read when a command runs. A string, never a Nix path literal,
+    # or the token is copied into the world-readable store.
+    tokenFile = config.sops.secrets.notemap-token.path; # or config.age.secrets.…
+  };
+}
+```
+
+This installs `notemap`, writes `~/.config/notemap/cli.json`, and runs `notemap drain --watch`: a
+systemd user service, `notemap-drain`, on Linux, and a launchd agent on macOS logging to
+`~/Library/Logs/notemap-drain.log`. It restarts when the config changes.
+`programs.notemap.drain.enable = false` leaves the sending to `notemap drain`.
+
 ## Configuration
 
 `~/.config/notemap/cli.json` (or under `$XDG_CONFIG_HOME`):
@@ -74,8 +127,11 @@ bindsym $mod+n exec foot --app-id=notemap-capture notemap
 for_window [app_id="notemap-capture"] floating enable, resize set 760 380
 ```
 
-kitty and Ghostty name the window with `--class=notemap-capture`. A screenshot straight into the
-pool:
+kitty and Ghostty name the window with `--class=notemap-capture`. On GNOME, a custom shortcut in
+Settings → Keyboard running `kitty --class=notemap-capture notemap` opens it, if not floating. On
+macOS, a launcher or `skhd` can run `open -na Ghostty --args -e notemap`.
+
+A screenshot straight into the pool:
 
 ```sh
 grim -g "$(slurp)" - | wl-copy && notemap capture -c -t screenshot
@@ -83,7 +139,7 @@ grim -g "$(slurp)" - | wl-copy && notemap capture -c -t screenshot
 
 ## The drain as a service
 
-The home-manager module in this repository's flake runs it for you. Without it:
+The home-manager module runs it for you. Without it:
 
 ```ini
 # ~/.config/systemd/user/notemap-drain.service
