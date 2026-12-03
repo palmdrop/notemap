@@ -85,6 +85,44 @@ describe("capture", () => {
     expect(await store.readOutbox()).toEqual([]);
   });
 
+  describe("with -e", () => {
+    it("holds what was written in the editor, starting from the words given", async () => {
+      const started: string[] = [];
+      const { context, err, store } = standIn(unreachable(), {
+        edit: (text) => {
+          started.push(text);
+          return Promise.resolve(`${text}, and then some`);
+        },
+      });
+
+      expect(await capture(["-e", "half"], context)).toBe(EXIT.done);
+      expect(started).toEqual(["half"]);
+      expect(err).toEqual(["Held — half, and then some"]);
+      expect(await store.readOutbox()).toHaveLength(1);
+    });
+
+    it("holds nothing where the editor exited failing", async () => {
+      const { context, err, store } = standIn(unreachable(), {
+        edit: () => Promise.resolve(undefined),
+      });
+
+      expect(await capture(["-e", "half"], context)).toBe(EXIT.nothing);
+      expect(err).toEqual([
+        "Nothing was captured: the editor exited with an error.",
+      ]);
+      expect(await store.readOutbox()).toEqual([]);
+    });
+
+    it("holds nothing where the editor was left empty", async () => {
+      const { context, store } = standIn(unreachable(), {
+        edit: () => Promise.resolve("\n"),
+      });
+
+      expect(await capture(["-e"], context)).toBe(EXIT.nothing);
+      expect(await store.readOutbox()).toEqual([]);
+    });
+  });
+
   it("holds nothing where it was given nothing", async () => {
     const { context, out } = standIn();
 

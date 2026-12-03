@@ -23,7 +23,15 @@ export async function capture(
 ): Promise<number> {
   const { io } = context;
   const given = captureArguments(argv, context.stdin.isTerminal);
-  const text = given.words ?? (await context.stdin.read()).trimEnd();
+  let text = given.words ?? (await context.stdin.read()).trimEnd();
+  if (given.edit) {
+    const written = await context.edit(text);
+    if (written === undefined) {
+      io.err("Nothing was captured: the editor exited with an error.");
+      return EXIT.nothing;
+    }
+    text = written;
+  }
 
   const files: Attachable[] = [...given.files];
   if (given.clipboard) {

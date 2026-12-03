@@ -161,6 +161,23 @@ the service running on the NixOS laptop drains a capture made offline once wifi 
 
 ---
 
+### Phase 7 — From the first use on the laptop
+
+Depends on phase 5.
+
+- [x] The draft keeps its attachments: paths as attached, a clipboard's picture written beside it;
+      one gone by the next launch is dropped and named _(2026-12-03)_
+- [x] `Ctrl+E` writes the note in `$EDITOR`, and `capture -e` does from the command line _(2026-12-03)_
+- [x] `picker` in `cli.json`, and the module: `Ctrl+O` opens the dialog, ranger, yazi, lf or nnn
+      _(2026-12-03)_
+- [x] Commit _(2026-12-03)_
+
+Verify: in tmux, with nvim and ranger — a note written in nvim comes back to the box; files chosen
+in ranger attach; Escape and a reopen keep them; a moved one is named; `id=$(notemap capture -e)`
+draws nvim on the terminal and leaves only the id in `id`.
+
+---
+
 ## Testing
 
 ALWAYS CREATE TESTS for the behavior implemented, unless appropriate tests already exist.

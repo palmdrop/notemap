@@ -9,6 +9,9 @@
   sends it, at once where the pool answers and on a pause doubling to a minute where it does not.
   Packaged as a flake with a home-manager module that runs the drain as a user service. Not yet
   tried on the NixOS laptop it was built for. ([plan](../plans/cli-tui.md))
+- 2026-12-03 — **The editor, a picker of one's own, and attachments in the draft.** `Ctrl+E` in the
+  box and `capture -e` write the note in `$EDITOR`; `picker` sets what `Ctrl+O` opens, a terminal
+  file manager among them; the draft keeps what was attached. ([plan](../plans/cli-tui.md))
 
 ---
 
@@ -48,7 +51,7 @@ long that takes.
 
 ### Capturing
 
-- `notemap capture [WORDS…] [-t TAG]… [-f FILE]… [-c] [-a TAG.FIELD=VALUE]… [--wait]`.
+- `notemap capture [WORDS…] [-t TAG]… [-f FILE]… [-c] [-a TAG.FIELD=VALUE]… [-e] [--wait]`.
 - The words are the arguments joined by spaces. `-` as the only word, or no words with standard
   input not a terminal, reads the words from standard input.
 - `-t` takes one tag or several separated by commas, and may be given any number of times. Repeats
@@ -57,6 +60,10 @@ long that takes.
 - `-c` attaches the image on the clipboard.
 - `-a` supplies what a trigger tag's template asks for: the tag, a dot, the field, `=`, the value.
   The last dot before the `=` is the one that divides tag from field.
+- `-e` opens the words in the editor — `$VISUAL`, then `$EDITOR`, then `vi` — starting from any
+  given, and captures what the editor leaves. An editor that exits failing, as `:cq` does, captures
+  nothing. It draws on the terminal, never on standard output, and needs one: `-e` with standard
+  input not a terminal is used wrongly.
 - Words, a file or the clipboard: one of them must be there, or nothing is captured.
 - Tags and asked arguments travel with the capture, as one outbox operation, so a capture is held
   whole or not at all.
@@ -76,12 +83,19 @@ long that takes.
 - An asked field offers the values its schema fixes, starting on the template's default where it has
   one. The values a destination holds are asked for once the tag is chosen and offered if the pool
   answers; a value it does not hold can still be typed.
-- Attachments come from a fuzzy finder over the files under the home directory, from the system's
-  file dialog, from the clipboard's image, and from paths pasted or dropped into the box. A paste
-  that names files and nothing else attaches them; any other paste is text.
+- Attachments come from a fuzzy finder over the files under the home directory, from the picker
+  the configuration names, from the clipboard's image, and from paths pasted or dropped into the
+  box. A paste that names files and nothing else attaches them; any other paste is text.
+- The picker is the system's file dialog, or a file manager — ranger, yazi, lf or nnn — run in the
+  terminal where the box was opened, starting in the directory it was opened in.
+- The note can be written in the editor, as `capture -e` writes it. The box steps aside while the
+  editor runs and takes back what it leaves; an editor that exits failing leaves the note as it was.
 - Capturing holds the capture as `capture` does and closes the box at once. Leaving without
-  capturing keeps the words and the tags as the draft for the next time the box opens. A capture
-  clears the draft.
+  capturing keeps the words, the tags and the attachments as the draft for the next time the box
+  opens. A capture clears the draft.
+- The draft keeps an attached file as the path it was attached from, and the clipboard's picture as
+  a file written beside the draft. A file gone by the time the box opens is dropped from it, and the
+  box says which.
 - A field the template asks for and gives no default for is required: the box says which, and does
   not capture until it is given.
 
@@ -114,6 +128,8 @@ long that takes.
 - `$XDG_CONFIG_HOME/notemap/cli.json` (`~/.config` where unset, on macOS as on Linux) holds `url`,
   where the daemon answers, and `tokenFile`, a file holding an access token. A leading `~/` is the
   home directory.
+- `picker` names what the capture box opens to attach files: `dialog`, where unset, or `ranger`,
+  `yazi`, `lf` or `nnn`. One it does not know is said, as a file that is not JSON is.
 - `NOTEMAP_URL` and `NOTEMAP_TOKEN` are read before the file.
 - A command that needs the pool and is given no `url` says so and exits 2. `capture` and `tags` do
   not need it.
@@ -139,7 +155,9 @@ long that takes.
   missing when it is not there:
   - fuzzy finding: `fzf`, walking with `fd` where it is installed;
   - the file dialog: `zenity` or `kdialog` on Linux, `osascript` on macOS;
-  - the clipboard's image: `wl-paste` on Wayland, `xclip` on X11, `osascript` on macOS.
+  - the clipboard's image: `wl-paste` on Wayland, `xclip` on X11, `osascript` on macOS;
+  - a terminal file manager, where `picker` names one: its own flag for writing out what was chosen;
+  - the editor, run through `sh`, so `$EDITOR` can carry flags.
 - The client and its filesystem store, unchanged: the outbox, its leases and the cache are theirs.
 - Capturing, attaching a file read from a path, and what a trigger tag asks are shared with the
   Raycast extension through `@notemap/capture`, not copied.
@@ -174,8 +192,9 @@ long that takes.
 - `notemap tags` answers with the daemon stopped.
 - `notemap capture -t todo -a todo.heading=Inbox x` captures with the argument supplied to the
   `todo` template.
-- The capture box takes keys before the pool has answered, keeps its words and tags when left with
-  Escape, and attaches a file chosen through fzf, the file dialog, a pasted path and the clipboard's
-  image.
+- The capture box takes keys before the pool has answered, keeps its words, tags and attachments
+  when left with Escape, and attaches a file chosen through fzf, the picker, a pasted path and the
+  clipboard's image.
+- `id=$(notemap capture -e)` draws the editor on the terminal and leaves only the id in `id`.
 - The home-manager module, enabled with a `url` and a `tokenFile`, starts the drain as a user service
   that survives a log-out and log-in.

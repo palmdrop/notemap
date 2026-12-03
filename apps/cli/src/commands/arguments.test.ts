@@ -33,6 +33,18 @@ describe("what capture is given", () => {
     expect(captureArguments(["typed"], false).words).toBe("typed");
   });
 
+  it("starts the editor from the words given, never from standard input", () => {
+    const given = captureArguments(["-e", "half"], true);
+
+    expect(given.edit).toBe(true);
+    expect(given.words).toBe("half");
+    expect(captureArguments(["--edit"], true).words).toBe("");
+  });
+
+  it("says the editor needs a terminal", () => {
+    expect(() => captureArguments(["-e"], false)).toThrow(UsageError);
+  });
+
   it("says a flag it does not know", () => {
     expect(() => captureArguments(["--nope"], true)).toThrow(UsageError);
   });

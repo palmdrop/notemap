@@ -17,7 +17,7 @@ const BASH = `_notemap() {
     -f|--file) COMPREPLY=($(compgen -f -- "$current")) ;;
     *)
       case "\${COMP_WORDS[1]}" in
-        capture) COMPREPLY=($(compgen -W "--tag --file --clipboard --arg --wait" -- "$current")) ;;
+        capture) COMPREPLY=($(compgen -W "--tag --file --clipboard --arg --edit --wait" -- "$current")) ;;
         drain) COMPREPLY=($(compgen -W "--watch" -- "$current")) ;;
         completion) COMPREPLY=($(compgen -W "bash zsh fish" -- "$current")) ;;
       esac ;;
@@ -41,6 +41,7 @@ _notemap() {
         '*'{-f,--file}'[attach a file]:file:_files' \\
         {-c,--clipboard}'[attach the picture on the clipboard]' \\
         '*'{-a,--arg}'[TAG.FIELD=VALUE]:argument:' \\
+        {-e,--edit}'[write the words in the editor]' \\
         '--wait[wait for the pool]' \\
         '*:words:' ;;
     drain) _arguments '--watch[drain until stopped]' ;;
@@ -56,6 +57,7 @@ complete -c notemap -n "__fish_seen_subcommand_from capture" -s t -l tag -x -a "
 complete -c notemap -n "__fish_seen_subcommand_from capture" -s f -l file -r -F
 complete -c notemap -n "__fish_seen_subcommand_from capture" -s c -l clipboard
 complete -c notemap -n "__fish_seen_subcommand_from capture" -s a -l arg -x
+complete -c notemap -n "__fish_seen_subcommand_from capture" -s e -l edit
 complete -c notemap -n "__fish_seen_subcommand_from capture" -l wait
 complete -c notemap -n "__fish_seen_subcommand_from drain" -l watch
 complete -c notemap -n "__fish_seen_subcommand_from completion" -a "bash zsh fish"

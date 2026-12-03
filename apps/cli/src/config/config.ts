@@ -1,12 +1,18 @@
 import { readFile } from "node:fs/promises";
 
+import { MANAGERS, type Manager } from "#attach/manager";
 import { UsageError } from "#system/exit";
 
 import { configFile, expanded, type Place } from "./paths";
 
+/** What attaches files on `Ctrl+O`: the system's dialog, or a file manager in the terminal. */
+export type Picker = "dialog" | Manager;
+const PICKERS: readonly Picker[] = ["dialog", ...MANAGERS];
+
 export type Config = {
   readonly url?: string;
   readonly token?: string;
+  readonly picker?: Picker;
 };
 
 /** A file's text, or nothing where there is no file. */
@@ -36,6 +42,15 @@ function parsed(path: string, text: string): Record<string, unknown> {
   throw new UsageError(`${path} is not a JSON object`);
 }
 
+function pickerIn(path: string, value: unknown): Picker | undefined {
+  if (value === undefined) return undefined;
+  const found = PICKERS.find((one) => one === value);
+  if (found === undefined) {
+    throw new UsageError(`picker in ${path} is one of ${PICKERS.join(", ")}`);
+  }
+  return found;
+}
+
 /** The environment first, then `cli.json`. */
 export async function configured(
   place: Place,
@@ -46,6 +61,7 @@ export async function configured(
   const file = text === undefined ? {} : parsed(path, text);
 
   const url = set(place.env["NOTEMAP_URL"]) ?? set(file["url"]);
+  const picker = pickerIn(path, file["picker"]);
   let token = set(place.env["NOTEMAP_TOKEN"]);
   const tokenFile = set(file["tokenFile"]);
   if (token === undefined && tokenFile !== undefined) {
@@ -59,5 +75,6 @@ export async function configured(
   return {
     ...(url === undefined ? {} : { url: url.replace(/\/+$/u, "") }),
     ...(token === undefined ? {} : { token }),
+    ...(picker === undefined ? {} : { picker }),
   };
 }

@@ -13,6 +13,7 @@ notemap capture -f ~/shot.png -t screenshot
 notemap capture -c                        # the picture on the clipboard
 echo "piped words" | notemap capture      # words from standard input
 notemap capture -t route/todo -a route/todo.heading=Next call the dentist
+notemap capture -e -t idea                # write it in $EDITOR
 notemap capture --wait …                  # wait up to 30s for the pool to have it
 notemap drain [--watch]                   # send what waits; --watch until stopped
 notemap outbox                            # what waits, and why the pool refused anything
@@ -31,18 +32,24 @@ nothing was held, `2` used wrongly or not configured, `3` held but not sent.
 | Key | |
 | --- | --- |
 | `Ctrl+S` | capture, and close |
-| `Esc`, `Ctrl+C` | leave, keeping the words and the tags for next time |
+| `Esc`, `Ctrl+C` | leave, keeping the words, the tags and the attachments for next time |
 | `Tab`, `Shift+Tab` | the note, the tags, the fields a trigger tag asks for, the attachments |
+| `Ctrl+E` | write the note in `$EDITOR` |
 | `Ctrl+F` | pick files with fzf (walking with fd where it is installed) |
-| `Ctrl+O` | pick files in the system's dialog |
+| `Ctrl+O` | pick files in the picker: the system's dialog, or ranger, yazi, lf or nnn |
 | `Ctrl+V` | attach the picture on the clipboard |
 
 In the tags, `Enter` takes the highlighted suggestion (`↑`/`↓` to move) or a tag nothing offers;
 `,` takes what was typed as it is; `Backspace` on nothing takes the last tag off. Pasting or dropping
 paths anywhere attaches them; any other paste is text. On the attachments, `Backspace` removes one.
 
+An attachment is kept in the draft as the path it came from, and one moved or deleted by the next
+launch is dropped, with a word about it. A clipboard picture is written beside the draft until it is
+captured or removed.
+
 The tools it reaches for are looked for when used: `fzf` and `fd`; `zenity` or `kdialog` on Linux;
-`wl-paste` on Wayland or `xclip` on X11; `osascript` on macOS.
+`wl-paste` on Wayland or `xclip` on X11; `osascript` on macOS; the file manager `picker` names; and
+`$VISUAL`, `$EDITOR` or `vi`.
 
 ## Installing with Nix
 
@@ -88,6 +95,7 @@ Then, in `home.nix`:
     # A path read when a command runs. A string, never a Nix path literal,
     # or the token is copied into the world-readable store.
     tokenFile = config.sops.secrets.notemap-token.path; # or config.age.secrets.…
+    picker = "ranger"; # what Ctrl+O opens; the dialog where unset
   };
 }
 ```
@@ -102,8 +110,15 @@ systemd user service, `notemap-drain`, on Linux, and a launchd agent on macOS lo
 `~/.config/notemap/cli.json` (or under `$XDG_CONFIG_HOME`):
 
 ```json
-{ "url": "https://notemap.example.org", "tokenFile": "~/.config/notemap/token" }
+{
+  "url": "https://notemap.example.org",
+  "tokenFile": "~/.config/notemap/token",
+  "picker": "ranger"
+}
 ```
+
+`picker` is `dialog` where unset, or `ranger`, `yazi`, `lf` or `nnn`, which run in the box's
+terminal.
 
 `NOTEMAP_URL` and `NOTEMAP_TOKEN` are read first. Mint a token on the daemon's host with
 `docker compose exec notemap notemap-daemon token mint --name laptop`; see `docs/running.md`. The store and the draft are kept in

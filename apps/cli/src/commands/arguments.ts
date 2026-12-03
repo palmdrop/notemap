@@ -12,6 +12,8 @@ export type CaptureArguments = {
   readonly clipboard: boolean;
   readonly supplied: Supplied;
   readonly wait: boolean;
+  /** The words are written in the editor, starting from any given. */
+  readonly edit: boolean;
 };
 
 /** `TAG.FIELD=VALUE`, divided at the first `=` and the last dot before it. */
@@ -43,6 +45,7 @@ function parsed(argv: readonly string[]) {
         clipboard: { type: "boolean", short: "c" },
         arg: { type: "string", short: "a", multiple: true },
         wait: { type: "boolean" },
+        edit: { type: "boolean", short: "e" },
       },
     });
   } catch (error) {
@@ -57,9 +60,14 @@ export function captureArguments(
   stdinIsTerminal: boolean,
 ): CaptureArguments {
   const { values, positionals } = parsed(argv);
+  const edit = values.edit ?? false;
+  if (edit && !stdinIsTerminal) {
+    throw new UsageError("-e needs a terminal for the editor");
+  }
   const fromStdin =
-    (positionals.length === 1 && positionals[0] === "-") ||
-    (positionals.length === 0 && !stdinIsTerminal);
+    !edit &&
+    ((positionals.length === 1 && positionals[0] === "-") ||
+      (positionals.length === 0 && !stdinIsTerminal));
 
   return {
     words: fromStdin ? undefined : positionals.join(" "),
@@ -68,5 +76,6 @@ export function captureArguments(
     clipboard: values.clipboard ?? false,
     supplied: suppliedFrom(values.arg ?? []),
     wait: values.wait ?? false,
+    edit,
   };
 }

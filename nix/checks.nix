@@ -23,6 +23,7 @@ let
             enable = true;
             url = "https://notemap.test";
             tokenFile = "/run/secrets/notemap-token";
+            picker = "ranger";
           };
         }
       ];
@@ -49,7 +50,7 @@ in
 
   home-manager = pkgs.runCommand "notemap-home-manager-check" { nativeBuildInputs = [ pkgs.jq ]; } (
     ''
-      jq -e '. == {url: "https://notemap.test", tokenFile: "/run/secrets/notemap-token"}' \
+      jq -e '. == {url: "https://notemap.test", tokenFile: "/run/secrets/notemap-token", picker: "ranger"}' \
         ${home.xdg.configFile."notemap/cli.json".source}
     ''
     + lib.optionalString isLinux ''

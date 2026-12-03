@@ -14,6 +14,7 @@ let
       inherit (cfg) url;
     }
     // lib.optionalAttrs (cfg.tokenFile != null) { tokenFile = toString cfg.tokenFile; }
+    // lib.optionalAttrs (cfg.picker != null) { inherit (cfg) picker; }
   );
 
   # A service does not inherit the login shell's environment, and the store
@@ -47,6 +48,17 @@ in
       description = ''
         A file holding an access token, read when a command runs. Give it as a
         string: a Nix path literal would copy the token into the store.
+      '';
+    };
+
+    picker = lib.mkOption {
+      type = with lib.types; nullOr (enum [ "dialog" "ranger" "yazi" "lf" "nnn" ]);
+      default = null;
+      example = "ranger";
+      description = ''
+        What attaches files on Ctrl+O in the capture box: the system's file
+        dialog, or a file manager run in the terminal. Unset is the dialog. The
+        file manager is not installed by this module.
       '';
     };
 

@@ -22,6 +22,7 @@ import {
 
 import { dialogFiles } from "#attach/dialog";
 import { fuzzyFiles, hasTool } from "#attach/fuzzy";
+import { managedFiles } from "#attach/manager";
 import { pastedFiles } from "#attach/pasted";
 import { CHANNEL } from "#commands/capture";
 import type { Context } from "#commands/context";
@@ -47,7 +48,7 @@ const LABEL = 8;
 const SIGNALS = ["SIGHUP", "SIGTERM", "SIGINT"] as const;
 
 const HELP =
-  "^S capture · Esc keep and leave · Tab next · ^F find · ^O open · ^V clipboard";
+  "^S capture · Esc keep · Tab next · ^E editor · ^F find · ^O open · ^V clipboard";
 
 const named = (file: Attachable) =>
   typeof file === "string" ? (file.split("/").at(-1) ?? file) : file.name;
@@ -55,7 +56,7 @@ const named = (file: Attachable) =>
 /** The capture box: the words, the tags, what a trigger tag asks, and attachments. */
 export async function box(context: Context): Promise<number> {
   const { place } = context;
-  const shelf = drafts(join(dataDirectory(place), "draft.json"));
+  const shelf = drafts(join(dataDirectory(place), "draft"));
   const draft = shelf.read();
 
   const renderer = await createCliRenderer({
@@ -69,7 +70,7 @@ export async function box(context: Context): Promise<number> {
   const ctx = renderer as unknown as RenderContext;
 
   let tags: string[] = [...draft.tags];
-  let files: Attachable[] = [];
+  let files: Attachable[] = [...draft.files];
   let offeredTags: readonly string[] = [];
   let templates: readonly RoutingTemplate[] = [];
   const asked = new Map<string, readonly AskedField[]>();
@@ -171,7 +172,12 @@ export async function box(context: Context): Promise<number> {
   }
 
   const keep = () => {
-    if (!settled) shelf.keep({ text: note.plainText, tags });
+    if (settled) return;
+    shelf.keep({
+      text: note.plainText,
+      tags,
+      files: files.filter((file) => typeof file === "string"),
+    });
   };
 
   function hintsFor(
@@ -334,6 +340,7 @@ export async function box(context: Context): Promise<number> {
     if (more.length === 0) return;
     files = [...files, ...more];
     say(`Attached ${more.map(named).join(", ")}`);
+    keep();
     draw();
   }
 
@@ -396,28 +403,63 @@ export async function box(context: Context): Promise<number> {
     leave(await finish(`Held — ${described(text, files)}`));
   }
 
-  async function pick(how: "find" | "open" | "clipboard"): Promise<void> {
+  /** Runs a tool that takes the terminal while the box steps aside. */
+  async function aside<T>(tool: () => Promise<T>): Promise<T> {
+    await renderer.suspend();
+    try {
+      return await tool();
+    } finally {
+      await renderer.resume();
+    }
+  }
+
+  async function open(): Promise<void> {
+    const { picker = "dialog" } = await context.config();
+    if (picker !== "dialog") {
+      attach(await aside(() => managedFiles(picker, context.run)));
+      return;
+    }
+    say("Choosing in the file dialog…");
+    attach(await dialogFiles(place, context.run));
+    if (notice.content.toString() === "Choosing in the file dialog…") say("");
+  }
+
+  async function clipboard(): Promise<void> {
+    const picture = await context.clipboard();
+    if (picture === undefined) {
+      say("There is no picture on the clipboard.");
+      return;
+    }
+    // Held as a file, so the draft keeps it; held in memory where it cannot be.
+    attach([await shelf.hold(picture).catch(() => picture)]);
+  }
+
+  async function edit(): Promise<void> {
+    const text = await aside(() => context.edit(note.plainText));
+    if (text === undefined) {
+      say("The editor exited with an error; the note is as it was.");
+      return;
+    }
+    note.replaceText(text);
+    note.gotoBufferEnd();
+    focus = 0;
+    focusStop();
+  }
+
+  async function pick(
+    how: "find" | "open" | "clipboard" | "edit",
+  ): Promise<void> {
     busy = true;
     try {
       if (how === "find") {
-        await renderer.suspend();
-        try {
-          attach(
-            await fuzzyFiles(place, context.run, hasTool(context.run, "fd")),
-          );
-        } finally {
-          await renderer.resume();
-        }
-      } else if (how === "open") {
-        say("Choosing in the file dialog…");
-        attach(await dialogFiles(place, context.run));
-        if (notice.content.toString() === "Choosing in the file dialog…")
-          say("");
-      } else {
-        const picture = await context.clipboard();
-        if (picture === undefined) say("There is no picture on the clipboard.");
-        else attach([picture]);
-      }
+        attach(
+          await aside(() =>
+            fuzzyFiles(place, context.run, hasTool(context.run, "fd")),
+          ),
+        );
+      } else if (how === "open") await open();
+      else if (how === "clipboard") await clipboard();
+      else await edit();
     } catch (error) {
       say(said(error));
     } finally {
@@ -486,6 +528,7 @@ export async function box(context: Context): Promise<number> {
       files = files.filter((_, at) => at !== picked);
       picked = Math.max(Math.min(picked, files.length - 1), 0);
       if (files.length === 0) move(-1);
+      keep();
     } else return false;
     draw();
     return true;
@@ -504,6 +547,10 @@ export async function box(context: Context): Promise<number> {
     }
     if (key.name === "tab") {
       move(key.shift ? -1 : 1);
+      return true;
+    }
+    if (key.ctrl && key.name === "e") {
+      void pick("edit");
       return true;
     }
     if (key.ctrl && key.name === "f") {
@@ -552,6 +599,9 @@ export async function box(context: Context): Promise<number> {
 
   note.focus();
   note.gotoBufferEnd();
+  if (draft.gone.length > 0) {
+    say(`Gone since the draft was kept: ${draft.gone.map(named).join(", ")}`);
+  }
   draw();
 
   void (async () => {

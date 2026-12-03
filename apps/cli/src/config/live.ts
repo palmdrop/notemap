@@ -5,6 +5,7 @@ import { createFilesystemStore } from "@notemap/client/filesystem";
 
 import { clipboardPicture } from "#attach/clipboard";
 import type { Context } from "#commands/context";
+import { edited } from "#system/editor";
 import { processIo, said, type Io } from "#system/io";
 import { run } from "#system/run";
 
@@ -48,5 +49,6 @@ export function live(
     },
     run,
     clipboard: () => clipboardPicture(place, run),
+    edit: (text) => edited(text, place, run),
   };
 }

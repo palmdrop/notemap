@@ -20,6 +20,8 @@ export type Running = (
   args: readonly string[],
   options?: {
     readonly tty?: boolean;
+    /** The terminal whole, standard output too, for a tool that draws there; nothing is read. */
+    readonly terminal?: boolean;
     readonly cwd?: string;
     readonly env?: NodeJS.ProcessEnv;
   },
@@ -31,9 +33,11 @@ export type Running = (
  */
 export const run: Running = (command, args, options = {}) =>
   new Promise((resolve, reject) => {
-    const stdio: StdioOptions = options.tty
-      ? ["inherit", "pipe", "inherit"]
-      : ["ignore", "pipe", "ignore"];
+    const stdio: StdioOptions = options.terminal
+      ? "inherit"
+      : options.tty
+        ? ["inherit", "pipe", "inherit"]
+        : ["ignore", "pipe", "ignore"];
     const child = spawn(command, args, {
       stdio,
       ...(options.cwd === undefined ? {} : { cwd: options.cwd }),

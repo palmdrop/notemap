@@ -47,8 +47,10 @@ What a capture box holds before its capture commits — the words and the tags, 
 reload, and the attachments, kept in memory and so only across the box being drawn again, except a **share**'s
 files, which the device keeps until they are sent or removed. Kept by
 the shell, on the device, and never sent: the pool has no draft. Cleared when the capture
-commits, kept when it fails. The Raycast form and the command line's capture box keep one too,
-across launches, and keep no attachments: their process ends with the box.
+commits, kept when it fails. The Raycast form keeps one too, across launches, without its
+attachments: its process ends with the form. The command line's capture box keeps its attachments
+as well, as the paths they were attached from; a clipboard's picture is written beside the draft to
+be one.
 _Avoid_: unsaved, pending *(the outbox's word, for a capture that has committed and not landed)*
 
 **Share**:

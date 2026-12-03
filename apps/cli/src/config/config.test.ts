@@ -51,6 +51,16 @@ describe("the configuration", () => {
     ).toEqual({ url: "https://env", token: "t" });
   });
 
+  it("reads the picker, and says one it does not know", async () => {
+    const picking = (picker: string) =>
+      configured(place(), files({ [CONFIG]: JSON.stringify({ picker }) }));
+
+    expect(await picking("ranger")).toEqual({ picker: "ranger" });
+    await expect(picking("mc")).rejects.toThrow(
+      "is one of dialog, ranger, yazi, lf, nnn",
+    );
+  });
+
   it("says a token file that is not there", async () => {
     const read = files({ [CONFIG]: JSON.stringify({ tokenFile: "/missing" }) });
 
