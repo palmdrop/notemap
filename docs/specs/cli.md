@@ -93,6 +93,9 @@ long that takes.
 - Capturing holds the capture as `capture` does and closes the box at once. Leaving without
   capturing keeps the words, the tags and the attachments as the draft for the next time the box
   opens. A capture clears the draft.
+- The box can be cleared — the words, the tags, what was asked and the attachments — and the draft
+  with it. The key that clears does so when pressed twice in a row, saying after the first what the
+  second will do.
 - The draft keeps an attached file as the path it was attached from, and the clipboard's picture as
   a file written beside the draft. A file gone by the time the box opens is dropped from it, and the
   box says which.

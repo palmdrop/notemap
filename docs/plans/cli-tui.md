@@ -171,6 +171,9 @@ Depends on phase 5.
 - [x] `picker` in `cli.json`, and the module: `Ctrl+O` opens the dialog, ranger, yazi, lf or nnn
       _(2026-12-03)_
 - [x] Commit _(2026-12-03)_
+- [x] `Ctrl+D` twice clears the box and the draft; the key hints wrap, spaced rather than dotted
+      _(2026-12-03)_
+- [x] Commit _(2026-12-03)_
 
 Verify: in tmux, with nvim and ranger — a note written in nvim comes back to the box; files chosen
 in ranger attach; Escape and a reopen keep them; a moved one is named; `id=$(notemap capture -e)`

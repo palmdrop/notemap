@@ -38,6 +38,7 @@ nothing was held, `2` used wrongly or not configured, `3` held but not sent.
 | `Ctrl+F` | pick files with fzf (walking with fd where it is installed) |
 | `Ctrl+O` | pick files in the picker: the system's dialog, or ranger, yazi, lf or nnn |
 | `Ctrl+V` | attach the picture on the clipboard |
+| `Ctrl+D` twice | clear the note, the tags and the attachments, and the draft with them |
 
 In the tags, `Enter` takes the highlighted suggestion (`↑`/`↓` to move) or a tag nothing offers;
 `,` takes what was typed as it is; `Backspace` on nothing takes the last tag off. Pasting or dropping

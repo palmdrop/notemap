@@ -47,8 +47,19 @@ const QUIET = "gray";
 const LABEL = 8;
 const SIGNALS = ["SIGHUP", "SIGTERM", "SIGINT"] as const;
 
-const HELP =
-  "^S capture · Esc keep · Tab next · ^E editor · ^F find · ^O open · ^V clipboard";
+// No-break spaces hold a key to its word where the line wraps.
+const HELP = [
+  "^S capture",
+  "Esc keep",
+  "Tab next",
+  "^E editor",
+  "^F find",
+  "^O open",
+  "^V clipboard",
+  "^D clear",
+]
+  .map((hint) => hint.replace(" ", "\u00a0"))
+  .join("   ");
 
 const named = (file: Attachable) =>
   typeof file === "string" ? (file.split("/").at(-1) ?? file) : file.name;
@@ -82,6 +93,7 @@ export async function box(context: Context): Promise<number> {
   let picked = 0;
   let busy = false;
   let settled = false;
+  let clearing = false;
 
   const root = new BoxRenderable(ctx, {
     flexDirection: "column",
@@ -147,10 +159,12 @@ export async function box(context: Context): Promise<number> {
   const notice = new TextRenderable(ctx, {
     content: "",
     fg: ACCENT,
-    height: 1,
+    wrapMode: "word",
   });
   root.add(notice);
-  root.add(new TextRenderable(ctx, { content: HELP, fg: QUIET, height: 1 }));
+  root.add(
+    new TextRenderable(ctx, { content: HELP, fg: QUIET, wrapMode: "word" }),
+  );
 
   type Stop =
     | { kind: "note" }
@@ -534,7 +548,29 @@ export async function box(context: Context): Promise<number> {
     return true;
   }
 
+  function clear(): void {
+    note.setText("");
+    tagInput.value = "";
+    files = [];
+    given.clear();
+    setTags([]);
+    focus = 0;
+    focusStop();
+    say("Cleared.");
+  }
+
   function handled(key: KeyEvent): boolean {
+    const armed = clearing;
+    clearing = false;
+    if (key.ctrl && key.name === "d") {
+      if (armed) clear();
+      else {
+        clearing = true;
+        say("^D again clears the note, the tags and the attachments.");
+      }
+      return true;
+    }
+    if (armed) say("");
     if (key.ctrl && (key.name === "s" || key.name === "return")) {
       void submit();
       return true;
