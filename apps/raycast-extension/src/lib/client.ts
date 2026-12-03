@@ -1,7 +1,12 @@
 import { File as NodeFile } from "node:buffer";
 import { webcrypto } from "node:crypto";
-import { getCACertificates, setDefaultCACertificates } from "node:tls";
-import { environment, getPreferenceValues } from "@raycast/api";
+import {
+  environment,
+  getPreferenceValues,
+  LaunchType,
+  showToast,
+  Toast,
+} from "@raycast/api";
 import {
   createClient,
   createFetchTransport,
@@ -10,21 +15,27 @@ import {
 } from "@notemap/client";
 import { createFilesystemStore } from "@notemap/client/filesystem";
 
+import { trusting } from "./authority";
+
 type Preferences = {
   readonly daemonUrl: string;
   readonly token?: string;
+  readonly caCertificate?: string;
 };
 
-/**
- * Raycast's Node trusts the roots it ships with and nothing the machine was
- * told to trust, so a pool served by a private CA is unreachable from here even
- * once the certificate is accepted. A publicly trusted certificate on the pool
- * is the fix; until there is one, the machine's own store stands in.
- */
-setDefaultCACertificates([
-  ...getCACertificates("default"),
-  ...getCACertificates("system"),
-]);
+const { caCertificate } = getPreferenceValues<Preferences>();
+
+// Every command still works without it: what is captured waits in the outbox.
+trusting(caCertificate, (path, error) => {
+  console.error(error);
+  if (environment.launchType === LaunchType.UserInitiated) {
+    void showToast({
+      style: Toast.Style.Failure,
+      title: "CA certificate could not be read",
+      message: path,
+    });
+  }
+});
 
 /**
  * Raycast's global object is missing `crypto`, which uuid reaches for rather

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { Client } from "@notemap/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { submitting, type Form, type Values } from "./submitting";
 
@@ -13,7 +13,10 @@ beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), "notemap-raycast-"));
 });
 
-afterEach(() => rm(directory, { recursive: true, force: true }));
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await rm(directory, { recursive: true, force: true });
+});
 
 type Answers = {
   readonly capture?: () => Promise<{ readonly id: string }>;
@@ -145,30 +148,81 @@ describe("what the capture form does with what it holds", () => {
     expect(watched.done).toEqual(["closed"]);
   });
 
-  it("says a capture was made in part where a tag could not be applied", async () => {
-    const watched = watching({
-      tag: () => Promise.reject(new Error("no such tag")),
-    });
+  it("says why a capture was made only in part where a tag could not be applied", async () => {
+    const reported = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const failure = new Error("no such tag");
+    const watched = watching({ tag: () => Promise.reject(failure) });
 
     await submitting(watched.form, typed({ tags: ["reading"] }));
 
     expect(watched.done[0]).toBe("closed");
+    expect(watched.done[1]).toBe("Captured, but not all of it — no such tag");
+    expect(reported).toHaveBeenCalledWith(failure);
+  });
+
+  it("names the note instead where the error says nothing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const watched = watching({ tag: () => Promise.reject(new Error("")) });
+
+    await submitting(watched.form, typed({ tags: ["reading"] }));
+
     expect(watched.done[1]).toBe("Captured, but not all of it — a note");
   });
 
-  it("says as much where the capture landed and something after it threw", async () => {
+  it("keeps a long reason to a line", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const watched = watching({
+      tag: () => Promise.reject(new Error(`${"a".repeat(80)}\nmore`)),
+    });
+
+    await submitting(watched.form, typed({ tags: ["reading"] }));
+
+    expect(watched.done[1]).toBe(
+      `Captured, but not all of it — ${"a".repeat(59)}…`,
+    );
+  });
+
+  it("gives a partial capture the chance to land before closing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    let drained = false;
+    const watched = watching({
+      waiting: 1,
+      tag: () => Promise.reject(new Error("no such tag")),
+      drain: () => {
+        drained = true;
+        return Promise.resolve();
+      },
+    });
+
+    await submitting(watched.form, typed({ tags: ["reading"] }));
+
+    expect(drained).toBe(true);
+    expect(watched.done).toEqual([
+      "closed",
+      "Captured, but not all of it — no such tag",
+    ]);
+  });
+
+  it("says what threw where the capture landed and something after it threw", async () => {
+    const reported = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const failure = new Error("the drain went nowhere");
     const watched = watching({
       waiting: 0,
       // What `landing` asks of a client that is already closing.
-      drain: () => Promise.reject(new Error("the drain went nowhere")),
+      drain: () => Promise.reject(failure),
     });
 
     await submitting(watched.form, typed());
 
     expect(watched.done).toEqual([
       "closed",
-      "Captured, but not all of it — a note",
+      "Captured, but not all of it — the drain went nowhere",
     ]);
+    expect(reported).toHaveBeenCalledWith(failure);
   });
 
   it("applies the tags it was picked and the tags that were typed, once each", async () => {
