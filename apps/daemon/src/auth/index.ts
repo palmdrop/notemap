@@ -84,7 +84,7 @@ export const createAuth = (
         // answering 500 would tell a person to try again at something broken.
         log.error(
           { err: cause },
-          "sign-in refused: the stored credential cannot be read — run `notemap password set`",
+          "sign-in refused: the stored credential cannot be read — run `notemap-daemon password set`",
         );
         return undefined;
       }

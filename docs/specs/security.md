@@ -183,7 +183,7 @@ Two things that has not changed:
 
 - **A daemon nobody has set a credential on is open**, exactly as before, and says so on startup.
   That is not a default nobody chose — it is what keeps a loopback daemon on one person's laptop as
-  easy as it was — but a deployment that reaches further and never runs `notemap password set` or
+  easy as it was — but a deployment that reaches further and never runs `notemap-daemon password set` or
   sets `NOTEMAP_PASSWORD` is the old story unchanged.
 - **Authentication answers *who*, and nothing answers *what*.** One credential, and tokens carrying
   what it carries, with two containment rules standing in for authorization
@@ -665,7 +665,7 @@ both is refused too: two sources for one secret is a misconfiguration, not a pre
 
 **Only where there is no credential yet.** The auth database owns the password once one is set. A
 variable that reasserted itself every start would end every open session each time the container
-restarted, and would make `notemap password set` a change that does not survive a restart — so where
+restarted, and would make `notemap-daemon password set` a change that does not survive a restart — so where
 both exist the database wins, and the daemon says on startup that it did.
 
 **The environment is not a secret store, and that is what the variable costs.**
@@ -677,7 +677,7 @@ whoever can read it — this moves the secret somewhere with an owner and a mode
 it safe.
 
 **The username is `admin`**, and the environment does not set it. A deployment that wants another
-runs `notemap password set --name`, which is also how the password is changed afterwards.
+runs `notemap-daemon password set --name`, which is also how the password is changed afterwards.
 
 ### The login is throttled, and nothing else is
 

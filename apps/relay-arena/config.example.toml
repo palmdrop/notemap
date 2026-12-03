@@ -17,7 +17,7 @@
 [pool]
 url = "http://127.0.0.1:4747"
 
-# The access token, minted with `notemap token mint --name relay-arena`. Read
+# The access token, minted with `notemap-daemon token mint --name relay-arena`. Read
 # from a file or from the environment — exactly one, and never an inline
 # `token`, which would put a secret in a file that is backed up and pasted
 # into issues. It is read at each poll, so rotating it is writing the file.

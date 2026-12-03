@@ -23,7 +23,7 @@ url = "http://127.0.0.1:4747"
 # them one name would merge two servers' memos under one identity.
 source = "memos"
 
-# The access token, minted with `notemap token mint --name relay-memos`. Read
+# The access token, minted with `notemap-daemon token mint --name relay-memos`. Read
 # from a file or from the environment — exactly one, and never an inline
 # `token`, which would put a secret in a file that is backed up and pasted into
 # issues. It is read at each poll, so rotating it is writing the file.

@@ -106,7 +106,7 @@ systemd user service, `notemap-drain`, on Linux, and a launchd agent on macOS lo
 ```
 
 `NOTEMAP_URL` and `NOTEMAP_TOKEN` are read first. Mint a token on the daemon's host with
-`docker compose exec notemap notemap token mint --name laptop`; see `docs/running.md`. The store and the draft are kept in
+`docker compose exec notemap notemap-daemon token mint --name laptop`; see `docs/running.md`. The store and the draft are kept in
 `~/.local/share/notemap` (`~/Library/Application Support/notemap` on macOS), or `NOTEMAP_DATA`.
 
 ## A hotkey

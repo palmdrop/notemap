@@ -20,7 +20,7 @@ services:
     networks: [proxy]
 
     # A daemon holding no credential takes its first password from here, and
-    # then the auth database owns it — `notemap password set` in the container
+    # then the auth database owns it — `notemap-daemon password set` in the container
     # is what changes it afterwards. The _FILE form is the one to prefer: the
     # variable itself shows up in `docker inspect` and in every child process.
     # environment:
@@ -76,7 +76,7 @@ services:
   # service, the two secrets below and the `relay-memos.toml` that comes with
   # this directory:
   #
-  #   docker compose exec notemap notemap token mint --name relay-memos \
+  #   docker compose exec notemap notemap-daemon token mint --name relay-memos \
   #     > notemap_relay_pool_token
   #
   # Its image is released with the daemon's and pinned by the same version.
@@ -117,7 +117,7 @@ services:
   # `arena` destination also delivers into, or its own blocks are read back
   # as fresh captures.
   #
-  #   docker compose exec notemap notemap token mint --name relay-arena \
+  #   docker compose exec notemap notemap-daemon token mint --name relay-arena \
   #     > notemap_relay_arena_pool_token
   #
   # Released and pinned like the memos relay's; an unreleased change is built

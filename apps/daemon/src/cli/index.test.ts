@@ -25,7 +25,7 @@ describe("finding the command", () => {
   it("answers `help` with the usage, and no failure", async () => {
     const heard = await run(["help"]);
 
-    expect(heard.out.join("\n")).toContain("notemap token mint");
+    expect(heard.out.join("\n")).toContain("notemap-daemon token mint");
     expect(heard.err).toEqual([]);
     expect(exited()).toBeUndefined();
   });
@@ -34,7 +34,7 @@ describe("finding the command", () => {
     const heard = await run(["passwrd", "set"]);
 
     expect(heard.err.join("\n")).toContain("passwrd");
-    expect(heard.err.join("\n")).toContain("notemap password set");
+    expect(heard.err.join("\n")).toContain("notemap-daemon password set");
     expect(exited()).toBe(2);
   });
 

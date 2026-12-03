@@ -158,8 +158,8 @@
             <span>
               <b>No password.</b> Every request is let through: anyone who
               reaches this pool can read and change everything in it. Run
-              <code>notemap password set</code> where the daemon runs to close the
-              door.
+              <code>notemap-daemon password set</code> where the daemon runs to close
+              the door.
             </span>
           </p>
         </div>

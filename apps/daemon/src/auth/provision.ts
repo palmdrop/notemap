@@ -70,7 +70,7 @@ export function passwordFromEnvironment(
  * The credential a deployment arrives with, and only where it has none. The
  * database owns the password once one is set: a variable that reasserted itself
  * every start would end every open session each time the container restarted,
- * and would make `notemap password set` a change that does not survive.
+ * and would make `notemap-daemon password set` a change that does not survive.
  */
 export async function provisionCredential(
   auth: Auth,
@@ -83,7 +83,7 @@ export async function provisionCredential(
   if (await auth.requiresCredentials()) {
     log.warn(
       { variable: arrived.variable },
-      "a password is set already, so the one in the auth database stands — change it with `notemap password set`",
+      "a password is set already, so the one in the auth database stands — change it with `notemap-daemon password set`",
     );
     return;
   }
