@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { getCACertificates, setDefaultCACertificates } from "node:tls";
 
+const MARKER = "-----BEGIN CERTIFICATE-----";
+
 /**
  * Trusts the PEM file at `path` on top of the roots Node ships with, and does
  * nothing where none is given. A file that cannot be read, or read as a
@@ -17,7 +19,10 @@ export function trusting(
   if (path === undefined || path === "") return;
 
   try {
-    trust([...roots(), read(path)]);
+    const pem = read(path);
+    // Node adds nothing for a file without one, and says nothing either.
+    if (!pem.includes(MARKER)) throw new Error(`No certificate in ${path}`);
+    trust([...roots(), pem]);
   } catch (error) {
     failed(path, error);
   }
