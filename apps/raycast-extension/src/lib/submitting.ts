@@ -1,7 +1,12 @@
 import type { Client } from "@notemap/client";
-
-import type { Supplied } from "./asked";
-import { capturing, chosen, described, excerpt, landing } from "./note";
+import {
+  capturing,
+  chosen,
+  described,
+  excerpt,
+  landing,
+  type Supplied,
+} from "@notemap/capture";
 
 /** What the form holds when it is submitted. */
 export type Values = {
@@ -32,8 +37,8 @@ const whole = (landed: boolean | undefined, said: string) =>
 const why = (error: unknown, otherwise: string) =>
   error instanceof Error && error.message !== "" ? error.message : otherwise;
 
-const partly = (error: unknown, said: string) =>
-  `Captured, but not all of it — ${excerpt(why(error, said))}`;
+const stuck = (error: unknown, said: string) =>
+  `Waiting to send — ${excerpt(why(error, said))}`;
 
 const pause = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -69,8 +74,6 @@ export async function submitting(form: Form, values: Values): Promise<void> {
       return;
     }
 
-    if (captured.kind === "partly") console.error(captured.error);
-
     // Whichever comes first: a pool that answered, or a wait worth no more of
     // the person's time. What is still waiting, the drain command sends.
     const landed = await Promise.race([
@@ -78,15 +81,12 @@ export async function submitting(form: Form, values: Values): Promise<void> {
       pause(form.settleMs).then(() => undefined),
     ]);
 
-    line =
-      captured.kind === "partly"
-        ? partly(captured.error, said)
-        : whole(landed, said);
+    line = whole(landed, said);
   } catch (error) {
     // Past the capture the note is in the outbox and safe, so anything that
     // fails here is no longer a failure to capture.
     console.error(error);
-    line = partly(error, said);
+    line = stuck(error, said);
   } finally {
     await client.close();
   }

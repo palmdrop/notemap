@@ -9,12 +9,12 @@ import {
   Toast,
 } from "@raycast/api";
 import type { RoutingTemplate } from "@notemap/client";
+import { askedFor, chosen, described, type AskedField } from "@notemap/capture";
 import { useEffect, useRef, useState } from "react";
 
-import { askedFor, fieldId, suppliedFrom, type AskedField } from "./lib/asked";
+import { fieldId, suppliedFrom } from "./lib/asked";
 import { openClient, openReader } from "./lib/client";
 import { drafts } from "./lib/draft";
-import { chosen, described } from "./lib/note";
 import { submitting, type Values } from "./lib/submitting";
 
 /** Long enough for a pool that answers to answer, short enough not to hold the form. */

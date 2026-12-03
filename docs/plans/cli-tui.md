@@ -75,13 +75,15 @@ Depends on nothing. Confirmed by the developer 2026-12-03 ("go ahead").
 
 Stacked on `agent/raycast-capture-errors` (#136), which edits `submitting.ts` and `client.ts`.
 
-- [ ] Compare `capturing`, `attached`, the media-type table, `chosen` and `asked.ts` with what
-      `apps/ui` does; settle the home with the developer
-- [ ] Move them, with their tests; the Raycast extension imports them
-- [ ] Commit
+- [x] Compare `capturing`, `attached`, the media-type table, `chosen` and `asked.ts` with what
+      `apps/ui` does; settle the home — `@notemap/capture` _(2026-12-03)_
+- [x] Move them, with their tests; the Raycast extension imports them _(2026-12-03)_
+- [x] Tags and asked arguments travel in the capture, as the UI's do, so a capture is held whole
+      or not at all and the partial capture is gone _(2026-12-03)_
+- [x] Commit _(2026-12-03)_
 
 Verify: `pnpm -r --no-sort --silent test`, typecheck and lint green; the Raycast extension's tests
-unchanged in what they assert.
+unchanged in what they assert, but for the partial capture, which no longer exists.
 
 ### Phase 2 — `apps/cli`: config, store, `capture`
 

@@ -4,9 +4,10 @@ import {
   showHUD,
   updateCommandMetadata,
 } from "@raycast/api";
+import { remaining } from "@notemap/capture";
 
 import { openClient } from "./lib/client";
-import { remaining, waitingSaid } from "./lib/outbox";
+import { waitingSaid } from "./lib/outbox";
 
 /**
  * Sends what the capture command left in the outbox. Runs on an interval in

@@ -19,77 +19,24 @@ import {
 } from "@notemap/client/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { attached, capturing, chosen, described, excerpt } from "./note";
+import { attached, capturing } from "./capturing";
 
 const UPLOAD = "PUT /v1/assets/";
 const CAPTURE = "POST /v1/captures";
 
-type Envelope = { payload: { assets: readonly { asset: string }[] } };
+type Envelope = {
+  payload: { assets: readonly { asset: string }[] };
+  tags?: readonly string[];
+  arguments?: Record<string, unknown>;
+};
 
 let directory = "";
 
 beforeEach(async () => {
-  directory = await mkdtemp(join(tmpdir(), "notemap-raycast-"));
+  directory = await mkdtemp(join(tmpdir(), "notemap-capture-"));
 });
 
 afterEach(() => rm(directory, { recursive: true, force: true }));
-
-describe("what a toast says a capture with no words was", () => {
-  it("is the note where there is one, whatever it carries", () => {
-    expect(described("a note", ["/tmp/photo.png"])).toBe("a note");
-  });
-
-  it("is the file's name where it carries one", () => {
-    expect(described("", ["/tmp/shots/photo.png"])).toBe("photo.png");
-  });
-
-  it("is how many where it carries several", () => {
-    expect(described("", ["/tmp/a.png", "/tmp/b.pdf"])).toBe("2 attachments");
-  });
-
-  it("takes words that are only space as no words", () => {
-    expect(described(" \n ", ["/tmp/photo.png"])).toBe("photo.png");
-  });
-});
-
-describe("what a toast says was captured", () => {
-  it("is the note itself where it is short enough to be", () => {
-    expect(excerpt("a short note")).toBe("a short note");
-  });
-
-  it("is one line, since a toast has one", () => {
-    expect(excerpt("two\nlines  and   spaces")).toBe("two lines and spaces");
-  });
-
-  it("stops at the limit rather than running past it", () => {
-    const said = excerpt("a".repeat(80));
-
-    expect(said).toHaveLength(60);
-    expect(said.endsWith("…")).toBe(true);
-  });
-});
-
-describe("the tags a capture carries", () => {
-  it("are those picked and those typed, in that order", () => {
-    expect(chosen(["reading"], "later, unsorted")).toEqual([
-      "reading",
-      "later",
-      "unsorted",
-    ]);
-  });
-
-  it("drop the whitespace and the gaps a comma leaves", () => {
-    expect(chosen([], "  spaced  , , also  ")).toEqual(["spaced", "also"]);
-  });
-
-  it("name a tag once, however it was given", () => {
-    expect(chosen(["reading"], "reading, later")).toEqual(["reading", "later"]);
-  });
-
-  it("are none at all where nothing was picked or typed", () => {
-    expect(chosen([], "   ")).toEqual([]);
-  });
-});
 
 describe("an attachment", () => {
   /** Holds what it was handed, which is all this needs of a client. */
@@ -127,7 +74,7 @@ describe("an attachment", () => {
   });
 });
 
-describe("a capture made from the form", () => {
+describe("a capture", () => {
   /** A store that says which assets it is holding bytes for, which the port cannot be asked. */
   function recording(store: ClientStore): {
     readonly store: ClientStore;
@@ -250,28 +197,7 @@ describe("a capture made from the form", () => {
     expect(uploads(transport)).toHaveLength(1);
   });
 
-  it("applies the tags it was given, once the capture is made", async () => {
-    const transport = mockTransport(taking());
-    const client = createClient({ transport, store: createMemoryStore() });
-
-    await capturing(client, {
-      channel: "raycast",
-      text: "a note",
-      files: [],
-      tags: ["reading", "later"],
-    });
-
-    await vi.waitFor(() => {
-      expect(
-        asked(transport)
-          .map(routeOf)
-          .filter((route) => route.endsWith("/tag")),
-      ).toHaveLength(2);
-    });
-    await client.close();
-  });
-
-  it("sends a trigger tag with the values given for what its template asks", async () => {
+  it("carries its tags in the capture itself, so it lands whole or not at all", async () => {
     const transport = mockTransport(taking());
     const client = createClient({ transport, store: createMemoryStore() });
 
@@ -280,21 +206,46 @@ describe("a capture made from the form", () => {
       text: "buy milk",
       files: [],
       tags: ["reading", "route/todo"],
-      arguments: { "route/todo": { heading: "Next" } },
+      arguments: { "route/todo": { heading: "Next" }, gone: { heading: "x" } },
     });
 
     await vi.waitFor(async () => {
-      const bodies = await Promise.all(
-        asked(transport)
-          .filter((request) => routeOf(request).endsWith("/tag"))
-          .map((request) => request.clone().json()),
-      );
-      expect(bodies).toEqual([
-        { tag: "reading" },
-        { tag: "route/todo", arguments: { heading: "Next" } },
-      ]);
+      expect(await envelopes(transport)).toHaveLength(1);
     });
     await client.close();
+
+    const [envelope] = await envelopes(transport);
+    expect(envelope).toMatchObject({
+      tags: ["reading", "route/todo"],
+      arguments: { "route/todo": { heading: "Next" } },
+    });
+    expect(envelope).not.toHaveProperty("arguments.gone");
+    expect(
+      asked(transport)
+        .map(routeOf)
+        .filter((route) => route.endsWith("/tag")),
+    ).toEqual([]);
+  });
+
+  it("attaches bytes already in hand, under their own name and type", async () => {
+    let seen: File | undefined;
+    const { client } = stub({
+      attach: (file: File) => {
+        seen = file;
+        return Promise.resolve("asset-1");
+      },
+    });
+    const picture = new File(["bytes"], "clipboard.png", { type: "image/png" });
+
+    const captured = await capturing(client, {
+      channel: "cli",
+      text: "",
+      files: [picture],
+      tags: [],
+    });
+
+    expect(captured.kind).toBe("captured");
+    expect(seen).toBe(picture);
   });
 
   /** A client that answers what each test needs of it, and records what it was asked. */
@@ -306,7 +257,6 @@ describe("a capture made from the form", () => {
     const client = {
       attach: () => Promise.resolve("asset-1"),
       capture: () => Promise.resolve({ id: "item-1" }),
-      tag: () => Promise.resolve(),
       detach: (asset: string) => {
         detached.push(asset);
         return Promise.resolve();
@@ -331,23 +281,6 @@ describe("a capture made from the form", () => {
 
     expect(captured.kind).toBe("refused");
     expect(detached).toEqual(["asset-1"]);
-  });
-
-  it("says a capture was made in part where a tag could not be applied", async () => {
-    const { client, detached } = stub({
-      tag: () => Promise.reject(new Error("no such tag")),
-    });
-
-    const captured = await capturing(client, {
-      channel: "raycast",
-      text: "a note",
-      files: [await aFile("shot.png")],
-      tags: ["reading"],
-    });
-
-    expect(captured.kind).toBe("partly");
-    // The capture names the bytes, so they are not this to let go of.
-    expect(detached).toEqual([]);
   });
 
   it("keeps the bytes of a capture the pool refused, which still names them", async () => {

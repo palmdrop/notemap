@@ -40,6 +40,7 @@
     }
   ],
   "dependencies": {
+    "@notemap/capture": "workspace:*",
     "@notemap/client": "workspace:*",
     "@raycast/api": "^2.4.1",
     "@raycast/utils": "^2.3.1"
