@@ -1,0 +1,108 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import type { Place } from "#config/paths";
+import type { Running } from "#system/run";
+
+const SUFFIXES: Readonly<Record<string, string>> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/gif": "gif",
+  "image/webp": "webp",
+  "image/bmp": "bmp",
+  "image/tiff": "tiff",
+};
+
+/** The picture a clipboard offering these types holds, in the order it is best taken. */
+export function pictureType(types: readonly string[]): string | undefined {
+  return (
+    Object.keys(SUFFIXES).find((type) => types.includes(type)) ??
+    types.find((type) => type.startsWith("image/"))
+  );
+}
+
+const named = (type: string, at: Date) =>
+  `clipboard-${at.toISOString().replace(/[:.]/gu, "-")}.${SUFFIXES[type] ?? "img"}`;
+
+const typesIn = (stdout: Buffer) =>
+  stdout
+    .toString("utf8")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+
+async function fromSelection(
+  run: Running,
+  list: readonly [string, readonly string[]],
+  read: (type: string) => readonly [string, readonly string[]],
+  at: Date,
+): Promise<File | undefined> {
+  const listed = await run(...list);
+  if (listed.code !== 0) return undefined;
+  const type = pictureType(typesIn(listed.stdout));
+  if (type === undefined) return undefined;
+  const bytes = await run(...read(type));
+  if (bytes.code !== 0 || bytes.stdout.length === 0) return undefined;
+  return new File([new Uint8Array(bytes.stdout)], named(type, at), { type });
+}
+
+async function fromMac(run: Running, at: Date): Promise<File | undefined> {
+  const directory = await mkdtemp(join(tmpdir(), "notemap-clipboard-"));
+  const path = join(directory, "clipboard.png");
+  try {
+    const wrote = await run("osascript", [
+      "-e",
+      `set target to open for access (POSIX file ${JSON.stringify(path)}) with write permission`,
+      "-e",
+      "try",
+      "-e",
+      "write (the clipboard as «class PNGf») to target",
+      "-e",
+      "on error",
+      "-e",
+      "close access target",
+      "-e",
+      "error number 1",
+      "-e",
+      "end try",
+      "-e",
+      "close access target",
+    ]);
+    if (wrote.code !== 0) return undefined;
+    const bytes = await readFile(path);
+    if (bytes.length === 0) return undefined;
+    return new File([new Uint8Array(bytes)], named("image/png", at), {
+      type: "image/png",
+    });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+/**
+ * The picture on the clipboard, or nothing where it holds none. Wayland's,
+ * X11's or the Mac's, through the tool each has; one that is missing throws
+ * `MissingTool`.
+ */
+export async function clipboardPicture(
+  place: Pick<Place, "env" | "platform">,
+  run: Running,
+  at = new Date(),
+): Promise<File | undefined> {
+  if (place.platform === "darwin") return fromMac(run, at);
+  if (place.env["WAYLAND_DISPLAY"] !== undefined) {
+    return fromSelection(
+      run,
+      ["wl-paste", ["--list-types"]],
+      (type) => ["wl-paste", ["--no-newline", "--type", type]],
+      at,
+    );
+  }
+  return fromSelection(
+    run,
+    ["xclip", ["-selection", "clipboard", "-target", "TARGETS", "-out"]],
+    (type) => ["xclip", ["-selection", "clipboard", "-target", type, "-out"]],
+    at,
+  );
+}

@@ -252,6 +252,9 @@ importers:
 
   apps/cli:
     dependencies:
+      '@notemap/capture':
+        specifier: workspace:*
+        version: link:../../packages/capture
       '@notemap/client':
         specifier: workspace:*
         version: link:../../packages/client
@@ -742,6 +745,9 @@ importers:
 
   tests/full-stack:
     devDependencies:
+      '@notemap/cli':
+        specifier: workspace:*
+        version: link:../../apps/cli
       '@notemap/client':
         specifier: workspace:*
         version: link:../../packages/client

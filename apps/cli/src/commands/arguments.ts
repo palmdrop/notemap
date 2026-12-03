@@ -1,0 +1,72 @@
+import { parseArgs } from "node:util";
+
+import { chosen, type Supplied } from "@notemap/capture";
+
+import { UsageError } from "#system/exit";
+
+export type CaptureArguments = {
+  /** The words typed; `undefined` where they are to be read from standard input. */
+  readonly words: string | undefined;
+  readonly tags: readonly string[];
+  readonly files: readonly string[];
+  readonly clipboard: boolean;
+  readonly supplied: Supplied;
+  readonly wait: boolean;
+};
+
+/** `TAG.FIELD=VALUE`, divided at the first `=` and the last dot before it. */
+export function suppliedFrom(given: readonly string[]): Supplied {
+  const supplied: Record<string, Record<string, string>> = {};
+  for (const one of given) {
+    const equals = one.indexOf("=");
+    const key = equals === -1 ? one : one.slice(0, equals);
+    const dot = key.lastIndexOf(".");
+    const tag = key.slice(0, Math.max(dot, 0));
+    const field = key.slice(dot + 1);
+    if (equals === -1 || dot <= 0 || field === "") {
+      throw new UsageError(`-a takes TAG.FIELD=VALUE, and was given ${one}`);
+    }
+    supplied[tag] = { ...supplied[tag], [field]: one.slice(equals + 1) };
+  }
+  return supplied;
+}
+
+function parsed(argv: readonly string[]) {
+  try {
+    return parseArgs({
+      args: [...argv],
+      allowPositionals: true,
+      strict: true,
+      options: {
+        tag: { type: "string", short: "t", multiple: true },
+        file: { type: "string", short: "f", multiple: true },
+        clipboard: { type: "boolean", short: "c" },
+        arg: { type: "string", short: "a", multiple: true },
+        wait: { type: "boolean" },
+      },
+    });
+  } catch (error) {
+    throw new UsageError(
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+}
+
+export function captureArguments(
+  argv: readonly string[],
+  stdinIsTerminal: boolean,
+): CaptureArguments {
+  const { values, positionals } = parsed(argv);
+  const fromStdin =
+    (positionals.length === 1 && positionals[0] === "-") ||
+    (positionals.length === 0 && !stdinIsTerminal);
+
+  return {
+    words: fromStdin ? undefined : positionals.join(" "),
+    tags: chosen([], (values.tag ?? []).join(",")),
+    files: values.file ?? [],
+    clipboard: values.clipboard ?? false,
+    supplied: suppliedFrom(values.arg ?? []),
+    wait: values.wait ?? false,
+  };
+}

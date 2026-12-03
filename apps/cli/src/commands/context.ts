@@ -1,0 +1,23 @@
+import type { Client, ClientStore } from "@notemap/client";
+
+import type { Config } from "#config/config";
+import type { Place } from "#config/paths";
+import type { Io } from "#system/io";
+import type { Running } from "#system/run";
+
+/** Everything a command reaches outside itself, so a test can stand in for it. */
+export type Context = {
+  readonly io: Io;
+  readonly place: Place;
+  readonly config: () => Promise<Config>;
+  /** A client over the store, closed by whoever opened it. */
+  readonly open: (config: Config) => Client;
+  /** The store alone, for what is read without a client. */
+  readonly store: () => ClientStore;
+  readonly stdin: {
+    readonly isTerminal: boolean;
+    readonly read: () => Promise<string>;
+  };
+  readonly run: Running;
+  readonly clipboard: () => Promise<File | undefined>;
+};

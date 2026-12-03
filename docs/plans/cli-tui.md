@@ -89,12 +89,12 @@ unchanged in what they assert, but for the partial capture, which no longer exis
 
 Depends on phase 1.
 
-- [ ] Prove Bun runs the client and the filesystem store from the workspace (the first unknown)
-- [ ] Settle the testing question
-- [ ] Config and token, env over file
-- [ ] `capture [text|-] [-t tag]… [-f file]… [--clip] [--arg tag.field=value]…`: enqueue, exit
-- [ ] `--wait`, with a bound
-- [ ] Commit
+- [x] Prove Bun runs the client and the filesystem store from the workspace (the first unknown) _(2026-12-03)_
+- [x] Settle the testing question — Vitest under Node _(2026-12-03)_
+- [x] Config and token, env over file _(2026-12-03)_
+- [x] `capture [text|-] [-t tag]… [-f file]… [-c] [-a tag.field=value]…`: enqueue, exit _(2026-12-03)_
+- [x] `--wait`, with a bound _(2026-12-03)_
+- [x] Commit _(2026-12-03)_
 
 Verify: with the daemon stopped, `notemap capture "x" -t a -f pic.png` exits 0 at once and leaves
 an operation in the outbox; with a staged daemon (`agent stage`), `--wait` exits 0 once it lands.
@@ -103,11 +103,11 @@ an operation in the outbox; with a staged daemon (`agent stage`), `--wait` exits
 
 Depends on phase 2.
 
-- [ ] `outbox`: what waits, its state, and a refusal's reason
-- [ ] `tags`: from the cache, one per line, for completion and fzf
-- [ ] `drain`: once, reporting what is left
-- [ ] Shell completion for bash, zsh and fish, tags from `notemap tags`
-- [ ] Commit
+- [x] `outbox`: what waits, its state, and a refusal's reason; `dismiss` _(2026-12-03)_
+- [x] `tags`: from the cache, one per line, for completion and fzf _(2026-12-03)_
+- [x] `drain`: once, reporting what is left _(2026-12-03)_
+- [x] Shell completion for bash, zsh and fish, tags from `notemap tags` _(2026-12-03)_
+- [x] Commit _(2026-12-03)_
 
 Verify: a capture made offline is listed by `outbox` and gone after `drain` against a reachable
 pool; `tags` answers with the daemon stopped.
@@ -116,10 +116,12 @@ pool; `tags` answers with the daemon stopped.
 
 Depends on phase 3.
 
-- [ ] Drains when the outbox directory changes, and on a backoff while anything waits
-- [ ] Refreshes the cached tags and templates after a drain that reached the pool
-- [ ] A bound on a request that hangs (the fifth unknown)
-- [ ] Commit
+- [x] Drains when the outbox directory changes, and on a backoff while anything waits _(2026-12-03)_
+- [x] Refreshes the cached tags and templates after a drain that reached the pool _(2026-12-03)_
+- [x] A bound on a request that hangs — the client's own request timeout _(2026-12-03)_
+- [x] A closed client starts no drain: the drain a client queues once its probe answers leased what
+      the next client over the store needed _(2026-12-03)_
+- [x] Commit _(2026-12-03)_
 
 Verify: with the watcher running and the daemon down, a capture waits; starting the daemon, it lands
 within the backoff's ceiling; with the network up, it lands within a second of `capture` exiting.
