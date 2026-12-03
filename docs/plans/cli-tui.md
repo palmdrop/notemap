@@ -46,12 +46,12 @@ Settled by a spike on 2026-12-03:
 - ~~Where the shared logic lands~~ — `packages/capture`, `@notemap/capture`. The UI's reading of
   asked arguments is its own, cached per step and tied to its components; the client stays free of
   `node:fs`.
+- ~~Nix and pnpm 11~~ — nixpkgs' `fetchPnpmDeps` with `pnpm_11` reads the lockfile as it stands,
+  filtered to `@notemap/cli...`. Nixpkgs no longer builds for x86_64-darwin, so the flake doesn't
+  either. _(2026-12-03)_
 
 Still open:
 
-- **Nix and pnpm 11.** The lockfile is v9, pnpm 11's. Whether nixpkgs' pnpm fetcher reads it is
-  unknown. Fallback: a fixed-output derivation over the install, decided in phase 6, never by
-  regenerating the lockfile.
 - **What a drop pastes.** Terminals differ: a quoted path, a `file://` URI, several separated by
   spaces or newlines. The box accepts all three; only foot, kitty and Ghostty on the laptop will
   say whether that is everything.
@@ -146,10 +146,10 @@ each attachment route attaches on Wayland and on macOS.
 
 Depends on phase 4; phase 5 for the TUI in the binary.
 
-- [ ] `bun build --compile` (or the fallback)
-- [ ] `flake.nix`: the package, and a home-manager module running `notemap drain --watch` as a
+- [x] `bun build --compile` _(2026-12-03)_
+- [x] `flake.nix`: the package, and a home-manager module running `notemap drain --watch` as a
       systemd user service on Linux and a launchd agent on macOS, with `url` and `tokenFile` as
-      options
+      options _(2026-12-03)_
 - [ ] A hotkey recipe for a floating terminal: Hyprland, Sway, GNOME, macOS
 - [ ] Commit
 
