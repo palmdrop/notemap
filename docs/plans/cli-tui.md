@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-02
 **Status**: In progress
-**Spec**: `docs/specs/cli.md`, `docs/specs/shell.md`
+**Spec**: `docs/specs/cli.md`, `docs/specs/shell.md`, `docs/specs/client.md`
 **Closed**:
 
 ---

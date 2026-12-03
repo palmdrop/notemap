@@ -1,8 +1,13 @@
 # Spec: The web shell
 
 **Status**: Implemented
-**Last updated**: 2026-11-30
+**Last updated**: 2026-12-03
 **Shipped**:
+
+- 2026-12-03 — **The Raycast form captures whole.** Its tags, and what a trigger tag asks, travel
+  with the capture as the web shell's do, so a capture is held whole or not at all and is never made
+  in part. What it shares with the command line — capturing, attaching a file from a path, what a
+  trigger tag asks — lives in one package. See [cli-tui](../plans/cli-tui.md).
 
 - 2026-11-30 — **Fixes after the phone-first rebuild.** A scroll never moves a row, and a flick
   swipes; a swipe left says Route; a held row marked manual says so; each route in its window has
