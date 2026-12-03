@@ -47,8 +47,8 @@ What a capture box holds before its capture commits — the words and the tags, 
 reload, and the attachments, kept in memory and so only across the box being drawn again, except a **share**'s
 files, which the device keeps until they are sent or removed. Kept by
 the shell, on the device, and never sent: the pool has no draft. Cleared when the capture
-commits, kept when it fails. The Raycast form keeps one too, across launches, and keeps no
-attachments: its process ends with the form.
+commits, kept when it fails. The Raycast form and the command line's capture box keep one too,
+across launches, and keep no attachments: their process ends with the box.
 _Avoid_: unsaved, pending *(the outbox's word, for a capture that has committed and not landed)*
 
 **Share**:
@@ -60,7 +60,8 @@ _Avoid_: import, incoming, shared item *(it is not an item until captured)*
 
 **Source**:
 The channel a capture came in through — a shell, a watched folder, a polled inbox, one watched
-are.na channel. Finer than the app that sent it where policy wants the distinction: one relay may
+are.na channel. The command line is one source, `cli`, whether a capture came from `notemap capture`
+or the capture box. Finer than the app that sent it where policy wants the distinction: one relay may
 stamp a source per channel it watches. Recorded on every item, along with that source's own id for what it
 sent, so re-reading a source cannot duplicate. A source is **discovered**, never declared: the
 sources that exist are every one the pool has an item from, with how much of it and when it last
@@ -619,8 +620,9 @@ across them.
 _Avoid_: app, frontend, device
 
 **Shell**:
-The platform wrapper a client runs inside — the web SPA, the Tauri desktop or mobile build. Only
-the shell differs between platforms; the client it wraps does not.
+The platform wrapper a client runs inside — the web SPA, the Tauri desktop or mobile build, the
+Raycast extension, the command line. Only the shell differs between platforms; the client it wraps
+does not.
 _Avoid_: platform, wrapper, host
 
 **Surface**:

@@ -1,0 +1,172 @@
+# A command line and a terminal capture box
+
+**Date**: 2026-12-02
+**Status**: In progress
+**Spec**: `docs/specs/cli.md`, `docs/specs/shell.md`
+**Closed**:
+
+---
+
+## Goal
+
+On any Linux (Wayland first) and on macOS, `notemap capture` and a bare `notemap` TUI start
+instantly whether or not the pool is reachable, put the capture — words, tags, asked arguments,
+attachments — into an on-disk outbox, and a user service started from a flake's home-manager module
+sends it to the pool once it can be reached.
+
+---
+
+## Settled
+
+- Runtime: Bun, shipped as `bun build --compile`. TUI: OpenTUI.
+- Build nothing a native tool does: fzf over `fd` and the system's file dialog (zenity or kdialog on
+  Linux, `osascript` on macOS) for picking, the terminal's paste and drag-and-drop for paths,
+  `wl-paste` / macOS clipboard for an image.
+- Source `cli` for the command line and the TUI alike.
+- Config at `~/.config/notemap/cli.json` — `url`, `tokenFile` — with `NOTEMAP_URL` and
+  `NOTEMAP_TOKEN` over it. The store under `$XDG_DATA_HOME/notemap` (macOS: Application Support).
+- Neither `capture` nor the TUI waits on the network. Each holds the capture in the outbox and
+  exits; the drain service sends it, however slow the link. `--wait` is the opt-in for a script
+  that needs to know it landed. The TUI reads tags and templates from the cache and refreshes them
+  in the background, never ahead of the first key.
+- Packaging: a flake with the package and a home-manager module for the drain service.
+- The capture logic the Raycast extension holds moves out of it, into `@notemap/client` or a shared
+  package, rather than being copied.
+
+## Unknowns
+
+Settled by a spike on 2026-12-03:
+
+- ~~Bun over the workspace~~ — Bun runs the client and the filesystem store from source, links,
+  `imports` aliases and leases alike: a capture with an attachment into a fresh store in ~60 ms.
+- ~~OpenTUI under `--compile`~~ — it compiles, carrying the native library, once every other
+  platform's package is marked external. The box draws in ~60 ms.
+- ~~Testing under Bun~~ — Vitest under Node, with `node:` APIs everywhere but the box's drawing.
+- ~~A hung request~~ — the client already gives every request a timeout, under the outbox's lease.
+- ~~Where the shared logic lands~~ — `packages/capture`, `@notemap/capture`. The UI's reading of
+  asked arguments is its own, cached per step and tied to its components; the client stays free of
+  `node:fs`.
+
+Still open:
+
+- **Nix and pnpm 11.** The lockfile is v9, pnpm 11's. Whether nixpkgs' pnpm fetcher reads it is
+  unknown. Fallback: a fixed-output derivation over the install, decided in phase 6, never by
+  regenerating the lockfile.
+- **What a drop pastes.** Terminals differ: a quoted path, a `file://` URI, several separated by
+  spaces or newlines. The box accepts all three; only foot, kitty and Ghostty on the laptop will
+  say whether that is everything.
+
+---
+
+## Tasks
+
+### Phase 0 — Spec and decisions
+
+Depends on nothing. Confirmed by the developer 2026-12-03 ("go ahead").
+
+- [x] Branch `agent/cli-tui`, worktree `~/repos/notemap-cli-tui` _(2026-12-02)_
+- [x] `docs/specs/cli.md`: the commands, flags, exit codes, config and store locations, what
+      `--wait` waits for, how the watcher retries, what the TUI offers offline _(2026-12-03)_
+- [x] ADR 77: Bun and OpenTUI for the CLI shell, beside ADR 0005's TypeScript _(2026-12-03)_
+- [x] `CONTEXT.md`: the CLI as a shell; `cli` as a source _(2026-12-03)_
+- [x] Commit _(2026-12-03)_
+
+### Phase 1 — The capture logic leaves the Raycast extension
+
+Stacked on `agent/raycast-capture-errors` (#136), which edits `submitting.ts` and `client.ts`.
+
+- [ ] Compare `capturing`, `attached`, the media-type table, `chosen` and `asked.ts` with what
+      `apps/ui` does; settle the home with the developer
+- [ ] Move them, with their tests; the Raycast extension imports them
+- [ ] Commit
+
+Verify: `pnpm -r --no-sort --silent test`, typecheck and lint green; the Raycast extension's tests
+unchanged in what they assert.
+
+### Phase 2 — `apps/cli`: config, store, `capture`
+
+Depends on phase 1.
+
+- [ ] Prove Bun runs the client and the filesystem store from the workspace (the first unknown)
+- [ ] Settle the testing question
+- [ ] Config and token, env over file
+- [ ] `capture [text|-] [-t tag]… [-f file]… [--clip] [--arg tag.field=value]…`: enqueue, exit
+- [ ] `--wait`, with a bound
+- [ ] Commit
+
+Verify: with the daemon stopped, `notemap capture "x" -t a -f pic.png` exits 0 at once and leaves
+an operation in the outbox; with a staged daemon (`agent stage`), `--wait` exits 0 once it lands.
+
+### Phase 3 — `outbox`, `tags`, `drain`
+
+Depends on phase 2.
+
+- [ ] `outbox`: what waits, its state, and a refusal's reason
+- [ ] `tags`: from the cache, one per line, for completion and fzf
+- [ ] `drain`: once, reporting what is left
+- [ ] Shell completion for bash, zsh and fish, tags from `notemap tags`
+- [ ] Commit
+
+Verify: a capture made offline is listed by `outbox` and gone after `drain` against a reachable
+pool; `tags` answers with the daemon stopped.
+
+### Phase 4 — `drain --watch`
+
+Depends on phase 3.
+
+- [ ] Drains when the outbox directory changes, and on a backoff while anything waits
+- [ ] Refreshes the cached tags and templates after a drain that reached the pool
+- [ ] A bound on a request that hangs (the fifth unknown)
+- [ ] Commit
+
+Verify: with the watcher running and the daemon down, a capture waits; starting the daemon, it lands
+within the backoff's ceiling; with the network up, it lands within a second of `capture` exiting.
+
+### Phase 5 — The TUI
+
+Depends on phase 3; independent of phase 4.
+
+- [ ] Note, tags from the cache with new ones typed, asked fields (closed and default values offline,
+      the destination's list when it answers)
+- [ ] Attachments: a key for fzf over `fd`, a key for the native dialog, pasted or dropped paths,
+      a clipboard image
+- [ ] The draft kept across launches, as the Raycast form keeps one
+- [ ] Closes the moment the capture is in the outbox, saying it is held
+- [ ] Commit
+
+Verify: launched from a hotkey into a floating terminal, the box takes keys before the pool answers;
+each attachment route attaches on Wayland and on macOS.
+
+### Phase 6 — Packaging
+
+Depends on phase 4; phase 5 for the TUI in the binary.
+
+- [ ] `bun build --compile` (or the fallback)
+- [ ] `flake.nix`: the package, and a home-manager module running `notemap drain --watch` as a
+      systemd user service on Linux and a launchd agent on macOS, with `url` and `tokenFile` as
+      options
+- [ ] A hotkey recipe for a floating terminal: Hyprland, Sway, GNOME, macOS
+- [ ] Commit
+
+Verify: `nix build`, `nix flake check`, and the module evaluated in a home-manager configuration;
+the service running on the NixOS laptop drains a capture made offline once wifi returns.
+
+---
+
+## Testing
+
+ALWAYS CREATE TESTS for the behavior implemented, unless appropriate tests already exist.
+
+Pure parts — flags, config, a pasted path's reading, the watcher's backoff — beside their code. The
+outbox against a real filesystem store in a temp directory. `pnpm test:stack` after phases 2 and 4,
+which cross the client's transport and the config.
+
+---
+
+## Notes
+
+DO NOT IMPLEMENT until clearly stated by the developer.
+
+When told to implement, create a branch named after the plan and work there. Once a phase — or any sensible set of changes — is done, check off the relevant tasks, `git commit`, and describe what was added.
+
+When the plan is implemented, fully or partially, set **Status** to `Done` or `In progress`. **Then add a `Shipped:` entry to every spec listed above**, dated, describing at a high level what landed and linking back to this plan. No implementation details, no granular tasks. A plan marked Done whose spec has no matching `Shipped:` entry is an error the `review` skill will flag.

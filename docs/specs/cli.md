@@ -1,0 +1,175 @@
+# Spec: The command line
+
+**Status**: Draft
+**Last updated**: 2026-12-03
+**Shipped**:
+
+---
+
+## Outcome
+
+On a Linux or macOS machine, a capture is one command or one keystroke away and never waits on the
+network. `notemap capture` and the capture box `notemap` opens hold what was captured in an outbox on
+disk and are gone; a drain running as a user service sends it once the pool can be reached, however
+long that takes.
+
+---
+
+## Scope
+
+### In scope
+
+- `notemap`, one binary: `capture`, `drain`, `outbox`, `dismiss`, `tags`, `completion`, and the
+  capture box when run with no command.
+- Its configuration, its store, and the draft the capture box keeps.
+- A flake carrying the package and a home-manager module that runs `notemap drain --watch` as a
+  user service.
+
+### Out of scope
+
+- Reading the pool: no feed, no queue, no item. The command line captures and sends; the web shell
+  reads and processes.
+- Routing and processing. A shell that cannot reach the pool cannot route, and this one is built to
+  be used without it.
+- Signing in. The command line carries an access token and nothing else.
+- Windows.
+- Its own file picker, clipboard reader or fuzzy finder. Each of those is a tool the machine already
+  has, named under [Constraints](#constraints).
+
+---
+
+## Behavior
+
+### Capturing
+
+- `notemap capture [WORDS…] [-t TAG]… [-f FILE]… [-c] [-a TAG.FIELD=VALUE]… [--wait]`.
+- The words are the arguments joined by spaces. `-` as the only word, or no words with standard
+  input not a terminal, reads the words from standard input.
+- `-t` takes one tag or several separated by commas, and may be given any number of times. Repeats
+  are dropped.
+- `-f` attaches a file, in the order given. Its media type is read from its suffix.
+- `-c` attaches the image on the clipboard.
+- `-a` supplies what a trigger tag's template asks for: the tag, a dot, the field, `=`, the value.
+  The last dot before the `=` is the one that divides tag from field.
+- Words, a file or the clipboard: one of them must be there, or nothing is captured.
+- Tags and asked arguments travel with the capture, as one outbox operation, so a capture is held
+  whole or not at all.
+- The capture is held in the outbox and the command exits. It sends nothing it waits for: whatever
+  the client starts sending as it closes is abandoned and written back, and the drain sends it.
+- What it prints on standard output is the item's id, and nothing else. What a person reads goes to
+  standard error.
+- `--wait` waits, up to thirty seconds, for the capture to reach the pool.
+
+### The capture box
+
+- `notemap` on a terminal opens it. Keys reach it before anything is read from the pool.
+- It holds the words, the tags, the attachments and, under a trigger tag that asks for something, a
+  field for each thing it asks.
+- Tags are offered from the cache — every tag in use the pool last reported, and every trigger tag
+  the cached templates declare — and a tag not among them can be typed.
+- An asked field offers the values its schema fixes, starting on the template's default where it has
+  one. The values a destination holds are asked for once the tag is chosen and offered if the pool
+  answers; a value it does not hold can still be typed.
+- Attachments come from a fuzzy finder over the files under the home directory, from the system's
+  file dialog, from the clipboard's image, and from paths pasted or dropped into the box. A paste
+  that names files and nothing else attaches them; any other paste is text.
+- Capturing holds the capture as `capture` does and closes the box at once. Leaving without
+  capturing keeps the words and the tags as the draft for the next time the box opens. A capture
+  clears the draft.
+- A field the template asks for and gives no default for is required: the box says which, and does
+  not capture until it is given.
+
+### Draining
+
+- `notemap drain` sends what waits and says how much is left. It exits 0 when nothing is.
+- `notemap drain --watch` runs until stopped. It drains when it starts, whenever the outbox changes,
+  and, while anything waits, again after a pause that doubles from two seconds to a minute and
+  starts over once something is sent.
+- After a drain that reached the pool, and at most every five minutes, it reads the tags in use and
+  the templates into the cache, so the capture box offers what the pool holds now.
+- Two drains over one store never send the same operation together: each takes a lease on what it
+  sends.
+
+### The outbox
+
+- `notemap outbox` lists what waits, oldest first: its state, when it was made, what it does, what
+  it is about, and why the pool refused it where it did. Its id first, for `dismiss`.
+- `notemap dismiss ID` lets go of one operation. A refused capture waits until it is dismissed.
+
+### Tags
+
+- `notemap tags` prints the cached tags, one per line, most used first, followed by the trigger tags
+  no item carries yet. It reads the store alone and answers whether or not the pool is reachable.
+- `notemap completion bash|zsh|fish` prints a completion script that completes commands, flags and,
+  after `-t`, tags.
+
+### Configuration
+
+- `$XDG_CONFIG_HOME/notemap/cli.json` (`~/.config` where unset, on macOS as on Linux) holds `url`,
+  where the daemon answers, and `tokenFile`, a file holding an access token. A leading `~/` is the
+  home directory.
+- `NOTEMAP_URL` and `NOTEMAP_TOKEN` are read before the file.
+- A command that needs the pool and is given no `url` says so and exits 2. `capture` and `tags` do
+  not need it.
+- The store is `$XDG_DATA_HOME/notemap` (`~/.local/share/notemap` where unset) on Linux and
+  `~/Library/Application Support/notemap` on macOS, or `NOTEMAP_DATA` where set.
+
+### Exit codes
+
+- `0` — done: held, drained, listed.
+- `1` — nothing was held: no words or files, a file that cannot be read, a capture the client
+  refused.
+- `2` — the command was used wrongly, or is not configured.
+- `3` — held, but not sent: `--wait` ran out, or `drain` left something waiting.
+
+---
+
+## Constraints
+
+- Bun, compiled to one binary per platform with `bun build --compile`. Everything but the capture
+  box's drawing runs on Node too, which is what the tests run on.
+- The capture box draws with OpenTUI's core renderables.
+- Tools named rather than built, each looked for on the `PATH` when it is used and said to be
+  missing when it is not there:
+  - fuzzy finding: `fzf`, walking with `fd` where it is installed;
+  - the file dialog: `zenity` or `kdialog` on Linux, `osascript` on macOS;
+  - the clipboard's image: `wl-paste` on Wayland, `xclip` on X11, `osascript` on macOS.
+- The client and its filesystem store, unchanged: the outbox, its leases and the cache are theirs.
+- Capturing, attaching a file read from a path, and what a trigger tag asks are shared with the
+  Raycast extension through `@notemap/capture`, not copied.
+
+---
+
+## Prior decisions
+
+- **Bun and OpenTUI for the command line** —
+  [ADR 77](../adr/0077-the-command-line-runs-on-bun-and-draws-with-opentui.md).
+- **Capture never waits on the network.** A capture box exists to be quick; the drain is where
+  waiting belongs, and it is not in front of anybody.
+- **One source, `cli`,** for the command and the capture box: nothing yet wants them told apart.
+
+---
+
+## Open questions
+
+- [ ] 2026-12-03 — Whether `drain --watch` should wake on the network coming back rather than on its
+      pause. A minute is the most a capture waits now; nothing portable says the network changed.
+
+---
+
+## Acceptance criteria
+
+- With the daemon unreachable, `notemap capture hello -t a -f pic.png` exits 0 within a fraction of
+  a second, prints an id, and leaves one operation and the picture in the store.
+- With `drain --watch` running and the daemon reachable, that capture reaches the pool within a
+  second of the command exiting.
+- With the daemon unreachable while `drain --watch` runs, a capture reaches the pool within a minute
+  of the daemon coming back.
+- `notemap tags` answers with the daemon stopped.
+- `notemap capture -t todo -a todo.heading=Inbox x` captures with the argument supplied to the
+  `todo` template.
+- The capture box takes keys before the pool has answered, keeps its words and tags when left with
+  Escape, and attaches a file chosen through fzf, the file dialog, a pasted path and the clipboard's
+  image.
+- The home-manager module, enabled with a `url` and a `tokenFile`, starts the drain as a user service
+  that survives a log-out and log-in.
