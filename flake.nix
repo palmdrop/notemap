@@ -3,12 +3,17 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    home-manager = {
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
     {
       self,
       nixpkgs,
+      home-manager,
     }:
     let
       systems = [
@@ -24,6 +29,11 @@
         default = self.packages.${pkgs.stdenv.hostPlatform.system}.notemap;
       });
 
+      homeManagerModules = {
+        notemap = import ./nix/home-manager.nix self;
+        default = self.homeManagerModules.notemap;
+      };
+
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
           packages = with pkgs; [
@@ -35,5 +45,7 @@
           ];
         };
       });
+
+      checks = forAllSystems (pkgs: import ./nix/checks.nix { inherit pkgs self home-manager; });
     };
 }

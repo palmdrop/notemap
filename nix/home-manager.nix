@@ -1,0 +1,102 @@
+self:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.programs.notemap;
+  system = pkgs.stdenv.hostPlatform.system;
+
+  configFile = (pkgs.formats.json { }).generate "notemap-cli.json" (
+    {
+      inherit (cfg) url;
+    }
+    // lib.optionalAttrs (cfg.tokenFile != null) { tokenFile = toString cfg.tokenFile; }
+  );
+
+  # A service does not inherit the login shell's environment, and the store
+  # it drains has to be the one `notemap capture` writes to.
+  environment = {
+    XDG_CONFIG_HOME = config.xdg.configHome;
+    XDG_DATA_HOME = config.xdg.dataHome;
+  };
+in
+{
+  options.programs.notemap = {
+    enable = lib.mkEnableOption "Notemap's command line";
+
+    package = lib.mkOption {
+      type = lib.types.package;
+      default = self.packages.${system}.notemap;
+      defaultText = lib.literalExpression "notemap.packages.\${pkgs.stdenv.hostPlatform.system}.notemap";
+      description = "The notemap package to install.";
+    };
+
+    url = lib.mkOption {
+      type = lib.types.str;
+      example = "https://notemap.example.org";
+      description = "Where the Notemap daemon answers.";
+    };
+
+    tokenFile = lib.mkOption {
+      type = with lib.types; nullOr (either str path);
+      default = null;
+      example = "/run/secrets/notemap-token";
+      description = ''
+        A file holding an access token, read when a command runs. Give it as a
+        string: a Nix path literal would copy the token into the store.
+      '';
+    };
+
+    drain.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Whether to run `notemap drain --watch` as a user service.";
+    };
+  };
+
+  config = lib.mkIf cfg.enable (
+    lib.mkMerge [
+      {
+        home.packages = [ cfg.package ];
+        xdg.configFile."notemap/cli.json".source = configFile;
+      }
+
+      (lib.mkIf (cfg.drain.enable && pkgs.stdenv.hostPlatform.isLinux) {
+        systemd.user.services.notemap-drain = {
+          Unit = {
+            Description = "Send what Notemap's outbox holds";
+            X-Restart-Triggers = [ "${configFile}" ];
+          };
+          Service = {
+            ExecStart = "${lib.getExe cfg.package} drain --watch";
+            Environment = lib.mapAttrsToList (name: value: "${name}=${value}") environment;
+            Restart = "on-failure";
+            RestartSec = 5;
+          };
+          Install.WantedBy = [ "default.target" ];
+        };
+      })
+
+      (lib.mkIf (cfg.drain.enable && pkgs.stdenv.hostPlatform.isDarwin) {
+        launchd.agents.notemap-drain = {
+          enable = true;
+          restartTriggers = [ "${configFile}" ];
+          config = {
+            ProgramArguments = [
+              (lib.getExe cfg.package)
+              "drain"
+              "--watch"
+            ];
+            EnvironmentVariables = environment;
+            KeepAlive = true;
+            RunAtLoad = true;
+            StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/notemap-drain.log";
+          };
+        };
+      })
+    ]
+  );
+}
