@@ -7,6 +7,7 @@ import { createMemoryStore } from "../adapters/memory-store";
 import { createClient } from "../client";
 import { Refused, Unauthenticated, Unreachable } from "../errors";
 import { read } from "../testing/observing";
+import { anItem } from "../testing/pool";
 import { mockTransport, json } from "../testing/transport";
 import { acknowledged, answered, createApi } from "./http";
 
@@ -172,6 +173,24 @@ describe("a client that has been closed", () => {
 
   it("is told apart from a client that was left open, which sends", async () => {
     expect(await capturing(false)).toBe(0);
+  });
+
+  it("takes nothing up after the close, so the next client over its store can send it", async () => {
+    const store = createMemoryStore();
+    const transport = mockTransport(() =>
+      json(201, { kind: "captured", item: anItem("held") }),
+    );
+    transport.unreachable(true);
+    const first = createClient({ transport, store });
+    await first.capture({ channel: "cli", text: "held" });
+    await first.close();
+
+    transport.unreachable(false);
+    const next = createClient({ transport, store });
+    await next.drain();
+
+    expect(read(next.waiting)).toBe(0);
+    await next.close();
   });
 });
 
