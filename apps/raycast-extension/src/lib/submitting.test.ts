@@ -20,7 +20,6 @@ afterEach(async () => {
 
 type Answers = {
   readonly capture?: () => Promise<{ readonly id: string }>;
-  readonly tag?: () => Promise<void>;
   /** How many operations are still waiting when the form asks. */
   readonly waiting?: number;
   readonly drain?: () => Promise<void>;
@@ -31,7 +30,6 @@ type Watched = {
   readonly form: Form;
   readonly done: readonly string[];
   readonly said: readonly [string, string][];
-  readonly tagged: readonly string[];
   /** What each capture was asked to carry. */
   readonly captures: readonly unknown[];
 };
@@ -39,7 +37,6 @@ type Watched = {
 function watching(answers: Answers = {}): Watched {
   const done: string[] = [];
   const said: [string, string][] = [];
-  const tagged: string[] = [];
   const captures: unknown[] = [];
 
   const client = {
@@ -47,10 +44,6 @@ function watching(answers: Answers = {}): Watched {
     capture: (input: unknown) => {
       captures.push(input);
       return (answers.capture ?? (() => Promise.resolve({ id: "item-1" })))();
-    },
-    tag: (_item: string, tag: string) => {
-      tagged.push(tag);
-      return (answers.tag ?? (() => Promise.resolve()))();
     },
     detach: () => Promise.resolve(),
     drain: answers.drain ?? (() => Promise.resolve()),
@@ -69,7 +62,6 @@ function watching(answers: Answers = {}): Watched {
   return {
     done,
     said,
-    tagged,
     captures,
     form: {
       open: () => client,
@@ -148,64 +140,7 @@ describe("what the capture form does with what it holds", () => {
     expect(watched.done).toEqual(["closed"]);
   });
 
-  it("says why a capture was made only in part where a tag could not be applied", async () => {
-    const reported = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
-    const failure = new Error("no such tag");
-    const watched = watching({ tag: () => Promise.reject(failure) });
-
-    await submitting(watched.form, typed({ tags: ["reading"] }));
-
-    expect(watched.done[0]).toBe("closed");
-    expect(watched.done[1]).toBe("Captured, but not all of it — no such tag");
-    expect(reported).toHaveBeenCalledWith(failure);
-  });
-
-  it("names the note instead where the error says nothing", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const watched = watching({ tag: () => Promise.reject(new Error("")) });
-
-    await submitting(watched.form, typed({ tags: ["reading"] }));
-
-    expect(watched.done[1]).toBe("Captured, but not all of it — a note");
-  });
-
-  it("keeps a long reason to a line", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const watched = watching({
-      tag: () => Promise.reject(new Error(`${"a".repeat(80)}\nmore`)),
-    });
-
-    await submitting(watched.form, typed({ tags: ["reading"] }));
-
-    expect(watched.done[1]).toBe(
-      `Captured, but not all of it — ${"a".repeat(59)}…`,
-    );
-  });
-
-  it("gives a partial capture the chance to land before closing", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    let drained = false;
-    const watched = watching({
-      waiting: 1,
-      tag: () => Promise.reject(new Error("no such tag")),
-      drain: () => {
-        drained = true;
-        return Promise.resolve();
-      },
-    });
-
-    await submitting(watched.form, typed({ tags: ["reading"] }));
-
-    expect(drained).toBe(true);
-    expect(watched.done).toEqual([
-      "closed",
-      "Captured, but not all of it — no such tag",
-    ]);
-  });
-
-  it("says what threw where the capture landed and something after it threw", async () => {
+  it("says why it waits where something threw after the capture was held", async () => {
     const reported = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
@@ -220,12 +155,12 @@ describe("what the capture form does with what it holds", () => {
 
     expect(watched.done).toEqual([
       "closed",
-      "Captured, but not all of it — the drain went nowhere",
+      "Waiting to send — the drain went nowhere",
     ]);
     expect(reported).toHaveBeenCalledWith(failure);
   });
 
-  it("applies the tags it was picked and the tags that were typed, once each", async () => {
+  it("captures with the tags it was picked and the tags that were typed, once each", async () => {
     const watched = watching();
 
     await submitting(
@@ -233,7 +168,27 @@ describe("what the capture form does with what it holds", () => {
       typed({ tags: ["reading"], newTags: "later, reading" }),
     );
 
-    expect(watched.tagged).toEqual(["reading", "later"]);
+    expect(watched.captures).toMatchObject([{ tags: ["reading", "later"] }]);
+  });
+
+  it("names the note where what threw says nothing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const watched = watching({ drain: () => Promise.reject(new Error("")) });
+
+    await submitting(watched.form, typed());
+
+    expect(watched.done[1]).toBe("Waiting to send — a note");
+  });
+
+  it("keeps a long reason to a line", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const watched = watching({
+      drain: () => Promise.reject(new Error(`${"a".repeat(80)}\nmore`)),
+    });
+
+    await submitting(watched.form, typed());
+
+    expect(watched.done[1]).toBe(`Waiting to send — ${"a".repeat(59)}…`);
   });
 
   it("says the note is short enough to read in a line", async () => {

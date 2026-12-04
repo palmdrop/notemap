@@ -1,0 +1,19 @@
+import { describe, expect, it } from "vitest";
+
+import { suggested } from "./suggest";
+
+const TAGS = ["reading", "route/todo", "later", "bread", "Read-me"];
+
+describe("what is offered", () => {
+  it("is what starts with what was typed, then what holds it, whatever the case", () => {
+    expect(suggested(TAGS, "rea")).toEqual(["reading", "Read-me", "bread"]);
+  });
+
+  it("leaves out what is already taken", () => {
+    expect(suggested(TAGS, "rea", ["reading"])).toEqual(["Read-me", "bread"]);
+  });
+
+  it("is the first few where nothing was typed", () => {
+    expect(suggested(TAGS, " ", [], 2)).toEqual(["reading", "route/todo"]);
+  });
+});

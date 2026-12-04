@@ -537,6 +537,9 @@ export function createClient(config: ClientConfig): Client {
   let draining: Promise<void> = ready;
 
   function drain(): Promise<void> {
+    // One asked for after the close, as the opening drain can be, would lease
+    // what the store holds from under the next client over it.
+    if (closing.signal.aborted) return draining;
     draining = draining.then(sweep, sweep);
     return draining;
   }

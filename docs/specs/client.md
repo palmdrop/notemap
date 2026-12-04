@@ -1,8 +1,13 @@
 # Spec: The client
 
 **Status**: Draft — the online contract is settled; the offline protocol is being built through the seam
-**Last updated**: 2026-11-27
+**Last updated**: 2026-12-03
 **Shipped**:
+
+- 2026-12-03 — **A closed client starts no drain.** The drain a client queues once its first probe
+  answers could start after `close()`, lease what the store held, and leave the next client over
+  that store — the next command of a shell whose process ends — finding it sending and draining
+  nothing. ([plan](../plans/cli-tui.md))
 
 - 2026-11-27 — **The probe gives up after three seconds** on start, on being looked at again and
   while the pool is out of reach, on its own clock rather than the request timeout; a cache-drawn

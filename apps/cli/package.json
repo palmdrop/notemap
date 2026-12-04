@@ -1,0 +1,34 @@
+{
+  "name": "@notemap/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "notemap": "./src/main.ts"
+  },
+  "exports": {
+    "./commands": "./src/commands/index.ts"
+  },
+  "imports": {
+    "#config/*": "./src/config/*.ts",
+    "#commands/*": "./src/commands/*.ts",
+    "#system/*": "./src/system/*.ts",
+    "#attach/*": "./src/attach/*.ts",
+    "#tui/*": "./src/tui/*.ts"
+  },
+  "scripts": {
+    "dev": "bun src/main.ts",
+    "build": "bun scripts/build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@notemap/capture": "workspace:*",
+    "@notemap/client": "workspace:*",
+    "@opentui/core": "^0.9.12"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.4",
+    "vitest": "^4.1.10"
+  }
+}

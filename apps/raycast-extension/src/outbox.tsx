@@ -13,11 +13,17 @@ import {
   type ItemId,
   type PendingOperation,
 } from "@notemap/client";
+import {
+  about,
+  done,
+  excerpt,
+  inOrder,
+  remaining,
+  stateSaid,
+} from "@notemap/capture";
 import { useEffect, useState } from "react";
 
 import { openClient } from "./lib/client";
-import { excerpt } from "./lib/note";
-import { about, done, inOrder, remaining, stateSaid } from "./lib/outbox";
 
 const TINTS: Readonly<Record<PendingOperation["state"], Color>> = {
   pending: Color.SecondaryText,

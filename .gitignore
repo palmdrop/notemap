@@ -70,3 +70,7 @@ desktop.ini
 
 # Mutation testing runs and their reports.
 .stryker-tmp/
+
+# Nix build outputs.
+result
+result-*

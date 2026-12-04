@@ -44,8 +44,8 @@ COPY --from=build /src/apps/daemon/public /app/public
 # mounted — and a root pointed at `state/`, `pool-mirror/` or `assets/`
 # instead is refused regardless of where it is mounted.
 RUN mkdir -p /var/lib/notemap/vaults && chown -R node:node /var/lib/notemap
-RUN printf '#!/bin/sh\nexec node /app/dist/main.js "$@"\n' > /usr/local/bin/notemap \
-  && chmod +x /usr/local/bin/notemap
+RUN printf '#!/bin/sh\nexec node /app/dist/main.js "$@"\n' > /usr/local/bin/notemap-daemon \
+  && chmod +x /usr/local/bin/notemap-daemon
 
 USER node
 

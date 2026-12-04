@@ -48,7 +48,7 @@ the daemon's.
 The one step that is not a mount is the tokens. Neither is minted for you:
 
 ```sh
-docker compose exec notemap notemap token mint --name relay-arena \
+docker compose exec notemap notemap-daemon token mint --name relay-arena \
   > notemap_relay_arena_pool_token
 ```
 

@@ -235,7 +235,7 @@ async function start(): Promise<void> {
           { signIn: asks ? "required" : "open" },
           asks
             ? "signing in is required to reach /v1"
-            : "no password set — every request is let through; `notemap password set` closes the door",
+            : "no password set — every request is let through; `notemap-daemon password set` closes the door",
         );
       });
     },

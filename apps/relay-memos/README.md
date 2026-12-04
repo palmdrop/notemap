@@ -38,7 +38,7 @@ The one step that is not a mount is the token. It is minted in the *daemon's*
 container, and a relay is outside notemap, so nothing does this for you:
 
 ```sh
-docker compose exec notemap notemap token mint --name relay-memos \
+docker compose exec notemap notemap-daemon token mint --name relay-memos \
   > notemap_relay_pool_token
 ```
 

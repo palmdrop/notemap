@@ -127,19 +127,19 @@ http://127.0.0.1:4747/v1/health` — or over the proxy's hostname.
 A fresh daemon has no password and lets every request through, and says so on startup:
 
 ```
-notemap: no password set — every request is let through; `notemap password set` closes the door
+notemap: no password set — every request is let through; `notemap-daemon password set` closes the door
 ```
 
 Close it from inside the running container. It takes effect on the next request — no restart, no
 signal:
 
 ```sh
-docker compose exec notemap notemap password set
+docker compose exec notemap notemap-daemon password set
 ```
 
 It asks twice, echoes nothing, and ends every session that was open. `--name` sets who the login
 asks for; leaving it out uses `admin`. Piping works too, for a script:
-`printf '%s\n' "$PASSWORD" | docker compose exec -T notemap notemap password set`.
+`printf '%s\n' "$PASSWORD" | docker compose exec -T notemap notemap-daemon password set`.
 
 Run `exec` as it comes, without `-u root`. The daemon runs as `node` and its database is that
 user's alone; a root process would leave SQLite's `-wal` and `-shm` files owned by root, and the
@@ -166,7 +166,7 @@ A browser signs in and holds a session. Anything else — a script, a headless c
 no browser in the loop — carries an access token instead:
 
 ```sh
-docker compose exec notemap notemap token mint --name laptop
+docker compose exec notemap notemap-daemon token mint --name laptop
 nmp.ei9pmmbzgs6hqpe2.461s0-TQjtup6tOreeRwQAZXQEY6R0lr67QaIZkEGFM
 ```
 
@@ -179,8 +179,8 @@ cannot mint its own replacement.
 until revoked.
 
 ```sh
-docker compose exec notemap notemap token list      # names, times, and when each was last used
-docker compose exec notemap notemap token revoke <id>
+docker compose exec notemap notemap-daemon token list      # names, times, and when each was last used
+docker compose exec notemap notemap-daemon token revoke <id>
 ```
 
 Revoking takes effect on the next request; nothing caches an authentication. `last used` is what
@@ -496,7 +496,7 @@ it, running it in Docker, what it does with a block.
 
 It carries **two** tokens, neither minted for you:
 
-- **The pool token**, `notemap token mint --name relay-arena`, reaching the whole pool the same as
+- **The pool token**, `notemap-daemon token mint --name relay-arena`, reaching the whole pool the same as
   any other access token.
 - **The are.na token**, from are.na's own developer settings. Unlike the `arena` **destination**,
   which needs `write` scope to post a block and cannot get the check to confirm it (see above), this
