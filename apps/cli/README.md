@@ -37,7 +37,7 @@ nothing was held, `2` used wrongly or not configured, `3` held but not sent.
 | `Ctrl+E` | write the note in `$EDITOR` |
 | `Ctrl+F` | pick files with fzf (walking with fd where it is installed) |
 | `Ctrl+O` | pick files in the picker: the system's dialog, or ranger, yazi, lf or nnn |
-| `Ctrl+V` | attach the picture on the clipboard |
+| `Ctrl+V`, `Ctrl+Shift+V` | paste the clipboard: a picture or files attach, words go where the focus is |
 | `Ctrl+D` twice | clear the note, the tags and the attachments, and the draft with them |
 
 In the tags, `Enter` takes the highlighted suggestion (`↑`/`↓` or `Ctrl+P`/`Ctrl+N` to move) or a

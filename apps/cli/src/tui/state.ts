@@ -85,9 +85,9 @@ export const clamped = (choice: number, count: number): number =>
   count === 0 || choice < 0 ? -1 : Math.min(choice, count - 1);
 
 /**
- * Where the highlight starts: on the default where it is offered, on nothing
- * where nothing is typed and there is a default, since `Enter` then leaves it
- * to the default; otherwise on the first offer.
+ * Where the highlight starts: on the default where it is offered; on nothing
+ * where nothing is typed, so `Enter` moves on, or leaves a field to its
+ * default; otherwise on the first offer.
  */
 export function firstChoice(
   offeredNow: readonly string[],
@@ -96,16 +96,55 @@ export function firstChoice(
 ): number {
   const at = fallback === undefined ? -1 : offeredNow.indexOf(fallback);
   if (at !== -1) return at;
-  if (typed.trim() === "" && fallback !== undefined) return -1;
+  if (typed.trim() === "") return -1;
   return offeredNow.length === 0 ? -1 : 0;
+}
+
+const MORE_BEFORE = "‹ ";
+const MORE_AFTER = " ›";
+const GAP = "  ";
+
+/**
+ * The offers drawn on one line `width` wide, the highlighted one in brackets.
+ * The line scrolls from where it was drawn last, `start`, only as far as it
+ * takes to show the highlighted offer; arrows say there is more either side.
+ */
+export function windowed(
+  offers: readonly string[],
+  choice: number,
+  width: number,
+  start: number,
+): { readonly line: string; readonly start: number } {
+  if (offers.length === 0) return { line: "", start: 0 };
+  const shown = offers.map((one, at) => (at === choice ? `[${one}]` : one));
+  const fits = (from: number, to: number) =>
+    (from > 0 ? MORE_BEFORE.length : 0) +
+      shown.slice(from, to + 1).join(GAP).length +
+      (to < shown.length - 1 ? MORE_AFTER.length : 0) <=
+    width;
+
+  let from = Math.min(Math.max(start, 0), shown.length - 1);
+  if (choice >= 0 && choice < from) from = choice;
+  while (choice > from && !fits(from, choice)) from += 1;
+  let to = from;
+  while (to + 1 < shown.length && fits(from, to + 1)) to += 1;
+
+  return {
+    line:
+      (from > 0 ? MORE_BEFORE : "") +
+      shown.slice(from, to + 1).join(GAP) +
+      (to < shown.length - 1 ? MORE_AFTER : ""),
+    start: from,
+  };
 }
 
 export type TagEntered =
   { readonly kind: "next" } | { readonly kind: "add"; readonly tag: string };
 
 /**
- * `Enter` in the tags: on nothing, the next stop; on a tag offered or none to
- * offer, what was typed; otherwise the highlighted offer.
+ * `Enter` in the tags: with nothing typed, the highlighted offer, or the next
+ * stop where none is highlighted; on a tag offered or none to offer, what was
+ * typed; otherwise the highlighted offer.
  */
 export function tagEntered(
   typed: string,
@@ -114,7 +153,12 @@ export function tagEntered(
   choice: number,
 ): TagEntered {
   const clean = typed.trim();
-  if (clean === "") return { kind: "next" };
+  if (clean === "") {
+    const highlighted = offeredNow[choice];
+    return highlighted === undefined
+      ? { kind: "next" }
+      : { kind: "add", tag: highlighted };
+  }
   if (known.includes(clean) || offeredNow.length === 0) {
     return { kind: "add", tag: clean };
   }

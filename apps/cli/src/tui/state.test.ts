@@ -15,6 +15,7 @@ import {
   stopAt,
   stopsOf,
   tagEntered,
+  windowed,
   type Pressed,
 } from "./state";
 
@@ -54,6 +55,7 @@ describe("the keys", () => {
     expect(actionOf(key("c", { ctrl: true }))).toBe("leave");
     expect(actionOf(key("tab", { shift: true }))).toBe("previous");
     expect(actionOf(key("d", { ctrl: true }))).toBe("clear");
+    expect(actionOf(key("v", { ctrl: true, shift: true }))).toBe("clipboard");
     expect(actionOf(key("d"))).toBeUndefined();
     expect(actionOf(key("return"))).toBeUndefined();
   });
@@ -89,16 +91,63 @@ describe("the highlighted offer", () => {
     expect(firstChoice(["Next", "Later"], "", "Inbox")).toBe(-1);
   });
 
-  it("starts on the first offer where something is typed, or there is no default", () => {
+  it("starts on nothing where nothing is typed", () => {
+    expect(firstChoice(["Next", "Later"], "")).toBe(-1);
+  });
+
+  it("starts on the first offer where something is typed", () => {
     expect(firstChoice(["Next"], "Ne", "Inbox")).toBe(0);
-    expect(firstChoice(["Next", "Later"], "")).toBe(0);
     expect(firstChoice([], "x")).toBe(-1);
   });
 });
 
+describe("the offers on one line", () => {
+  const offers = ["alpha", "beta", "gamma", "delta", "epsilon"];
+
+  it("are drawn whole where they fit, the highlighted one in brackets", () => {
+    expect(windowed(offers, 1, 80, 0)).toEqual({
+      line: "alpha  [beta]  gamma  delta  epsilon",
+      start: 0,
+    });
+  });
+
+  it("say there is more after", () => {
+    expect(windowed(offers, -1, 20, 0).line).toBe("alpha  beta  gamma ›");
+  });
+
+  it("scroll just far enough to show the highlighted one", () => {
+    const { line, start } = windowed(offers, 3, 20, 0);
+
+    expect(line).toContain("[delta]");
+    expect(line.startsWith("‹ ")).toBe(true);
+    expect(line.length).toBeLessThanOrEqual(20);
+    expect(start).toBe(2);
+  });
+
+  it("stay where they were while the highlighted one is in view", () => {
+    expect(windowed(offers, 3, 20, 2).start).toBe(2);
+    expect(windowed(offers, 2, 20, 2).start).toBe(2);
+  });
+
+  it("scroll back to a highlighted one before them", () => {
+    expect(windowed(offers, 0, 20, 3)).toMatchObject({ start: 0 });
+  });
+
+  it("are nothing where nothing is offered", () => {
+    expect(windowed([], -1, 20, 4)).toEqual({ line: "", start: 0 });
+  });
+});
+
 describe("Enter in the tags", () => {
-  it("moves on where nothing is typed", () => {
-    expect(tagEntered("  ", [], ["a"], 0)).toEqual({ kind: "next" });
+  it("moves on where nothing is typed or highlighted", () => {
+    expect(tagEntered("  ", [], ["a"], -1)).toEqual({ kind: "next" });
+  });
+
+  it("takes the offer highlighted with nothing typed", () => {
+    expect(tagEntered("", ["a", "b"], ["a", "b"], 1)).toEqual({
+      kind: "add",
+      tag: "b",
+    });
   });
 
   it("takes a tag typed whole, or one nothing offers", () => {

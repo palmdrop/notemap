@@ -191,6 +191,11 @@ Depends on phase 7. [Review](../reviews/cli-tui-2026-12-04.md).
 - [x] The store under `notemap/cli`; `xclip` through XWayland; `tokenFile` a string and never in the
       store; the module's pickers checked against the code's; a CI job for the flake _(2026-12-04)_
 - [x] Commit _(2026-12-04)_
+- [x] From the laptop again: offers scroll to keep the highlighted one in view and are every tag in
+      use; `Enter` takes a highlighted tag with nothing typed; `Ctrl+V` and `Ctrl+Shift+V` paste
+      the clipboard's words as well as its picture; an empty paste reads the clipboard; the window
+      is titled `notemap` _(2026-12-04)_
+- [x] Commit _(2026-12-04)_
 
 Verify: in tmux, with nvim and ranger — a note written in nvim comes back to the box; files chosen
 in ranger attach; Escape and a reopen keep them; a moved one is named; `id=$(notemap capture -e)`

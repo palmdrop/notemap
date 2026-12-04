@@ -61,11 +61,14 @@ import {
   stopsOf,
   tagEntered,
   type Action,
+  windowed,
   type Stop,
 } from "./state";
 import { suggested } from "./suggest";
 
 const SIGNALS = ["SIGHUP", "SIGTERM", "SIGINT"] as const;
+// Enough to step through every tag in use, a line's width at a time.
+const OFFERED = 200;
 
 /** The capture box: the words, the tags, what a trigger tag asks, and attachments. */
 export async function box(context: Context): Promise<number> {
@@ -92,7 +95,8 @@ export async function box(context: Context): Promise<number> {
   const given = new Map<string, string>();
   let fields: readonly AskedField[] = [];
   let focus = 0;
-  let choice = 0;
+  let choice = -1;
+  let offset = 0;
   let picked = 0;
   let busy = false;
   let settled = false;
@@ -118,19 +122,24 @@ export async function box(context: Context): Promise<number> {
     if (!settled) shelf.keep(draftOf(note.plainText, tags, files));
   };
 
+  const offersOf = (
+    values: readonly string[],
+    typed: string,
+    taken: readonly string[] = [],
+  ) => suggested(values, typed, taken, OFFERED);
+
   function hintsFor(
     values: readonly string[],
     typed: string,
     taken: readonly string[] = [],
   ) {
-    const offeredNow = suggested(values, typed, taken);
+    const offeredNow = offersOf(values, typed, taken);
     choice = clamped(choice, offeredNow.length);
-    return {
-      offeredNow,
-      line: offeredNow
-        .map((one, at) => (at === choice ? `[${one}]` : one))
-        .join("  "),
-    };
+    // The box's padding either side, and the label the offers line up under.
+    const width = Math.max(renderer.width - 2 - LABEL, 10);
+    const shown = windowed(offeredNow, choice, width, offset);
+    offset = shown.start;
+    return { offeredNow, line: shown.line };
   }
 
   function drawTags(): void {
@@ -181,16 +190,17 @@ export async function box(context: Context): Promise<number> {
 
   /** Where the highlight starts in the tags or a field, from what is typed there. */
   function startChoice(): void {
+    offset = 0;
     const at = current();
     if (at.kind === "tags") {
       const typed = tagInput.value;
-      choice = firstChoice(suggested(offeredTags, typed, tags), typed);
+      choice = firstChoice(offersOf(offeredTags, typed, tags), typed);
     } else if (at.kind === "field") {
       const field = fieldAt(at.key);
       const typed = inputs.get(at.key)?.input.value ?? "";
       if (field === undefined) return;
       choice = firstChoice(
-        suggested(valuesOf(field), typed),
+        offersOf(valuesOf(field), typed),
         typed,
         field.default,
       );
@@ -381,14 +391,33 @@ export async function box(context: Context): Promise<number> {
     if (notice.content.toString() === "Choosing in the file dialog…") say("");
   }
 
+  /** Paths that name files and nothing else are attached; anything else is text. */
+  function pastedIn(text: string): boolean {
+    const pasted = pastedFiles(text, place.home);
+    if (pasted === undefined) return false;
+    attach(pasted);
+    return true;
+  }
+
+  /** What the clipboard holds: its picture attached, or its words pasted where the focus is. */
   async function clipboard(): Promise<void> {
     const picture = await context.clipboard();
-    if (picture === undefined) {
-      say("There is no picture on the clipboard.");
+    if (picture !== undefined) {
+      // Held as a file, so the draft keeps it; held in memory where it cannot be.
+      attach([await shelf.hold(picture).catch(() => picture)]);
       return;
     }
-    // Held as a file, so the draft keeps it; held in memory where it cannot be.
-    attach([await shelf.hold(picture).catch(() => picture)]);
+    const text = await context.clipboardText();
+    if (text === undefined || text === "") {
+      say("The clipboard is empty.");
+      return;
+    }
+    if (pastedIn(text)) return;
+    const at = current();
+    if (at.kind === "note") note.insertText(text);
+    else if (at.kind === "tags") tagInput.insertText(text);
+    else if (at.kind === "field") inputs.get(at.key)?.input.insertText(text);
+    else say("Words are pasted into the note, the tags or a field.");
   }
 
   async function edit(): Promise<void> {
@@ -551,12 +580,10 @@ export async function box(context: Context): Promise<number> {
 
   renderer.keyInput.on("paste", (event: PasteEvent) => {
     if (busy || settled) return;
-    const pasted = pastedFiles(
-      new TextDecoder().decode(event.bytes),
-      place.home,
-    );
-    if (pasted === undefined) return;
-    attach(pasted);
+    const text = new TextDecoder().decode(event.bytes);
+    // A terminal that pastes only words sends nothing for a picture.
+    if (text === "") void pick("clipboard");
+    else if (!pastedIn(text)) return;
     event.preventDefault();
     event.stopPropagation();
   });
@@ -567,6 +594,9 @@ export async function box(context: Context): Promise<number> {
     draw();
   });
 
+  // A name a terminal's own key mappings can match this window by.
+  renderer.setTerminalTitle("notemap");
+  renderer.on("resize", draw);
   note.focus();
   note.gotoBufferEnd();
   if (draft.gone.length > 0) {

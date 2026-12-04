@@ -80,6 +80,30 @@ async function fromMac(run: Running, at: Date): Promise<File | undefined> {
   }
 }
 
+const said = (ran: { code: number; stdout: Buffer }) =>
+  ran.code === 0 && ran.stdout.length > 0
+    ? ran.stdout.toString("utf8")
+    : undefined;
+
+/** The clipboard's words, or nothing where it holds none, through the same tools as its picture. */
+export async function clipboardText(
+  place: Pick<Place, "env" | "platform">,
+  run: Running,
+): Promise<string | undefined> {
+  if (place.platform === "darwin") return said(await run("pbpaste", []));
+  const x = async () =>
+    said(await run("xclip", ["-selection", "clipboard", "-out"]));
+  if (place.env["WAYLAND_DISPLAY"] === undefined) return x();
+  return firstOf(
+    [
+      async () =>
+        said(await run("wl-paste", ["--no-newline", "--type", "text"])),
+      x,
+    ],
+    "wl-paste or xclip",
+  );
+}
+
 const fromX = (run: Running, at: Date) =>
   fromSelection(
     run,

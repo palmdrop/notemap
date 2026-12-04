@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { MissingTool, type Running } from "#system/run";
 
-import { clipboardPicture, pictureType } from "./clipboard";
+import { clipboardPicture, clipboardText, pictureType } from "./clipboard";
 
 const AT = new Date("2026-12-03T10:00:00.000Z");
 
@@ -26,6 +26,55 @@ function running(
   };
   return { run, ran };
 }
+
+describe("the words a clipboard holds", () => {
+  it("are read through wl-paste on Wayland, as text", async () => {
+    const { run } = running({
+      "wl-paste --no-newline --type text": { stdout: "half a thought" },
+    });
+
+    expect(
+      await clipboardText(
+        { env: { WAYLAND_DISPLAY: "w" }, platform: "linux" },
+        run,
+      ),
+    ).toBe("half a thought");
+  });
+
+  it("are read through xclip on Wayland without wl-paste, and on X11", async () => {
+    const { run } = running(
+      { "xclip -selection clipboard -out": { stdout: "x" } },
+      ["wl-paste"],
+    );
+
+    expect(
+      await clipboardText(
+        { env: { WAYLAND_DISPLAY: "w" }, platform: "linux" },
+        run,
+      ),
+    ).toBe("x");
+    expect(await clipboardText({ env: {}, platform: "linux" }, run)).toBe("x");
+  });
+
+  it("are read through pbpaste on a Mac", async () => {
+    const { run } = running({ pbpaste: { stdout: "mac" } });
+
+    expect(await clipboardText({ env: {}, platform: "darwin" }, run)).toBe(
+      "mac",
+    );
+  });
+
+  it("are nothing where it holds none", async () => {
+    const { run } = running({});
+
+    expect(
+      await clipboardText(
+        { env: { WAYLAND_DISPLAY: "w" }, platform: "linux" },
+        run,
+      ),
+    ).toBeUndefined();
+  });
+});
 
 describe("the picture a clipboard offers", () => {
   it("is PNG before any other, then any image at all", () => {

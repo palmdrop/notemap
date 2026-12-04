@@ -92,7 +92,15 @@ long that takes.
   one. The values a destination holds are asked for once the tag is chosen and offered if the pool
   answers; a value it does not hold can still be typed. Where the default is not among what is
   offered, nothing is highlighted, and moving on leaves the field to the default.
-- `↑` and `↓`, or `Ctrl+P` and `Ctrl+N`, move through what the tags or a field offer.
+- `↑` and `↓`, or `Ctrl+P` and `Ctrl+N`, move through what the tags or a field offer: every tag in
+  use, on one line that scrolls to keep the highlighted one in view. Nothing is highlighted until
+  something is typed or a step is taken. `Enter` takes what is highlighted, and with nothing
+  highlighted and nothing typed, moves on.
+- `Ctrl+V`, and `Ctrl+Shift+V`, paste what the clipboard holds: its picture is attached, paths that
+  name files and nothing else are attached, and any other words are pasted where the focus is. A
+  terminal that pastes the clipboard itself sends nothing for a picture; an empty paste is taken
+  as `Ctrl+V`. The box titles its window `notemap`, so a terminal's key mappings can leave it
+  those keys.
 - Attachments come from a fuzzy finder over the files under the home directory, from the picker
   the configuration names, from the clipboard's image, and from paths pasted or dropped into the
   box. A paste that names files and nothing else attaches them; any other paste is text.

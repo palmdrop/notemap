@@ -70,6 +70,7 @@ export function standIn(
       stdin: { isTerminal: true, read: () => Promise.resolve("") },
       run,
       clipboard: () => Promise.resolve(undefined),
+      clipboardText: () => Promise.resolve(undefined),
       edit: () => Promise.reject(new Error("nothing is edited here")),
       ...over,
     },

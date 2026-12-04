@@ -24,6 +24,8 @@ export type Context = {
   };
   readonly run: Running;
   readonly clipboard: () => Promise<File | undefined>;
+  /** The clipboard's words, or nothing where it holds none. */
+  readonly clipboardText: () => Promise<string | undefined>;
   /** The text as the editor left it, or nothing where it was left failing. */
   readonly edit: (text: string) => Promise<string | undefined>;
 };

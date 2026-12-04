@@ -3,7 +3,7 @@ import { text } from "node:stream/consumers";
 
 import { createFilesystemStore } from "@notemap/client/filesystem";
 
-import { clipboardPicture } from "#attach/clipboard";
+import { clipboardPicture, clipboardText } from "#attach/clipboard";
 import type { Context } from "#commands/context";
 import { edited } from "#system/editor";
 import { processIo, said, type Io } from "#system/io";
@@ -50,6 +50,7 @@ export function live(
     },
     run,
     clipboard: () => clipboardPicture(place, run),
+    clipboardText: () => clipboardText(place, run),
     edit: (text) => edited(text, place, run),
   };
 }
