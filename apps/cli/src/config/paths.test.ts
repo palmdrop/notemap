@@ -16,14 +16,18 @@ describe("where the command line keeps things", () => {
     );
   });
 
-  it("keeps its store in the XDG data directory, or ~/.local/share", () => {
-    expect(dataDirectory(linux())).toBe("/home/someone/.local/share/notemap");
-    expect(dataDirectory(linux({ XDG_DATA_HOME: "/d" }))).toBe("/d/notemap");
+  it("keeps its store in the XDG data directory, or ~/.local/share, apart from a daemon's", () => {
+    expect(dataDirectory(linux())).toBe(
+      "/home/someone/.local/share/notemap/cli",
+    );
+    expect(dataDirectory(linux({ XDG_DATA_HOME: "/d" }))).toBe(
+      "/d/notemap/cli",
+    );
   });
 
   it("keeps it in Application Support on a Mac", () => {
     expect(dataDirectory({ ...linux(), platform: "darwin" })).toBe(
-      "/home/someone/Library/Application Support/notemap",
+      "/home/someone/Library/Application Support/notemap/cli",
     );
   });
 
@@ -35,7 +39,7 @@ describe("where the command line keeps things", () => {
 
   it("takes an empty variable as unset", () => {
     expect(dataDirectory(linux({ XDG_DATA_HOME: "" }))).toBe(
-      "/home/someone/.local/share/notemap",
+      "/home/someone/.local/share/notemap/cli",
     );
   });
 

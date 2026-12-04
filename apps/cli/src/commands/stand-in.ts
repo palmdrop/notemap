@@ -60,6 +60,7 @@ export function standIn(
       io: { out: (line) => out.push(line), err: (line) => err.push(line) },
       place: { env: {}, home: "/home/someone", platform: "linux" },
       config: () => Promise.resolve({ url: "https://pool.example" }),
+      picker: () => Promise.resolve("dialog"),
       open: (config) => {
         opened.push(config);
         return createClient({ transport, store });

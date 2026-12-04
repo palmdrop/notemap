@@ -7,12 +7,11 @@ import { configFile, expanded, type Place } from "./paths";
 
 /** What attaches files on `Ctrl+O`: the system's dialog, or a file manager in the terminal. */
 export type Picker = "dialog" | Manager;
-const PICKERS: readonly Picker[] = ["dialog", ...MANAGERS];
+export const PICKERS: readonly Picker[] = ["dialog", ...MANAGERS];
 
 export type Config = {
   readonly url?: string;
   readonly token?: string;
-  readonly picker?: Picker;
 };
 
 /** A file's text, or nothing where there is no file. */
@@ -42,8 +41,20 @@ function parsed(path: string, text: string): Record<string, unknown> {
   throw new UsageError(`${path} is not a JSON object`);
 }
 
-function pickerIn(path: string, value: unknown): Picker | undefined {
-  if (value === undefined) return undefined;
+async function fileOf(place: Place, read: Reading) {
+  const path = configFile(place);
+  const text = await read(path);
+  return { path, file: text === undefined ? {} : parsed(path, text) };
+}
+
+/** The picker `cli.json` names, read apart from the token, which it does not need. */
+export async function pickerOf(
+  place: Place,
+  read: Reading = reading,
+): Promise<Picker> {
+  const { path, file } = await fileOf(place, read);
+  const value = file["picker"];
+  if (value === undefined) return "dialog";
   const found = PICKERS.find((one) => one === value);
   if (found === undefined) {
     throw new UsageError(`picker in ${path} is one of ${PICKERS.join(", ")}`);
@@ -56,12 +67,9 @@ export async function configured(
   place: Place,
   read: Reading = reading,
 ): Promise<Config> {
-  const path = configFile(place);
-  const text = await read(path);
-  const file = text === undefined ? {} : parsed(path, text);
+  const { file } = await fileOf(place, read);
 
   const url = set(place.env["NOTEMAP_URL"]) ?? set(file["url"]);
-  const picker = pickerIn(path, file["picker"]);
   let token = set(place.env["NOTEMAP_TOKEN"]);
   const tokenFile = set(file["tokenFile"]);
   if (token === undefined && tokenFile !== undefined) {
@@ -75,6 +83,5 @@ export async function configured(
   return {
     ...(url === undefined ? {} : { url: url.replace(/\/+$/u, "") }),
     ...(token === undefined ? {} : { token }),
-    ...(picker === undefined ? {} : { picker }),
   };
 }

@@ -10,7 +10,7 @@ import { processIo, said, type Io } from "#system/io";
 import { run } from "#system/run";
 
 import { asking, opened } from "./client";
-import { configured } from "./config";
+import { configured, pickerOf } from "./config";
 import { dataDirectory, type Place } from "./paths";
 
 export const here: Place = {
@@ -40,6 +40,7 @@ export function live(
     io,
     place,
     config: () => configured(place),
+    picker: () => pickerOf(place),
     open: (config) => opened(config, directory, report),
     ask: (config) => asking(config, report),
     store: () => createFilesystemStore(directory, { onError: report }),

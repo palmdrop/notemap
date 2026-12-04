@@ -64,17 +64,32 @@ export function captureArguments(
   if (edit && !stdinIsTerminal) {
     throw new UsageError("-e needs a terminal for the editor");
   }
+  const files = values.file ?? [];
+  const clipboard = values.clipboard ?? false;
+  // A launcher's standard input can be a pipe that never closes: read it only
+  // where nothing else was given to capture.
   const fromStdin =
     !edit &&
     ((positionals.length === 1 && positionals[0] === "-") ||
-      (positionals.length === 0 && !stdinIsTerminal));
+      (positionals.length === 0 &&
+        !stdinIsTerminal &&
+        files.length === 0 &&
+        !clipboard));
+  const tags = chosen([], (values.tag ?? []).join(","));
+  const supplied = suppliedFrom(values.arg ?? []);
+  const untagged = Object.keys(supplied).find((tag) => !tags.includes(tag));
+  if (untagged !== undefined) {
+    throw new UsageError(
+      `-a gives ${untagged} what it asks, but ${untagged} is not tagged with -t`,
+    );
+  }
 
   return {
     words: fromStdin ? undefined : positionals.join(" "),
-    tags: chosen([], (values.tag ?? []).join(",")),
-    files: values.file ?? [],
-    clipboard: values.clipboard ?? false,
-    supplied: suppliedFrom(values.arg ?? []),
+    tags,
+    files,
+    clipboard,
+    supplied,
     wait: values.wait ?? false,
     edit,
   };

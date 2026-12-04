@@ -1,15 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import type { Running } from "#system/run";
+import { MissingTool, type Running } from "#system/run";
 
 import { clipboardPicture, pictureType } from "./clipboard";
 
 const AT = new Date("2026-12-03T10:00:00.000Z");
 
 /** Answers each command line from a table, and records what was run. */
-function running(answers: Record<string, { code?: number; stdout: string }>) {
+function running(
+  answers: Record<string, { code?: number; stdout: string }>,
+  missing: readonly string[] = [],
+) {
   const ran: string[] = [];
   const run: Running = (command, args) => {
+    if (missing.includes(command)) {
+      return Promise.reject(new MissingTool(command));
+    }
     const line = [command, ...args].join(" ");
     ran.push(line);
     const answer = answers[line];
@@ -64,6 +70,37 @@ describe("the clipboard's picture", () => {
     );
 
     expect(picture?.name).toMatch(/\.jpg$/u);
+  });
+
+  it("is read through xclip on Wayland without wl-paste", async () => {
+    const { run } = running(
+      {
+        "xclip -selection clipboard -target TARGETS -out": {
+          stdout: "image/png\n",
+        },
+        "xclip -selection clipboard -target image/png -out": { stdout: "PNG" },
+      },
+      ["wl-paste"],
+    );
+
+    const picture = await clipboardPicture(
+      { env: { WAYLAND_DISPLAY: "w" }, platform: "linux" },
+      run,
+      AT,
+    );
+
+    expect(await picture?.text()).toBe("PNG");
+  });
+
+  it("says neither is there on Wayland", async () => {
+    const { run } = running({}, ["wl-paste", "xclip"]);
+
+    await expect(
+      clipboardPicture(
+        { env: { WAYLAND_DISPLAY: "w" }, platform: "linux" },
+        run,
+      ),
+    ).rejects.toThrow("wl-paste or xclip is not installed");
   });
 
   it("is nothing where the clipboard holds only words", async () => {

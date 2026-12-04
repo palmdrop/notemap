@@ -1,10 +1,11 @@
+import { json, mockTransport, routeOf } from "@notemap/client/testing";
 import { describe, expect, it } from "vitest";
 
 import { EXIT, UsageError } from "#system/exit";
 
 import { capture } from "./capture";
 import { drain } from "./drain";
-import { standIn, taking } from "./stand-in";
+import { CAPTURE, standIn, taking, UPLOAD } from "./stand-in";
 
 describe("drain", () => {
   it("sends what waits and says nothing is left", async () => {
@@ -27,6 +28,21 @@ describe("drain", () => {
 
     expect(await drain([], held.context)).toBe(EXIT.waiting);
     expect(held.err.at(-1)).toBe("1 waiting to send.");
+  });
+
+  it("says what the pool refused, and exits 3 while it waits to be dismissed", async () => {
+    const refusing = mockTransport((request) =>
+      routeOf(request) === CAPTURE
+        ? json(422, { error: { code: "payload-invalid" } })
+        : routeOf(request).startsWith(UPLOAD)
+          ? json(201, {})
+          : json(200, { values: [] }),
+    );
+    const held = standIn(refusing);
+    await capture(["x"], held.context);
+
+    expect(await drain([], held.context)).toBe(EXIT.waiting);
+    expect(held.err.at(-1)).toBe("1 refused — see notemap outbox.");
   });
 
   it("needs somewhere to send to", async () => {

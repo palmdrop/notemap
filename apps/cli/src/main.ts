@@ -26,7 +26,7 @@ async function main(argv: readonly string[]): Promise<number> {
         "The capture box needs a terminal; see notemap --help.",
       );
     }
-    const { box } = await import("./tui/box");
+    const { box } = await import("#tui/box");
     return box(live());
   }
   if (command === "help" || command === "--help" || command === "-h") {

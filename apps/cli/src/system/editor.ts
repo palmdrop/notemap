@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import type { Place } from "#config/paths";
 
-import type { Running } from "./run";
+import { MissingTool, type Running } from "./run";
 
 /** `$VISUAL`, then `$EDITOR`, then `vi`, which every Unix has. */
 export const editorOf = (place: Pick<Place, "env">): string =>
@@ -28,11 +28,15 @@ export async function edited(
   const path = join(directory, "note.md");
   try {
     await writeFile(path, text);
+    const editor = editorOf(place);
     const ran = await run(
       "sh",
-      ["-c", `${editorOf(place)} "$1" </dev/tty >/dev/tty`, "sh", path],
+      ["-c", `${editor} "$1" </dev/tty >/dev/tty`, "sh", path],
       { terminal: true },
     );
+    // The shell's own codes for a command it could not find, or could not run.
+    if (ran.code === 127) throw new MissingTool(editor);
+    if (ran.code === 126) throw new Error(`${editor} could not be run`);
     if (ran.code !== 0) return undefined;
     return (await readFile(path, "utf8")).replace(/\n$/u, "");
   } finally {

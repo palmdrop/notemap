@@ -3,6 +3,7 @@ import { mkdir, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
 import { remaining } from "@notemap/capture";
+import type { Client } from "@notemap/client";
 
 import type { Config } from "#config/config";
 import { dataDirectory } from "#config/paths";
@@ -11,7 +12,7 @@ import { said } from "#system/io";
 
 import { nextPause, refreshDue } from "./backoff";
 import type { Context } from "./context";
-import { waitingSaid } from "./drain";
+import { refusedIn, waitingSaid } from "./drain";
 
 const SETTLE_MS = 200;
 
@@ -30,7 +31,8 @@ async function held(directory: string): Promise<ReadonlySet<string>> {
 /**
  * Drains on start, whenever an operation arrives in the outbox, and on a
  * doubling pause while anything waits. Its own drain rewrites the files it
- * sends, so what wakes it is a file it has not seen, not any change.
+ * sends, so what wakes it is a file it has not seen, not any change. Answers
+ * 1 where the outbox can no longer be watched, for a service to be restarted.
  */
 export async function watch(
   context: Context,
@@ -43,7 +45,9 @@ export async function watch(
 
   let known: ReadonlySet<string> = new Set();
   let running: Promise<void> | undefined;
+  let current: Client | undefined;
   let again = false;
+  let stopping = false;
   let pause: number | undefined;
   let retry: NodeJS.Timeout | undefined;
   let refreshed: number | undefined;
@@ -54,22 +58,32 @@ export async function watch(
     lastSaid = line;
   };
 
+  function later(): void {
+    pause = nextPause(pause);
+    if (!stopping) retry = setTimeout(wake, pause);
+  }
+
   async function attempt(): Promise<void> {
     clearTimeout(retry);
+    // Before the drain reads the outbox: what arrives after this wakes the next attempt.
+    known = await held(outbox);
     const client = context.open(config);
+    current = client;
     try {
       const waiting = await remaining(client);
+      if (stopping) return;
+      const refused = await refusedIn(context.store());
       if (waiting === 0) {
         pause = undefined;
-        say(waitingSaid(0));
+        say(waitingSaid(0, refused));
       } else {
-        pause = nextPause(pause);
+        later();
         say(
-          `${waitingSaid(waiting)} Trying again in ${String(pause / 1000)}s.`,
+          `${waitingSaid(waiting, refused)} Trying again in ${String((pause ?? 0) / 1000)}s.`,
         );
-        retry = setTimeout(wake, pause);
       }
-      if (refreshDue(refreshed, Date.now())) {
+      // Nothing left waiting is the one sign that the pool answered.
+      if (waiting === 0 && refreshDue(refreshed, Date.now())) {
         const read = await Promise.allSettled([
           client.tags.load(),
           client.templates.load(),
@@ -78,16 +92,17 @@ export async function watch(
           refreshed = Date.now();
       }
     } catch (error) {
+      if (stopping) return;
       say(`The drain failed: ${said(error)}`);
-      pause = nextPause(pause);
-      retry = setTimeout(wake, pause);
+      later();
     } finally {
+      current = undefined;
       await client.close();
-      known = await held(outbox);
     }
   }
 
   function wake(): void {
+    if (stopping) return;
     if (running !== undefined) {
       again = true;
       return;
@@ -101,6 +116,9 @@ export async function watch(
     });
   }
 
+  let broken: (error: Error) => void = () => undefined;
+  const failed = new Promise<Error>((resolve) => (broken = resolve));
+
   let settling: NodeJS.Timeout | undefined;
   const watcher = watching(outbox, () => {
     clearTimeout(settling);
@@ -110,14 +128,20 @@ export async function watch(
       });
     }, SETTLE_MS);
   });
+  watcher.on("error", broken);
 
   wake();
 
-  await stopped;
+  const error = await Promise.race([stopped.then(() => undefined), failed]);
 
+  stopping = true;
   watcher.close();
   clearTimeout(retry);
   clearTimeout(settling);
+  await current?.close();
   await running;
-  return EXIT.done;
+  clearTimeout(retry);
+  if (error === undefined) return EXIT.done;
+  say(`The outbox can no longer be watched: ${said(error)}`);
+  return EXIT.nothing;
 }

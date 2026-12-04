@@ -13,7 +13,7 @@ let
     {
       inherit (cfg) url;
     }
-    // lib.optionalAttrs (cfg.tokenFile != null) { tokenFile = toString cfg.tokenFile; }
+    // lib.optionalAttrs (cfg.tokenFile != null) { inherit (cfg) tokenFile; }
     // lib.optionalAttrs (cfg.picker != null) { inherit (cfg) picker; }
   );
 
@@ -42,12 +42,12 @@ in
     };
 
     tokenFile = lib.mkOption {
-      type = with lib.types; nullOr (either str path);
+      type = with lib.types; nullOr nonEmptyStr;
       default = null;
       example = "/run/secrets/notemap-token";
       description = ''
-        A file holding an access token, read when a command runs. Give it as a
-        string: a Nix path literal would copy the token into the store.
+        A file holding an access token, read when a command runs, and never
+        one in the Nix store, which anyone on the machine can read.
       '';
     };
 
@@ -72,6 +72,12 @@ in
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
       {
+        assertions = [
+          {
+            assertion = cfg.tokenFile == null || !lib.hasPrefix builtins.storeDir cfg.tokenFile;
+            message = "programs.notemap.tokenFile is in the Nix store, where anyone on the machine can read it.";
+          }
+        ];
         home.packages = [ cfg.package ];
         xdg.configFile."notemap/cli.json".source = configFile;
       }

@@ -7,14 +7,10 @@ import {
   type AskedField,
   type Attachable,
 } from "@notemap/capture";
-import type { RoutingTemplate } from "@notemap/client";
+import type { Client, RoutingTemplate } from "@notemap/client";
 import {
-  BoxRenderable,
   createCliRenderer,
-  InputRenderable,
   InputRenderableEvents,
-  TextareaRenderable,
-  TextRenderable,
   type KeyEvent,
   type PasteEvent,
   type RenderContext,
@@ -26,6 +22,7 @@ import { managedFiles } from "#attach/manager";
 import { pastedFiles } from "#attach/pasted";
 import { CHANNEL } from "#commands/capture";
 import type { Context } from "#commands/context";
+import { refusedIn, refusedSaid } from "#commands/drain";
 import { offered } from "#commands/tags";
 import { dataDirectory } from "#config/paths";
 import { EXIT } from "#system/exit";
@@ -40,29 +37,35 @@ import {
   valuesOf,
 } from "./asking";
 import { drafts } from "./draft";
+import {
+  ACCENT,
+  fieldRow,
+  LABEL,
+  laidOut,
+  named,
+  type FieldRow,
+} from "./layout";
+import {
+  actionOf,
+  clamped,
+  clearing,
+  cycled,
+  draftOf,
+  fieldEntered,
+  firstChoice,
+  moved,
+  removed,
+  stepOf,
+  stepped,
+  stopAt,
+  stopsOf,
+  tagEntered,
+  type Action,
+  type Stop,
+} from "./state";
 import { suggested } from "./suggest";
 
-const ACCENT = "cyan";
-const QUIET = "gray";
-const LABEL = 8;
 const SIGNALS = ["SIGHUP", "SIGTERM", "SIGINT"] as const;
-
-// No-break spaces hold a key to its word where the line wraps.
-const HELP = [
-  "^S capture",
-  "Esc keep",
-  "Tab next",
-  "^E editor",
-  "^F find",
-  "^O open",
-  "^V clipboard",
-  "^D clear",
-]
-  .map((hint) => hint.replace(" ", "\u00a0"))
-  .join("   ");
-
-const named = (file: Attachable) =>
-  typeof file === "string" ? (file.split("/").at(-1) ?? file) : file.name;
 
 /** The capture box: the words, the tags, what a trigger tag asks, and attachments. */
 export async function box(context: Context): Promise<number> {
@@ -93,105 +96,26 @@ export async function box(context: Context): Promise<number> {
   let picked = 0;
   let busy = false;
   let settled = false;
-  let clearing = false;
+  let armed = false;
+  const askers = new Set<Client>();
 
-  const root = new BoxRenderable(ctx, {
-    flexDirection: "column",
-    width: "100%",
-    height: "100%",
-    paddingX: 1,
-  });
-  renderer.root.add(root);
+  const laid = laidOut(ctx, draft.text);
+  renderer.root.add(laid.root);
+  const { note, chosenText, tagInput, tagHints, fieldRows, filesText, notice } =
+    laid;
+  const inputs = new Map<string, FieldRow>();
 
-  const noteBox = new BoxRenderable(ctx, {
-    border: true,
-    borderStyle: "rounded",
-    title: " note ",
-    borderColor: QUIET,
-    focusedBorderColor: ACCENT,
-    flexGrow: 1,
-    minHeight: 4,
-  });
-  const note = new TextareaRenderable(ctx, {
-    initialValue: draft.text,
-    placeholder: "What's on your mind?",
-    flexGrow: 1,
-  });
-  noteBox.add(note);
-  root.add(noteBox);
-
-  const row = (label: string) => {
-    const line = new BoxRenderable(ctx, {
-      flexDirection: "row",
-      height: 1,
-    });
-    line.add(
-      new TextRenderable(ctx, { content: label.padEnd(LABEL), fg: QUIET }),
-    );
-    return line;
-  };
-
-  const tagRow = row("tags");
-  const chosenText = new TextRenderable(ctx, { content: "", fg: ACCENT });
-  const tagInput = new InputRenderable(ctx, {
-    placeholder: "type a tag",
-    flexGrow: 1,
-  });
-  tagRow.add(chosenText);
-  tagRow.add(tagInput);
-  root.add(tagRow);
-  const tagHints = new TextRenderable(ctx, {
-    content: "",
-    fg: QUIET,
-    height: 1,
-  });
-  root.add(tagHints);
-
-  const fieldRows = new BoxRenderable(ctx, { flexDirection: "column" });
-  root.add(fieldRows);
-  const inputs = new Map<
-    string,
-    { row: BoxRenderable; input: InputRenderable; hints: TextRenderable }
-  >();
-
-  const filesText = new TextRenderable(ctx, { content: "", height: 1 });
-  root.add(filesText);
-  const notice = new TextRenderable(ctx, {
-    content: "",
-    fg: ACCENT,
-    wrapMode: "word",
-  });
-  root.add(notice);
-  root.add(
-    new TextRenderable(ctx, { content: HELP, fg: QUIET, wrapMode: "word" }),
-  );
-
-  type Stop =
-    | { kind: "note" }
-    | { kind: "tags" }
-    | { kind: "field"; key: string }
-    | { kind: "files" };
-
-  const stops = (): Stop[] => [
-    { kind: "note" },
-    { kind: "tags" },
-    ...fields.map((one) => ({ kind: "field" as const, key: keyOf(one) })),
-    ...(files.length === 0 ? [] : [{ kind: "files" as const }]),
-  ];
-  const current = (): Stop =>
-    stops()[Math.min(focus, stops().length - 1)] ?? { kind: "note" };
+  const stops = (): readonly Stop[] =>
+    stopsOf(fields.map(keyOf), files.length > 0);
+  const current = (): Stop => stopAt(stops(), focus);
+  const fieldAt = (key: string) => fields.find((one) => keyOf(one) === key);
 
   function say(line: string): void {
     notice.content = line;
   }
 
   const keep = () => {
-    if (settled) return;
-    shelf.keep({
-      text: note.plainText,
-      tags,
-      files: files.filter((file) => typeof file === "string"),
-    });
+    if (!settled) shelf.keep(draftOf(note.plainText, tags, files));
   };
 
   function hintsFor(
@@ -200,7 +124,7 @@ export async function box(context: Context): Promise<number> {
     taken: readonly string[] = [],
   ) {
     const offeredNow = suggested(values, typed, taken);
-    choice = Math.min(choice, Math.max(offeredNow.length - 1, 0));
+    choice = clamped(choice, offeredNow.length);
     return {
       offeredNow,
       line: offeredNow
@@ -255,19 +179,36 @@ export async function box(context: Context): Promise<number> {
     renderer.requestRender();
   }
 
+  /** Where the highlight starts in the tags or a field, from what is typed there. */
+  function startChoice(): void {
+    const at = current();
+    if (at.kind === "tags") {
+      const typed = tagInput.value;
+      choice = firstChoice(suggested(offeredTags, typed, tags), typed);
+    } else if (at.kind === "field") {
+      const field = fieldAt(at.key);
+      const typed = inputs.get(at.key)?.input.value ?? "";
+      if (field === undefined) return;
+      choice = firstChoice(
+        suggested(valuesOf(field), typed),
+        typed,
+        field.default,
+      );
+    }
+  }
+
   function focusStop(): void {
     const at = current();
     if (at.kind === "note") note.focus();
     else if (at.kind === "tags") tagInput.focus();
     else if (at.kind === "field") inputs.get(at.key)?.input.focus();
     else renderer.currentFocusedRenderable?.blur();
-    choice = 0;
+    startChoice();
     draw();
   }
 
   function move(by: number): void {
-    const count = stops().length;
-    focus = (Math.min(focus, count - 1) + by + count) % count;
+    focus = moved(focus, by, stops().length);
     focusStop();
   }
 
@@ -289,27 +230,15 @@ export async function box(context: Context): Promise<number> {
     for (const one of fields) {
       const key = keyOf(one);
       if (inputs.has(key)) continue;
-      const line = row(one.label.slice(0, LABEL - 1));
-      const input = new InputRenderable(ctx, {
-        value: given.get(key) ?? "",
-        placeholder: one.default ?? `choose ${one.label}`,
-        flexGrow: 1,
-      });
-      input.on(InputRenderableEvents.INPUT, () => {
-        given.set(key, input.value);
-        choice = 0;
+      const held = fieldRow(ctx, one, given.get(key) ?? "");
+      held.input.on(InputRenderableEvents.INPUT, () => {
+        given.set(key, held.input.value);
+        startChoice();
         draw();
       });
-      line.add(input);
-      line.add(new TextRenderable(ctx, { content: ` ${one.tag}`, fg: QUIET }));
-      const hints = new TextRenderable(ctx, {
-        content: "",
-        fg: QUIET,
-        height: 1,
-      });
-      fieldRows.add(line);
-      fieldRows.add(hints);
-      inputs.set(key, { row: line, input, hints });
+      fieldRows.add(held.row);
+      fieldRows.add(held.hints);
+      inputs.set(key, held);
     }
     draw();
   }
@@ -323,12 +252,14 @@ export async function box(context: Context): Promise<number> {
     void context
       .config()
       .then(async (config) => {
-        if (config.url === undefined) return;
+        if (config.url === undefined || settled) return;
         const client = context.ask(config);
+        askers.add(client);
         try {
           asked.set(tag, await askedFor(client, tag, template));
           if (!settled) rebuildFields();
         } finally {
+          askers.delete(client);
           await client.close();
         }
       })
@@ -346,7 +277,7 @@ export async function box(context: Context): Promise<number> {
     const clean = tag.trim();
     if (clean !== "") setTags([...tags, clean]);
     tagInput.value = "";
-    choice = 0;
+    startChoice();
     draw();
   }
 
@@ -361,6 +292,8 @@ export async function box(context: Context): Promise<number> {
   async function finish(line?: string): Promise<number> {
     settled = true;
     for (const signal of SIGNALS) process.off(signal, ended);
+    // What the pool was being asked would hold the process, and its window, open.
+    for (const client of askers) void client.close();
     renderer.destroy();
     await renderer.closed;
     if (line !== undefined) context.io.err(line);
@@ -417,18 +350,28 @@ export async function box(context: Context): Promise<number> {
     leave(await finish(`Held — ${described(text, files)}`));
   }
 
-  /** Runs a tool that takes the terminal while the box steps aside. */
+  const ignored = () => undefined;
+
+  /**
+   * Runs a tool that takes the terminal while the box steps aside. The terminal
+   * is no longer raw, so a Ctrl+C meant for the tool reaches the box too: it is
+   * the tool's to answer, as a shell leaves it to what it runs.
+   */
   async function aside<T>(tool: () => Promise<T>): Promise<T> {
+    process.off("SIGINT", ended);
+    process.on("SIGINT", ignored);
     await renderer.suspend();
     try {
       return await tool();
     } finally {
       await renderer.resume();
+      process.off("SIGINT", ignored);
+      if (!settled) process.on("SIGINT", ended);
     }
   }
 
   async function open(): Promise<void> {
-    const { picker = "dialog" } = await context.config();
+    const picker = await context.picker();
     if (picker !== "dialog") {
       attach(await aside(() => managedFiles(picker, context.run)));
       return;
@@ -485,17 +428,16 @@ export async function box(context: Context): Promise<number> {
   function onTags(key: KeyEvent): boolean {
     const typed = tagInput.value;
     const { offeredNow } = hintsFor(offeredTags, typed, tags);
-    if (key.name === "up" || key.name === "down") {
-      const count = Math.max(offeredNow.length, 1);
-      choice = (choice + (key.name === "down" ? 1 : count - 1)) % count;
+    const step = stepOf(key);
+    if (step !== undefined) {
+      choice = cycled(choice, offeredNow.length, step);
       draw();
       return true;
     }
     if (key.name === "return") {
-      if (typed.trim() === "") move(1);
-      else if (offeredTags.includes(typed.trim()) || offeredNow.length === 0)
-        addTag(typed);
-      else addTag(offeredNow[choice] ?? typed);
+      const entered = tagEntered(typed, offeredTags, offeredNow, choice);
+      if (entered.kind === "next") move(1);
+      else addTag(entered.tag);
       return true;
     }
     if (key.sequence === ",") {
@@ -510,20 +452,24 @@ export async function box(context: Context): Promise<number> {
   }
 
   function onField(key: KeyEvent, at: string): boolean {
-    const field = fields.find((one) => keyOf(one) === at);
+    const field = fieldAt(at);
     const held = inputs.get(at);
     if (field === undefined || held === undefined) return false;
     const { offeredNow } = hintsFor(valuesOf(field), held.input.value);
-    if (key.name === "up" || key.name === "down") {
-      const count = Math.max(offeredNow.length, 1);
-      choice = (choice + (key.name === "down" ? 1 : count - 1)) % count;
+    const step = stepOf(key);
+    if (step !== undefined) {
+      choice = cycled(choice, offeredNow.length, step);
       draw();
       return true;
     }
     if (key.name === "return") {
-      const typed = held.input.value.trim();
-      const chosen = offeredNow[choice];
-      if (chosen !== undefined && !valuesOf(field).includes(typed)) {
+      const chosen = fieldEntered(
+        held.input.value,
+        valuesOf(field),
+        offeredNow,
+        choice,
+      );
+      if (chosen !== undefined) {
         held.input.value = chosen;
         given.set(at, chosen);
       }
@@ -535,12 +481,13 @@ export async function box(context: Context): Promise<number> {
 
   function onFiles(key: KeyEvent): boolean {
     if (key.name === "left" || key.name === "up")
-      picked = Math.max(picked - 1, 0);
+      picked = stepped(picked, -1, files.length);
     else if (key.name === "right" || key.name === "down") {
-      picked = Math.min(picked + 1, files.length - 1);
+      picked = stepped(picked, 1, files.length);
     } else if (key.name === "backspace" || key.name === "delete") {
-      files = files.filter((_, at) => at !== picked);
-      picked = Math.max(Math.min(picked, files.length - 1), 0);
+      const left = removed(files, picked);
+      files = [...left.files];
+      picked = left.picked;
       if (files.length === 0) move(-1);
       keep();
     } else return false;
@@ -559,46 +506,33 @@ export async function box(context: Context): Promise<number> {
     say("Cleared.");
   }
 
-  function handled(key: KeyEvent): boolean {
-    const armed = clearing;
-    clearing = false;
-    if (key.ctrl && key.name === "d") {
-      if (armed) clear();
-      else {
-        clearing = true;
-        say("^D again clears the note, the tags and the attachments.");
-      }
-      return true;
-    }
-    if (armed) say("");
-    if (key.ctrl && (key.name === "s" || key.name === "return")) {
-      void submit();
-      return true;
-    }
-    if (key.name === "escape" || (key.ctrl && key.name === "c")) {
+  const ACTIONS: Readonly<Record<Action, () => void>> = {
+    capture: () => void submit(),
+    leave: () => {
       keep();
       settled = true;
       void finish().then(leave);
-      return true;
-    }
-    if (key.name === "tab") {
-      move(key.shift ? -1 : 1);
-      return true;
-    }
-    if (key.ctrl && key.name === "e") {
-      void pick("edit");
-      return true;
-    }
-    if (key.ctrl && key.name === "f") {
-      void pick("find");
-      return true;
-    }
-    if (key.ctrl && key.name === "o") {
-      void pick("open");
-      return true;
-    }
-    if (key.ctrl && key.name === "v") {
-      void pick("clipboard");
+    },
+    next: () => move(1),
+    previous: () => move(-1),
+    edit: () => void pick("edit"),
+    find: () => void pick("find"),
+    open: () => void pick("open"),
+    clipboard: () => void pick("clipboard"),
+    clear: () => undefined,
+  };
+
+  function handled(key: KeyEvent): boolean {
+    const action = actionOf(key);
+    const wasArmed = armed;
+    const pressed = clearing(armed, action);
+    armed = pressed.armed;
+    if (pressed.clear) clear();
+    else if (armed)
+      say("^D again clears the note, the tags and the attachments.");
+    else if (wasArmed) say("");
+    if (action !== undefined) {
+      ACTIONS[action]();
       return true;
     }
     const at = current();
@@ -629,7 +563,7 @@ export async function box(context: Context): Promise<number> {
 
   note.onContentChange = keep;
   tagInput.on(InputRenderableEvents.INPUT, () => {
-    choice = 0;
+    startChoice();
     draw();
   });
 
@@ -642,13 +576,17 @@ export async function box(context: Context): Promise<number> {
 
   void (async () => {
     const store = context.store();
-    const [inUse, held] = await Promise.all([
+    const [inUse, held, refused] = await Promise.all([
       store.readTags().catch(() => []),
       store.readTemplates().catch(() => []),
+      refusedIn(store).catch(() => 0),
     ]);
     templates = held;
     offeredTags = offered(inUse, held);
     if (settled) return;
+    if (refused > 0 && notice.content.toString() === "") {
+      say(refusedSaid(refused));
+    }
     for (const tag of tags) askPool(tag);
     rebuildFields();
   })();

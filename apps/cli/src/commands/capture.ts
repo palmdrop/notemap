@@ -1,6 +1,6 @@
 import { capturing, described, type Attachable } from "@notemap/capture";
 
-import { EXIT } from "#system/exit";
+import { EXIT, UsageError } from "#system/exit";
 import { said } from "#system/io";
 
 import { captureArguments } from "./arguments";
@@ -23,6 +23,12 @@ export async function capture(
 ): Promise<number> {
   const { io } = context;
   const given = captureArguments(argv, context.stdin.isTerminal);
+  const config = given.wait ? await context.config() : {};
+  if (given.wait && config.url === undefined) {
+    throw new UsageError(
+      "--wait needs somewhere to send to: set url in cli.json, or NOTEMAP_URL.",
+    );
+  }
   let text = given.words ?? (await context.stdin.read()).trimEnd();
   if (given.edit) {
     const written = await context.edit(text);
@@ -47,7 +53,7 @@ export async function capture(
     return EXIT.nothing;
   }
 
-  const client = context.open(given.wait ? await context.config() : {});
+  const client = context.open(config);
   try {
     const captured = await capturing(client, {
       channel: CHANNEL,

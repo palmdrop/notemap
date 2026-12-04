@@ -1,8 +1,9 @@
 import {
   existsSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
+  renameSync,
+  rmdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -53,13 +54,26 @@ function parsed(text: string): Draft {
  */
 export function drafts(directory: string) {
   const path = join(directory, DRAFT);
+  // The pictures this box holds: read with its draft, or taken from the clipboard
+  // since. Only these are let go of, so another box's are left alone.
+  const own = new Set<string>();
 
-  /** Lets go of the pictures held here that the draft no longer names. */
   function prune(files: readonly string[]): void {
     const named = new Set(files);
-    for (const held of readdirSync(directory)) {
-      const at = join(directory, held);
-      if (held !== DRAFT && !named.has(at)) rmSync(at, { force: true });
+    for (const held of own) {
+      if (named.has(held)) continue;
+      rmSync(held, { force: true });
+      own.delete(held);
+    }
+  }
+
+  function empty(): void {
+    prune([]);
+    rmSync(path, { force: true });
+    try {
+      rmdirSync(directory);
+    } catch {
+      // Another box's pictures are still in it, or it was never made.
     }
   }
 
@@ -71,6 +85,9 @@ export function drafts(directory: string) {
       } catch {
         // See above.
       }
+      for (const file of draft.files) {
+        if (file.startsWith(join(directory, "/"))) own.add(file);
+      }
       return {
         ...draft,
         files: draft.files.filter((file) => existsSync(file)),
@@ -80,11 +97,13 @@ export function drafts(directory: string) {
     keep(draft: Draft): void {
       try {
         if (isEmpty(draft)) {
-          rmSync(directory, { recursive: true, force: true });
+          empty();
           return;
         }
         mkdirSync(directory, { recursive: true });
-        writeFileSync(path, JSON.stringify(draft));
+        // Whole or not at all: a process killed mid-write leaves the last draft.
+        writeFileSync(`${path}.${String(process.pid)}`, JSON.stringify(draft));
+        renameSync(`${path}.${String(process.pid)}`, path);
         prune(draft.files);
       } catch {
         // See above.
@@ -95,10 +114,15 @@ export function drafts(directory: string) {
       mkdirSync(directory, { recursive: true });
       const at = join(directory, basename(picture.name));
       await writeFile(at, new Uint8Array(await picture.arrayBuffer()));
+      own.add(at);
       return at;
     },
     drop(): void {
-      rmSync(directory, { recursive: true, force: true });
+      try {
+        empty();
+      } catch {
+        // See above.
+      }
     },
   };
 }

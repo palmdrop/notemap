@@ -38,6 +38,15 @@ describe("the editor", () => {
     ]);
   });
 
+  it("says an editor that is not there, or cannot be run", async () => {
+    await expect(
+      edited("x", { env: { EDITOR: "nvim" } }, writing("", 127).run),
+    ).rejects.toThrow("nvim is not installed");
+    await expect(
+      edited("x", { env: { EDITOR: "nvim" } }, writing("", 126).run),
+    ).rejects.toThrow("nvim could not be run");
+  });
+
   it("answers nothing where it exited failing", async () => {
     const { run } = writing("discarded", 1);
 

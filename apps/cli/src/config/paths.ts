@@ -27,14 +27,16 @@ export function configFile({ env, home }: Place): string {
   );
 }
 
+/** Under `notemap/cli`, apart from what a daemon run on the same machine keeps under `notemap`. */
 export function dataDirectory({ env, home, platform }: Place): string {
   const named = set(env["NOTEMAP_DATA"]);
   if (named !== undefined) return expanded(named, home);
   if (platform === "darwin") {
-    return join(home, "Library", "Application Support", "notemap");
+    return join(home, "Library", "Application Support", "notemap", "cli");
   }
   return join(
     set(env["XDG_DATA_HOME"]) ?? join(home, ".local", "share"),
     "notemap",
+    "cli",
   );
 }

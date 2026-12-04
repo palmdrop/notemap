@@ -40,7 +40,8 @@ nothing was held, `2` used wrongly or not configured, `3` held but not sent.
 | `Ctrl+V` | attach the picture on the clipboard |
 | `Ctrl+D` twice | clear the note, the tags and the attachments, and the draft with them |
 
-In the tags, `Enter` takes the highlighted suggestion (`↑`/`↓` to move) or a tag nothing offers;
+In the tags, `Enter` takes the highlighted suggestion (`↑`/`↓` or `Ctrl+P`/`Ctrl+N` to move) or a
+tag nothing offers;
 `,` takes what was typed as it is; `Backspace` on nothing takes the last tag off. Pasting or dropping
 paths anywhere attaches them; any other paste is text. On the attachments, `Backspace` removes one.
 
@@ -50,7 +51,11 @@ captured or removed.
 
 The tools it reaches for are looked for when used: `fzf` and `fd`; `zenity` or `kdialog` on Linux;
 `wl-paste` on Wayland or `xclip` on X11; `osascript` on macOS; the file manager `picker` names; and
-`$VISUAL`, `$EDITOR` or `vi`.
+`$VISUAL`, `$EDITOR` or `vi`. On Wayland without `wl-paste`, `xclip` reads the clipboard through
+XWayland.
+
+The box says, as it opens, when the pool has refused a capture. `notemap outbox` says why, and
+`notemap dismiss ID` lets it go.
 
 ## Installing with Nix
 
@@ -123,7 +128,8 @@ terminal.
 
 `NOTEMAP_URL` and `NOTEMAP_TOKEN` are read first. Mint a token on the daemon's host with
 `docker compose exec notemap notemap-daemon token mint --name laptop`; see `docs/running.md`. The store and the draft are kept in
-`~/.local/share/notemap` (`~/Library/Application Support/notemap` on macOS), or `NOTEMAP_DATA`.
+`~/.local/share/notemap/cli` (`~/Library/Application Support/notemap/cli` on macOS), or
+`NOTEMAP_DATA`.
 
 ## A hotkey
 

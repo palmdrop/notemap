@@ -45,6 +45,22 @@ describe("what capture is given", () => {
     expect(() => captureArguments(["-e"], false)).toThrow(UsageError);
   });
 
+  it("reads standard input only where nothing else was given to capture", () => {
+    expect(captureArguments(["-f", "/a"], false).words).toBe("");
+    expect(captureArguments(["-c"], false).words).toBe("");
+    expect(captureArguments(["-", "-f", "/a"], false).words).toBeUndefined();
+  });
+
+  it("says what a tag not tagged is given", () => {
+    expect(() =>
+      captureArguments(["-t", "todo", "-a", "tood.heading=x", "x"], true),
+    ).toThrow("tood is not tagged with -t");
+    expect(
+      captureArguments(["-t", "todo", "-a", "todo.heading=x", "x"], true)
+        .supplied,
+    ).toEqual({ todo: { heading: "x" } });
+  });
+
   it("says a flag it does not know", () => {
     expect(() => captureArguments(["--nope"], true)).toThrow(UsageError);
   });

@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { UsageError } from "#system/exit";
 
-import { configured } from "./config";
+import { configured, pickerOf, PICKERS } from "./config";
 import type { Place } from "./paths";
 
 const place = (env: Place["env"] = {}): Place => ({
@@ -51,13 +53,29 @@ describe("the configuration", () => {
     ).toEqual({ url: "https://env", token: "t" });
   });
 
-  it("reads the picker, and says one it does not know", async () => {
-    const picking = (picker: string) =>
-      configured(place(), files({ [CONFIG]: JSON.stringify({ picker }) }));
+  it("reads the picker without the token file, and says one it does not know", async () => {
+    const picking = (picker?: string) =>
+      pickerOf(
+        place(),
+        files({ [CONFIG]: JSON.stringify({ picker, tokenFile: "/missing" }) }),
+      );
 
-    expect(await picking("ranger")).toEqual({ picker: "ranger" });
+    expect(await picking()).toBe("dialog");
+    expect(await picking("ranger")).toBe("ranger");
     await expect(picking("mc")).rejects.toThrow(
       "is one of dialog, ranger, yazi, lf, nnn",
+    );
+  });
+
+  it("offers the pickers the home-manager module offers", () => {
+    const module = readFileSync(
+      new URL("../../../../nix/home-manager.nix", import.meta.url),
+      "utf8",
+    );
+    const listed = /enum \[([^\]]*)\]/u.exec(module)?.[1] ?? "";
+
+    expect(listed.match(/"[^"]+"/gu)?.map((one) => one.slice(1, -1))).toEqual(
+      PICKERS,
     );
   });
 

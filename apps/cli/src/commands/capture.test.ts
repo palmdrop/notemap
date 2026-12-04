@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { json, mockTransport, routeOf } from "@notemap/client/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { EXIT } from "#system/exit";
+import { EXIT, UsageError } from "#system/exit";
 
 import { capture } from "./capture";
 import { CAPTURE, standIn, taking, UPLOAD } from "./stand-in";
@@ -157,6 +157,17 @@ describe("capture", () => {
 
       expect(await capture(["x", "--wait"], context, 50)).toBe(EXIT.waiting);
       expect(err).toEqual(["Waiting to send — x"]);
+    });
+
+    it("needs somewhere to send to, and holds nothing without it", async () => {
+      const { context, store } = standIn(taking(), {
+        config: () => Promise.resolve({}),
+      });
+
+      await expect(capture(["x", "--wait"], context)).rejects.toThrow(
+        UsageError,
+      );
+      expect(await store.readOutbox()).toEqual([]);
     });
 
     it("says why the pool refused it", async () => {

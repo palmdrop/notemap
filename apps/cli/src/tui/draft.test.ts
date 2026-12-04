@@ -102,6 +102,30 @@ describe("the draft", () => {
       expect(readdirSync(shelfAt)).toEqual(["draft.json"]);
     });
 
+    it("is let go of by the box that opens the draft again", async () => {
+      const held = await drafts(shelfAt).hold(picture());
+      drafts(shelfAt).keep({ text: "", tags: [], files: [held] });
+
+      const reopened = drafts(shelfAt);
+      reopened.read();
+      reopened.keep({ text: "words", tags: [], files: [] });
+
+      expect(existsSync(held)).toBe(false);
+    });
+
+    it("is left alone by another box, whose draft never named it", async () => {
+      const mine = drafts(shelfAt);
+      const other = drafts(shelfAt);
+      other.read();
+      const held = await mine.hold(picture());
+      mine.keep({ text: "", tags: [], files: [held] });
+
+      other.keep({ text: "theirs", tags: [], files: [] });
+      other.drop();
+
+      expect(existsSync(held)).toBe(true);
+    });
+
     it("is let go of with the draft", async () => {
       const shelf = drafts(shelfAt);
       const held = await shelf.hold(picture());

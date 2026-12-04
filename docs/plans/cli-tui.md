@@ -175,6 +175,23 @@ Depends on phase 5.
       _(2026-12-03)_
 - [x] Commit _(2026-12-03)_
 
+### Phase 8 — The review of the branch
+
+Depends on phase 7. [Review](../reviews/cli-tui-2026-12-04.md).
+
+- [x] The watcher: stops with a drain under way, drains what arrives during one, refreshes the cache
+      only once nothing waits, exits 1 where the outbox cannot be watched _(2026-12-04)_
+- [x] Refusals said by `drain`, the watcher and the box _(2026-12-04)_
+- [x] The box: its decisions in `tui/state.ts` with tests, its layout in `tui/layout.ts`; the pool's
+      clients closed with it; the picker read without the token; `Ctrl+C` left to a tool holding the
+      terminal; a field starting on its default; `Ctrl+N`/`Ctrl+P` _(2026-12-04)_
+- [x] `capture`: `-a` for an untagged tag, `--wait` with no `url`, standard input left alone beside
+      `-f` or `-c`, a missing editor said _(2026-12-04)_
+- [x] The draft written whole, and one box leaving another's pictures alone _(2026-12-04)_
+- [x] The store under `notemap/cli`; `xclip` through XWayland; `tokenFile` a string and never in the
+      store; the module's pickers checked against the code's; a CI job for the flake _(2026-12-04)_
+- [x] Commit _(2026-12-04)_
+
 Verify: in tmux, with nvim and ranger — a note written in nvim comes back to the box; files chosen
 in ranger attach; Escape and a reopen keep them; a moved one is named; `id=$(notemap capture -e)`
 draws nvim on the terminal and leaves only the id in `id`.

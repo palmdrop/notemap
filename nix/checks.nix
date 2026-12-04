@@ -8,7 +8,8 @@ let
   inherit (pkgs.stdenv.hostPlatform) system isLinux isDarwin;
   notemap = self.packages.${system}.notemap;
 
-  home =
+  homeWith =
+    options:
     (home-manager.lib.homeManagerConfiguration {
       inherit pkgs;
       modules = [
@@ -22,12 +23,20 @@ let
           programs.notemap = {
             enable = true;
             url = "https://notemap.test";
-            tokenFile = "/run/secrets/notemap-token";
-            picker = "ranger";
-          };
+          }
+          // options;
         }
       ];
     }).config;
+
+  home = homeWith {
+    tokenFile = "/run/secrets/notemap-token";
+    picker = "ranger";
+  };
+
+  failing =
+    config:
+    lib.filter (one: !one.assertion && lib.hasPrefix "programs.notemap" one.message) config.assertions;
 
   unit = home.xdg.configFile."systemd/user/notemap-drain.service".source;
   agent = home.launchd.agents.notemap-drain.config;
@@ -48,7 +57,11 @@ in
     touch $out
   '';
 
-  home-manager = pkgs.runCommand "notemap-home-manager-check" { nativeBuildInputs = [ pkgs.jq ]; } (
+  home-manager =
+    assert failing home == [ ];
+    # Home Manager throws on a failed assertion as the config is read.
+    assert !(builtins.tryEval (homeWith { tokenFile = "${builtins.storeDir}/abc-token"; }).assertions).success;
+    pkgs.runCommand "notemap-home-manager-check" { nativeBuildInputs = [ pkgs.jq ]; } (
     ''
       jq -e '. == {url: "https://notemap.test", tokenFile: "/run/secrets/notemap-token", picker: "ranger"}' \
         ${home.xdg.configFile."notemap/cli.json".source}

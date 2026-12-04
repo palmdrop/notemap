@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { Place } from "#config/paths";
-import type { Running } from "#system/run";
+import { firstOf, type Running } from "#system/run";
 
 const SUFFIXES: Readonly<Record<string, string>> = {
   "image/png": "png",
@@ -80,10 +80,18 @@ async function fromMac(run: Running, at: Date): Promise<File | undefined> {
   }
 }
 
+const fromX = (run: Running, at: Date) =>
+  fromSelection(
+    run,
+    ["xclip", ["-selection", "clipboard", "-target", "TARGETS", "-out"]],
+    (type) => ["xclip", ["-selection", "clipboard", "-target", type, "-out"]],
+    at,
+  );
+
 /**
  * The picture on the clipboard, or nothing where it holds none. Wayland's,
- * X11's or the Mac's, through the tool each has; one that is missing throws
- * `MissingTool`.
+ * X11's or the Mac's, through the tool each has; on Wayland without
+ * `wl-paste`, X11's through XWayland. One that is missing throws `MissingTool`.
  */
 export async function clipboardPicture(
   place: Pick<Place, "env" | "platform">,
@@ -92,17 +100,19 @@ export async function clipboardPicture(
 ): Promise<File | undefined> {
   if (place.platform === "darwin") return fromMac(run, at);
   if (place.env["WAYLAND_DISPLAY"] !== undefined) {
-    return fromSelection(
-      run,
-      ["wl-paste", ["--list-types"]],
-      (type) => ["wl-paste", ["--no-newline", "--type", type]],
-      at,
+    return firstOf(
+      [
+        () =>
+          fromSelection(
+            run,
+            ["wl-paste", ["--list-types"]],
+            (type) => ["wl-paste", ["--no-newline", "--type", type]],
+            at,
+          ),
+        () => fromX(run, at),
+      ],
+      "wl-paste or xclip",
     );
   }
-  return fromSelection(
-    run,
-    ["xclip", ["-selection", "clipboard", "-target", "TARGETS", "-out"]],
-    (type) => ["xclip", ["-selection", "clipboard", "-target", type, "-out"]],
-    at,
-  );
+  return fromX(run, at);
 }
