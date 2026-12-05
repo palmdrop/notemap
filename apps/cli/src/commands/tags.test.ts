@@ -1,21 +1,47 @@
 import type { RoutingTemplate, TagUse } from "@notemap/client";
 import { describe, expect, it } from "vitest";
 
-import { offered } from "./tags";
+import { EXIT, UsageError } from "#system/exit";
 
-const used = (...names: string[]) =>
-  names.map((name) => ({ name, count: 1 })) as unknown as TagUse[];
+import { standIn } from "./stand-in";
+import { tags } from "./tags";
 
-const triggered = (...tags: (string | undefined)[]) =>
+const used = (...names: string[]): TagUse[] =>
+  names.map((name) => ({ name, items: 1, unprocessed: 1 }));
+
+const triggered = (...tags: string[]) =>
   tags.map((triggerTag) => ({ triggerTag })) as unknown as RoutingTemplate[];
 
-describe("the tags offered", () => {
-  it("are those in use in the pool's order, then trigger tags nothing carries yet", () => {
-    expect(
-      offered(
-        used("reading", "route/todo"),
-        triggered("route/todo", undefined, "route/new"),
-      ),
-    ).toEqual(["reading", "route/todo", "route/new"]);
+async function holding() {
+  const held = standIn();
+  await held.store.writeTags(used("zeal", "Beta", "route/todo"));
+  await held.store.writeTemplates(triggered("route/todo", "route/new"));
+  return held;
+}
+
+describe("the tags command", () => {
+  it("prints the cached tags in the pool's order, then unused trigger tags", async () => {
+    const held = await holding();
+
+    expect(await tags([], held.context)).toBe(EXIT.done);
+    expect(held.out).toEqual(["zeal", "Beta", "route/todo", "route/new"]);
+  });
+
+  it("prints them by name, ignoring case, when asked", async () => {
+    const held = await holding();
+
+    expect(await tags(["--by", "name"], held.context)).toBe(EXIT.done);
+    expect(held.out).toEqual(["Beta", "route/new", "route/todo", "zeal"]);
+  });
+
+  it("refuses a key it does not know", async () => {
+    const held = await holding();
+
+    await expect(tags(["--by", "uses"], held.context)).rejects.toBeInstanceOf(
+      UsageError,
+    );
+    await expect(tags(["--sorted"], held.context)).rejects.toBeInstanceOf(
+      UsageError,
+    );
   });
 });

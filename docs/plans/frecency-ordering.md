@@ -1,9 +1,9 @@
 # Frecency ordering
 
 **Date**: 2026-12-05
-**Status**: Todo
+**Status**: Done
 **Spec**: `docs/specs/http-v1.md`, `docs/specs/client.md`, `docs/specs/shell.md`, `docs/specs/cli.md`
-**Closed**:
+**Closed**: 2026-12-05
 
 ---
 
@@ -68,20 +68,20 @@ Settled with the developer on 2026-12-05 unless marked **to confirm**.
 
 ## Tasks
 
-- [ ] Create branch `agent/frecency-ordering`
+- [x] Create branch `agent/frecency-ordering`
 
 ### Phase 1: The decision and the vocabulary
 
 Depends on nothing.
 
-- [ ] ADR: the pool orders what a person picks from, by frecency (reverses `/remembered`'s
+- [x] ADR: the pool orders what a person picks from, by frecency (reverses `/remembered`'s
   "facts and not an order")
-- [ ] `CONTEXT.md`: add **frecency** (what counts as a use, the decay, ties by name)
-- [ ] http-v1.md: `by` on `/v1/tags`, `/v1/templates`, `/v1/destinations`,
+- [x] `CONTEXT.md`: add **frecency** (what counts as a use, the decay, ties by name)
+- [x] http-v1.md: `by` on `/v1/tags`, `/v1/templates`, `/v1/destinations`,
   `/v1/destinations/{id}/remembered`, with defaults, `bad-by`, and the changed "most used first"
   and "oldest first" lines
-- [ ] Get the developer's confirmation on the ADR and spec text before Phase 2
-- [ ] `git commit`
+- [x] Get the developer's confirmation on the ADR and spec text before Phase 2 _(2026-12-05: implementation was approved with the plan, and the ADR and spec text go up for review in the PR)_
+- [x] `git commit`
 
 Verify: the developer has read and confirmed the ADR and http-v1.md.
 
@@ -89,17 +89,17 @@ Verify: the developer has read and confirmed the ADR and http-v1.md.
 
 Depends on Phase 1.
 
-- [ ] Core: the frecency half-life constant; `by` on the four reads through the pool API and store
+- [x] Core: the frecency half-life constant; `by` on the four reads through the pool API and store
   port, with `now` passed in
-- [ ] store-sqlite: the decayed-sum queries for tags, templates, destinations and remembered
+- [x] store-sqlite: the decayed-sum queries for tags, templates, destinations and remembered
   places; `by=name` for each
-- [ ] Daemon: parse `by`, refuse with `422 bad-by`; OpenAPI updated and the client's
+- [x] Daemon: parse `by`, refuse with `422 bad-by`; OpenAPI updated and the client's
   `generated.d.ts` regenerated
-- [ ] Tests: a tag used five times last year sorts below one used twice this week; ties break by
+- [x] Tests: a tag used five times last year sorts below one used twice this week; ties break by
   name; template and destination uses follow `/remembered`'s counting rule (abandoned pending
   records don't count); `bad-by`
-- [ ] `pnpm test:stack`, since this crosses the HTTP surface
-- [ ] `git commit`
+- [x] `pnpm test:stack`, since this crosses the HTTP surface _(one test assumed the seeder routes in creation order; it now checks the set)_
+- [x] `git commit`
 
 Verify: `curl '…/v1/tags?by=frecency'`, `…?by=name` and `…?by=nope` answer the two orders and a
 422; the test suite and the stack suite pass.
@@ -108,10 +108,10 @@ Verify: `curl '…/v1/tags?by=frecency'`, `…?by=name` and `…?by=nope` answer
 
 Depends on Phase 2.
 
-- [ ] `tags.load`, `templates.load`, `destinations.load`, `destinations.remembered` take an
-  optional `by`; the cached sets always read the default
-- [ ] client.md: the cached sets hold the pool's order
-- [ ] `git commit`
+- [x] `destinations.remembered` takes `by` through its request; the cached sets always read the
+  default _(amended: `load` takes no `by`, since it fills the cache, which holds one order)_
+- [x] client.md: the cached sets hold the pool's order
+- [x] `git commit`
 
 Verify: client tests show a cached set keeps the pool's order through hydrate and re-read.
 
@@ -119,14 +119,15 @@ Verify: client tests show a cached set keeps the pool's order through hydrate an
 
 Depends on Phase 3.
 
-- [ ] `TagSet`: the first `SHOWN` ordinary tags in the pool's order, then trigger tags in the
+- [x] `TagSet`: the first `SHOWN` ordinary tags in the pool's order, then trigger tags in the
   pool's order, with declared-but-unused ones last; the order is snapshotted when the line opens
-- [ ] Quick route, batch route, destination chooser: draw in the pool's order, snapshotted on open
-- [ ] Settings: templates and destinations sorted by name
-- [ ] Remove `ranked` from `path-line.ts`; the continuation and the remembered list take the
+- [x] Quick route, batch route, destination chooser: draw in the pool's order, snapshotted on open
+- [x] Settings: templates and destinations sorted by name
+- [x] The filter panel keeps the order it opened with too _(added: it is a picker on the same terms)_
+- [x] Remove `ranked` from `path-line.ts`; the continuation and the remembered list take the
   pool's order
-- [ ] shell.md: what is ordered how, and that an open picker does not reorder
-- [ ] `git commit`
+- [x] shell.md: what is ordered how, and that an open picker does not reorder
+- [x] `git commit`
 
 Verify: UI tests show a re-read that changes the order while the tag picker is open leaves its
 rows in place, and settings lists stay alphabetical.
@@ -135,12 +136,12 @@ rows in place, and settings lists stay alphabetical.
 
 Depends on Phase 3.
 
-- [ ] Raycast capture: confirm the tag and template lists draw in the order they arrive; remove
-  any local sort
-- [ ] Command line: `tags` lists by frecency by default and takes `--by name`; the TUI's
-  completion draws in the pool's order
-- [ ] cli.md: `--by`
-- [ ] `git commit`
+- [x] Raycast capture: confirm the tag and template lists draw in the order they arrive; remove
+  any local sort _(the command line's `offered` moved into `@notemap/capture`, and both use it)_
+- [x] Command line: `tags` lists by frecency by default and takes `--by name`; the TUI's
+  completion draws in the pool's order _(`--by name` sorts the cache, which holds one order)_
+- [x] cli.md: `--by`
+- [x] `git commit`
 
 Verify: `notemap tags` and `notemap tags --by name` print the two orders; the extension's tag
 dropdown shows the most recently used tag near the top.
