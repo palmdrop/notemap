@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { SqlitePoolStore } from "./pool-store";
 import {
+  abandonDelivery,
   appendCapture,
   at,
   BY_NAME,
@@ -203,5 +204,28 @@ describe("destinations by frecency", () => {
         (each) => each.id,
       ),
     ).toEqual(["vault", "archive", "board"]);
+  });
+
+  it("counts a reservation still owed, and not one whose delivery was abandoned", async () => {
+    const { pool: p } = pool();
+    await putDestinations(
+      p,
+      destination({ id: "archive", name: "archive" }),
+      destination(),
+    );
+    const item = capture();
+    await appendCapture(p, item);
+    const reservation = reserved(item, { at: "2026-08-03T10:00:00.000Z" });
+    await p.transaction((tx) => tx.insertRoutingRecord(reservation));
+    const order = async () =>
+      (await p.destinations(frecencyAt("2026-08-04T10:00:00.000Z"))).map(
+        (each) => each.id,
+      );
+
+    expect(await order()).toEqual(["vault", "archive"]);
+
+    await abandonDelivery(p, reservation, "2026-08-03T10:01:00.000Z");
+
+    expect(await order()).toEqual(["archive", "vault"]);
   });
 });

@@ -1609,6 +1609,40 @@ describe("the tags in use", () => {
     ).toEqual(["kind/quote", "project/b"]);
   });
 
+  it("breaks a frecency tie by name regardless of case", async () => {
+    const { pool: p } = pool();
+    await appendCapture(
+      p,
+      tagged("item-1", ["B", "a"], "2026-08-03T09:00:00.000Z"),
+    );
+
+    expect(
+      (await p.tagsInUse(frecencyAt("2026-08-03T09:00:00.000Z"))).map(
+        (use) => use.name,
+      ),
+    ).toEqual(["a", "B"]);
+  });
+
+  it("weighs a use stamped after the read as one made at it", async () => {
+    const { pool: p } = pool();
+    await appendCapture(
+      p,
+      tagged("ahead", ["project/a"], "2026-09-30T09:00:00.000Z"),
+    );
+    for (const id of ["now-1", "now-2"]) {
+      await appendCapture(
+        p,
+        tagged(id, ["kind/quote"], "2026-08-03T09:00:00.000Z"),
+      );
+    }
+
+    expect(
+      (await p.tagsInUse(frecencyAt("2026-08-03T09:00:00.000Z"))).map(
+        (use) => use.name,
+      ),
+    ).toEqual(["kind/quote", "project/a"]);
+  });
+
   it("orders by name regardless of case", async () => {
     const { pool: p } = pool();
     await appendCapture(
@@ -2247,6 +2281,18 @@ describe("places a field has already held", () => {
     expect((await ask(p)).places.map((each) => each.value)).toEqual([
       "journal/b.md",
       "notes/a.md",
+    ]);
+  });
+
+  it("breaks a frecency tie between places by name regardless of case", async () => {
+    const { pool: p } = await held(
+      { at: "2026-08-03T10:00:00.000Z", path: "Notes/b.md" },
+      { at: "2026-08-03T10:00:00.000Z", path: "journal/a.md" },
+    );
+
+    expect((await ask(p)).places.map((each) => each.value)).toEqual([
+      "journal/a.md",
+      "Notes/b.md",
     ]);
   });
 

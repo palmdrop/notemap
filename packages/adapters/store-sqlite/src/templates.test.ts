@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { SqlitePoolStore } from "./pool-store";
 import {
+  abandonDelivery,
   at,
   BY_NAME,
   capture,
@@ -332,5 +333,37 @@ describe("templates by frecency", () => {
         (each) => each.id,
       ),
     ).toEqual(["tpl-alpha", "tpl-zed"]);
+  });
+
+  it("does not count a reservation whose delivery was abandoned", async () => {
+    const { pool: p } = pool();
+    await putDestinations(p, destination());
+    await putTemplates(
+      p,
+      template({ id: "tpl-zed", name: "Zed" }),
+      template({ id: "tpl-alpha", name: "Alpha" }),
+    );
+    const item = capture({ id: "item-1" });
+    const reservation = {
+      ...reserved(item, { at: "2026-09-06T10:00:00.000Z" }),
+      applied: {
+        template: "tpl-zed" as RoutingTemplateId,
+        firedByTag: false,
+      },
+    };
+    await p.transaction(async (tx) => {
+      await tx.insertItem(item);
+      await tx.insertRoutingRecord(reservation);
+    });
+    const order = async () =>
+      (await p.routingTemplates(frecencyAt("2026-09-07T10:00:00.000Z"))).map(
+        (each) => each.id,
+      );
+
+    expect(await order()).toEqual(["tpl-zed", "tpl-alpha"]);
+
+    await abandonDelivery(p, reservation, "2026-09-06T10:01:00.000Z");
+
+    expect(await order()).toEqual(["tpl-alpha", "tpl-zed"]);
   });
 });

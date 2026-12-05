@@ -677,7 +677,8 @@ export function createSqlitePoolStore(
     `;
     const tagsByFrecency = source.query<TagUseRow, [number, number]>(`
       ${TAG_USE}
-      ORDER BY SUM(${decayed("tag.added_at")}) DESC, tag.name ASC
+      ORDER BY SUM(${decayed("tag.added_at")}) DESC,
+               tag.name COLLATE NOCASE ASC, tag.name ASC
     `);
     const tagsByName = source.query<TagUseRow, []>(`
       ${TAG_USE}
@@ -728,7 +729,7 @@ export function createSqlitePoolStore(
       [string, string, string, string, number, number, number]
     >(
       `${REMEMBERED}
-        ORDER BY SUM(${decayed("r.at")}) DESC, value
+        ORDER BY SUM(${decayed("r.at")}) DESC, value COLLATE NOCASE, value
         LIMIT ?`,
     );
     const rememberedByName = source.query<

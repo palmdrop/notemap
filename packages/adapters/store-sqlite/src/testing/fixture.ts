@@ -16,6 +16,7 @@ import type {
   DestinationId,
   DestinationKindName,
   DestinationRecord,
+  Duration,
   FolderMode,
   IdGenerator,
   Item,
@@ -330,6 +331,28 @@ export function deliveryJob(
     attempt: 0,
     enqueuedAt: record.at,
   };
+}
+
+/** Enqueues a pending record's delivery, claims it, and gives it up at `when`. */
+export async function abandonDelivery(
+  pool: SqlitePoolStore,
+  record: RoutingRecord,
+  when: string,
+): Promise<void> {
+  await pool.transaction((tx) => tx.enqueue([deliveryJob(record)]));
+  const [lease] = await pool.claim(
+    { kinds: ["delivery"], limit: 1, leaseFor: 60_000 as Duration },
+    at(when),
+  );
+  if (lease === undefined) throw new Error("expected a lease");
+  await pool.transaction((tx) =>
+    tx.resolveJob(lease.id, {
+      kind: "abandoned",
+      attempt: 1,
+      abandonedAt: at(when),
+      failure: { code: "rejected", detail: "no" },
+    }),
+  );
 }
 
 export function mirrorJob(item: ItemRecord, jobId = `job-${item.id}`): Job {
