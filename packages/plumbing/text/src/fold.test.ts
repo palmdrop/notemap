@@ -20,6 +20,13 @@ describe("fold", () => {
     expect(fold("İstanbul")).toBe("istanbul");
   });
 
+  it("makes a final sigma medial, wherever lower-casing or the writer put one", () => {
+    expect(fold("ΟΔΟΣ")).toBe("οδοσ");
+    expect(fold("οδος")).toBe("οδοσ");
+    expect(holds(fold("ΟΔΟΣ"), termsOf("οδοσ"))).toBe(true);
+    expect(holds(fold("οδοσημα"), termsOf("οδος"))).toBe(true);
+  });
+
   it("keeps every script, and the marks that make a different syllable", () => {
     expect(fold("が")).not.toBe(fold("か"));
     expect(fold("हिन्दी")).toBe("हिन्दी");

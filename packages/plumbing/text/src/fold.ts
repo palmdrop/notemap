@@ -19,13 +19,15 @@ function accented(character: string): boolean {
 /**
  * Lower-cased and with its accents dropped, its whitespace as it was.
  * Lower-casing comes first, since it can itself decompose a letter into one and
- * a mark.
+ * a mark. A final sigma is made medial: lower-casing writes one wherever a word
+ * ends, so `ΟΔΟΣ` and a term typed `οδοσ` would otherwise never meet.
  */
 export function unaccented(text: string): string {
   return [...text.toLowerCase().normalize("NFD")]
     .filter((character) => !accented(character))
     .join("")
-    .normalize("NFC");
+    .normalize("NFC")
+    .replaceAll("ς", "σ");
 }
 
 /** Words as a search compares them: `unaccented`, every run of whitespace one space. */
