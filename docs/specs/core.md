@@ -1,9 +1,11 @@
 # Spec: Core
 
 **Status**: Draft
-**Last updated**: 2026-11-12
+**Last updated**: 2026-12-05
 **Shipped**:
 
+- 2026-12-05 — **A search finds a Greek word whichever sigma it ends in.** The fold makes a final
+  sigma medial, on both sides, and the store folds every item's words again.
 - 2026-11-12 — **A batch's reservation carries the batch onto every entry it writes**: its
   landing, each failed attempt, giving up, a cancel and the trigger tag given back. A batch reads as
   one thing in the log however long its deliveries took. ([plan](../plans/batch-in-the-log.md))
@@ -957,9 +959,9 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   on the same terms and a position continues from where it names whatever the filter.
 - **The filter also takes words** (added 2026-11-01, [ADR 70](../adr/0070-a-filter-may-name-words.md)), on the feed, the queue and the
   archive. An item's words are every string its payload's content holds and its attachments'
-  filenames; they and the filter's are folded alike — lower-cased, accents dropped, whitespace made
-  one space — and the filter's split into terms, every one of which must appear somewhere in the
-  item's, inside a word too. Blank words are no filter, and over 200 UTF-16 code units of them, as sent, is refused as
+  filenames; they and the filter's are folded alike — lower-cased, accents dropped, a final sigma
+  made medial, whitespace made one space — and the filter's split into terms, every one of which
+  must appear somewhere in the item's, inside a word too. Blank words are no filter, and over 200 UTF-16 code units of them, as sent, is refused as
   `words-too-long`. Nothing is ranked: the key and the position are the surface's own. The store
   holds each item's folded words beside it, written with the item, and answers the condition
   behind its port; the fold is one function, `@notemap/text`'s, which the client applies over its

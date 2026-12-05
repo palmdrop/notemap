@@ -154,7 +154,7 @@ long that takes.
 
 - `notemap tags` prints the cached tags, one per line, in the pool's order — by frecency — followed
   by the trigger tags no item carries yet *(2026-12-05; it was most used first)*. `--by name` prints
-  the same tags by name, ignoring case and accents as the pool does. It reads the store alone and answers whether or not the pool
+  the same tags by name, folded as the pool folds them. It reads the store alone and answers whether or not the pool
   is reachable. The capture box offers the tags in the same order.
 - `notemap completion bash|zsh|fish` prints a completion script that completes commands, flags and,
   after `-t`, tags.

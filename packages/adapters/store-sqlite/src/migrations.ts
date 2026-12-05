@@ -981,6 +981,10 @@ export const MIGRATIONS: readonly string[] = [
   `
   CREATE INDEX actions_batch ON actions (batch, at, id) WHERE batch IS NOT NULL;
   `,
+  `
+  -- The fold now makes a final sigma medial.
+  UPDATE items SET words = ${WORDS};
+  `,
 ];
 
 export const LAST_MODIFIED_AT = "last_modified_at";

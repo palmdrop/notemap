@@ -875,3 +875,36 @@ describe("an item's words, folded for a search", () => {
     }
   });
 });
+
+/** The version before the fold made a final sigma medial. */
+const BEFORE_SIGMA = 36;
+
+describe("an item's words, folded again for the final sigma", () => {
+  it("are written with every sigma medial", () => {
+    const directory = mkdtempSync(join(tmpdir(), "notemap-migration-"));
+    directories.push(directory);
+    const file = join(directory, "pool.db");
+
+    const raw = unsynced(file);
+    raw.function("notemap_fold", (text) => String(text));
+    for (const migration of MIGRATIONS.slice(0, BEFORE_SIGMA)) {
+      raw.exec(migration);
+    }
+    raw.exec(`PRAGMA user_version = ${BEFORE_SIGMA}`);
+    raw
+      .prepare(
+        `INSERT INTO items (id, source_id, source_item_id, payload_type,
+           payload_content, payload_metadata, created_at, modified_at, words)
+         VALUES ('one', 'web', 'one', 'note', ?, '{}', 1, 1, 'οδος')`,
+      )
+      .run(JSON.stringify({ text: "ΟΔΟΣ" }));
+    raw.close();
+
+    migrated(file);
+
+    const read = unsynced(file);
+    const row = read.prepare(`SELECT words FROM items WHERE id = 'one'`).get();
+    read.close();
+    expect((row as { words: string }).words).toBe("οδοσ");
+  });
+});

@@ -71,7 +71,8 @@ mark, as Latin, Greek and Cyrillic write one — not every nonspacing mark: a ka
 an Indic vowel sign makes a different syllable, and dropping it would make `で` find `て`. The filter's folded
 words split on whitespace into terms, and an item matches where every term is a substring of its
 folded words. `weep` finds *sweeper*, `cafe` finds *Café*, and `東京` finds a capture written
-without spaces. No phrases, no operators, no ranking: the surface keeps its own order and position
+without spaces. *Amended 2026-12-05:* the fold also makes a final sigma medial. Lower-casing writes
+`ς` wherever a word ends, so `ΟΔΟΣ` was folded to `οδος` and a term typed `οδοσ` never met it. No phrases, no operators, no ranking: the surface keeps its own order and position
 (ADR 14), and the cursor carries the words like any other filter.
 
 **One function.** The fold and the match live in `@notemap/text`, which has no dependencies, so

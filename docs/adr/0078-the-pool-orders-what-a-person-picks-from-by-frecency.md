@@ -54,7 +54,8 @@ and lives in core, and a tie breaks by name. A use is:
 
 A record counts on `/remembered`'s existing rule: a delivered one counts, and a pending one counts
 unless its delivery was abandoned. Name order ignores case and accents, in the pool and in every
-client, by one rule in `@notemap/text`.
+client, by one rule in `@notemap/text`. *Amended 2026-12-05:* that rule also reads a final sigma
+as a medial one ([ADR 70](0070-a-filter-may-name-words.md)).
 
 Tags count whoever applied them. A tag typed in a capture box is recorded as the source's, so
 counting only a person's applications would leave out most deliberate tagging. The pool cannot

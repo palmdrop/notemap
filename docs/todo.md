@@ -2,7 +2,7 @@
 
 ## Shell — layout and interaction
 
-- [ ] show tags, templates, etc, by recency/frequency score, so that often-used items are easily accessible. Especially important on mobile.
+- [x] show tags, templates, etc, by recency/frequency score, so that often-used items are easily accessible. Especially important on mobile.
 
 - [ ] keyboard shortcut for opening a link in a capture when navigating queue, instead of having to enter and click the link manually
 
@@ -235,9 +235,4 @@
   queued job, which is what cancelling a reservation does; `setRoutingRecordWithdrawn` is the
   **withdraw** CONTEXT.md names. Renaming the job half (`pullWork`, say) would leave one meaning.
   Raised reviewing [withdraw-a-routing-record](reviews/withdraw-a-routing-record-2026-10-26.md).
-- [ ] **A search for `οδοσ` never finds `ΟΔΟΣ`.** `fold` lower-cases the whole text, which writes
-  a final sigma at a word's end, so the folded column holds `οδος` and a term typed with a medial
-  σ, as many keyboards write it, matches nothing. Fixing `fold` means a backfill of the folded
-  column. The highlight already treats ς and σ alike. Raised reviewing
-  [search-highlight](reviews/search-highlight-2026-11-12.md).
 - [ ] Allow a user to have multiple pools? Use case: I route some captures to another pool, where I do more granular routing.

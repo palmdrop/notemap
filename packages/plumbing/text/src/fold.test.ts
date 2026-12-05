@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fold, holds, stringsIn, termsOf, unaccented } from "./fold";
+import { fold, holds, stringsIn, termsOf, foldedLetters } from "./fold";
 
 describe("fold", () => {
   it("ignores case and accents", () => {
@@ -12,12 +12,19 @@ describe("fold", () => {
     expect(fold("  a\n\tbike   rack ")).toBe("a bike rack");
   });
 
-  it("is `unaccented`, which leaves whitespace as it was", () => {
-    expect(unaccented(" Café\n\tÖLAND ")).toBe(" cafe\n\toland ");
+  it("is `foldedLetters`, which leaves whitespace as it was", () => {
+    expect(foldedLetters(" Café\n\tÖLAND ")).toBe(" cafe\n\toland ");
   });
 
   it("leaves a letter that lower-casing decomposes whole", () => {
     expect(fold("İstanbul")).toBe("istanbul");
+  });
+
+  it("makes a final sigma medial, wherever lower-casing or the writer put one", () => {
+    expect(fold("ΟΔΟΣ")).toBe("οδοσ");
+    expect(fold("οδος")).toBe("οδοσ");
+    expect(holds(fold("ΟΔΟΣ"), termsOf("οδοσ"))).toBe(true);
+    expect(holds(fold("οδοσημα"), termsOf("οδος"))).toBe(true);
   });
 
   it("keeps every script, and the marks that make a different syllable", () => {

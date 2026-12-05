@@ -1110,8 +1110,9 @@ Both answer `200 OK` with the `Item` as it now stands.
   person took it by hand. For a destination, a routing record naming it. For a remembered place, a
   routing record that used the value. A record counts if it is delivered, or pending and not
   abandoned, and not withdrawn.
-- **`name` ignores case and accents**, and breaks a tie by the exact name and then the id. So
-  `eagle`, `Éclair` and `zeal` come in that order.
+- **`name` ignores case and accents**, and reads a final sigma as a medial one, as a search does.
+  It breaks a tie by the exact name and then the id. So `eagle`, `Éclair` and `zeal` come in that
+  order.
 - **The order is the answer and the score is not.** A score is relative to the moment it was
   read, and means nothing once a client has kept it. A client wanting another order sorts what it
   holds.
