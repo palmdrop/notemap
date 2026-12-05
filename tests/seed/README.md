@@ -83,8 +83,8 @@ which the seeder reads as agreement. Seeding the same pool twice therefore chang
 
 Routing is the one part the seeder leaves to whoever is seeding: destinations are pool state now,
 so they can be made over `/v1` — but which ones a pool should hold is not the seeder's to decide.
-It routes one item to each destination `GET /v1/destinations` reports, in the order the pool holds
-them, asking each what it can do before it sends anything. What that leaves behind is the daemon's
+It routes one item to each destination `GET /v1/destinations?by=name` reports, by name, so a second
+seeding pairs each item with the destination the first one sent it to, asking each what it can do before it sends anything. What that leaves behind is the daemon's
 business:
 
 - a destination whose root exists takes the delivery, and the record reaches `delivered`;

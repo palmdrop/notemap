@@ -51,11 +51,13 @@ describe("a capture made by the client", () => {
     const seeded = await seed(running.url);
     const client = running.client;
 
-    // In the order the pool lists them, which is its ranking and not the
-    // order they were made in.
-    expect(seeded.routed.map((each) => each.destination).sort()).toEqual(
-      [vault.up, vault.down].sort(),
-    );
+    expect(seeded.routed.map((each) => each.destination)).toEqual([
+      vault.down,
+      vault.up,
+    ]);
+    // Routing ranks the destinations anew, which must not pair an item
+    // with a destination it was never sent to.
+    expect((await seed(running.url)).routed).toEqual(seeded.routed);
 
     await client.loadFeed();
     await client.loadQueue();
