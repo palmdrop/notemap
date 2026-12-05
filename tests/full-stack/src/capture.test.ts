@@ -52,9 +52,12 @@ describe("a capture made by the client", () => {
     const client = running.client;
 
     expect(seeded.routed.map((each) => each.destination)).toEqual([
-      vault.up,
       vault.down,
+      vault.up,
     ]);
+    // Routing ranks the destinations anew, which must not pair an item
+    // with a destination it was never sent to.
+    expect((await seed(running.url)).routed).toEqual(seeded.routed);
 
     await client.loadFeed();
     await client.loadQueue();

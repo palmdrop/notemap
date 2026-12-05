@@ -4,6 +4,7 @@ import {
   askedFor,
   capturing,
   described,
+  offered,
   type AskedField,
   type Attachable,
 } from "@notemap/capture";
@@ -23,7 +24,6 @@ import { pastedFiles } from "#attach/pasted";
 import { CHANNEL } from "#commands/capture";
 import type { Context } from "#commands/context";
 import { refusedIn, refusedSaid } from "#commands/drain";
-import { offered } from "#commands/tags";
 import { dataDirectory } from "#config/paths";
 import { EXIT } from "#system/exit";
 import { said } from "#system/io";
@@ -612,7 +612,10 @@ export async function box(context: Context): Promise<number> {
       refusedIn(store).catch(() => 0),
     ]);
     templates = held;
-    offeredTags = offered(inUse, held);
+    offeredTags = offered(
+      inUse.map((one) => one.name),
+      held,
+    );
     if (settled) return;
     if (refused > 0 && notice.content.toString() === "") {
       say(refusedSaid(refused));

@@ -16,6 +16,7 @@ import type {
   DestinationId,
   DestinationKindName,
   DestinationRecord,
+  Duration,
   FolderMode,
   IdGenerator,
   Item,
@@ -26,6 +27,7 @@ import type {
   JsonObject,
   MintableId,
   PayloadTypeName,
+  Ranking,
   RoutingRecord,
   RoutingRecordId,
   RoutingTemplateId,
@@ -42,6 +44,15 @@ export const TEXT = "text" as PayloadTypeName;
 
 export function at(value: string): Timestamp {
   return value as Timestamp;
+}
+
+export const BY_NAME: Ranking = { by: "name" };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Frecency read at `now`, with the pool's two-week half-life unless told otherwise. */
+export function frecencyAt(now: string, halfLifeMs = 14 * DAY_MS): Ranking {
+  return { by: "frecency", now: at(now), halfLifeMs };
 }
 
 /**
@@ -320,6 +331,28 @@ export function deliveryJob(
     attempt: 0,
     enqueuedAt: record.at,
   };
+}
+
+/** Enqueues a pending record's delivery, claims it, and gives it up at `when`. */
+export async function abandonDelivery(
+  pool: SqlitePoolStore,
+  record: RoutingRecord,
+  when: string,
+): Promise<void> {
+  await pool.transaction((tx) => tx.enqueue([deliveryJob(record)]));
+  const [lease] = await pool.claim(
+    { kinds: ["delivery"], limit: 1, leaseFor: 60_000 as Duration },
+    at(when),
+  );
+  if (lease === undefined) throw new Error("expected a lease");
+  await pool.transaction((tx) =>
+    tx.resolveJob(lease.id, {
+      kind: "abandoned",
+      attempt: 1,
+      abandonedAt: at(when),
+      failure: { code: "rejected", detail: "no" },
+    }),
+  );
 }
 
 export function mirrorJob(item: ItemRecord, jobId = `job-${item.id}`): Job {

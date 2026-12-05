@@ -258,6 +258,9 @@ importers:
       '@notemap/client':
         specifier: workspace:*
         version: link:../../packages/client
+      '@notemap/text':
+        specifier: workspace:*
+        version: link:../../packages/plumbing/text
       '@opentui/core':
         specifier: ^0.9.12
         version: 0.9.12(typescript@6.0.3)(web-tree-sitter@0.25.10)

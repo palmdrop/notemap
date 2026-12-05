@@ -5,6 +5,7 @@ import type { Agent, ItemId, Pool, TagName } from "@notemap/core";
 import { errorBody, tagStatus } from "../errors/refusals";
 import { tagRequestSchema } from "../schemas/tags";
 import { readBody } from "../utils/body";
+import { readPickKey } from "../utils/query";
 import { json, refuse } from "../utils/responses";
 
 export function tagHandler(pool: Pool, half: "tag" | "untag") {
@@ -35,6 +36,9 @@ export function tagHandler(pool: Pool, half: "tag" | "untag") {
 }
 
 export function tagsInUseHandler(pool: Pool) {
-  return async (): Promise<Response> =>
-    json({ values: await pool.tags.inUse() }, 200);
+  return async (context: Context): Promise<Response> => {
+    const key = readPickKey(new URL(context.req.url));
+    if (!key.ok) return refuse(key.refusal);
+    return json({ values: await pool.tags.inUse(key.by) }, 200);
+  };
 }

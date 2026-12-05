@@ -1,6 +1,10 @@
 import { observed } from "$lib/observed.svelte";
 
-import { saidBy, type RoutingTemplate } from "@notemap/client";
+import {
+  saidBy,
+  type Destination,
+  type RoutingTemplate,
+} from "@notemap/client";
 
 import { client } from "$lib/client";
 import { search } from "$lib/matching";
@@ -12,6 +16,7 @@ import {
   type ByHand,
 } from "$lib/processing";
 import { discard, manual } from "$lib/quick";
+import { steady } from "$lib/steady";
 
 import type { Decision } from "./decision.svelte";
 
@@ -30,6 +35,9 @@ export class Choosing {
 
   readonly #destinations = observed(client.destinations.all);
   readonly #templates = observed(client.templates.all);
+  /** In the order the item opened with, for as long as it stays open. */
+  readonly #steadyDestinations = steady<Destination>((one) => one.id);
+  readonly #steadyTemplates = steady<RoutingTemplate>((one) => one.id);
 
   constructor(
     decision: Decision,
@@ -49,13 +57,13 @@ export class Choosing {
     this.#advance = advance;
   }
 
-  get destinations() {
-    return this.#destinations.current;
-  }
+  readonly destinations = $derived(
+    this.#steadyDestinations.hold(this.#destinations.current),
+  );
 
-  get templates() {
-    return this.#templates.current;
-  }
+  readonly templates = $derived(
+    this.#steadyTemplates.hold(this.#templates.current),
+  );
 
   /**
    * Why each entry cannot be taken, templates, destinations and the two by hand

@@ -7,7 +7,6 @@ import {
   continuing,
   ghostFor,
   marked,
-  ranked,
   matching,
   landedOn,
   levelAt,
@@ -620,32 +619,21 @@ describe("places used before", () => {
     lastAt,
   });
 
-  test("ranks a place used more above one used later", () => {
-    const order = ranked(
-      marked(
-        [
-          place("journal/", 6, "2026-09-02T10:00:00.000Z"),
-          place("notes/", 41, "2026-08-01T10:00:00.000Z"),
-        ],
-        [],
-      ),
-    ).map((each) => each.value);
+  /** The pool ranks them; the line draws them as they came. */
+  test("continues with the first place in the order the pool answered", () => {
+    const places = marked(
+      [
+        place("projects/kontradiktion/", 2, "2026-09-02T10:00:00.000Z"),
+        place("projects/notemap/notes/", 41, "2026-08-01T10:00:00.000Z"),
+      ],
+      [],
+    );
 
-    expect(order).toEqual(["notes/", "journal/"]);
-  });
-
-  test("breaks a tie on how recent the last one was", () => {
-    const order = ranked(
-      marked(
-        [
-          place("a/", 3, "2026-08-01T10:00:00.000Z"),
-          place("b/", 3, "2026-09-02T10:00:00.000Z"),
-        ],
-        [],
-      ),
-    ).map((each) => each.value);
-
-    expect(order).toEqual(["b/", "a/"]);
+    expect(ghostFor("pro", places)).toBe("jects/kontradiktion/");
+    expect(continuing("pro", places).map((each) => each.value)).toEqual([
+      "projects/kontradiktion/",
+      "projects/notemap/notes/",
+    ]);
   });
 
   test("marks a place the listing does not hold as gone", () => {

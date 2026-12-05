@@ -306,7 +306,8 @@ async function captureAnImage(
 }
 
 /**
- * One item per destination, in the order the pool holds them. What a
+ * One item per destination, by name: the pool's default order is ranked by
+ * use, and routing here would change it under a second seeding. What a
  * destination can do is a second read, and one that cannot say is skipped:
  * routing to it is refused, because no arguments can be checked against nothing.
  */
@@ -316,7 +317,7 @@ async function routeEach(
   options: SeedOptions,
 ): Promise<readonly { item: string; destination: string }[]> {
   const capability = options.capability ?? "create";
-  const { values } = await http.get<Destinations>("/v1/destinations");
+  const { values } = await http.get<Destinations>("/v1/destinations?by=name");
   const sent: { item: string; destination: string }[] = [];
 
   // An item is spent only when a destination takes it, so a skipped

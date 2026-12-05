@@ -1,36 +1,42 @@
-import type { RoutingTemplate, TagUse } from "@notemap/client";
+import { offered } from "@notemap/capture";
+import { collate } from "@notemap/text";
 
 import { EXIT, UsageError } from "#system/exit";
 
 import type { Context } from "./context";
 
-/**
- * The tags in use as the pool last counted them, most used first, then the
- * trigger tags no item carries yet: one set up today has filed nothing.
- */
-export function offered(
-  inUse: readonly TagUse[],
-  templates: readonly RoutingTemplate[],
-): readonly string[] {
-  const used = inUse.map((one) => one.name);
-  const triggers = templates.flatMap((one) =>
-    one.triggerTag === undefined || used.includes(one.triggerTag)
-      ? []
-      : [one.triggerTag],
-  );
-  return [...new Set([...used, ...triggers])];
+const KEYS = ["frecency", "name"] as const;
+
+type Key = (typeof KEYS)[number];
+
+function keyOf(argv: readonly string[]): Key {
+  if (argv.length === 0) return "frecency";
+  const [flag, key, ...rest] = argv;
+  if (flag === "--by" && rest.length === 0 && KEYS.includes(key as Key)) {
+    return key as Key;
+  }
+  throw new UsageError("tags takes --by frecency or --by name");
 }
 
+/**
+ * The cached tags, as the pool last ranked them and with the trigger tags
+ * nothing carries yet after them, or every one of them by name.
+ */
 export async function tags(
   argv: readonly string[],
   context: Context,
 ): Promise<number> {
-  if (argv.length > 0) throw new UsageError("tags takes nothing");
+  const by = keyOf(argv);
   const store = context.store();
   const [inUse, templates] = await Promise.all([
     store.readTags(),
     store.readTemplates(),
   ]);
-  for (const name of offered(inUse, templates)) context.io.out(name);
+  const names = offered(
+    inUse.map((one) => one.name),
+    templates,
+  );
+  const printed = by === "name" ? [...names].sort(collate) : names;
+  for (const name of printed) context.io.out(name);
   return EXIT.done;
 }

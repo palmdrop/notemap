@@ -137,6 +137,44 @@ describe("GET /v1/destinations", () => {
   });
 });
 
+describe("GET /v1/destinations, ordered", () => {
+  it("answers the unused by name, and puts one routed to first", async () => {
+    const host = serving("ready");
+    const zed = await created(host, { name: "Zed" });
+    await created(host, { name: "alpha" });
+    await created(host, { name: "Beta" });
+
+    expect((await list(host)).map((each) => each.name)).toEqual([
+      "alpha",
+      "Beta",
+      "Zed",
+    ]);
+
+    const [item] = await captureMany(host.app, 1);
+    const routed = await send(host.app, `/v1/items/${String(item)}/route`, {
+      destination: zed.id,
+      capability: "create-or-append",
+      arguments: { path: "notes/a.md" },
+    });
+    expect(routed.status).toBeLessThan(400);
+
+    expect((await list(host)).map((each) => each.name)).toEqual([
+      "Zed",
+      "alpha",
+      "Beta",
+    ]);
+  });
+
+  it("refuses a key it does not know", async () => {
+    const host = serving();
+
+    const response = await host.app.request("/v1/destinations?by=created");
+
+    expect(response.status).toBe(422);
+    expect(await body(response)).toMatchObject({ error: { code: "bad-by" } });
+  });
+});
+
 describe("POST /v1/destinations", () => {
   it("mints an id, answers 201 and names it in Location", async () => {
     const host = serving();
@@ -835,6 +873,29 @@ describe("GET /v1/destinations/{id}/remembered", () => {
 
     expect(response.status).toBe(200);
     expect(await body(response)).toEqual({ truncated: false, places: [] });
+  });
+
+  it("answers by name when read by name, and refuses a key it does not know", async () => {
+    const host = serving("ready");
+    const vault = await created(host);
+    await routeEach(host, vault.id, [
+      "notes/decisions.md",
+      "notes/decisions.md",
+      "journal/monday.md",
+    ]);
+    const query = { capability: "create-or-append", field: "path" };
+
+    const named = (await body(
+      await ask(host, vault.id, { ...query, by: "name" }),
+    )) as { places: { value: string }[] };
+    const refused = await ask(host, vault.id, { ...query, by: "recent" });
+
+    expect(named.places.map((each) => each.value)).toEqual([
+      "journal/monday.md",
+      "notes/decisions.md",
+    ]);
+    expect(refused.status).toBe(422);
+    expect(await body(refused)).toMatchObject({ error: { code: "bad-by" } });
   });
 
   it("is 404 for an id no destination has", async () => {

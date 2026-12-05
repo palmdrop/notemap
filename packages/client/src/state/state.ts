@@ -99,7 +99,7 @@ export type ClientState = {
   readonly templates: readonly RoutingTemplate[];
   /** Absent until read from the pool, never filled with a default. */
   readonly poolSettings?: readonly PoolSetting[];
-  /** What completion offers, most used first, as the pool last counted it. */
+  /** What completion offers, by frecency, as the pool last read it. */
   readonly tags: readonly TagUse[];
   /**
    * What the store still holds, per asset. Remembered rather than asked for, so

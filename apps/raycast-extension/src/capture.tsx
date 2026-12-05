@@ -9,7 +9,13 @@ import {
   Toast,
 } from "@raycast/api";
 import type { RoutingTemplate } from "@notemap/client";
-import { askedFor, chosen, described, type AskedField } from "@notemap/capture";
+import {
+  askedFor,
+  chosen,
+  described,
+  offered as offeredBy,
+  type AskedField,
+} from "@notemap/capture";
 import { useEffect, useRef, useState } from "react";
 
 import { fieldId, suppliedFrom } from "./lib/asked";
@@ -142,20 +148,11 @@ export default function Command() {
     };
   }, [tags.join("\n"), templates]);
 
-  /** The trigger tags declared, offered beside those in use: one set up today has filed nothing yet. */
+  const pool = offeredBy(known, templates);
   const offered = [
     // A tag a draft brought back stays on offer before, or without, the pool.
-    ...picked.filter(
-      (tag) =>
-        !known.includes(tag) &&
-        !templates.some((one) => one.triggerTag === tag),
-    ),
-    ...templates.flatMap((one) =>
-      one.triggerTag === undefined || known.includes(one.triggerTag)
-        ? []
-        : [one.triggerTag],
-    ),
-    ...known,
+    ...picked.filter((tag) => !pool.includes(tag)),
+    ...pool,
   ];
 
   const askedFields = tags.flatMap((tag) => asking[tag] ?? []);

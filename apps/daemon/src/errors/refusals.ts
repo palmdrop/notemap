@@ -307,9 +307,11 @@ export const WORDS_FILTER_STATUS = { "words-too-long": 422 } as const;
 /** Every surface reading items takes a source. */
 export const SOURCE_FILTER_STATUS = { "bad-source": 422 } as const;
 
-/** What only the feed is filtered by, and the key it alone may be read by. */
+/** The key a list is read by: the feed's instant, or how a list a person picks from is ranked. */
+export const KEY_STATUS = { "bad-by": 422 } as const;
+
+/** What only the feed is filtered by. */
 export const FEED_FILTER_STATUS = {
-  "bad-by": 422,
   "bad-state": 422,
   "bad-destination": 422,
 } as const;
@@ -372,6 +374,7 @@ const DAEMON_STATUS = {
   ...TAG_FILTER_STATUS,
   ...WORDS_FILTER_STATUS,
   ...SOURCE_FILTER_STATUS,
+  ...KEY_STATUS,
   ...FEED_FILTER_STATUS,
   ...UNSUPPORTED_PARAMETER_STATUS,
   ...UPLOAD_STATUS,

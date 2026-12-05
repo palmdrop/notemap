@@ -9,4 +9,4 @@ export {
 } from "./capturing";
 export { about, done, inOrder, remaining, stateSaid } from "./outbox";
 export { described, excerpt } from "./said";
-export { chosen } from "./tags";
+export { chosen, offered } from "./tags";

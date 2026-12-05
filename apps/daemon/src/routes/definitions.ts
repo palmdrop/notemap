@@ -31,6 +31,7 @@ import {
   WORDS_FILTER_STATUS,
   SOURCE_FILTER_STATUS,
   FEED_FILTER_STATUS,
+  KEY_STATUS,
   UNSUPPORTED_PARAMETER_STATUS,
   POOL_SETTING_STATUS,
   RETIRE_STATUS,
@@ -226,6 +227,24 @@ const feedFilterQuery = z.object({
       example: ["0198f0c2-0000-7000-8000-000000000000"],
     }),
 });
+
+const pickQuery = z.object({
+  by: z
+    .string()
+    .optional()
+    .openapi({
+      param: { name: "by", in: "query" },
+      description:
+        "`frecency` (default) or `name`. Frecency weighs every use by how long ago it was, halving every two weeks, and breaks a tie by name; `name` ignores case and accents. Anything else is refused with `422 bad-by`.",
+      example: "name",
+    }),
+});
+
+const badPickKey = errorResponse(
+  "The key was understood and refused.",
+  422,
+  KEY_STATUS,
+);
 
 const feedQuery = pageQuery
   .extend(tagFilterQuery.shape)
@@ -498,6 +517,7 @@ export const feedRoute = createRoute({
       TAG_FILTER_STATUS,
       WORDS_FILTER_STATUS,
       SOURCE_FILTER_STATUS,
+      KEY_STATUS,
       FEED_FILTER_STATUS,
     ),
   },
@@ -626,12 +646,14 @@ export const tagsInUseRoute = createRoute({
   path: "/v1/tags",
   summary: "Read the tags the pool carries",
   description:
-    "Every tag in use, most used first, so a client completing one holds the whole set and matches it itself. Not paginated. Every item carrying a tag is counted in `items`, archived and revised alike, and the unprocessed ones among them again in `unprocessed`.",
+    "Every tag in use, by frecency unless read by name, so a client completing one holds the whole set and matches it itself. A use is the tag applied to an item, by anyone, at the moment it was applied. Not paginated. Every item carrying a tag is counted in `items`, archived and revised alike, and the unprocessed ones among them again in `unprocessed`.",
+  request: { query: pickQuery },
   responses: {
     200: {
       description: "Every tag the pool carries.",
       content: { [JSON_MEDIA_TYPE]: { schema: tagsInUseSchema } },
     },
+    422: badPickKey,
   },
 });
 
@@ -932,12 +954,14 @@ export const destinationsRoute = createRoute({
   path: "/v1/destinations",
   summary: "Read the destinations the pool holds",
   description:
-    "A read of pool state: it answers at once, cannot fail, and probes nothing. Retired ones are listed, since a routing record may still name one. Not paginated: there are as many destinations as a person made. Which destinations exist is **not** stable for the life of a connection — a client re-reads rather than caching for the session.",
+    "A read of pool state: it answers at once, and probes nothing. By frecency unless read by name, where a use is a routing record naming the destination, counted as `/remembered` counts one. Retired ones are listed, since a routing record may still name one. Not paginated: there are as many destinations as a person made. Which destinations exist is **not** stable for the life of a connection — a client re-reads rather than caching for the session.",
+  request: { query: pickQuery },
   responses: {
     200: {
       description: "Every destination the pool holds.",
       content: { [JSON_MEDIA_TYPE]: { schema: destinationsSchema } },
     },
+    422: badPickKey,
   },
 });
 
@@ -1090,7 +1114,7 @@ export const destinationProbeRoute = createRoute({
   },
 });
 
-const rememberedQuery = z.object({
+const rememberedQuery = pickQuery.extend({
   capability: z
     .string()
     .min(1)
@@ -1116,7 +1140,7 @@ export const destinationRememberedRoute = createRoute({
   path: "/v1/destinations/{id}/remembered",
   summary: "Read what a field has already held on one destination",
   description:
-    "The same question `/candidates` asks, answered from the other side: `/candidates` says what the destination offers, this says what the pool's own routing records have used, with how often and when last. **Nothing goes and looks**, so it answers whether or not the destination can be reached — which is most of what makes a place still typeable against an unmounted drive. Facts and not an order: which to put first is presentation, and belongs to whatever draws it. Per destination, never pool-wide, because a place in one vault means nothing in another. A `delivered` record counts outright; a `pending` one counts unless its delivery was abandoned. Capped rather than paginated, on the same terms `/candidates` is.",
+    "The same question `/candidates` asks, answered from the other side: `/candidates` says what the destination offers, this says what the pool's own routing records have used, with how often and when last. **Nothing goes and looks**, so it answers whether or not the destination can be reached — which is most of what makes a place still typeable against an unmounted drive. By frecency unless read by name, so a caller draws them as they come. Per destination, never pool-wide, because a place in one vault means nothing in another. A `delivered` record counts outright; a `pending` one counts unless its delivery was abandoned. Capped rather than paginated, on the same terms `/candidates` is.",
   request: { params: destinationId, query: rememberedQuery },
   responses: {
     200: {
@@ -1124,6 +1148,7 @@ export const destinationRememberedRoute = createRoute({
       content: { [JSON_MEDIA_TYPE]: { schema: destinationRememberedSchema } },
     },
     404: errorResponse("No destination has that id.", 404, DESTINATION_STATUS),
+    422: badPickKey,
   },
 });
 
@@ -1277,12 +1302,14 @@ export const templatesRoute = createRoute({
   path: "/v1/templates",
   summary: "Read the routing templates the pool holds",
   description:
-    "A saved routing decision: a destination, a capability, the arguments as patterns, how its folder is treated, and the tag that applies it. A read of pool state, on `/v1/destinations`' terms — it answers at once, cannot fail, and asks the destination nothing. Not paginated: there are as many templates as a person made.",
+    "A saved routing decision: a destination, a capability, the arguments as patterns, how its folder is treated, and the tag that applies it. A read of pool state, on `/v1/destinations`' terms — it answers at once and asks the destination nothing. By frecency unless read by name, where a use is a routing record made from the template, fired or taken by hand, counted as `/remembered` counts one. Not paginated: there are as many templates as a person made.",
+  request: { query: pickQuery },
   responses: {
     200: {
-      description: "Every template the pool holds, oldest first.",
+      description: "Every template the pool holds.",
       content: { [JSON_MEDIA_TYPE]: { schema: templatesSchema } },
     },
+    422: badPickKey,
   },
 });
 

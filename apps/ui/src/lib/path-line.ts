@@ -346,21 +346,6 @@ export function withTyping(path: TypedPath, typing: string): string {
 export type Remembered = RememberedPlace & { readonly gone: boolean };
 
 /**
- * Most used first, then most recent. Ranking is the shell's, because the pool
- * answers facts: changing this is a change here and not on the wire.
- */
-export function ranked<T extends RememberedPlace>(
-  places: readonly T[],
-): readonly T[] {
-  return [...places].sort(
-    (a, b) =>
-      b.uses - a.uses ||
-      Date.parse(b.lastAt) - Date.parse(a.lastAt) ||
-      a.value.localeCompare(b.value),
-  );
-}
-
-/**
  * Whether a remembered place is still there, checked against the level whose
  * scope holds it. **Only where that level answered**: against an unreachable
  * destination there is nothing to check, and claiming a place is gone on no
@@ -422,7 +407,7 @@ export function continuationOf(
 ): string | undefined {
   if (value === "") return undefined;
 
-  return ranked(places).find(
+  return places.find(
     (place) =>
       !place.gone &&
       place.value.length > value.length &&
@@ -435,5 +420,5 @@ export function continuing<T extends RememberedPlace>(
   value: string,
   places: readonly T[],
 ): readonly T[] {
-  return search(ranked(places), value, (place) => [place.value]);
+  return search(places, value, (place) => [place.value]);
 }

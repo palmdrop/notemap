@@ -3,10 +3,13 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { SqlitePoolStore } from "./pool-store";
 import {
+  abandonDelivery,
   appendCapture,
   at,
+  BY_NAME,
   capture,
   destination,
+  frecencyAt,
   markedProcessed,
   putDestinations,
   reserved,
@@ -27,7 +30,7 @@ function pool(): { pool: SqlitePoolStore } {
 }
 
 describe("the destinations a pool holds", () => {
-  it("reads back what was written, oldest first", async () => {
+  it("reads back what was written, by name", async () => {
     const { pool: p } = pool();
     await putDestinations(
       p,
@@ -39,9 +42,9 @@ describe("the destinations a pool holds", () => {
       destination(),
     );
 
-    expect((await p.destinations()).map((each) => each.id)).toEqual([
-      "vault",
+    expect((await p.destinations(BY_NAME)).map((each) => each.id)).toEqual([
       "board",
+      "vault",
     ]);
     expect(await p.destination(VAULT)).toEqual({
       ...destination(),
@@ -175,5 +178,54 @@ describe("whether a routing record has ever named a destination", () => {
     );
 
     expect(await p.destinationEverNamed(VAULT)).toBe(false);
+  });
+});
+
+describe("destinations by frecency", () => {
+  it("puts the destination routed to lately first, and the unused by name", async () => {
+    const { pool: p } = pool();
+    await putDestinations(
+      p,
+      destination({ id: "board", name: "Board" }),
+      destination({ id: "archive", name: "archive" }),
+      destination(),
+    );
+    const item = capture();
+    await appendCapture(p, item);
+    await p.transaction((tx) =>
+      tx.insertRoutingRecord({
+        ...reserved(item, { at: "2026-08-03T10:00:00.000Z" }),
+        state: "delivered",
+      }),
+    );
+
+    expect(
+      (await p.destinations(frecencyAt("2026-08-04T10:00:00.000Z"))).map(
+        (each) => each.id,
+      ),
+    ).toEqual(["vault", "archive", "board"]);
+  });
+
+  it("counts a reservation still owed, and not one whose delivery was abandoned", async () => {
+    const { pool: p } = pool();
+    await putDestinations(
+      p,
+      destination({ id: "archive", name: "archive" }),
+      destination(),
+    );
+    const item = capture();
+    await appendCapture(p, item);
+    const reservation = reserved(item, { at: "2026-08-03T10:00:00.000Z" });
+    await p.transaction((tx) => tx.insertRoutingRecord(reservation));
+    const order = async () =>
+      (await p.destinations(frecencyAt("2026-08-04T10:00:00.000Z"))).map(
+        (each) => each.id,
+      );
+
+    expect(await order()).toEqual(["vault", "archive"]);
+
+    await abandonDelivery(p, reservation, "2026-08-03T10:01:00.000Z");
+
+    expect(await order()).toEqual(["archive", "vault"]);
   });
 });

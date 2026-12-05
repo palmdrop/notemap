@@ -600,3 +600,43 @@ test("clicked open when wide, the filter sheet's tag line takes what is typed", 
     screen.getByRole("combobox", { name: "Find a tag" }),
   );
 });
+
+/** The panel reads the tags again whenever it opens, and the pool may rank them anew. */
+test("keeps the order it opened with while open, and takes the pool's new one when opened again", async () => {
+  address.path = "/feed";
+  const first = [
+    { name: "kind/quote", items: 2, unprocessed: 0 },
+    { name: "project/a", items: 2, unprocessed: 0 },
+  ];
+  const tags = { values: first };
+  pool((request) =>
+    routeOf(request) === "GET /v1/tags"
+      ? json(200, { values: tags.values })
+      : json(200, { values: [] }),
+  );
+  const order = () =>
+    [...document.querySelectorAll("[data-tag]")].map((one) =>
+      one.getAttribute("data-tag"),
+    );
+
+  render(Feed);
+  await fireEvent.keyDown(window, { key: "f" });
+  const line = await screen.findByRole("combobox", { name: "Find a tag" });
+  await screen.findByText("project/a");
+  expect(order()).toEqual(["kind/quote", "project/a"]);
+
+  tags.values = [...first].reverse();
+  await client.tags.load();
+  await tick();
+  expect(order()).toEqual(["kind/quote", "project/a"]);
+
+  await fireEvent.keyDown(line, { key: "Escape" });
+  await vi.waitFor(() => {
+    expect(screen.queryByRole("combobox", { name: "Find a tag" })).toBeNull();
+  });
+  await fireEvent.keyDown(window, { key: "f" });
+  await screen.findByRole("combobox", { name: "Find a tag" });
+  await vi.waitFor(() => {
+    expect(order()).toEqual(["project/a", "kind/quote"]);
+  });
+});

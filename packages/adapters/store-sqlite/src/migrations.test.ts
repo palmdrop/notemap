@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { MIGRATIONS } from "./migrations";
 import { createSqlitePoolStore, type SqlitePoolStore } from "./pool-store";
-import { at } from "./testing/fixture";
+import { at, BY_NAME } from "./testing/fixture";
 
 const MINUTE = 60_000 as Duration;
 const NOW = at("2026-08-03T10:00:00.000Z");
@@ -679,12 +679,12 @@ describe("a pool holds its own settings", () => {
     const pool = migrated(file);
 
     expect(await pool.poolSettings()).toEqual([]);
-    expect((await pool.destinations()).map((each) => each.id)).toEqual([
+    expect((await pool.destinations(BY_NAME)).map((each) => each.id)).toEqual([
       "vault",
     ]);
-    expect((await pool.routingTemplates()).map((each) => each.id)).toEqual([
-      "t-create",
-    ]);
+    expect(
+      (await pool.routingTemplates(BY_NAME)).map((each) => each.id),
+    ).toEqual(["t-create"]);
     expect((await pool.item("item-1" as ItemId))?.id).toBe("item-1");
   });
 

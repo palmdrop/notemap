@@ -18,7 +18,7 @@ notemap capture --wait …                  # wait up to 30s for the pool to hav
 notemap drain [--watch]                   # send what waits; --watch until stopped
 notemap outbox                            # what waits, and why the pool refused anything
 notemap dismiss ID                        # let go of one operation
-notemap tags                              # the tags the cache holds, most used first
+notemap tags [--by name]                  # the tags the cache holds, by frecency or by name
 notemap completion bash|zsh|fish
 ```
 
