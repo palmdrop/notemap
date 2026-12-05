@@ -13,6 +13,7 @@ const BINDINGS: Record<string, string> = {
   edit: "e",
   copy: "c",
   open: "o",
+  follow: "l",
   tag: "t",
 
   // The editable shape's own, published by whatever drew one: the `close`

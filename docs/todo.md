@@ -4,7 +4,7 @@
 
 - [x] show tags, templates, etc, by recency/frequency score, so that often-used items are easily accessible. Especially important on mobile.
 
-- [ ] keyboard shortcut for opening a link in a capture when navigating queue, instead of having to enter and click the link manually
+- [x] keyboard shortcut for opening a link in a capture when navigating queue, instead of having to enter and click the link manually
 
 - [ ] command palette
 
