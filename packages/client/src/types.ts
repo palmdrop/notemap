@@ -248,7 +248,7 @@ export interface PoolSettingsApi {
  * written: classification is an outbox operation and tagging works offline.
  */
 export interface TagsApi {
-  /** Most used first, as the pool last counted it. Empty until `load` has run. */
+  /** By frecency, as the pool last read it. Empty until `load` has run. */
   readonly inUse: Observable<readonly TagUse[]>;
   /** Fills the set `inUse` answers from, and answers the same list. */
   load(): Promise<readonly TagUse[]>;

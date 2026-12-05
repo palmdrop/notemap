@@ -1,8 +1,11 @@
 # Spec: The client
 
 **Status**: Draft — the online contract is settled; the offline protocol is being built through the seam
-**Last updated**: 2026-12-03
+**Last updated**: 2026-12-05
 **Shipped**:
+
+- 2026-12-05 — **The cached tags, destinations and templates hold the pool's frecency order**, and
+  `remembered` takes `by`. ([plan](../plans/frecency-ordering.md))
 
 - 2026-12-03 — **A closed client starts no drain.** The drain a client queues once its first probe
   answers could start after `close()`, lease what the store held, and leave the next client over
@@ -1018,6 +1021,13 @@ backlog of eight tags asks one question. The pool having just answered is what s
 A list held from before the pool counted unprocessed carriers is read back with each tag's items
 standing in for them, the most there can be, so the queue still offers the tag until the pool is
 asked again.
+
+**The cached lists hold the pool's order** *(2026-12-05)*. The tags in use, the destinations and
+the templates are held as `GET` last answered them, which is by frecency
+([http-v1.md](http-v1.md#lists-a-person-picks-from)), and are never sorted again here. The order is
+the last read's, so it is as stale as the list. A reader wanting name order sorts what it holds
+rather than reading again: one cached copy per list, not one per order. `remembered` is cached by
+nothing, and passes `by` through.
 
 **The sources in use are not cached at all** *(2026-09-07)*. `sources.inUse()` is a plain read of
 `GET /v1/sources` every time, answering nothing when the pool is out of reach. It is the one read
