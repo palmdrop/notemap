@@ -51,7 +51,8 @@ export function triggeredBy(tag: string): RoutingTemplate | undefined {
  * use* is what the pool has seen on an item, and a tag that has never filed
  * anything has never been seen — so a template set up this morning could only
  * be fired by typing its tag exactly right, which is the one time nobody knows
- * it. A declared trigger tag is offerable the moment it is declared.
+ * it. A declared trigger tag is offerable the moment it is declared, after
+ * everything in use: nothing has used it, so it ranks below what has.
  */
 export function offerable(
   inUse: readonly string[],
@@ -63,5 +64,5 @@ export function offerable(
       : [one.triggerTag],
   );
 
-  return [...declared, ...inUse];
+  return [...inUse, ...declared];
 }

@@ -124,6 +124,24 @@ test("offers a handful while the line is empty, and the whole narrowed list once
   expect(options()).toHaveLength(3);
 });
 
+/** The pool reads its tags again as classification drains, which must not move a row under the pointer. */
+test("keeps the order it opened with while open, and takes the new one once closed", async () => {
+  const { rerender } = render(TagSet, {
+    names: [],
+    offered: ["reading", "recipe", "seedling"],
+    onadd: vi.fn(),
+    onremove: vi.fn(),
+  });
+
+  const line = await opened();
+  await rerender({ offered: ["seedling", "design", "reading", "recipe"] });
+  expect(options()).toEqual(["reading", "recipe", "seedling", "design"]);
+
+  await fireEvent.blur(line);
+  await opened();
+  expect(options()).toEqual(["seedling", "design", "reading", "recipe"]);
+});
+
 /** A tag that files the item is not read among the others. */
 test("an empty line offers trigger tags apart beneath the rest, and typing mixes them back by match", async () => {
   const many = Array.from({ length: 10 }, (_, at) => `tag-${String(at)}`);

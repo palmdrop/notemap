@@ -16,6 +16,7 @@
   import DestinationPage from "$components/settings/Destination.svelte";
   import DestinationForm from "$components/settings/DestinationForm.svelte";
   import Section from "$components/settings/Section.svelte";
+  import { byName } from "$lib/by-name";
   import { client } from "$lib/client";
   import { alarming, standingOf } from "$lib/destination-state";
   import { kindIcon, kindName } from "$lib/looks";
@@ -187,7 +188,7 @@
         <p role="status" class="m-0 px-gutter py-3 text-danger">{said}</p>
       {/if}
 
-      {#each $destinations as each (each.id)}
+      {#each byName($destinations) as each (each.id)}
         {@const standing = standingOf(
           each,
           described[each.id],

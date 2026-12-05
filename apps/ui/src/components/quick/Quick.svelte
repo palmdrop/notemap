@@ -14,6 +14,7 @@
   import { routedHere } from "$lib/firing";
   import { slide } from "$lib/motion";
   import { reachable } from "$lib/reachable.svelte";
+  import { steady } from "$lib/steady";
   import { templateIcon, whereOf } from "$lib/looks";
 
   /**
@@ -30,10 +31,14 @@
   const templates = client.templates.all;
   const destinations = client.destinations.all;
 
+  /** In the order the sheet opened with, for as long as it stays open. */
+  const keep = steady<RoutingTemplate>((template) => template.id);
   const usable = $derived(
-    $templates.filter((template) =>
-      $destinations.some(
-        (one) => one.id === template.destination && one.retired !== true,
+    keep.hold(
+      $templates.filter((template) =>
+        $destinations.some(
+          (one) => one.id === template.destination && one.retired !== true,
+        ),
       ),
     ),
   );
