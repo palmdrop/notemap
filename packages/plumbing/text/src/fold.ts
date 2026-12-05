@@ -22,7 +22,7 @@ function accented(character: string): boolean {
  * a mark. A final sigma is made medial: lower-casing writes one wherever a word
  * ends, so `ΟΔΟΣ` and a term typed `οδοσ` would otherwise never meet.
  */
-export function unaccented(text: string): string {
+export function foldedLetters(text: string): string {
   return [...text.toLowerCase().normalize("NFD")]
     .filter((character) => !accented(character))
     .join("")
@@ -30,9 +30,9 @@ export function unaccented(text: string): string {
     .replaceAll("ς", "σ");
 }
 
-/** Words as a search compares them: `unaccented`, every run of whitespace one space. */
+/** Words as a search compares them: `foldedLetters`, every run of whitespace one space. */
 export function fold(text: string): string {
-  return unaccented(text).replace(/\s+/gu, " ").trim();
+  return foldedLetters(text).replace(/\s+/gu, " ").trim();
 }
 
 /**

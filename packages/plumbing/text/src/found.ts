@@ -1,4 +1,4 @@
-import { unaccented } from "./fold";
+import { foldedLetters } from "./fold";
 
 /** Where in some text a term was found, in UTF-16 offsets of the text as written. */
 export type Span = { readonly from: number; readonly to: number };
@@ -6,9 +6,9 @@ export type Span = { readonly from: number; readonly to: number };
 const graphemes = new Intl.Segmenter("und", { granularity: "grapheme" });
 
 function folded(grapheme: string): string {
-  // What `unaccented` says of ASCII, without its five passes over the string.
+  // What `foldedLetters` says of ASCII, without its passes over the string.
   const code = grapheme.length === 1 ? grapheme.charCodeAt(0) : 0x80;
-  return code < 0x80 ? grapheme.toLowerCase() : unaccented(grapheme);
+  return code < 0x80 ? grapheme.toLowerCase() : foldedLetters(grapheme);
 }
 
 /**
