@@ -1,11 +1,16 @@
 import type { PoolPorts } from "#types/api/ports";
 import type { Destination, DestinationReport } from "#types/domain/destination";
 import type { DestinationId } from "#types/domain/ids";
+import type { PickKey } from "#types/result";
+import { ranking } from "../ranking";
 import { Unusable, usability } from "./usability";
 
 /** A read of the pool: instant, unpaginated, and it probes nothing. */
-export function list(ports: PoolPorts): Promise<readonly Destination[]> {
-  return ports.store.destinations();
+export function list(
+  ports: PoolPorts,
+  by?: PickKey,
+): Promise<readonly Destination[]> {
+  return ports.store.destinations(ranking(ports, by));
 }
 
 export async function describe(

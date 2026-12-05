@@ -18,12 +18,16 @@ import type {
 } from "#types/domain/template";
 import { TRIGGER_TAG_NAMESPACE } from "#types/domain/template";
 import type { JsonObject } from "#types/json";
-import type { Result } from "#types/result";
+import type { PickKey, Result } from "#types/result";
+import { ranking } from "../ranking";
 
 type Written = Result<RoutingTemplate, RoutingTemplateRefusal>;
 
-export function list(ports: PoolPorts): Promise<readonly RoutingTemplate[]> {
-  return ports.store.routingTemplates();
+export function list(
+  ports: PoolPorts,
+  by?: PickKey,
+): Promise<readonly RoutingTemplate[]> {
+  return ports.store.routingTemplates(ranking(ports, by));
 }
 
 export function read(

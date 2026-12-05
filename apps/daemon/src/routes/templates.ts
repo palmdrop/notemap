@@ -22,6 +22,7 @@ import {
   updateTemplateRequestSchema,
 } from "../schemas/template";
 import { readBody } from "../utils/body";
+import { readPickKey } from "../utils/query";
 import { json, refuse } from "../utils/responses";
 
 /** What a template is on the wire, which is what it is in the pool. */
@@ -46,8 +47,14 @@ function declared(template: RoutingTemplate) {
 
 /** A read of pool state: it answers at once, cannot fail, and asks nothing. */
 export function templatesHandler(pool: Pool) {
-  return async (): Promise<Response> =>
-    json({ values: (await pool.templates.list()).map(declared) }, 200);
+  return async (context: Context): Promise<Response> => {
+    const key = readPickKey(new URL(context.req.url));
+    if (!key.ok) return refuse(key.refusal);
+    return json(
+      { values: (await pool.templates.list(key.by)).map(declared) },
+      200,
+    );
+  };
 }
 
 export function createTemplateHandler(pool: Pool) {

@@ -1,12 +1,14 @@
 import {
   FEED_KEYS,
   ITEM_STATES,
+  PICK_KEYS,
   tagFilter,
   wordsFilter,
   type DestinationId,
   type FeedFilter,
   type FeedKey,
   type ItemState,
+  type PickKey,
   type ReadOrder,
   type SourceId,
   type SurfaceFilter,
@@ -19,6 +21,7 @@ import type {
   FeedKeyQuery,
   OrderedPageQuery,
   PageQuery,
+  PickKeyQuery,
   SurfaceFilterQuery,
 } from "../types";
 import { parsePosition } from "./positions";
@@ -80,6 +83,14 @@ export function readFeedKey(url: URL): FeedKeyQuery {
   return FEED_KEYS.includes(by as FeedKey)
     ? { ok: true, by: by as FeedKey }
     : { ok: false, refusal: { kind: "bad-by", by, allowed: FEED_KEYS } };
+}
+
+/** Frecency unless the read names the other key. */
+export function readPickKey(url: URL): PickKeyQuery {
+  const by = url.searchParams.get("by") ?? "frecency";
+  return PICK_KEYS.includes(by as PickKey)
+    ? { ok: true, by: by as PickKey }
+    : { ok: false, refusal: { kind: "bad-by", by, allowed: PICK_KEYS } };
 }
 
 type Read<T> =

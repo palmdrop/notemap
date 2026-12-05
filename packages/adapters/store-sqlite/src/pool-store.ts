@@ -43,6 +43,7 @@ import type {
   PoolStore,
   PoolTx,
   Position,
+  Ranking,
   ReadOrder,
   Slice,
   SourceId,
@@ -152,6 +153,34 @@ const ROUTING_COLUMNS = `
 
 /** A record still standing: one a person withdrew counts for nothing an item's routing decides. */
 const STANDS = `withdrawn_at IS NULL`;
+
+/**
+ * Whether routing record `r` is a use of what it names. A `delivered` record
+ * counts outright; a `pending` one counts unless its delivery was abandoned — a
+ * reservation still being retried is a place somebody is using, and one that
+ * was given up on is not. That is the whole reason this reaches `jobs` rather
+ * than reading records alone.
+ */
+const COUNTS_AS_USE = `r.${STANDS}
+  AND (r.state = 'delivered'
+       OR NOT EXISTS (SELECT 1 FROM jobs j
+                       WHERE j.kind = 'delivery'
+                         AND j.subject_kind = 'routing-record'
+                         AND j.subject_id = r.id
+                         AND j.abandoned_at IS NOT NULL))`;
+
+/**
+ * One use's weight in a frecency, binding `now` and the half-life in that
+ * order. A use stamped after `now` weighs as one made now.
+ */
+function decayed(at: string): string {
+  return `pow(0.5, MAX(0, ? - ${at}) * 1.0 / ?)`;
+}
+
+/** Binds what `decayed` asks for, once per use of it in a statement. */
+function decay(ranking: Ranking & { by: "frecency" }): [number, number] {
+  return [toMillis(ranking.now), ranking.halfLifeMs];
+}
 
 /**
  * What a template is, and what the pool made from it. The two counts are a
@@ -639,13 +668,20 @@ export function createSqlitePoolStore(
              ), 0) AS saved
       FROM assets
     `);
-    const tagsInUse = source.query<TagUseRow, []>(`
+    const TAG_USE = `
       SELECT tag.name AS name, COUNT(*) AS items,
              SUM(CASE WHEN ${QUEUED} THEN 1 ELSE 0 END) AS unprocessed
       FROM item_tags AS tag
       JOIN items AS item ON item.id = tag.item_id
       GROUP BY tag.name
-      ORDER BY items DESC, tag.name ASC
+    `;
+    const tagsByFrecency = source.query<TagUseRow, [number, number]>(`
+      ${TAG_USE}
+      ORDER BY SUM(${decayed("tag.added_at")}) DESC, tag.name ASC
+    `);
+    const tagsByName = source.query<TagUseRow, []>(`
+      ${TAG_USE}
+      ORDER BY tag.name COLLATE NOCASE ASC, tag.name ASC
     `);
     /**
      * By capture time rather than by arrival: a relay posting a backlog would
@@ -667,45 +703,56 @@ export function createSqlitePoolStore(
     );
 
     /**
-     * What a field has held on one destination, and how much. A `delivered`
-     * record counts outright; a `pending` one counts unless its delivery was
-     * abandoned — a reservation still being retried is a place somebody is
-     * using, and one that was given up on is not. That is the whole reason this
-     * reaches `jobs` rather than reading records alone.
+     * What a field has held on one destination, and how much.
      *
      * One past the cap is read so `truncated` can be answered without counting
-     * the whole history.
+     * the whole history, and the cap keeps the first in the order asked for.
      *
      * The field is quoted into the JSON path rather than concatenated bare: a
      * name holding a `.` would otherwise walk into a nested object, and one
      * holding a `-` would match nothing and say so as an empty answer.
      */
-    const rememberedPlaces = source.query<
-      RememberedRow,
-      [string, string, string, string, number]
-    >(
-      `SELECT json_extract(r.arguments, '$."' || ? || '"') AS value,
+    const REMEMBERED = `
+       SELECT json_extract(r.arguments, '$."' || ? || '"') AS value,
               COUNT(*) AS uses,
               MAX(r.at) AS last_at
          FROM routing_records r
         WHERE r.destination = ?
           AND r.capability = ?
           AND r.target_kind = 'destination'
-          AND r.${STANDS}
           AND json_extract(r.arguments, '$."' || ? || '"') IS NOT NULL
-          AND (r.state = 'delivered'
-               OR NOT EXISTS (SELECT 1 FROM jobs j
-                               WHERE j.kind = 'delivery'
-                                 AND j.subject_kind = 'routing-record'
-                                 AND j.subject_id = r.id
-                                 AND j.abandoned_at IS NOT NULL))
-        GROUP BY value
-        ORDER BY uses DESC, last_at DESC, value
+          AND ${COUNTS_AS_USE}
+        GROUP BY value`;
+    const rememberedByFrecency = source.query<
+      RememberedRow,
+      [string, string, string, string, number, number, number]
+    >(
+      `${REMEMBERED}
+        ORDER BY SUM(${decayed("r.at")}) DESC, value
         LIMIT ?`,
     );
-    const everyDestination = source.query<DestinationRow, []>(
+    const rememberedByName = source.query<
+      RememberedRow,
+      [string, string, string, string, number]
+    >(
+      `${REMEMBERED}
+        ORDER BY value COLLATE NOCASE, value
+        LIMIT ?`,
+    );
+    const destinationsByFrecency = source.query<
+      DestinationRow,
+      [number, number]
+    >(
       `SELECT ${DESTINATION_COLUMNS} FROM destinations
-       ORDER BY created_at, id`,
+       ORDER BY (SELECT COALESCE(SUM(${decayed("r.at")}), 0)
+                   FROM routing_records r
+                  WHERE r.destination = destinations.id
+                    AND ${COUNTS_AS_USE}) DESC,
+                name COLLATE NOCASE, id`,
+    );
+    const destinationsByName = source.query<DestinationRow, []>(
+      `SELECT ${DESTINATION_COLUMNS} FROM destinations
+       ORDER BY name COLLATE NOCASE, id`,
     );
     const destinationById = source.query<DestinationRow, [string]>(
       `SELECT ${DESTINATION_COLUMNS} FROM destinations WHERE id = ?`,
@@ -717,9 +764,20 @@ export function createSqlitePoolStore(
     const everyPoolSetting = source.query<PoolSettingRow, []>(
       `SELECT ${POOL_SETTING_COLUMNS} FROM pool_settings ORDER BY name`,
     );
-    const everyTemplate = source.query<RoutingTemplateRow, []>(
+    const templatesByFrecency = source.query<
+      RoutingTemplateRow,
+      [number, number]
+    >(
       `SELECT ${TEMPLATE_READ} FROM routing_templates
-       ORDER BY created_at, id`,
+       ORDER BY (SELECT COALESCE(SUM(${decayed("r.at")}), 0)
+                   FROM routing_records r
+                  WHERE r.template_id = routing_templates.id
+                    AND ${COUNTS_AS_USE}) DESC,
+                name COLLATE NOCASE, id`,
+    );
+    const templatesByName = source.query<RoutingTemplateRow, []>(
+      `SELECT ${TEMPLATE_READ} FROM routing_templates
+       ORDER BY name COLLATE NOCASE, id`,
     );
     const templateById = source.query<RoutingTemplateRow, [string]>(
       `SELECT ${TEMPLATE_READ} FROM routing_templates WHERE id = ?`,
@@ -901,8 +959,11 @@ export function createSqlitePoolStore(
       // No table yet, so empty is what an item genuinely has.
       artifacts: async (): Promise<readonly Artifact[]> => [],
 
-      tagsInUse: async (): Promise<readonly TagUse[]> =>
-        tagsInUse.all().map((row) => ({
+      tagsInUse: async (ranking: Ranking): Promise<readonly TagUse[]> =>
+        (ranking.by === "name"
+          ? tagsByName.all()
+          : tagsByFrecency.all(...decay(ranking))
+        ).map((row) => ({
           name: row.name as TagName,
           items: row.items,
           unprocessed: row.unprocessed,
@@ -928,14 +989,22 @@ export function createSqlitePoolStore(
 
       remembered: async (
         request: RememberedRequest,
+        ranking: Ranking,
       ): Promise<RememberedAnswer> => {
-        const rows = rememberedPlaces.all(
+        const asked = [
           request.field,
           request.destination,
           request.capability,
           request.field,
-          REMEMBERED_LIMIT + 1,
-        );
+        ] as const;
+        const rows =
+          ranking.by === "name"
+            ? rememberedByName.all(...asked, REMEMBERED_LIMIT + 1)
+            : rememberedByFrecency.all(
+                ...asked,
+                ...decay(ranking),
+                REMEMBERED_LIMIT + 1,
+              );
 
         return {
           truncated: rows.length > REMEMBERED_LIMIT,
@@ -947,8 +1016,11 @@ export function createSqlitePoolStore(
         };
       },
 
-      destinations: async (): Promise<readonly Destination[]> =>
-        everyDestination.all().map(toDestination),
+      destinations: async (ranking: Ranking): Promise<readonly Destination[]> =>
+        (ranking.by === "name"
+          ? destinationsByName.all()
+          : destinationsByFrecency.all(...decay(ranking))
+        ).map(toDestination),
 
       destination: async (
         id: DestinationId,
@@ -963,8 +1035,13 @@ export function createSqlitePoolStore(
       poolSettings: async (): Promise<readonly PoolSettingRecord[]> =>
         everyPoolSetting.all().map(toPoolSettingRecord),
 
-      routingTemplates: async (): Promise<readonly RoutingTemplate[]> =>
-        everyTemplate.all().map(toRoutingTemplate),
+      routingTemplates: async (
+        ranking: Ranking,
+      ): Promise<readonly RoutingTemplate[]> =>
+        (ranking.by === "name"
+          ? templatesByName.all()
+          : templatesByFrecency.all(...decay(ranking))
+        ).map(toRoutingTemplate),
 
       routingTemplate: async (
         id: RoutingTemplateId,

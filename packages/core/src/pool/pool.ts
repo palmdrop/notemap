@@ -15,6 +15,7 @@ import { observed } from "./observe";
 import * as routing from "./routing";
 import * as settings from "./settings";
 import * as storage from "./storage";
+import { ranking } from "./ranking";
 import * as tags from "./tags";
 import * as work from "./work";
 
@@ -67,7 +68,7 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
       counts: (since) => store.counts(since),
     },
 
-    tags: { inUse: () => store.tagsInUse() },
+    tags: { inUse: (by) => store.tagsInUse(ranking(ports, by)) },
 
     sources: { inUse: () => store.sourcesInUse() },
 
@@ -85,14 +86,15 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
     },
 
     destinations: {
-      list: () => destinations.list(ports),
+      list: (by) => destinations.list(ports, by),
       describe: (id, signal) => destinations.describe(ports, id, signal),
       candidates: (id, request, signal) =>
         destinations.candidates(ports, id, request, signal),
       naming: (id, request, signal) =>
         destinations.naming(ports, id, request, signal),
       probe: (id, signal) => destinations.probe(ports, id, signal),
-      remembered: (id, request) => destinations.remembered(ports, id, request),
+      remembered: (id, request, by) =>
+        destinations.remembered(ports, id, request, by),
       kinds: () => ports.destinations.kinds(),
       create: (draft) => destinations.create(ports, draft),
       edit: (id, changes) => destinations.edit(ports, id, changes),
@@ -102,7 +104,7 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
     },
 
     templates: {
-      list: () => templates.list(ports),
+      list: (by) => templates.list(ports, by),
       get: (id) => templates.read(ports, id),
       create: (draft) => templates.create(ports, draft),
       edit: (id, changes) => templates.edit(ports, id, changes),

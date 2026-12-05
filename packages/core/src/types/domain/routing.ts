@@ -230,11 +230,6 @@ export type RememberedRequest = {
   readonly field: string;
 };
 
-/**
- * Facts, not an order. How often and how recently are what the pool knows;
- * which of them to put first is presentation, and belongs to whatever draws it
- * — so changing between most-used and most-recent stays a surface's change.
- */
 export type RememberedPlace = {
   readonly value: string;
   readonly uses: number;
