@@ -580,10 +580,12 @@ processed — routed or archived — which the pool decides, not the scroll.
 - **A read does not take back what moved on while it was out** *(2026-12-05)*. A page's answer
   is folded over the cache on the terms the watcher's reads are: an item with an operation still
   to send keeps its optimistic copy, and one whose held copy is newer than the answer keeps that.
-  A kept copy is on the page only where it belongs there, so an item discarded as the queue is read
+  A kept copy is on the page only where it belongs there, so an item archived as the queue is read
   again — come back to before the archive has reached the pool, or reached it after the read was
   asked — stays off the queue rather than being drawn again until the archive's own answer takes it
-  away.
+  away. The other way round, an item an operation still to send puts on a page — a capture, an
+  unarchive — stays on it, placed by rank where the page reaches, though the pool's answer cannot
+  name it yet.
 - **Which end a reader starts from is the reader's**, on the queue as on the feed
   ([CONTEXT.md](../../CONTEXT.md)). Each surface has a default — oldest first for the queue, which
   is why it is a queue, newest first for the feed — and a read may name another. Naming an order

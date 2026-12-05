@@ -350,9 +350,12 @@ describe("the queue", () => {
   });
 
   it("leaves a capture beyond the loaded window for a later page to carry", async () => {
+    const landed: Item[] = [];
     const { client } = clientOver(async (request) => {
       if (routeOf(request) !== "GET /v1/queue") {
-        return captured(anItem(((await request.json()) as { id: string }).id));
+        const item = anItem(((await request.json()) as { id: string }).id);
+        landed.push(item);
+        return captured(item);
       }
 
       return new URL(request.url).searchParams.get("after") === null
@@ -361,7 +364,10 @@ describe("the queue", () => {
             next: "/v1/queue?after=2020-01-01T00:00:00.000Z,old&order=oldest-first",
           })
         : json(200, {
-            values: [anItem("less-old", { createdAt: "2021-01-01T00:00:00Z" })],
+            values: [
+              anItem("less-old", { createdAt: "2021-01-01T00:00:00Z" }),
+              ...landed,
+            ],
           });
     });
 
@@ -374,6 +380,7 @@ describe("the queue", () => {
     expect(read(client.queue).items.map((item) => item.id)).toEqual([
       "old",
       "less-old",
+      fresh.id,
     ]);
     // The pool has not answered for the feed, so it is the cache newest-first.
     expect(read(client.feed).items.map((item) => item.id)).toEqual([

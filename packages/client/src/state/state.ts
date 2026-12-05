@@ -628,8 +628,8 @@ export function cached(
 /**
  * Whether what a read answered for an item may replace the copy held of it.
  * Not while an operation on it is still to send, whose own answer settles it,
- * nor where the copy held is newer than the answer: either moved on while the
- * read was out.
+ * nor where the copy held is newer than the answer: either is something the
+ * read did not see.
  */
 export function answerStands(
   state: ClientState,

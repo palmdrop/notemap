@@ -1,5 +1,5 @@
 import { answered, type Api } from "#api/http";
-import type { ItemSlice } from "#api/types";
+import type { Item, ItemId, ItemSlice } from "#api/types";
 import { undrained } from "#outbox/undrained";
 import { MAX_WORDS } from "@notemap/text";
 
@@ -13,6 +13,7 @@ import {
   filterFor,
   filterOf,
   fromCache,
+  intoPage,
   isWhole,
   reading,
   rejoined,
@@ -21,6 +22,7 @@ import {
   unpositioned,
   withReading,
   WHOLE,
+  withIds,
   type ClientState,
   type FilterNamed,
   type ListPage,
@@ -142,6 +144,26 @@ function answering(
     : undefined;
 }
 
+/**
+ * The page with every item an unsent operation puts on it, placed by rank
+ * where the page reaches: the pool cannot name what it has not been sent yet,
+ * so a capture or an unarchive on its way is not on the page it answered.
+ */
+function withUnsent(
+  surface: Surface,
+  page: ListPage,
+  items: ReadonlyMap<ItemId, Item>,
+  unsent: ReadonlySet<ItemId>,
+): ListPage {
+  let ids = page.ids;
+  for (const id of unsent) {
+    const item = items.get(id);
+    if (item !== undefined && belongs(surface, page, item))
+      ids = intoPage({ ...page, ids }, id, items);
+  }
+  return ids === page.ids ? page : withIds(page, ids);
+}
+
 /** Reads one page into the surface, from whichever page it was told to start at. */
 async function walk(
   state: Writable<ClientState>,
@@ -170,8 +192,8 @@ async function walk(
       const held = answering(current, surface, page);
       if (held === undefined) return { ...current, items };
 
-      // The pool says what is on the page, except of a copy kept over its
-      // answer, which is on it only where what is kept belongs there.
+      // The pool says what is on the page, except where a copy is kept over
+      // its answer: that is on the page only where the kept copy belongs.
       const landed = extended(stillHeld(page, held), {
         ...slice,
         values: slice.values.filter((item) => {
@@ -183,9 +205,16 @@ async function walk(
         }),
       });
 
-      return withReading({ ...current, items }, surface, {
-        ...(rejoining ? rejoined(landed, held, items) : landed),
-      });
+      return withReading(
+        { ...current, items },
+        surface,
+        withUnsent(
+          surface,
+          rejoining ? rejoined(landed, held, items) : landed,
+          items,
+          unsent,
+        ),
+      );
     });
   } catch (error) {
     state.update((current) => {
