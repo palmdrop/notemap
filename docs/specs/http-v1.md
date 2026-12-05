@@ -2589,7 +2589,7 @@ remains the interop surface; `/docs` is a convenience over it.
   refusal.
 - Tagging or untagging an item that has been routed, archived or revised succeeds, and the tag
   does not appear on any revision made from it.
-- `GET /v1/tags` answers every tag with the number of items carrying it, most used first, and drops
+- `GET /v1/tags` answers every tag with the number of items carrying it, by frecency, and drops
   one the last item carrying it lost.
 - An item read from `GET /v1/feed` after being routed and marked processed carries
   `routing: { records: 2, pending: … }` naming both places; one that has been nowhere carries no

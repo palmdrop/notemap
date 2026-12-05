@@ -1,9 +1,12 @@
 # Spec: The command line
 
 **Status**: Draft
-**Last updated**: 2026-12-03
+**Last updated**: 2026-12-05
 **Shipped**:
 
+- 2026-12-05 — **`notemap tags` and the capture box draw the pool's frecency order**, and
+  `tags --by name` prints them by name. The offer is shared with the Raycast extension.
+  ([plan](../plans/frecency-ordering.md))
 - 2026-12-03 — **A command line and a capture box that never wait on the network.** `notemap
   capture` and the box `notemap` opens hold a capture in the outbox and are gone; `drain --watch`
   sends it, at once where the pool answers and on a pause doubling to a minute where it does not.

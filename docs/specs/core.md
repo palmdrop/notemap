@@ -715,8 +715,9 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   because only a person does today.
 - Classifying an item does not remove it from the queue.
 - **The pool answers which tags are in use** (added 2026-08-20), each with the number of items
-  carrying it, most used first and then by name. Not paginated and not narrowed by a
-  prefix: the set is small, and a caller completing a tag holds the whole of it and filters that
+  carrying it, by **frecency** unless asked by name *(amended 2026-12-05; it was most used first)*,
+  on the terms of [lists a person picks from](http-v1.md#lists-a-person-picks-from). Not paginated
+  and not narrowed by a prefix: the set is small, and a caller completing a tag holds the whole of it and filters that
   itself, which is what keeps completion working while the pool is out of reach. **Every item that
   exists is counted** (amended 2026-08-24), archived and revised alike. Tags do carry over to a
   revision, so a tag is counted once for the item it came from and once for the revision, which is
