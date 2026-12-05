@@ -34,6 +34,7 @@ import { hydrate } from "./state/hydrate";
 import { persist } from "./state/persist";
 import { retained } from "./state/retention";
 import {
+  answerStands,
   cached,
   caughtUp,
   drawnFrom,
@@ -450,10 +451,8 @@ export function createClient(config: ClientConfig): Client {
       for (const id of ids) {
         if (unsent.has(id)) continue;
         const item = fresh.get(id);
-        const held = next.items.get(id);
         if (item === undefined) next = forget(next, id);
-        else if (held === undefined || held.modifiedAt <= item.modifiedAt)
-          next = settle(next, item);
+        else if (answerStands(next, item, unsent)) next = settle(next, item);
       }
       return next;
     });

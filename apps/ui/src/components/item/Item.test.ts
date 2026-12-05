@@ -124,6 +124,34 @@ test("marks an item it drew from its own cache", async () => {
   expect(await screen.findByText("from cache")).toBeDefined();
 });
 
+test("with the pool out of reach Manual is drawn unavailable, saying why, and Discard stays live", async () => {
+  viewport(1280);
+  const transport = pool((request) =>
+    routeOf(request) === "GET /v1/queue"
+      ? json(200, { values: [saying("held", "read before the pool went")] })
+      : json(200, { values: [] }),
+  );
+  await client.loadQueue();
+  transport.unreachable(true);
+
+  render(Item, { id: "held" });
+  await screen.findByText("from cache");
+
+  const manual = screen.getByRole("button", { name: "Manual" });
+  await vi.waitFor(() => {
+    expect(manual.getAttribute("aria-disabled")).toBe("true");
+  });
+  expect(manual.classList.contains("opacity-40")).toBe(true);
+  expect(manual.title).toBe("pool out of reach");
+
+  const discard = screen.getByRole("button", { name: "Discard" });
+  expect(discard.getAttribute("aria-disabled")).toBeNull();
+  expect(discard.classList.contains("opacity-40")).toBe(false);
+
+  await manual.click();
+  expect(asked()).not.toContain("POST /v1/items/held/mark-processed");
+});
+
 test("says what is missing where nothing is held and the pool is out of reach", async () => {
   const transport = pool(() => json(200, { values: [] }));
   transport.unreachable(true);
