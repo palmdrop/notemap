@@ -151,9 +151,8 @@ dropdown shows the most recently used tag near the top.
 ## Unknowns
 
 - **Revisions copy tags.** If a revision's carried tag keeps the original `added_at`, one
-  application counts twice at the same moment. That is mild inflation, and it hits only revised
-  items. Fallback if it skews the list visibly: count distinct `(name, added_at)` per lineage, or
-  leave revisions out of the sum.
+  application counts twice at the same moment. _(Resolved 2026-12-05: it does keep it, and a tag
+  the revised item holds from the same moment is left out of the sum.)_
 - **Cost of the decayed sum.** It is computed over every `item_tags` row on each read. Fine at one
   person's scale, and `item_tags_name` exists. Fallback: keep a per-tag score that is decayed on
   write.

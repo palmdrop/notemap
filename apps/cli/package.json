@@ -25,6 +25,7 @@
   "dependencies": {
     "@notemap/capture": "workspace:*",
     "@notemap/client": "workspace:*",
+    "@notemap/text": "workspace:*",
     "@opentui/core": "^0.9.12"
   },
   "devDependencies": {

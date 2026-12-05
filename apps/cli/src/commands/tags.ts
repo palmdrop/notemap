@@ -1,4 +1,5 @@
 import { offered } from "@notemap/capture";
+import { collate } from "@notemap/text";
 
 import { EXIT, UsageError } from "#system/exit";
 
@@ -35,14 +36,7 @@ export async function tags(
     inUse.map((one) => one.name),
     templates,
   );
-  const printed =
-    by === "name"
-      ? [...names].sort(
-          (a, b) =>
-            a.localeCompare(b, undefined, { sensitivity: "base" }) ||
-            a.localeCompare(b),
-        )
-      : names;
+  const printed = by === "name" ? [...names].sort(collate) : names;
   for (const name of printed) context.io.out(name);
   return EXIT.done;
 }

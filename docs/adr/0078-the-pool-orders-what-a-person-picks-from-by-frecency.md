@@ -48,12 +48,13 @@ is the feed's: there `order` is the direction and `by` is the key a list is read
 Frecency is a decayed sum. Each use weighs `0.5^(age / half-life)`, the half-life is fourteen days
 and lives in core, and a tie breaks by name. A use is:
 
-- for a tag, its application to an item, by anyone;
+- for a tag, its application to an item, by anyone, once even where a revision carried it over;
 - for a template or a destination, a routing record naming it;
 - for a remembered place, a routing record that used the value.
 
 A record counts on `/remembered`'s existing rule: a delivered one counts, and a pending one counts
-unless its delivery was abandoned. Name order ignores case.
+unless its delivery was abandoned. Name order ignores case and accents, in the pool and in every
+client, by one rule in `@notemap/text`.
 
 Tags count whoever applied them. A tag typed in a capture box is recorded as the source's, so
 counting only a person's applications would leave out most deliberate tagging. The pool cannot

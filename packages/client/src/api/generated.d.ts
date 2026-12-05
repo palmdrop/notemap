@@ -1909,7 +1909,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description `frecency` (default) or `name`. Frecency weighs every use by how long ago it was, halving every two weeks, and breaks a tie by name; `name` ignores case. Anything else is refused with `422 bad-by`. */
+                    /** @description `frecency` (default) or `name`. Frecency weighs every use by how long ago it was, halving every two weeks, and breaks a tie by name; `name` ignores case and accents. Anything else is refused with `422 bad-by`. */
                     by?: string;
                 };
                 header?: never;
@@ -2291,7 +2291,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description `frecency` (default) or `name`. Frecency weighs every use by how long ago it was, halving every two weeks, and breaks a tie by name; `name` ignores case. Anything else is refused with `422 bad-by`. */
+                    /** @description `frecency` (default) or `name`. Frecency weighs every use by how long ago it was, halving every two weeks, and breaks a tie by name; `name` ignores case and accents. Anything else is refused with `422 bad-by`. */
                     by?: string;
                 };
                 header?: never;
@@ -2752,7 +2752,7 @@ export interface paths {
         get: {
             parameters: {
                 query: {
-                    /** @description `frecency` (default) or `name`. Frecency weighs every use by how long ago it was, halving every two weeks, and breaks a tie by name; `name` ignores case. Anything else is refused with `422 bad-by`. */
+                    /** @description `frecency` (default) or `name`. Frecency weighs every use by how long ago it was, halving every two weeks, and breaks a tie by name; `name` ignores case and accents. Anything else is refused with `422 bad-by`. */
                     by?: string;
                     /** @description Which capability's records to read. One nothing was ever routed with answers no places. */
                     capability: string;
@@ -3151,7 +3151,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description `frecency` (default) or `name`. Frecency weighs every use by how long ago it was, halving every two weeks, and breaks a tie by name; `name` ignores case. Anything else is refused with `422 bad-by`. */
+                    /** @description `frecency` (default) or `name`. Frecency weighs every use by how long ago it was, halving every two weeks, and breaks a tie by name; `name` ignores case and accents. Anything else is refused with `422 bad-by`. */
                     by?: string;
                 };
                 header?: never;

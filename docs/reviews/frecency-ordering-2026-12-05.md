@@ -189,6 +189,11 @@ cache holds, by frecency or by name`.
    the case-insensitive ties, the filter panel's reset, and Quick's held order. `BatchRoute` and
    `Choosing` still have no test of their own for the held order; they use the same helper the
    same way Quick does.
-8. **Open.** A design decision; see open questions.
+8. **Fixed** after the developer's call: name order ignores case and accents everywhere. The pool
+   orders by `notemap_fold`, now registered on the reading connection too, and the shell and the
+   command line by `collate` from `@notemap/text`, which applies the same fold.
 9. **Won't fix.** Unlikely, and rounding the score would hide genuine near-ties.
-10. **Open.** A suggested README edit for the developer.
+10. **Fixed** with the developer's leave: the suggested line is in `apps/cli/README.md`.
+11. **Fixed.** A revision's carried tag is left out of the frecency sum where the item it revises
+    holds the same tag from the same moment. Test: "weighs a tag a revision carried over once, not
+    twice".

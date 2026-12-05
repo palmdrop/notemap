@@ -1657,6 +1657,53 @@ describe("the tags in use", () => {
     ]);
   });
 
+  it("orders by name regardless of accents", async () => {
+    const { pool: p } = pool();
+    await appendCapture(
+      p,
+      tagged("item-1", ["zeal", "Éclair", "eagle"], "2026-08-03T09:00:00.000Z"),
+    );
+
+    expect((await p.tagsInUse(BY_NAME)).map((use) => use.name)).toEqual([
+      "eagle",
+      "Éclair",
+      "zeal",
+    ]);
+  });
+
+  /** A revision carries the tags over; nobody applied them a second time. */
+  it("weighs a tag a revision carried over once, not twice", async () => {
+    const { pool: p } = pool();
+    const original = tagged(
+      "item-1",
+      ["kind/quote"],
+      "2026-08-03T09:00:00.000Z",
+    );
+    await appendCapture(p, original);
+    await appendCapture(p, {
+      ...revisionOf(original, {
+        id: "item-2",
+        text: "a second thought",
+        at: "2026-08-03T10:00:00.000Z",
+      }),
+      tags: original.tags,
+    });
+    await appendCapture(
+      p,
+      tagged("item-3", ["project/a"], "2026-08-03T09:00:00.000Z"),
+    );
+    await appendCapture(
+      p,
+      tagged("item-4", ["project/a"], "2026-08-03T08:00:00.000Z"),
+    );
+
+    expect(
+      (await p.tagsInUse(frecencyAt("2026-08-04T09:00:00.000Z"))).map(
+        (use) => use.name,
+      ),
+    ).toEqual(["project/a", "kind/quote"]);
+  });
+
   it("counts an item something was revised from, and the revision", async () => {
     const { pool: p } = pool();
     const original = tagged(

@@ -400,9 +400,11 @@ export function createSqlitePoolStore(
   let shut = false;
   let identity: PoolIdentity;
   try {
-    writer.function("notemap_fold", { deterministic: true }, (text) =>
-      fold(typeof text === "string" ? text : ""),
-    );
+    for (const connection of [writer, reader]) {
+      connection.function("notemap_fold", { deterministic: true }, (text) =>
+        fold(typeof text === "string" ? text : ""),
+      );
+    }
     migrate(writer, MIGRATIONS, "pool");
     identity = poolIdentity(writer);
   } catch (cause) {
@@ -675,14 +677,23 @@ export function createSqlitePoolStore(
       JOIN items AS item ON item.id = tag.item_id
       GROUP BY tag.name
     `;
+    /**
+     * A revision carries its tags over stamped as they were, so a tag the item
+     * it revises holds from the same moment is that application again.
+     */
     const tagsByFrecency = source.query<TagUseRow, [number, number]>(`
       ${TAG_USE}
-      ORDER BY SUM(${decayed("tag.added_at")}) DESC,
-               tag.name COLLATE NOCASE ASC, tag.name ASC
+      ORDER BY SUM(CASE WHEN EXISTS (
+                 SELECT 1 FROM item_tags AS carried
+                  WHERE carried.item_id = item.revision_of
+                    AND carried.name = tag.name
+                    AND carried.added_at = tag.added_at)
+               THEN 0 ELSE ${decayed("tag.added_at")} END) DESC,
+               notemap_fold(tag.name) ASC, tag.name ASC
     `);
     const tagsByName = source.query<TagUseRow, []>(`
       ${TAG_USE}
-      ORDER BY tag.name COLLATE NOCASE ASC, tag.name ASC
+      ORDER BY notemap_fold(tag.name) ASC, tag.name ASC
     `);
     /**
      * By capture time rather than by arrival: a relay posting a backlog would
@@ -729,7 +740,7 @@ export function createSqlitePoolStore(
       [string, string, string, string, number, number, number]
     >(
       `${REMEMBERED}
-        ORDER BY SUM(${decayed("r.at")}) DESC, value COLLATE NOCASE, value
+        ORDER BY SUM(${decayed("r.at")}) DESC, notemap_fold(value), value
         LIMIT ?`,
     );
     const rememberedByName = source.query<
@@ -737,7 +748,7 @@ export function createSqlitePoolStore(
       [string, string, string, string, number]
     >(
       `${REMEMBERED}
-        ORDER BY value COLLATE NOCASE, value
+        ORDER BY notemap_fold(value), value
         LIMIT ?`,
     );
     const destinationsByFrecency = source.query<
@@ -749,11 +760,11 @@ export function createSqlitePoolStore(
                    FROM routing_records r
                   WHERE r.destination = destinations.id
                     AND ${COUNTS_AS_USE}) DESC,
-                name COLLATE NOCASE, id`,
+                notemap_fold(name), name, id`,
     );
     const destinationsByName = source.query<DestinationRow, []>(
       `SELECT ${DESTINATION_COLUMNS} FROM destinations
-       ORDER BY name COLLATE NOCASE, id`,
+       ORDER BY notemap_fold(name), name, id`,
     );
     const destinationById = source.query<DestinationRow, [string]>(
       `SELECT ${DESTINATION_COLUMNS} FROM destinations WHERE id = ?`,
@@ -774,11 +785,11 @@ export function createSqlitePoolStore(
                    FROM routing_records r
                   WHERE r.template_id = routing_templates.id
                     AND ${COUNTS_AS_USE}) DESC,
-                name COLLATE NOCASE, id`,
+                notemap_fold(name), name, id`,
     );
     const templatesByName = source.query<RoutingTemplateRow, []>(
       `SELECT ${TEMPLATE_READ} FROM routing_templates
-       ORDER BY name COLLATE NOCASE, id`,
+       ORDER BY notemap_fold(name), name, id`,
     );
     const templateById = source.query<RoutingTemplateRow, [string]>(
       `SELECT ${TEMPLATE_READ} FROM routing_templates WHERE id = ?`,

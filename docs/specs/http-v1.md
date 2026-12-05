@@ -1105,11 +1105,13 @@ Both answer `200 OK` with the `Item` as it now stands.
   and breaks a tie by name. So something in use this week sorts above something worn out last
   year, and among things never used, names decide.
 - **What a use is, per list.** For a tag, its being applied to an item, by anyone, at the moment
-  it was applied. For a template, a routing record made from it, whether its tag fired it or a
+  it was applied. A revision carries its item's tags over, which is not applying them again, so a
+  carried tag counts once. For a template, a routing record made from it, whether its tag fired it or a
   person took it by hand. For a destination, a routing record naming it. For a remembered place, a
   routing record that used the value. A record counts if it is delivered, or pending and not
   abandoned, and not withdrawn.
-- **`name` ignores case**, and breaks a tie by the exact name and then the id.
+- **`name` ignores case and accents**, and breaks a tie by the exact name and then the id. So
+  `eagle`, `Éclair` and `zeal` come in that order.
 - **The order is the answer and the score is not.** A score is relative to the moment it was
   read, and means nothing once a client has kept it. A client wanting another order sorts what it
   holds.

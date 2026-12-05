@@ -271,7 +271,7 @@ _Avoid_: tag list, taxonomy, vocabulary, autocomplete
 How much something has been used, with recent use weighing more: each use counts half as much for
 every fourteen days since it was made, and the uses are summed. The order the pool answers a list a
 person picks from in, unless the read asks for name order instead. A use of a tag is its being
-applied to an item, by anyone; a use of a routing template, a destination or a **remembered
+applied to an item, by anyone, and a revision carrying it over is not another; a use of a routing template, a destination or a **remembered
 place** is a routing record naming it that was delivered or is still owed. A tie breaks by name.
 _Avoid_: recency, popularity, most used, score
 
