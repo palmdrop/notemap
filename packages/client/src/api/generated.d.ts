@@ -1904,11 +1904,14 @@ export interface paths {
         };
         /**
          * Read the tags the pool carries
-         * @description Every tag in use, most used first, so a client completing one holds the whole set and matches it itself. Not paginated. Every item carrying a tag is counted in `items`, archived and revised alike, and the unprocessed ones among them again in `unprocessed`.
+         * @description Every tag in use, by frecency unless read by name, so a client completing one holds the whole set and matches it itself. A use is the tag applied to an item, by anyone, at the moment it was applied. Not paginated. Every item carrying a tag is counted in `items`, archived and revised alike, and the unprocessed ones among them again in `unprocessed`.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description `frecency` (default) or `name`. Frecency weighs every use by how long ago it was, halving every two weeks, and breaks a tie by name; `name` ignores case. Anything else is refused with `422 bad-by`. */
+                    by?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1922,6 +1925,23 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["TagsInUse"];
+                    };
+                };
+                /** @description The key was understood and refused. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "bad-by";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
                     };
                 };
             };
@@ -2266,11 +2286,14 @@ export interface paths {
         };
         /**
          * Read the destinations the pool holds
-         * @description A read of pool state: it answers at once, cannot fail, and probes nothing. Retired ones are listed, since a routing record may still name one. Not paginated: there are as many destinations as a person made. Which destinations exist is **not** stable for the life of a connection — a client re-reads rather than caching for the session.
+         * @description A read of pool state: it answers at once, and probes nothing. By frecency unless read by name, where a use is a routing record naming the destination, counted as `/remembered` counts one. Retired ones are listed, since a routing record may still name one. Not paginated: there are as many destinations as a person made. Which destinations exist is **not** stable for the life of a connection — a client re-reads rather than caching for the session.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description `frecency` (default) or `name`. Frecency weighs every use by how long ago it was, halving every two weeks, and breaks a tie by name; `name` ignores case. Anything else is refused with `422 bad-by`. */
+                    by?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -2284,6 +2307,23 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["Destinations"];
+                    };
+                };
+                /** @description The key was understood and refused. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "bad-by";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
                     };
                 };
             };
@@ -2707,11 +2747,13 @@ export interface paths {
         };
         /**
          * Read what a field has already held on one destination
-         * @description The same question `/candidates` asks, answered from the other side: `/candidates` says what the destination offers, this says what the pool's own routing records have used, with how often and when last. **Nothing goes and looks**, so it answers whether or not the destination can be reached — which is most of what makes a place still typeable against an unmounted drive. Facts and not an order: which to put first is presentation, and belongs to whatever draws it. Per destination, never pool-wide, because a place in one vault means nothing in another. A `delivered` record counts outright; a `pending` one counts unless its delivery was abandoned. Capped rather than paginated, on the same terms `/candidates` is.
+         * @description The same question `/candidates` asks, answered from the other side: `/candidates` says what the destination offers, this says what the pool's own routing records have used, with how often and when last. **Nothing goes and looks**, so it answers whether or not the destination can be reached — which is most of what makes a place still typeable against an unmounted drive. By frecency unless read by name, so a caller draws them as they come. Per destination, never pool-wide, because a place in one vault means nothing in another. A `delivered` record counts outright; a `pending` one counts unless its delivery was abandoned. Capped rather than paginated, on the same terms `/candidates` is.
          */
         get: {
             parameters: {
                 query: {
+                    /** @description `frecency` (default) or `name`. Frecency weighs every use by how long ago it was, halving every two weeks, and breaks a tie by name; `name` ignores case. Anything else is refused with `422 bad-by`. */
+                    by?: string;
                     /** @description Which capability's records to read. One nothing was ever routed with answers no places. */
                     capability: string;
                     /** @description A property of that capability's arguments. One no record carries answers no places. */
@@ -2745,6 +2787,23 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "unknown-destination";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description The key was understood and refused. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "bad-by";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -3087,24 +3146,44 @@ export interface paths {
         };
         /**
          * Read the routing templates the pool holds
-         * @description A saved routing decision: a destination, a capability, the arguments as patterns, how its folder is treated, and the tag that applies it. A read of pool state, on `/v1/destinations`' terms — it answers at once, cannot fail, and asks the destination nothing. Not paginated: there are as many templates as a person made.
+         * @description A saved routing decision: a destination, a capability, the arguments as patterns, how its folder is treated, and the tag that applies it. A read of pool state, on `/v1/destinations`' terms — it answers at once and asks the destination nothing. By frecency unless read by name, where a use is a routing record made from the template, fired or taken by hand, counted as `/remembered` counts one. Not paginated: there are as many templates as a person made.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description `frecency` (default) or `name`. Frecency weighs every use by how long ago it was, halving every two weeks, and breaks a tie by name; `name` ignores case. Anything else is refused with `422 bad-by`. */
+                    by?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description Every template the pool holds, oldest first. */
+                /** @description Every template the pool holds. */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": components["schemas"]["RoutingTemplates"];
+                    };
+                };
+                /** @description The key was understood and refused. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "bad-by";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
                     };
                 };
             };

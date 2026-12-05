@@ -21,6 +21,7 @@
   import { narrowed } from "$lib/candidate-list";
   import type { FilterKind } from "$lib/filter";
   import { STATE_WORD } from "$lib/said";
+  import { steady } from "$lib/steady";
   import { triggeredBy } from "$lib/templates";
   import { TRIGGER_NAMESPACE } from "$lib/trigger";
 
@@ -140,7 +141,7 @@
     readonly template: string | undefined;
   };
 
-  const lines = $derived.by((): readonly Line[] => {
+  const listed = $derived.by((): readonly Line[] => {
     const counted = $inUse.map((use) => ({
       name: use.name,
       count: surface === "queue" ? use.unprocessed : use.items,
@@ -172,6 +173,14 @@
           filter.tags.includes(use.name) ||
           (surface === "queue" && use.template !== undefined),
       );
+  });
+
+  /** The order the panel opened with, kept while it stays open. */
+  const keep = steady<Line>((line) => line.name);
+  const lines = $derived.by(() => {
+    if (open) return keep.hold(listed);
+    keep.reset();
+    return listed;
   });
 
   const matched = $derived.by(() => {

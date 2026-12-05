@@ -1,3 +1,4 @@
+import type { Timestamp } from "./domain/ids";
 import type { Position } from "./domain/position";
 
 /** Two variants only: anything that is not a domain refusal throws. */
@@ -36,6 +37,24 @@ export type FeedKey = "capture" | "processed";
 export const FEED_KEYS: readonly FeedKey[] = ["capture", "processed"];
 
 export type FeedPageRequest = PageRequest & { readonly by?: FeedKey };
+
+/** What a list a person picks from is read by: frecency, or name. */
+export type PickKey = "frecency" | "name";
+
+export const PICK_KEYS: readonly PickKey[] = ["frecency", "name"];
+
+/**
+ * A pick key as the store reads it. Frecency is relative to a moment, so the
+ * store is handed the moment and the half-life rather than reading a clock or
+ * holding a constant of its own.
+ */
+export type Ranking =
+  | {
+      readonly by: "frecency";
+      readonly now: Timestamp;
+      readonly halfLifeMs: number;
+    }
+  | { readonly by: "name" };
 
 /** Capture time where it names no key. */
 export type FeedPage = OrderedPage & { readonly by?: FeedKey };

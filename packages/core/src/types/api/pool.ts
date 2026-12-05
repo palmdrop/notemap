@@ -3,6 +3,7 @@ import type {
   FeedPageRequest,
   Page,
   PageRequest,
+  PickKey,
   Result,
   Slice,
 } from "../result";
@@ -168,9 +169,9 @@ export interface ViewsApi {
 export interface TagsApi {
   /**
    * Whole and unpaginated: a caller completing a tag holds the set and matches
-   * it itself.
+   * it itself. By frecency unless asked by name.
    */
-  inUse(): Promise<readonly TagUse[]>;
+  inUse(by?: PickKey): Promise<readonly TagUse[]>;
 }
 
 export interface SourcesApi {
@@ -202,8 +203,11 @@ export interface EnrichmentApi {
 }
 
 export interface DestinationsApi {
-  /** Instant and probing nothing; retired ones included, since a record may still name one. */
-  list(): Promise<readonly Destination[]>;
+  /**
+   * Instant and probing nothing; retired ones included, since a record may
+   * still name one. By frecency unless asked by name.
+   */
+  list(by?: PickKey): Promise<readonly Destination[]>;
   /** The one call that reaches the outside world. Absent means no destination has that id. */
   describe(
     id: DestinationId,
@@ -240,6 +244,7 @@ export interface DestinationsApi {
   remembered(
     id: DestinationId,
     request: Omit<RememberedRequest, "destination">,
+    by?: PickKey,
   ): Promise<RememberedAnswer | undefined>;
   /**
    * Whether it is really there, which describing never asks. Writes nothing.
@@ -273,8 +278,8 @@ export interface DestinationsApi {
 }
 
 export interface TemplatesApi {
-  /** Instant and asking nothing: what the pool holds, oldest first. */
-  list(): Promise<readonly RoutingTemplate[]>;
+  /** Instant and asking nothing: what the pool holds, by frecency unless asked by name. */
+  list(by?: PickKey): Promise<readonly RoutingTemplate[]>;
   get(id: RoutingTemplateId): Promise<RoutingTemplate | undefined>;
 
   create(

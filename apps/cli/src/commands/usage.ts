@@ -12,7 +12,7 @@ export const USAGE = `notemap — capture into a Notemap pool, online or not
   notemap drain [--watch]         send what waits; --watch until stopped
   notemap outbox                  list what waits
   notemap dismiss ID              let go of one operation
-  notemap tags                    the tags the cache holds
+  notemap tags [--by name]        the tags the cache holds, by frecency or by name
   notemap completion SHELL        bash, zsh or fish
 
 Configured by ~/.config/notemap/cli.json ({ "url", "tokenFile", "picker" }),

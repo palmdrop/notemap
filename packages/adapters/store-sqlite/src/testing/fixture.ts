@@ -26,6 +26,7 @@ import type {
   JsonObject,
   MintableId,
   PayloadTypeName,
+  Ranking,
   RoutingRecord,
   RoutingRecordId,
   RoutingTemplateId,
@@ -42,6 +43,15 @@ export const TEXT = "text" as PayloadTypeName;
 
 export function at(value: string): Timestamp {
   return value as Timestamp;
+}
+
+export const BY_NAME: Ranking = { by: "name" };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Frecency read at `now`, with the pool's two-week half-life unless told otherwise. */
+export function frecencyAt(now: string, halfLifeMs = 14 * DAY_MS): Ranking {
+  return { by: "frecency", now: at(now), halfLifeMs };
 }
 
 /**

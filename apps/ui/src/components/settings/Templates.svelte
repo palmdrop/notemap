@@ -15,6 +15,7 @@
   import TemplatePage from "$components/settings/Template.svelte";
   import TemplateForm from "$components/settings/TemplateForm.svelte";
   import Section from "$components/settings/Section.svelte";
+  import { byName } from "$lib/by-name";
   import { client } from "$lib/client";
   import {
     capabilityHeld,
@@ -261,7 +262,7 @@
           </p>
         {/if}
 
-        {#each $templates as each (each.id)}
+        {#each byName($templates) as each (each.id)}
           {@const destination = $destinations.find(
             (held) => held.id === each.destination,
           )}

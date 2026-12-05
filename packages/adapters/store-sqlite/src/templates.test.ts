@@ -1,11 +1,19 @@
-import type { DestinationId, RoutingTemplateId, TagName } from "@notemap/core";
+import type {
+  DestinationId,
+  Ranking,
+  RoutingRecordId,
+  RoutingTemplateId,
+  TagName,
+} from "@notemap/core";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { SqlitePoolStore } from "./pool-store";
 import {
   at,
+  BY_NAME,
   capture,
   destination,
+  frecencyAt,
   putDestinations,
   putTemplates,
   reserved,
@@ -27,7 +35,7 @@ function pool(): { pool: SqlitePoolStore } {
 }
 
 describe("the routing templates a pool holds", () => {
-  it("reads back what was written, oldest first", async () => {
+  it("reads back what was written, by name and then id", async () => {
     const { pool: p } = pool();
     await putDestinations(p, destination());
     await putTemplates(
@@ -36,7 +44,7 @@ describe("the routing templates a pool holds", () => {
       template(),
     );
 
-    expect((await p.routingTemplates()).map((each) => each.id)).toEqual([
+    expect((await p.routingTemplates(BY_NAME)).map((each) => each.id)).toEqual([
       "tpl-daily",
       "tpl-research",
     ]);
@@ -114,7 +122,7 @@ describe("the routing templates a pool holds", () => {
 
     await putTemplates(p, template(), template({ id: "tpl-daily" }));
 
-    expect(await p.routingTemplates()).toHaveLength(2);
+    expect(await p.routingTemplates(BY_NAME)).toHaveLength(2);
   });
 
   it("does not stand in the way of deleting the destination it names", async () => {
@@ -193,7 +201,7 @@ describe("the routing templates a pool holds", () => {
       tx.deleteRoutingTemplate("tpl-research" as RoutingTemplateId),
     );
 
-    expect(await p.routingTemplates()).toEqual([]);
+    expect(await p.routingTemplates(BY_NAME)).toEqual([]);
   });
 });
 
@@ -257,5 +265,72 @@ describe("a record made from a template", () => {
     });
 
     expect((await p.routingRecords(item.id))[0]?.applied).toBeUndefined();
+  });
+});
+
+describe("templates by frecency", () => {
+  async function routedThrough(
+    p: SqlitePoolStore,
+    template: string,
+    id: string,
+    when: string,
+  ) {
+    const item = capture({ id });
+    await p.transaction(async (tx) => {
+      await tx.insertItem(item);
+      await tx.insertRoutingRecord({
+        ...reserved(item, { id: `routing-${id}`, at: when }),
+        state: "delivered",
+        applied: {
+          template: template as RoutingTemplateId,
+          firedByTag: false,
+        },
+      });
+    });
+  }
+
+  it("puts the template routed through lately first, and the unused by name", async () => {
+    const { pool: p } = pool();
+    await putDestinations(p, destination());
+    await putTemplates(
+      p,
+      template({ id: "tpl-zed", name: "Zed" }),
+      template({ id: "tpl-beta", name: "beta" }),
+      template({ id: "tpl-alpha", name: "Alpha" }),
+    );
+    await routedThrough(p, "tpl-zed", "item-1", "2026-09-06T10:00:00.000Z");
+
+    const order = async (ranking: Ranking) =>
+      (await p.routingTemplates(ranking)).map((each) => each.id);
+
+    expect(await order(frecencyAt("2026-09-07T10:00:00.000Z"))).toEqual([
+      "tpl-zed",
+      "tpl-alpha",
+      "tpl-beta",
+    ]);
+    expect(await order(BY_NAME)).toEqual(["tpl-alpha", "tpl-beta", "tpl-zed"]);
+  });
+
+  it("does not count a record that was withdrawn", async () => {
+    const { pool: p } = pool();
+    await putDestinations(p, destination());
+    await putTemplates(
+      p,
+      template({ id: "tpl-zed", name: "Zed" }),
+      template({ id: "tpl-alpha", name: "Alpha" }),
+    );
+    await routedThrough(p, "tpl-zed", "item-1", "2026-09-06T10:00:00.000Z");
+    await p.transaction((tx) =>
+      tx.setRoutingRecordWithdrawn(
+        "routing-item-1" as RoutingRecordId,
+        at("2026-09-06T11:00:00.000Z"),
+      ),
+    );
+
+    expect(
+      (await p.routingTemplates(frecencyAt("2026-09-07T10:00:00.000Z"))).map(
+        (each) => each.id,
+      ),
+    ).toEqual(["tpl-alpha", "tpl-zed"]);
   });
 });

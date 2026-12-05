@@ -157,7 +157,7 @@ describe("the tags in use", () => {
     expect(await body(response)).toEqual({ values: [] });
   });
 
-  it("answers every tag with its count, most used first", async () => {
+  it("answers every tag with its count, most used first by frecency", async () => {
     const app = serving();
     const [first, second] = await captureMany(app, 2);
     await send(app, `/v1/items/${first}/tag`, { tag: "kind/quote" });
@@ -169,6 +169,36 @@ describe("the tags in use", () => {
         { name: "kind/quote", items: 2, unprocessed: 2 },
         { name: "project/fiction-a", items: 1, unprocessed: 1 },
       ],
+    });
+  });
+
+  it("answers by name when read by name, ignoring case", async () => {
+    const app = serving();
+    const [first, second] = await captureMany(app, 2);
+    await send(app, `/v1/items/${first}/tag`, { tag: "zeal" });
+    await send(app, `/v1/items/${second}/tag`, { tag: "zeal" });
+    await send(app, `/v1/items/${first}/tag`, { tag: "Beta" });
+    await send(app, `/v1/items/${first}/tag`, { tag: "alpha" });
+
+    const names = (await body(await app.request("/v1/tags?by=name"))) as {
+      values: { name: string }[];
+    };
+
+    expect(names.values.map((tag) => tag.name)).toEqual([
+      "alpha",
+      "Beta",
+      "zeal",
+    ]);
+  });
+
+  it("refuses a key it does not know, naming the ones it does", async () => {
+    const app = serving();
+
+    const response = await app.request("/v1/tags?by=uses");
+
+    expect(response.status).toBe(422);
+    expect(await body(response)).toMatchObject({
+      error: { code: "bad-by" },
     });
   });
 

@@ -11,6 +11,7 @@
   import { client } from "$lib/client";
   import { nameOf } from "$lib/destinations";
   import { placeOf } from "$lib/templates";
+  import { steady } from "$lib/steady";
 
   /**
    * A batch is routed by a template with a trigger tag, or not at all. Its
@@ -28,10 +29,16 @@
   } = $props();
 
   const templates = client.templates.all;
+  /** In the order the sheet opened with, for as long as it stays open. */
+  const keep = steady<RoutingTemplate & { triggerTag: string }>(
+    (template) => template.id,
+  );
   const triggered = $derived(
-    $templates.filter(
-      (template): template is RoutingTemplate & { triggerTag: string } =>
-        typeof template.triggerTag === "string",
+    keep.hold(
+      $templates.filter(
+        (template): template is RoutingTemplate & { triggerTag: string } =>
+          typeof template.triggerTag === "string",
+      ),
     ),
   );
 

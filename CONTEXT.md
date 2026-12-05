@@ -261,11 +261,19 @@ relay does it before it captures, and the pool only ever sees tags.
 _Avoid_: hashtag parsing, inline tags, tag line (for the whole rule)
 
 **Tags in use**:
-Every tag the pool carries, each with the number of items carrying it and how many of those are
-unprocessed. A reading of what classification has produced, never a vocabulary: it is what a person
+Every tag the pool carries, by **frecency** unless asked by name, each with the number of items
+carrying it and how many of those are unprocessed. A reading of what classification has produced, never a vocabulary: it is what a person
 is offered while they type, and a tag no item carries simply is not in it. An item that was revised still counts: it is a real
 item still carrying its tags, and the revision that copied them is another one.
 _Avoid_: tag list, taxonomy, vocabulary, autocomplete
+
+**Frecency**:
+How much something has been used, with recent use weighing more: each use counts half as much for
+every fourteen days since it was made, and the uses are summed. The order the pool answers a list a
+person picks from in, unless the read asks for name order instead. A use of a tag is its being
+applied to an item, by anyone; a use of a routing template, a destination or a **remembered
+place** is a routing record naming it that was delivered or is still owed. A tie breaks by name.
+_Avoid_: recency, popularity, most used, score
 
 **Payload type**:
 What a capture mechanically *is*. Determined by what arrived, never a judgement. Adapters declare
@@ -594,8 +602,8 @@ One value a capability's argument field has already held on one destination, wit
 routing records used it and when the last of them was. Answered by the pool from its own records,
 never by going and looking, so it is offered while the destination itself is out of reach — which
 is what distinguishes it from a **candidate**, the destination's own answer about what a field
-could hold. Per destination, because a place in one vault means nothing in another. Facts and not
-an order: whatever draws them ranks them. A remembered place the destination's listing does not
+could hold. Per destination, because a place in one vault means nothing in another. Answered by
+**frecency** unless asked by name. A remembered place the destination's listing does not
 hold is **gone**, which is said rather than silently re-created.
 _Avoid_: recent, history, favourite, suggestion
 

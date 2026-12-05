@@ -1,5 +1,12 @@
 import type { JsonSchema, JsonValue, SchemaIssue } from "../json";
-import type { FeedPage, OrderedPage, Page, Result, Slice } from "../result";
+import type {
+  FeedPage,
+  OrderedPage,
+  Page,
+  Ranking,
+  Result,
+  Slice,
+} from "../result";
 import type { Action, ActionQuery } from "../domain/action-log";
 import type {
   Asset,
@@ -340,9 +347,10 @@ export interface PoolReads {
   counts(since?: Timestamp): Promise<Counts>;
 
   /**
-   * Ordered most used first, then by name, so a completion list needs no sort.
+   * Ordered as asked, so a completion list needs no sort. A use is a tag
+   * applied to an item, at the moment it was applied.
    */
-  tagsInUse(): Promise<readonly TagUse[]>;
+  tagsInUse(ranking: Ranking): Promise<readonly TagUse[]>;
 
   /** Every source the pool has an item from, most recently captured first. */
   sourcesInUse(): Promise<readonly SourceUse[]>;
@@ -357,10 +365,16 @@ export interface PoolReads {
    * counts unless its delivery was abandoned, which is why this reaches the job
    * and is not a query over records alone.
    */
-  remembered(request: RememberedRequest): Promise<RememberedAnswer>;
+  remembered(
+    request: RememberedRequest,
+    ranking: Ranking,
+  ): Promise<RememberedAnswer>;
 
-  /** Every destination the pool holds, retired ones included, oldest first. */
-  destinations(): Promise<readonly Destination[]>;
+  /**
+   * Every destination the pool holds, retired ones included, ordered as asked.
+   * A use is a routing record naming it, counted as `remembered` counts one.
+   */
+  destinations(ranking: Ranking): Promise<readonly Destination[]>;
   destination(id: DestinationId): Promise<Destination | undefined>;
   /** A reservation still to land counts as much as a delivered record: both name it. */
   destinationEverNamed(id: DestinationId): Promise<boolean>;
@@ -368,8 +382,11 @@ export interface PoolReads {
   /** Only a setting someone has changed. Whole and unnarrowed, on `destinations()`'s terms. */
   poolSettings(): Promise<readonly PoolSettingRecord[]>;
 
-  /** Every routing template the pool holds, oldest first. */
-  routingTemplates(): Promise<readonly RoutingTemplate[]>;
+  /**
+   * Every routing template the pool holds, ordered as asked. A use is a routing
+   * record made from it, fired or taken by hand, counted as `remembered` counts one.
+   */
+  routingTemplates(ranking: Ranking): Promise<readonly RoutingTemplate[]>;
   routingTemplate(id: RoutingTemplateId): Promise<RoutingTemplate | undefined>;
   /** At most one: a trigger tag is claimed by one template or by none. */
   routingTemplateByTriggerTag(

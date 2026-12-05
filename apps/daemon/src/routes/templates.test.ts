@@ -101,6 +101,22 @@ describe("the templates a pool holds", () => {
     expect(await list(host)).toHaveLength(1);
   });
 
+  it("answers by name when read by name, and refuses a key it does not know", async () => {
+    const host = serving();
+    const destination = await vault(host);
+    await created(host, destination, { name: "Zed" });
+    await created(host, destination, { name: "alpha" });
+
+    const named = (await body(
+      await host.app.request("/v1/templates?by=name"),
+    )) as { values: Declared[] };
+    const refused = await host.app.request("/v1/templates?by=oldest");
+
+    expect(named.values.map((each) => each.name)).toEqual(["alpha", "Zed"]);
+    expect(refused.status).toBe(422);
+    expect(await body(refused)).toMatchObject({ error: { code: "bad-by" } });
+  });
+
   it("names the template it made in Location", async () => {
     const host = serving();
     const destination = await vault(host);

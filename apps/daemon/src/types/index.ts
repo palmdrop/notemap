@@ -1,6 +1,7 @@
 import type {
   FeedFilter,
   FeedKey,
+  PickKey,
   Position,
   ReadOrder,
   SchemaIssue,
@@ -119,6 +120,10 @@ export type SurfaceFilterQuery = FilterQuery<SurfaceFilter>;
 
 export type FeedKeyQuery =
   | { readonly ok: true; readonly by: FeedKey }
+  | { readonly ok: false; readonly refusal: DaemonRefusal };
+
+export type PickKeyQuery =
+  | { readonly ok: true; readonly by: PickKey }
   | { readonly ok: false; readonly refusal: DaemonRefusal };
 
 export type OrderedPageQuery =

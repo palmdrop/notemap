@@ -2,8 +2,14 @@
 
 **Status**: Draft — capture, feed, assets, the action log, the queue, the archive, classification,
 editing, destinations, routing to one, pool settings, unfurling, storage and health are settled; the rest is stub
-**Last updated**: 2026-11-24
+**Last updated**: 2026-12-05
 **Shipped**:
+
+- 2026-12-05 — **`by` on `/v1/tags`, `/v1/templates`, `/v1/destinations` and
+  `/v1/destinations/{id}/remembered`: `frecency`, the default, or `name`.** The pool ranks what a
+  person picks from, so every client draws the same order; `/remembered` is no longer facts
+  without an order. ([plan](../plans/frecency-ordering.md),
+  [ADR 78](../adr/0078-the-pool-orders-what-a-person-picks-from-by-frecency.md))
 
 - 2026-11-19 — **`GET /v1/counts?since=` adds `captured`**, every capture from that instant on,
   revisions not counted (2026-11-24); anything that is not an instant is `422 bad-since`.
@@ -1085,6 +1091,34 @@ Both answer `200 OK` with the `Item` as it now stands.
   ([core.md](core.md#classification)). A tag whose record was cancelled or abandoned is live again,
   because there is then nothing it filed that stands.
 
+### Lists a person picks from
+
+`GET /v1/tags`, `GET /v1/templates`, `GET /v1/destinations` and
+`GET /v1/destinations/{id}/remembered` answer in one order, which the pool decides
+([ADR 78](../adr/0078-the-pool-orders-what-a-person-picks-from-by-frecency.md)).
+
+| Parameter | Default    | Meaning                                     |
+| --------- | ---------- | ------------------------------------------- |
+| `by`      | `frecency` | `frecency` or `name`: what the list is read by |
+
+- **`frecency` sums every use, each weighing half as much per fourteen days since it was made**,
+  and breaks a tie by name. So something in use this week sorts above something worn out last
+  year, and among things never used, names decide.
+- **What a use is, per list.** For a tag, its being applied to an item, by anyone, at the moment
+  it was applied. For a template, a routing record made from it, whether its tag fired it or a
+  person took it by hand. For a destination, a routing record naming it. For a remembered place, a
+  routing record that used the value. A record counts if it is delivered, or pending and not
+  abandoned, and not withdrawn.
+- **`name` ignores case**, and breaks a tie by the exact name and then the id.
+- **The order is the answer and the score is not.** A score is relative to the moment it was
+  read, and means nothing once a client has kept it. A client wanting another order sorts what it
+  holds.
+- `by` is the feed's word: there `order` is the direction and `by` the key. Neither list here has
+  a direction worth reversing, so neither takes `order`. Anything but the two keys is
+  `422 bad-by` carrying what was sent and `allowed`.
+- **The order moves with time**, so two reads a week apart may disagree with nothing written in
+  between.
+
 ### The tags in use
 
 `GET /v1/tags` — every tag the pool carries, so a client can complete one instead of asking a
@@ -1094,8 +1128,8 @@ person to remember it.
 { "values": [ { "name": "kind/quote", "items": 12, "unprocessed": 3 } ] }
 ```
 
-- **Most used first, then by name**, which is the order a completion list wants and saves every
-  client sorting the same way.
+- **By frecency unless read by name** (amended 2026-12-05; it was most used first), on the terms
+  of [lists a person picks from](#lists-a-person-picks-from).
 - **Not paginated, and not narrowed by a prefix.** There is no `prefix` parameter: the set is small, a client
   holds the whole of it, and filtering it as somebody types is then instant and works once the pool
   goes out of reach. A `prefix` would be the opposite trade — a request per keystroke, and nothing
@@ -1243,8 +1277,9 @@ optional:
 ### Destinations
 
 `GET /v1/destinations` — the destinations the pool holds. A read of pool state
-([ADR 20](../adr/0020-destinations-are-pool-state.md)): it answers at once, cannot fail, and
-probes nothing.
+([ADR 20](../adr/0020-destinations-are-pool-state.md)): it answers at once and probes nothing. By
+frecency unless read by name, on the terms of [lists a person picks from](#lists-a-person-picks-from)
+(amended 2026-12-05; it was creation order).
 
 ```json
 {
@@ -1301,8 +1336,8 @@ probes nothing.
   and unavailable, and cannot build arguments until the destination describes itself again.
 - Retired destinations are listed. A client shows them as not offered for routing rather than
   hiding them, because a record may still name one.
-- Not paginated and never refused: there are as many destinations as a person made. An empty
-  `values` means none exists, which is a fact rather than an error.
+- Not paginated, and refused only for a `by` it does not know: there are as many destinations as
+  a person made. An empty `values` means none exists, which is a fact rather than an error.
 - **Which destinations exist is no longer stable for the life of a connection** (revised
   2026-08-17). It was, when wiring one meant a restart. A client re-reads rather than caching for
   the session, and what each can do is re-read per request as it always was.
@@ -1493,7 +1528,9 @@ A config account is not stored, so removing one is `404 no-such-account`.
 ### Routing templates
 
 `GET /v1/templates` — the templates the pool holds. A read of pool state on `/v1/destinations`'
-terms: it answers at once, cannot fail, and asks no destination anything.
+terms: it answers at once and asks no destination anything. By frecency unless read by name, on
+the terms of [lists a person picks from](#lists-a-person-picks-from) (amended 2026-12-05; it was
+oldest first).
 
 ```json
 {

@@ -23,6 +23,7 @@ import {
   updateDestinationRequestSchema,
 } from "../schemas/destination";
 import { readBody } from "../utils/body";
+import { readPickKey } from "../utils/query";
 import { givenOf, unmetGiven } from "./given";
 import { json, refuse } from "../utils/responses";
 
@@ -52,8 +53,14 @@ const reaching = (): AbortSignal => AbortSignal.timeout(REACH_DEADLINE_MS);
 
 /** A read of pool state: it answers at once, cannot fail, and probes nothing. */
 export function destinationsHandler(pool: Pool) {
-  return async (): Promise<Response> =>
-    json({ values: (await pool.destinations.list()).map(declared) }, 200);
+  return async (context: Context): Promise<Response> => {
+    const key = readPickKey(new URL(context.req.url));
+    if (!key.ok) return refuse(key.refusal);
+    return json(
+      { values: (await pool.destinations.list(key.by)).map(declared) },
+      200,
+    );
+  };
 }
 
 export function destinationKindsHandler(pool: Pool) {
@@ -220,11 +227,14 @@ export function destinationRememberedHandler(pool: Pool) {
     const capability = (context.req.query("capability") ??
       "") as CapabilityName;
     const field = context.req.query("field") ?? "";
+    const key = readPickKey(new URL(context.req.url));
+    if (!key.ok) return refuse(key.refusal);
 
-    const answer = await pool.destinations.remembered(id, {
-      capability,
-      field,
-    });
+    const answer = await pool.destinations.remembered(
+      id,
+      { capability, field },
+      key.by,
+    );
 
     return answer === undefined
       ? json(errorBody({ kind: "unknown-destination", destination: id }), 404)

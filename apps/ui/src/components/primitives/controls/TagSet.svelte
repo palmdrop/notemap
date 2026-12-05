@@ -21,6 +21,7 @@
     slide,
     unfold,
   } from "$lib/motion";
+  import { steady } from "$lib/steady";
   import { TRIGGER_NAMESPACE } from "$lib/trigger";
 
   /**
@@ -58,7 +59,7 @@
     onremove,
   }: {
     names: readonly string[];
-    /** What the pool already carries, most used first. Completion, never a limit. */
+    /** What the pool already carries, in the pool's order. Completion, never a limit. */
     offered?: readonly string[];
     /**
      * The template this tag applies, where it applies one. A tag that files the
@@ -202,8 +203,16 @@
     );
   });
 
+  /** The order the offer opened with, kept while it stays open. */
+  const keep = steady<string>((name) => name);
+  const ordered = $derived.by(() => {
+    if (adding || field) return keep.hold(offered);
+    keep.reset();
+    return offered;
+  });
+
   const entries = $derived<readonly CandidateEntry[]>(
-    offered
+    ordered
       .filter((name) => !names.includes(name))
       .map((name) => ({ label: name, value: name })),
   );
@@ -249,8 +258,8 @@
   }
 
   /**
-   * While the line is empty, a handful of the most used, then every trigger
-   * tag apart beneath them; typed into, every match in the order it matched,
+   * While the line is empty, a handful of the first offered, then every
+   * trigger tag apart beneath them; typed into, every match in the order it matched,
    * plus a last row for a name no offer holds — how a fresh tag is created. It
    * is the only row, and so the one marked, exactly where nothing matched at
    * all.
@@ -283,7 +292,7 @@
   $effect(() => {
     // Whatever the walk was on stops meaning anything once the offer beneath
     // it has changed. A line with nothing typed marks nothing: a reflex `⏎`
-    // after `+` must not classify the item with whatever is most used.
+    // after `+` must not classify the item with whatever is offered first.
     void rows;
     at = draft.trim() === "" ? undefined : 0;
   });

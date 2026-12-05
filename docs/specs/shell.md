@@ -1,8 +1,13 @@
 # Spec: The web shell
 
 **Status**: Implemented
-**Last updated**: 2026-12-03
+**Last updated**: 2026-12-05
 **Shipped**:
+
+- 2026-12-05 — **Pickers draw the pool's frecency order, and keep it while open.** Tags, templates,
+  destinations and remembered places come ranked from the pool and are not ranked again here; an
+  open offer does not reorder as the pool is read again, and settings lists by name. See
+  [frecency-ordering](../plans/frecency-ordering.md).
 
 - 2026-12-03 — **The Raycast form captures whole.** Its tags, and what a trigger tag asks, travel
   with the capture as the web shell's do, so a capture is held whole or not at all and is never made
@@ -1890,8 +1895,8 @@ under it)*, above what the destination merely offers, under their own label, wit
 was used and when, beneath the path rather than beside it** — the path is the thing being read and
 it never truncates to leave room for a count. They come from the pool rather than from the browser, so
 they are not per-browser, not invisible to the mirror, and not a second copy of what the routing
-records already hold; the pool answers the facts and the shell ranks, which keeps a change of mind
-about most-used against most-recent a change here alone. The best of them is offered as a **greyed
+records already hold. The pool ranks them by **frecency** and the shell draws them as they come
+*(2026-12-05; the shell ranked them, most used first)*. The first that continues the line is offered as a **greyed
 continuation** after the caret, matched case-sensitively — the ghost is drawn as the text still to
 come, so a match that only holds when case is ignored would draw a path over the one taking it
 would write. The list beneath narrows by the one rule every line narrows by — a place is found by a
@@ -2726,11 +2731,22 @@ the line is drawn out across room already held, rather than widening into it and
 is done. Beneath it is an **absolute panel** —
 *amended 2026-09-15: it used to sit in the flow, which shifted whatever was below the row; an
 absolute panel still extends the process surface's scrolling middle, so it stays reachable there
-too* — holding the pool's offer: the eight most used while the line is empty, the whole list the
-line narrows to once it is typed into, minus what the item carries either way. **While the line is
-empty, the trigger tags are apart** *(2026-10-01; they were mixed in among the rest by use)*: every
-one beneath the eight, ruled off from them, since a tag that files the item is not read among the
-ones that say what it is. Typed into, the rule goes and each match takes its place by how it
+too* — holding the pool's offer: the first eight in the pool's order while the line is empty, the
+whole list the line narrows to once it is typed into, minus what the item carries either way. The
+order is **frecency**, the pool's and not the shell's *(2026-12-05; it was most used first)*.
+**While the line is empty, the trigger tags are apart** *(2026-10-01; they were mixed in among the
+rest by use)*: every one beneath the eight, ruled off from them, since a tag that files the item is
+not read among the ones that say what it is. They come in the pool's order too, and a declared
+trigger tag nothing carries yet comes last *(2026-12-05; it came first)*.
+
+**An open offer keeps the order it opened with** *(2026-12-05)*. The pool's tags are read again as
+classification drains, and a list reordered under the pointer takes the row that moved there
+rather than the row that was aimed at. While the line, the sheet or the filter panel is open, what
+it offered stays where it was, a tag that arrives is added at the end, and one that has gone is
+dropped. Closed and opened again, it takes the order as it stands. The Quick route, the batch route
+and the route page's choice of template or destination keep theirs on the same terms, for as long
+as the sheet or the item is open. **Settings lists templates and destinations by name**, since a
+list a person manages stays where they left it. Typed into, the rule goes and each match takes its place by how it
 matched. The rule is not a row: the walk passes it as though it were not there. **Opened near the
 end of a line, the panel is drawn back to end where the line does** *(added 2026-09-29; below
 `wide` by day, the tags follow the capture across the body, and a panel hung from a `+` near its
@@ -2747,7 +2763,7 @@ it hangs from the start of the tags' own row, which never moves under it.
 *(amended 2026-09-15; the match `⏎` was about to take used to be unmarked, so `⏎` on a half-typed
 name that matched one created a second, unrelated tag instead of taking the match — `qu` then `⏎`
 made `qu` over `quote`)*. Nothing is marked while the line is empty: a reflex `⏎` after `+` puts
-the line away rather than classifying the item with whatever is most used. `⇥` completes what was
+the line away rather than classifying the item with whatever is offered first. `⇥` completes what was
 typed as far as the offer agrees, and once there is nothing left to complete walks the offer,
 moving the mark; `↑↓` and the pointer walk it too, without moving the caret out of the line, and
 the walk goes on from wherever the mark is — there is no dead press. `⏎` takes the marked row. A name no offer holds is the

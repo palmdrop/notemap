@@ -35,6 +35,20 @@ describe("the tags in use", () => {
     expect(read(client.tags.inUse)).toEqual([use("kind/quote", 2)]);
   });
 
+  it("holds them in the order the pool answered, without sorting them again", async () => {
+    const { client } = clientOver(() =>
+      inUse(use("project/a", 1), use("kind/quote", 9), use("b", 3)),
+    );
+
+    await client.tags.load();
+
+    expect(read(client.tags.inUse).map((one) => one.name)).toEqual([
+      "project/a",
+      "kind/quote",
+      "b",
+    ]);
+  });
+
   it("goes on answering the last list it read when the pool is out of reach", async () => {
     const { client, transport } = clientOver(() => inUse(use("kind/quote", 1)));
     await client.tags.load();

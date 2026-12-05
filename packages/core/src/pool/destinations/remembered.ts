@@ -4,6 +4,8 @@ import type {
   RememberedAnswer,
   RememberedRequest,
 } from "#types/domain/routing";
+import type { PickKey } from "#types/result";
+import { ranking } from "../ranking";
 
 /**
  * The other half of `candidates`: the same question — destination, capability,
@@ -20,9 +22,13 @@ export async function remembered(
   ports: PoolPorts,
   id: DestinationId,
   request: Omit<RememberedRequest, "destination">,
+  by?: PickKey,
 ): Promise<RememberedAnswer | undefined> {
   const destination = await ports.store.destination(id);
   if (destination === undefined) return undefined;
 
-  return ports.store.remembered({ ...request, destination: id });
+  return ports.store.remembered(
+    { ...request, destination: id },
+    ranking(ports, by),
+  );
 }
