@@ -116,14 +116,14 @@
         label="Discard"
         danger
         command="discard"
-        disabled={by("discard")?.refusal !== undefined}
+        why={by("discard")?.refusal}
         onclick={() => run("discard")}
       />
       <BarAction
         icon="check"
         label="Manual"
         command="manual"
-        disabled={by("manual")?.refusal !== undefined}
+        why={by("manual")?.refusal}
         onclick={() => run("manual")}
       />
     {/if}

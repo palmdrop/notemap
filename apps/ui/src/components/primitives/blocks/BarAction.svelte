@@ -12,7 +12,8 @@
    * One action in a bar. On a phone the main one is a wide filled block and
    * the others an icon over a word, with no box; in a wide toolbar each is an
    * icon beside its word. A main action that cannot be taken yet stays in its
-   * place, dashed, and the bar's line says why. `command` names the binding
+   * place, dashed, and the bar's line says why; any other is drawn as a
+   * disabled one, saying why in its title. `command` names the binding
    * a wide window shows in the tooltip.
    */
   let {
@@ -34,7 +35,7 @@
     danger?: boolean;
     disabled?: boolean;
     working?: boolean;
-    /** Why it cannot be taken: the main action is then dashed, not greyed. */
+    /** Why it cannot be taken: the main action is then dashed, any other greyed. */
     why?: string;
     command?: string;
     href?: string;
@@ -61,8 +62,8 @@
             : "border border-ink bg-ink text-paper active:bg-muted disabled:opacity-40"
         }`
       : `rounded-control px-2.5 ${head ? "flex-row gap-1.5 min-h-9" : short ? "min-h-9 min-w-9" : "flex-col gap-1 min-h-target text-small leading-none"} ${
-          why !== undefined ? "text-muted" : danger ? "text-danger" : "text-ink"
-        } active:bg-off-down disabled:opacity-40`,
+          danger ? "text-danger" : "text-ink"
+        } ${held ? "opacity-40" : "active:bg-off-down disabled:opacity-40"}`,
   );
 </script>
 
