@@ -2,22 +2,6 @@
 
 ## Shell — layout and interaction
 
-- [x] misc new design fixes:
-    - when sliding on mobile, sliding can happen even when scrolling, making capture rows look jittery
-    - sliding has no velocity, a quick flick does not slide open action menu - is there a library for this?
-    - sliding left for routing shows only routing icon, no text, unlike the actions when sliding right 
-    - always a layout shift on unfurl, even when there is data to show, looks like placeholder text is replaced by image. Also, when there is no image, unfurled link shows empty space - either we show no image at all or we add a visible placeholder image.
-    - search bar on mobile is just underline, looks like old design.
-    - no visual indication on capture row when marking something manual, not on desktop and not on mobile
-    - some options are no longer visible, like copying on hover, could be an icon?
-    - on a fresh load, queue/feed sometimes shows the load more icon that shows at the bottom of the view when the user scrolls faster than content can show. On a fresh load, it should not show, we should get skeleton or just a blank feed until it loads in. Also, when seeing the load more button, it should be centered.
-    - when hovering tags in the filter panel, the text becomes bolded, which is probably a remnant from the old design. The tags in that view act as multi-choice buttons, they should not change unless clicked.
-    - routing twice using routing tags shows only the first, the other one is hidden until the first one sends
-    - when an item is routed, the statusline shows "routed" + destination, with no space or other separator between, only visual separation is bold vs regular text, which feels like a remnant of the old design
-    - long path names of templates settings overlap with the tag icon + text on smaller screens. Need to truncate long paths.   
-    - All notes when opened scroll even when they do not need to, likely vh 100 which makes them overflow? 
-    - Loading screen (mobile PWA) has notemap in wrong font, should match sidebar, and the icon background does not match the rest of the screen, should be same grey/beige
-
 - [ ] show tags, templates, etc, by recency/frequency score, so that often-used items are easily accessible. Especially important on mobile.
 
 - [ ] keyboard shortcut for opening a link in a capture when navigating queue, instead of having to enter and click the link manually
