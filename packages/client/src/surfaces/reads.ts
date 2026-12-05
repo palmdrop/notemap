@@ -1,10 +1,13 @@
 import { answered, type Api } from "#api/http";
 import type { ItemSlice } from "#api/types";
+import { undrained } from "#outbox/undrained";
 import { MAX_WORDS } from "@notemap/text";
 
 import { readRefusal, saidBy, Unreachable } from "../errors";
 import type { Writable } from "../observable/observable";
 import {
+  answerStands,
+  belongs,
   cached,
   emptyPage,
   filterFor,
@@ -159,11 +162,26 @@ async function walk(
   try {
     const slice = await read(api, surface, page);
     state.update((current) => {
-      const items = cached(current, slice.values);
+      const unsent = undrained(current.outbox);
+      const standing = slice.values.filter((item) =>
+        answerStands(current, item, unsent),
+      );
+      const items = cached(current, standing);
       const held = answering(current, surface, page);
       if (held === undefined) return { ...current, items };
 
-      const landed = extended(stillHeld(page, held), slice);
+      // The pool says what is on the page, except of a copy kept over its
+      // answer, which is on it only where what is kept belongs there.
+      const landed = extended(stillHeld(page, held), {
+        ...slice,
+        values: slice.values.filter((item) => {
+          const kept = items.get(item.id);
+          return (
+            standing.includes(item) ||
+            (kept !== undefined && belongs(surface, held, kept))
+          );
+        }),
+      });
 
       return withReading({ ...current, items }, surface, {
         ...(rejoining ? rejoined(landed, held, items) : landed),
