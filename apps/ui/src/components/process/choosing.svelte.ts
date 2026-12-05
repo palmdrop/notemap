@@ -57,13 +57,13 @@ export class Choosing {
     this.#advance = advance;
   }
 
-  get destinations() {
-    return this.#steadyDestinations.hold(this.#destinations.current);
-  }
+  readonly destinations = $derived(
+    this.#steadyDestinations.hold(this.#destinations.current),
+  );
 
-  get templates() {
-    return this.#steadyTemplates.hold(this.#templates.current);
-  }
+  readonly templates = $derived(
+    this.#steadyTemplates.hold(this.#templates.current),
+  );
 
   /**
    * Why each entry cannot be taken, templates, destinations and the two by hand

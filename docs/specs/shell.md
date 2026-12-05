@@ -2737,17 +2737,8 @@ order is **frecency**, the pool's and not the shell's *(2026-12-05; it was most 
 **While the line is empty, the trigger tags are apart** *(2026-10-01; they were mixed in among the
 rest by use)*: every one beneath the eight, ruled off from them, since a tag that files the item is
 not read among the ones that say what it is. They come in the pool's order too, and a declared
-trigger tag nothing carries yet comes last *(2026-12-05; it came first)*.
-
-**An open offer keeps the order it opened with** *(2026-12-05)*. The pool's tags are read again as
-classification drains, and a list reordered under the pointer takes the row that moved there
-rather than the row that was aimed at. While the line, the sheet or the filter panel is open, what
-it offered stays where it was, a tag that arrives is added at the end, and one that has gone is
-dropped. Closed and opened again, it takes the order as it stands. The Quick route, the batch route
-and the route page's choice of template or destination keep theirs on the same terms, for as long
-as the sheet or the item is open. **Settings lists templates and destinations by name**, since a
-list a person manages stays where they left it. Typed into, the rule goes and each match takes its place by how it
-matched. The rule is not a row: the walk passes it as though it were not there. **Opened near the
+trigger tag nothing carries yet comes last *(2026-12-05; it came first)*. Typed into, the rule
+goes and each match takes its place by how it matched. The rule is not a row: the walk passes it as though it were not there. **Opened near the
 end of a line, the panel is drawn back to end where the line does** *(added 2026-09-29; below
 `wide` by day, the tags follow the capture across the body, and a panel hung from a `+` near its
 end ran off the side of the screen)*. *Amended 2026-10-01*: the browser holds it there. It is
@@ -2758,6 +2749,15 @@ where it stood as it slides shut, whatever the line does meanwhile — and hung 
 place rather than the line itself, which is gone the moment it closes *(2026-10-01; pinned against
 a line already gone, it jumped to the corner of the tags while it closed)*. Where a browser cannot anchor,
 it hangs from the start of the tags' own row, which never moves under it.
+
+**An open offer keeps the order it opened with** *(2026-12-05)*. The pool's tags are read again as
+classification drains, and a list reordered under the pointer takes the row that moved there
+rather than the row that was aimed at. While the line, the sheet or the filter panel is open, what
+it offered stays where it was, a tag that arrives is added at the end, and one that has gone is
+dropped. Closed and opened again, it takes the order as it stands. The Quick route, the batch route
+and the route page's choice of template or destination keep theirs on the same terms, for as long
+as the sheet or the item is open. **Settings lists templates and destinations by name**, since a
+list a person manages stays where they left it.
 
 **The first match is marked as soon as the line is typed into, and stays marked as it narrows**
 *(amended 2026-09-15; the match `⏎` was about to take used to be unmarked, so `⏎` on a half-typed

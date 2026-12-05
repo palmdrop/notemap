@@ -139,6 +139,7 @@
     adding = false;
     draft = "";
     stepping = undefined;
+    keep.reset();
   }
 
   /** The question put away unanswered: the tag stays off. */
@@ -205,11 +206,7 @@
 
   /** The order the offer opened with, kept while it stays open. */
   const keep = steady<string>((name) => name);
-  const ordered = $derived.by(() => {
-    if (adding || field) return keep.hold(offered);
-    keep.reset();
-    return offered;
-  });
+  const ordered = $derived(adding || field ? keep.hold(offered) : offered);
 
   const entries = $derived<readonly CandidateEntry[]>(
     ordered

@@ -94,6 +94,39 @@ test("lists the templates with where each files, and routes by one that asks not
   expect(firings.open.map((one) => one.record)).toEqual(["r1"]);
 });
 
+test("keeps the order it opened with while the pool ranks the templates anew", async () => {
+  const listed = { templates: TEMPLATES };
+  pool((request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/items/one") return json(200, anItem("one"));
+    if (route === "GET /v1/destinations") {
+      return json(200, {
+        values: [
+          { id: VAULT, name: "Vault", kind: "filesystem", settings: {} },
+        ],
+      });
+    }
+    if (route === "GET /v1/templates")
+      return json(200, { values: listed.templates });
+    return json(200, { values: [] });
+  });
+  await client.destinations.load();
+  await client.templates.load();
+  render(Quick, { item: "one", onclose: vi.fn() });
+  const order = () =>
+    screen
+      .getAllByRole("button", { name: /^(To the vault|Todo)/ })
+      .map((one) => one.textContent?.trim().split(/\s/)[0]);
+
+  await screen.findByRole("button", { name: /^Todo/ });
+  expect(order()).toEqual(["To", "Todo"]);
+
+  listed.templates = [...TEMPLATES].reverse();
+  await client.templates.load();
+
+  expect(order()).toEqual(["To", "Todo"]);
+});
+
 test("a template that asks opens in place, and its answer routes", async () => {
   const routed = serving();
   await client.destinations.load();

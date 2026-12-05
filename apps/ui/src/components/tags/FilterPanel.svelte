@@ -177,11 +177,7 @@
 
   /** The order the panel opened with, kept while it stays open. */
   const keep = steady<Line>((line) => line.name);
-  const lines = $derived.by(() => {
-    if (open) return keep.hold(listed);
-    keep.reset();
-    return listed;
-  });
+  const lines = $derived(open ? keep.hold(listed) : listed);
 
   const matched = $derived.by(() => {
     const kept = new Set(
@@ -231,6 +227,7 @@
     open = false;
     draft = "";
     at = undefined;
+    keep.reset();
   }
 
   function walk(step: 1 | -1): void {
