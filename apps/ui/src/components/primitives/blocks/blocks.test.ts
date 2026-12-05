@@ -101,6 +101,25 @@ test("a main action that cannot be taken yet stays in its place, and the line ov
   expect(onpress).not.toHaveBeenCalled();
 });
 
+test("an action beside the main one that cannot be taken is greyed as a disabled one, saying why in its title", async () => {
+  viewport(1280);
+  const onpress = vi.fn();
+  render(Pieces, { refused: "pool out of reach", onpress });
+
+  const manual = screen.getByRole("button", { name: "Manual" });
+  expect(manual.getAttribute("aria-disabled")).toBe("true");
+  expect(manual.title).toBe("pool out of reach");
+  expect(manual.classList.contains("opacity-40")).toBe(true);
+  expect(
+    screen
+      .getByRole("button", { name: "Discard" })
+      .classList.contains("opacity-40"),
+  ).toBe(false);
+
+  await fireEvent.click(manual);
+  expect(onpress).not.toHaveBeenCalled();
+});
+
 test("with the keyboard up on a phone the bar is one short row, the others icons and the main one small", async () => {
   viewport(390);
   render(Pieces);

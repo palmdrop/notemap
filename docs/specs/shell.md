@@ -4063,7 +4063,11 @@ where it has one:
   button with a key says it in its tooltip ("Manual (m)"). The route page's item has its Discard and
   Manual at its foot, level with Route at the foot of the steps.
 - **A main action that cannot be taken yet** stays in its place, dashed, and the ruled line over
-  the bar says why ("Pick a destination to save."). Pressing it does nothing.
+  the bar says why ("Pick a destination to save."). Pressing it does nothing. **Any other action
+  that cannot be taken** is greyed as a disabled one is, and says why in its title — Manual on the
+  item's bar and on the route page while the pool is out of reach, "pool out of reach"
+  *(2026-12-05; on the route page it was only a shade lighter than a live one, and on the item's
+  bar greyed with nothing saying why)*.
 - **One choice of a few** is a segmented row (`blocks/Segmented`), the chosen part filled. It is
   a radio group: one part in the tab order, the arrows moving the choice *(2026-11-24)*. Every
   box, toggle and dialog way is 44px tall on a phone and 36px when wide.

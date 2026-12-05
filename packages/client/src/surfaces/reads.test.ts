@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createMemoryStore } from "../adapters/memory-store";
 import { createClient } from "../client";
@@ -67,6 +67,172 @@ describe("a read that is still in flight", () => {
     // The page the read answered for still had "one" in it. It left while the
     // pool was answering, and a read is not a way back onto the queue.
     expect(ids(read(client.queue))).toEqual(["two", "three"]);
+  });
+
+  it("does not carry back a discard still on its way to the pool", async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let landed = false;
+
+    const { client } = clientOver(async (request) => {
+      if (routeOf(request) === "POST /v1/items/one/archive") {
+        await held;
+        landed = true;
+        return json(
+          200,
+          anItem("one", {
+            archived: { archivedAt: "2026-08-17T11:00:00.000Z" },
+            modifiedAt: "2026-08-17T11:00:00.000Z",
+          }),
+        );
+      }
+      if (routeOf(request) !== "GET /v1/queue")
+        return json(200, { values: [] });
+      return json(200, {
+        values: landed ? [anItem("two")] : [anItem("one"), anItem("two")],
+      });
+    });
+
+    await client.enter("queue");
+    const seen: string[][] = [];
+    const watching = client.queue.subscribe((list) => seen.push(ids(list)));
+
+    void client.archive("one");
+    await vi.waitFor(() => {
+      expect(ids(read(client.queue))).toEqual(["two"]);
+    });
+
+    // Back at the queue before the pool has heard of the discard: it answers
+    // for "one" as work, and the discard has not been taken back.
+    await client.enter("queue");
+    expect(ids(read(client.queue))).toEqual(["two"]);
+    expect(read(client.held("one"))?.archived).toBeDefined();
+
+    release();
+    await vi.waitFor(() => {
+      expect(read(client.undrained).size).toBe(0);
+    });
+    watching.unsubscribe();
+
+    // Gone once, and not drawn again on the way to the pool's own answer.
+    const gone = seen.findIndex((list) => !list.includes("one"));
+    expect(gone).not.toBe(-1);
+    expect(seen.slice(gone).some((list) => list.includes("one"))).toBe(false);
+  });
+
+  it("does not carry back a discard that landed while it was out", async () => {
+    let reading!: () => void;
+    let release!: () => void;
+    const started = new Promise<void>((resolve) => (reading = resolve));
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let heads = 0;
+
+    const { client } = clientOver(async (request) => {
+      if (routeOf(request) === "POST /v1/items/one/archive")
+        return json(
+          200,
+          anItem("one", {
+            archived: { archivedAt: "2026-08-17T11:00:00.000Z" },
+            modifiedAt: "2026-08-17T11:00:00.000Z",
+          }),
+        );
+      if (routeOf(request) !== "GET /v1/queue")
+        return json(200, { values: [] });
+
+      heads += 1;
+      if (heads > 1) {
+        // Read again, and held open until the discard has landed.
+        reading();
+        await held;
+      }
+      return json(200, { values: [anItem("one"), anItem("two")] });
+    });
+
+    await client.enter("queue");
+    const arriving = client.enter("queue");
+    await started;
+    await client.archive("one");
+    await vi.waitFor(() => {
+      expect(read(client.undrained).size).toBe(0);
+    });
+    release();
+    await arriving;
+
+    expect(ids(read(client.queue))).toEqual(["two"]);
+    expect(read(client.held("one"))?.archived).toBeDefined();
+  });
+
+  it("does not take off an undiscard still on its way to the pool", async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let landed = false;
+    const archived = { archived: { archivedAt: "2026-08-17T10:00:00.000Z" } };
+
+    const { client } = clientOver(async (request) => {
+      if (routeOf(request) === "POST /v1/items/one/unarchive") {
+        await held;
+        landed = true;
+        return json(
+          200,
+          anItem("one", { modifiedAt: "2026-08-17T11:00:00.000Z" }),
+        );
+      }
+      if (routeOf(request) === "GET /v1/feed")
+        return json(200, { values: [anItem("one", archived)] });
+      if (routeOf(request) !== "GET /v1/queue")
+        return json(200, { values: [] });
+      return json(200, {
+        values: landed ? [anItem("one"), anItem("two")] : [anItem("two")],
+      });
+    });
+
+    await client.enter("queue");
+    await client.enter("feed");
+    const seen: string[][] = [];
+    const watching = client.queue.subscribe((list) => seen.push(ids(list)));
+
+    void client.unarchive("one");
+    await vi.waitFor(() => {
+      expect(ids(read(client.queue))).toEqual(["one", "two"]);
+    });
+
+    // The pool still holds "one" as archived and answers without it.
+    await client.enter("queue");
+    expect(ids(read(client.queue))).toEqual(["one", "two"]);
+
+    release();
+    await vi.waitFor(() => {
+      expect(read(client.undrained).size).toBe(0);
+    });
+    watching.unsubscribe();
+
+    const back = seen.findIndex((list) => list.includes("one"));
+    expect(back).not.toBe(-1);
+    expect(seen.slice(back).every((list) => list.includes("one"))).toBe(true);
+  });
+
+  it("keeps a capture still on its way on a queue read to its end", async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+
+    const { client } = clientOver(async (request) => {
+      if (routeOf(request) === "POST /v1/captures") {
+        await held;
+        return json(503, {});
+      }
+      return routeOf(request) === "GET /v1/queue"
+        ? json(200, { values: [anItem("two")] })
+        : json(200, { values: [] });
+    });
+
+    await client.enter("queue");
+    const { id } = await client.capture({ channel: "web", text: "a thought" });
+    expect(ids(read(client.queue))).toEqual(["two", id]);
+
+    await client.enter("queue");
+
+    expect(ids(read(client.queue))).toEqual(["two", id]);
+    release();
   });
 });
 

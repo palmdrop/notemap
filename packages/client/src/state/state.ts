@@ -625,6 +625,24 @@ export function cached(
   return items;
 }
 
+/**
+ * Whether what a read answered for an item may replace the copy held of it.
+ * Not while an operation on it is still to send, whose own answer settles it,
+ * nor where the copy held is newer than the answer: either is something the
+ * read did not see.
+ */
+export function answerStands(
+  state: ClientState,
+  answer: Item,
+  unsent: ReadonlySet<ItemId>,
+): boolean {
+  const held = state.items.get(answer.id);
+  return (
+    held === undefined ||
+    (!unsent.has(answer.id) && held.modifiedAt <= answer.modifiedAt)
+  );
+}
+
 export function forget(state: ClientState, id: ItemId): ClientState {
   const items = new Map(state.items);
   items.delete(id);

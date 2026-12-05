@@ -16,6 +16,7 @@
   /** Every piece in each of its states, for the tests and for a scratch page's shots. */
   let {
     why,
+    refused,
     sheet = false,
     sheetForm = "panel",
     dialog = false,
@@ -24,6 +25,8 @@
     onclose = () => {},
   }: {
     why?: string;
+    /** Why Manual, beside the main action, cannot be taken. */
+    refused?: string;
     sheet?: boolean;
     sheetForm?: "panel" | "dialog";
     dialog?: boolean;
@@ -119,6 +122,7 @@
     icon="check"
     label="Manual"
     command="manual"
+    why={refused}
     onclick={() => onpress("done")}
   />
   <BarAction
