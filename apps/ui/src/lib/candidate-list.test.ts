@@ -112,6 +112,15 @@ describe("what completing leaves", () => {
     expect(completed(CHANNELS, "re")).toBe("reading");
   });
 
+  it("completes the one title that begins with the line among others that only hold its letters", () => {
+    const channels = [
+      { label: "Fieldwork", value: "notes-7" },
+      { label: "Far Island", value: "far-island-3" },
+    ];
+    expect(narrowed(channels, "Fi")).toHaveLength(2);
+    expect(completed(channels, "Fi")).toBe("notes-7");
+  });
+
   it("completes a lone middle match outright", () => {
     expect(completed(CHANNELS, "cordings")).toBe("field-recordings");
   });

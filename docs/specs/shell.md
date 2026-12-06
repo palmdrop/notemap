@@ -2808,9 +2808,12 @@ made `qu` over `quote`)*. Nothing is marked while the line is empty: a reflex `�
 the line away rather than classifying the item with whatever is offered first. `⇥` completes what was
 typed as far as the offer agrees, and once there is nothing left to complete walks the offer,
 moving the mark; `↑↓` and the pointer walk it too, without moving the caret out of the line, and
-the walk goes on from wherever the mark is — there is no dead press. `⏎` takes the marked row. A name no offer holds is the
-panel's **last row**, `+ <name>` — how a fresh tag is made — and it is the only row, so the one
-marked, exactly where nothing else matched at all. `esc` or leaving the line puts it away and takes
+the walk goes on from wherever the mark is — there is no dead press. `⏎` takes the marked row. A name no offer holds has a
+row of its own, `+ <name>` — how a fresh tag is made — **after what begins with or holds the line
+and ahead of what only holds its letters in order** *(amended 2026-12-06; it was the last row, and
+once letters in order matched, `cat` then `⏎` took `chart`)*, so it is the first row, and the one
+marked, exactly where nothing begins with or holds what was typed. An asked field's typed value is
+placed the same way. `esc` or leaving the line puts it away and takes
 nothing: a name half-typed is not a decision, and a panel row is taken without the line ever losing
 focus. The composer's row reads the client's held copy of the item, which is where a tag taken
 through the outbox lands first, so it draws taken at once and drops the account of taken-and-dropped
