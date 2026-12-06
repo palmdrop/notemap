@@ -23,6 +23,8 @@
   import { notices } from "$lib/notices.svelte";
   import { cancelledKey, keyFor } from "$lib/routing";
   import { pending } from "$lib/pending.svelte";
+  import { width } from "$lib/breakpoint";
+  import { editOnOpen } from "$lib/edit-on-open.svelte";
   import { doubled } from "$lib/pick";
   import { reachable } from "$lib/reachable.svelte";
   import { trail } from "$lib/trail.svelte";
@@ -98,6 +100,15 @@
       editing = new Editing(item, () => (editing = undefined));
     }
   }
+
+  $effect(() => {
+    if (item !== undefined && editOnOpen.id === item.id) {
+      untrack(() => {
+        editOnOpen.take(id);
+        edit();
+      });
+    }
+  });
 
   /**
    * On to the next item in its list, or back to the list where it was the
@@ -205,7 +216,7 @@
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div
         class="flex flex-col gap-3 text-read"
-        ondblclick={editing === undefined && mayEdit
+        ondblclick={editing === undefined && mayEdit && !width.wide
           ? doubled(edit)
           : undefined}
       >

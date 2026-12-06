@@ -14,7 +14,9 @@
   import { byDay as headed, plain } from "$lib/days";
   import { lineOf } from "$lib/excerpt";
   import { pickedBy, type Picked } from "$lib/marking.svelte";
-  import { doubled, pickable, unselecting } from "$lib/pick";
+  import { width } from "$lib/breakpoint";
+  import { openItem } from "$lib/edit-on-open.svelte";
+  import { pickable, unselecting } from "$lib/pick";
   import { bringIntoView, following, slide } from "$lib/motion";
   import { triggeredBy } from "$lib/templates";
   import { TRIGGER_NAMESPACE } from "$lib/trigger";
@@ -39,7 +41,6 @@
     marking = false,
     cursor,
     onselect,
-    onprocess,
   }: {
     items: readonly Item[];
     selected: string | undefined;
@@ -59,7 +60,6 @@
     /** The line the keys are on while lines are being marked. */
     cursor?: string;
     onselect: (id: string, how: Picked) => void;
-    onprocess: (id: string) => void;
   } = $props();
 
   const HALF_A_DAY = 12 * 60 * 60 * 1000;
@@ -159,7 +159,7 @@
         : ''}"
     onclick={pickable((how) => onselect(line.item.id, how))}
     onmousedown={unselecting}
-    ondblclick={doubled(() => onprocess(line.item.id))}
+    ondblclick={width.wide ? undefined : () => openItem(line.item.id, true)}
   >
     <span class="absolute inset-y-0 left-0">
       <Gutter

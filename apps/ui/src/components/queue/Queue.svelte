@@ -609,10 +609,6 @@
       marked={(id) => marking.has(id)}
       marking={marking.on}
       onselect={select}
-      onprocess={(id) => {
-        const item = rows.find((row) => row.id === id);
-        if (item !== undefined && !marking.on) process(item);
-      }}
     />
   {/if}
 

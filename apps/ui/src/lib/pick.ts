@@ -65,6 +65,37 @@ export function spendPress(): void {
   window.addEventListener("mousedown", forget, { capture: true, once: true });
 }
 
+/** How close behind a tap the next must come to make the two a double. */
+export const DOUBLE_TAP = 300;
+
+let waiting: (() => void) | undefined;
+
+/**
+ * A tap that has already left the surface is the first of a double only if a
+ * second comes close behind, landing on whatever the first opened. That one is
+ * the double's, not the page's under it.
+ */
+export function secondTap(ondouble: () => void): void {
+  forgetSecondTap();
+  const second = (event: MouseEvent) => {
+    event.stopPropagation();
+    event.preventDefault();
+    forgetSecondTap();
+    ondouble();
+  };
+  const timer = setTimeout(forgetSecondTap, DOUBLE_TAP);
+  window.addEventListener("click", second, { capture: true });
+  waiting = () => {
+    clearTimeout(timer);
+    window.removeEventListener("click", second, true);
+  };
+}
+
+export function forgetSecondTap(): void {
+  waiting?.();
+  waiting = undefined;
+}
+
 /**
  * A press with shift held picks a range of rows, not of text, the stamp's
  * button included. The browser extends the text selection on the press,

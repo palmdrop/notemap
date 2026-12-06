@@ -430,9 +430,6 @@
       marked={(id) => marking.has(id)}
       marking={marking.on}
       onselect={select}
-      onprocess={(id) => {
-        if (!marking.on) quick.open(id);
-      }}
     />
   {/if}
 

@@ -16,6 +16,7 @@ import { asked, client, pool } from "$testing/pool";
 import { keyboard, viewport } from "$testing/dom";
 import { notices } from "$lib/notices.svelte";
 import { quick } from "$lib/quicking.svelte";
+import { editOnOpen } from "$lib/edit-on-open.svelte";
 import { arriving } from "$lib/arrival";
 import { remember } from "$lib/order";
 import { address } from "$testing/address.svelte";
@@ -48,6 +49,7 @@ async function discard() {
 }
 
 afterEach(() => {
+  editOnOpen.take("");
   quick.close();
   notices.clear();
   went.to = [];
@@ -622,6 +624,48 @@ test("takes the item's own commands from the keyboard, the tag chooser with them
 
   await fireEvent.keyDown(window, { key: "p" });
   expect(quick.item).toBe("linked");
+});
+
+test("arrives editing where a double tap asked for it, and asks nothing of the next arrival", async () => {
+  pool(holding(saying("one", "the words")));
+  editOnOpen.ask("one");
+
+  const { unmount } = render(Item, { id: "one" });
+  expect(await screen.findByLabelText("What it says")).toBeDefined();
+  expect(editOnOpen.id).toBeUndefined();
+  unmount();
+
+  render(Item, { id: "one" });
+  await screen.findByText("the words");
+  expect(screen.queryByLabelText("What it says")).toBeNull();
+});
+
+/** The first tap of a double has already brought the item here. */
+test("opens editing when the ask comes after it arrived", async () => {
+  pool(holding(saying("one", "the words")));
+
+  render(Item, { id: "one" });
+  await screen.findByText("the words");
+  editOnOpen.ask("one");
+
+  expect(await screen.findByLabelText("What it says")).toBeDefined();
+});
+
+test("a double click on the words edits only on a phone", async () => {
+  pool(holding(saying("one", "the words")));
+
+  render(Item, { id: "one" });
+  await fireEvent.dblClick(await screen.findByText("the words"));
+  await tick();
+  expect(screen.queryByLabelText("What it says")).toBeNull();
+
+  viewport(390);
+  try {
+    await fireEvent.dblClick(screen.getByText("the words"));
+    expect(await screen.findByLabelText("What it says")).toBeDefined();
+  } finally {
+    viewport(1024);
+  }
 });
 
 /** An edit offers the item's tags and nothing that decides it, until it is closed. */

@@ -18,13 +18,14 @@
   import Pending from "$components/primitives/marks/Pending.svelte";
   import Stamp from "$components/primitives/marks/Stamp.svelte";
   import Became from "$components/primitives/marks/Became.svelte";
-  import { goto } from "$app/navigation";
 
   import { itemHref } from "$components/item/href";
   import { width } from "$lib/breakpoint";
   import type { Firing } from "$lib/firings.svelte";
   import { NOT_DELIVERED, REJECTED } from "$lib/action-log";
+  import { editOnOpen, openItem } from "$lib/edit-on-open.svelte";
   import { lastOpened } from "$lib/last-opened.svelte";
+  import { secondTap } from "$lib/pick";
   import { modality } from "$lib/modality.svelte";
   import { notices } from "$lib/notices.svelte";
   import { became, editable } from "$lib/lineage";
@@ -201,11 +202,19 @@
     tags?.add();
   }
 
-  /** Opens the capture's editable shape, for the key that asks for it. */
+  /**
+   * Opens the capture's editable shape, for the key that asks for it. On a
+   * phone the words are edited on the item's own surface, never in the row.
+   */
   export function edit(): void {
-    if (mayEdit && editing === undefined) {
+    if (!width.wide && surface !== "item") openEditing();
+    else if (mayEdit && editing === undefined) {
       editing = new Editing(item, () => (editing = undefined));
     }
+  }
+
+  function openEditing(): void {
+    openItem(item.id, true);
   }
 
   /** Whether the capture is drawn as its field, for the surface deciding what a key reaches. */
@@ -411,8 +420,8 @@
   /**
    * A row being rewritten is not picked, nor processed, until that is left.
    * A click or tap selects the row, for its keys and its tags, and one on the
-   * selected row opens it; ctrl or shift selects either way. On the item a
-   * double tap on the words edits it.
+   * selected row opens it; ctrl or shift selects either way. On a phone a
+   * second tap close behind the one that opened it opens it editing.
    */
   const picked = $derived(
     editing !== undefined
@@ -422,8 +431,8 @@
             if (how.toggle || how.range) onselect?.(how);
             else if (!selected && onselect !== undefined) onselect(how);
             else {
-              lastOpened.set(item.id);
-              void goto(itemHref(item.id));
+              openItem(item.id);
+              if (!width.wide) secondTap(() => editOnOpen.ask(item.id));
             }
           }
         : onselect,
@@ -448,6 +457,16 @@
           ? edit
           : undefined
         : onprocess,
+  );
+  /** Only a phone has the double: when wide, `e` edits and `p` routes. */
+  const doubleTap = $derived(
+    width.wide || editing !== undefined
+      ? undefined
+      : surface === "item"
+        ? mayEdit
+          ? edit
+          : undefined
+        : openEditing,
   );
 
   /** Brings the row into view, for the keys that walk the list. */
@@ -634,7 +653,7 @@
             ? 'bg-paper'
             : ''}"
   >
-    <Rail {selected} {marked} {cursor} onpick={pick} onreach={reach}>
+    <Rail {selected} {marked} {cursor} onpick={pick} onreach={doubleTap}>
       <Stamp
         at={item.createdAt}
         dated={false}
@@ -718,7 +737,7 @@
     <Body
       {selected}
       onpick={pick}
-      onreach={reach}
+      onreach={doubleTap}
       aside={surface === "queue" && onprocess !== undefined
         ? routeBeside
         : surface === "feed"

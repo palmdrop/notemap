@@ -4,6 +4,11 @@
 **Last updated**: 2026-12-06
 **Shipped**:
 
+- 2026-12-06 — **On a phone a double tap edits; when wide a double click does nothing.** A quick
+  double tap on a row or an index line opens the item with its words in the field, the selected row
+  included; a slow one still opens it to read. A phone never edits in the row. When wide, `e` and
+  `p` are the way, and a double click is the browser's.
+
 - 2026-12-06 — **A name is found by its letters in order.** Every line that narrows a list finds
   `project-ideas` from `prid`, after what starts with the line and what holds it whole. The rule
   moved into `@notemap/text`, shared with the command line's capture box.
@@ -1336,14 +1341,19 @@ tags and a body carrying prose both want. A control inside one — a tag, an act
 worth clicking for its own sake and is not that click. The stamp stays a button, and is what says a
 row can be selected at all.
 
-**Double-clicking a row goes to process.** Selecting is a toggle, so a naive double would select
-the row, deselect it, and then navigate — a flicker nobody asked for. A click carries how many of
-them it is and the row takes only the first, so the gesture reads: select, nothing, go. The item's
-own surface is reached by `open`. **A double the browser has already spent goes nowhere**: double-
-clicking a word selects it, which is how anybody takes text out of a page, and leaving the surface
-out from under a selection they just made is not what they asked for. So the row goes only where
-the double selected nothing — the gutter, the marks and the space around the prose — and the
-body's words stay the browser's.
+**On a phone a double tap on a row opens the item editing** *(amended 2026-12-06; until then a
+double click went to process, at any width, and a quick double tap routed where a slow one opened
+— two gestures told apart by speed alone, and the swipe already routes)*. A slow double is two
+taps: the first selects, the second opens the item to read. A quick one opens it with its words in
+the field, and **it does so on the selected row too**, where the first tap has already opened the
+item: a second tap within 300ms of the one that opened it is the double's, swallowed rather than
+pressing whatever it landed on, and turns the arrival into editing. A sealed item opens editing too,
+since its own surface revises it; a discarded one only opens. An index line takes the same double.
+Selecting is a toggle, so a naive double would select the row, deselect it, and then navigate — a
+flicker nobody asked for. A click carries how many of them it is and the row takes only the first,
+so the gesture reads: select, nothing, go. **When wide a double click does nothing**, on a row, a
+line, the item's words or the route's: `e` edits and `p` routes, and a double click on prose is
+the browser's, selecting a word.
 
 **The keyboard on a register** is the same keyboard on the queue and on the feed, because a
 register walks the same way whatever it holds. `j`/`k` walk the rows, moving the selection and
@@ -1377,7 +1387,7 @@ fixed size, the same whether a day or a month passed: time passing is read from 
 the same row the timeline draws, with its actions, its tags and its editable shape, growing out of
 the line where it stood rather than sliding in, and shrinking back into it when the selection
 leaves. Everything the selected row answers on the timeline it answers here — `enter` goes to
-process, `e` edits, `t` tags; `j`/`k` walk the lines; a double click on a line goes to process.
+process, `e` edits, `t` tags; `j`/`k` walk the lines; on a phone a double tap on a line opens the item editing.
 The feed has the same view. By day, the index takes the same headings as the timeline,
 each line keeping its time alone, and opens no gap: the heading already says that a day passed.
 
@@ -1657,7 +1667,7 @@ measure — is superseded; the rules that outlived the modal are folded in below
 
 **Processing has two tiers.** The quick tier is on the row ([Actions](#actions)): `manual`,
 `discard`, and a template by its tag, none of which needs a destination argument. The deep tier is
-a **surface**, `/items/{id}/process`, reached from the row's `process`, from a double click on a
+a **surface**, `/items/{id}/process`, reached from the row's `process`, from a swipe left on a
 row, from the feed's `process`, and from the item's own surface. It is a page, not a modal: the
 capture at a fixed head, the decision in a scrolling middle, `route` in a fixed foot.
 
@@ -1679,7 +1689,7 @@ window is open, and whatever the status line's route in flight offers after it �
 delivery is attempted, `cancel` once the pool is retrying it *(2026-11-03)* — until it lands; then
 the line reads where it went. Under that, the words, at the prose measure, with the
 capture's attachments above them as [Content](#content) draws them. Under the words, while not editing, a block per link they name *(2026-09-24;
-[Content](#content))*. `edit`, a double click on the words, or `e` opens editing: the words become a
+[Content](#content))*. `edit`, `e`, or on a phone a double tap on the words opens editing: the words become a
 ruled box with the caret in it, `restore` puts them back and a bold `done` closes the
 box, `edit` being hidden meanwhile. **The edited words are this delivery's alone** — the record's
 `content` exactly as the modal's rewrite was ([ADR 45](../adr/0045-a-delivery-may-carry-its-own-content.md)):
@@ -2245,7 +2255,9 @@ the person.
 the ruled line over the bar, with Undo. **Discarded** is a grey state box with **Undiscard**, and
 **Manual: processed by hand** a box of its own; the Undo of a manual mark is in its record.
 
-**Editing** is Edit in the ⋯ menu, `e`, or a double tap on the words. The field has a ruled edge,
+**Editing** is Edit in the ⋯ menu, `e`, or on a phone a double tap on the words, or on the row
+that opened the item ([The row](#the-row)) *(2026-12-06)*. **A phone never edits in the
+row**: Edit on a row there opens the item editing. The field has a ruled edge,
 and the bar becomes **Attach, Cancel and Save**. **Leaving with changes asks** `lose your
 changes?` — Keep editing, Lose changes, Save — and that includes the system's back gesture, which
 reaches the same guard through history. *(Save stays in the question: it was there before, and
