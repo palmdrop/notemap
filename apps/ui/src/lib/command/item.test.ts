@@ -165,3 +165,50 @@ test("says in the corner what copy could not take", async () => {
   expect(said.what).toBe("no clipboard");
   expect(said.alarm).toBe(true);
 });
+
+function saying(text: string) {
+  return anItem("one", {
+    payload: { type: "note", content: { text }, metadata: {}, assets: [] },
+  });
+}
+
+test("follows the first link in the item's words, a bare address included", () => {
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+
+  take(
+    "follow",
+    saying("read https://one.example/a then [two](https://two.example/b)"),
+  );
+
+  expect(open).toHaveBeenCalledWith(
+    "https://one.example/a",
+    "_blank",
+    "noopener,noreferrer",
+  );
+  open.mockRestore();
+});
+
+test("offers follow only where the words hold a link it would follow", () => {
+  expect(ids(saying("no address here"))).not.toContain("follow");
+  expect(ids(saying("[run](javascript:alert(1))"))).not.toContain("follow");
+  expect(
+    ids(
+      anItem("one", {
+        payload: { type: "image", content: {}, metadata: {}, assets: [] },
+      }),
+    ),
+  ).not.toContain("follow");
+});
+
+test("follows an address written in angle brackets", () => {
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+
+  take("follow", saying("see <https://one.example/a>"));
+
+  expect(open).toHaveBeenCalledWith(
+    "https://one.example/a",
+    "_blank",
+    "noopener,noreferrer",
+  );
+  open.mockRestore();
+});

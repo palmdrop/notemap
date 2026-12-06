@@ -6,6 +6,7 @@ import { client } from "../client";
 import { copyable } from "../clipboard";
 import { aboutItem } from "../excerpt";
 import { editable } from "../lineage";
+import { links } from "../markdown";
 import { notices } from "../notices.svelte";
 import { DISCARD, MANUAL, refusalFor } from "../processing";
 import { discard, manual } from "../quick";
@@ -119,6 +120,15 @@ export function commandsFor(item: Item, at: Surroundings): readonly Command[] {
       id: "copy",
       label: "Copy",
       run: () => void copy(item),
+    });
+  }
+
+  const link = links(holds)[0];
+  if (link !== undefined) {
+    commands.push({
+      id: "follow",
+      label: "Follow link",
+      run: () => void window.open(link, "_blank", "noopener,noreferrer"),
     });
   }
 
