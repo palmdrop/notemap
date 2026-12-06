@@ -7,7 +7,11 @@
   import EditBar from "./EditBar.svelte";
   import { Editing } from "./editing.svelte";
 
-  let { item, onclose }: { item: Item; onclose: () => void } = $props();
+  let {
+    item,
+    onclose,
+    fills = false,
+  }: { item: Item; onclose: () => void; fills?: boolean } = $props();
 
   const editing = new Editing(
     untrack(() => item),
@@ -15,5 +19,5 @@
   );
 </script>
 
-<Edit {editing} />
+<Edit {editing} {fills} />
 <EditBar {item} {editing} />

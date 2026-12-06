@@ -3657,7 +3657,7 @@ test("edit opens the capture's words in a box, and routing sends what was typed"
   });
 });
 
-test("e and a double click on the words open editing too", async () => {
+test("e opens editing too, and a double click on the words does only on a phone", async () => {
   serving([aDestination()]);
 
   draw();
@@ -3668,7 +3668,16 @@ test("e and a double click on the words open editing too", async () => {
   expect(screen.queryByLabelText("words")).toBeNull();
 
   await fireEvent.dblClick(head());
-  expect(await screen.findByLabelText("words")).toBeDefined();
+  await tick();
+  expect(screen.queryByLabelText("words")).toBeNull();
+
+  viewport(390);
+  try {
+    await fireEvent.dblClick(head());
+    expect(await screen.findByLabelText("words")).toBeDefined();
+  } finally {
+    viewport(1024);
+  }
 });
 
 /** A place in one vault means nothing in another; words are not about the destination at all. */

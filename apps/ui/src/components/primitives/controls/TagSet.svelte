@@ -6,6 +6,7 @@
   import Sheet from "$components/primitives/sheets/Sheet.svelte";
   import TagSet from "./TagSet.svelte";
   import type { CandidateEntry } from "@notemap/client";
+  import { match } from "@notemap/text";
 
   import Walked from "$components/primitives/composer/Walked.svelte";
   import type { Ask, Supplied } from "$lib/asked";
@@ -251,15 +252,29 @@
     );
     return known
       ? base
-      : [...base, { label: typed, value: typed, fresh: true }];
+      : freshAmong(base, { label: typed, value: typed, fresh: true }, typed);
+  }
+
+  /**
+   * A row for what was typed goes after what begins with or holds it, and
+   * ahead of what only holds its letters in order: the first row is the one
+   * marked, and a name that merely shares letters is not taken in its place.
+   */
+  function freshAmong(base: readonly Row[], fresh: Row, typed: string) {
+    const close = (row: Row) =>
+      [row.label, row.value ?? row.label].some((name) => {
+        const found = match(name, typed);
+        return found === "prefix" || found === "within";
+      });
+    return [...base.filter(close), fresh, ...base.filter((row) => !close(row))];
   }
 
   /**
    * While the line is empty, a handful of the first offered, then every
    * trigger tag apart beneath them; typed into, every match in the order it matched,
-   * plus a last row for a name no offer holds — how a fresh tag is created. It
-   * is the only row, and so the one marked, exactly where nothing matched at
-   * all.
+   * plus a row for a name no offer holds — how a fresh tag is created. It is
+   * the first row, and so the one marked, exactly where nothing begins with or
+   * holds what was typed.
    */
   const rows = $derived.by((): readonly Row[] => {
     if (step !== undefined) return valueRows();
@@ -283,7 +298,9 @@
     const known = [...entries.map((entry) => entry.label), ...names].some(
       (name) => name.toLowerCase() === typed.toLowerCase(),
     );
-    return known ? base : [...base, { label: typed, fresh: true }];
+    return known
+      ? base
+      : freshAmong(base, { label: typed, fresh: true }, typed);
   });
 
   $effect(() => {

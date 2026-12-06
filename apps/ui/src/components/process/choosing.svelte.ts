@@ -7,7 +7,7 @@ import {
 } from "@notemap/client";
 
 import { client } from "$lib/client";
-import { search } from "$lib/matching";
+import { search } from "@notemap/text";
 import {
   DISCARD,
   HAND,

@@ -1,6 +1,6 @@
 import type { CandidateEntry } from "@notemap/client";
 
-import { heads, search } from "$lib/matching";
+import { heads, search } from "@notemap/text";
 
 /**
  * A flat answer, narrowed and completed as it is typed into. The hierarchical
@@ -69,9 +69,10 @@ export function narrowed(
 
 /**
  * What `⇥` leaves, in whichever form the surface is typing in. One match
- * completes outright, which is the point of the key here: typing a channel's
- * title and pressing it leaves the slug the field will actually be sent with,
- * where the slug is what is being typed.
+ * completes outright, as does the one match at the head of a name among
+ * others, which is the point of the key here: typing a channel's title and
+ * pressing it leaves the slug the field will actually be sent with, where the
+ * slug is what is being typed.
  *
  * Several complete only as far as they agree, and only where what they agree on
  * continues what was typed — a shared prefix that does not would replace a
@@ -85,14 +86,15 @@ export function completed(
   const hits = narrowed(entries, typing);
   if (hits.length === 0) return undefined;
 
-  if (hits.length === 1) {
-    const only = takenAs(hits[0] as CandidateEntry, form);
+  const headed = heads(hits, typing.trim(), namesOf);
+  const lone =
+    hits.length === 1 ? hits[0] : headed.length === 1 ? headed[0] : undefined;
+  if (lone !== undefined) {
+    const only = takenAs(lone, form);
     return only === typing ? undefined : only;
   }
 
-  const shared = commonPrefix(
-    heads(hits, typing.trim(), namesOf).map((entry) => takenAs(entry, form)),
-  );
+  const shared = commonPrefix(headed.map((entry) => takenAs(entry, form)));
   return shared.length > typing.length &&
     shared.toLowerCase().startsWith(typing.toLowerCase())
     ? shared

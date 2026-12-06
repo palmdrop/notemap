@@ -17,6 +17,7 @@ import { remember, rememberKey } from "$lib/order";
 import { remember as rememberView } from "$lib/view";
 import { NO_MORE_OFFLINE, NOTHING_CAPTURED } from "$lib/said";
 import { quick } from "$lib/quicking.svelte";
+import { forgetSecondTap } from "$lib/pick";
 import { arriving } from "$lib/arrival";
 import { drawing } from "$lib/shown.svelte";
 import { PAGE } from "@notemap/client";
@@ -65,6 +66,7 @@ function stamps(expanded: boolean) {
 }
 
 afterEach(() => {
+  forgetSecondTap();
   quick.close();
   slid.calls = [];
   went.to = [];
@@ -559,7 +561,7 @@ test("draws a trigger tag that filed the item as inert on the row", async () => 
   expect(screen.queryByRole("button", { name: /research/ })).toBeNull();
 });
 
-test("goes to process on a double click, and leaves the row selected", async () => {
+test("when wide a double click goes nowhere, and leaves the row selected", async () => {
   pool(held(anItem("one")));
 
   render(Feed);
@@ -569,7 +571,7 @@ test("goes to process on a double click, and leaves the row selected", async () 
   await fireEvent.click(body, { detail: 2 });
   await fireEvent.dblClick(body);
 
-  expect(quick.item).toBe("one");
+  expect(quick.item).toBeUndefined();
   // When wide the first click selects; the second of a double neither
   // deselects nor opens.
   expect(went.to).toEqual([]);
@@ -960,6 +962,29 @@ test("on a phone a feed row swiped right stands open on nothing: Manual and Disc
   ).toBeNull();
   expect((row as HTMLElement).style.translate).toBe("");
   await fireEvent.pointerUp(row, { pointerType: "touch", clientX: 250 });
+});
+
+test("on a phone a feed's index line swipes left to the route, and right onto nothing", async () => {
+  viewport(390);
+  pool(held(anItem("one")));
+  rememberView("index");
+  render(Feed);
+  await screen.findByText("one");
+  const line = document.querySelector('[data-line="one"]')!;
+
+  await fireEvent.pointerDown(line, { pointerType: "touch", clientX: 100 });
+  await fireEvent.pointerMove(line, { pointerType: "touch", clientX: 250 });
+  expect(
+    line.parentElement?.querySelector('[data-uncovered="by-hand"]'),
+  ).toBeNull();
+  expect((line as HTMLElement).style.translate).toBe("");
+  await fireEvent.pointerUp(line, { pointerType: "touch", clientX: 250 });
+
+  await fireEvent.pointerDown(line, { pointerType: "touch", clientX: 300 });
+  await fireEvent.pointerMove(line, { pointerType: "touch", clientX: 280 });
+  await fireEvent.pointerMove(line, { pointerType: "touch", clientX: 180 });
+  await fireEvent.pointerUp(line, { pointerType: "touch", clientX: 180 });
+  expect(quick.item).toBe("one");
 });
 
 test("when wide a hovered row offers Copy, and nothing else beside its words", async () => {

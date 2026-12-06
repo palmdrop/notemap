@@ -16,6 +16,8 @@ import { asked, client, pool } from "$testing/pool";
 import { keyboard, viewport } from "$testing/dom";
 import { notices } from "$lib/notices.svelte";
 import { quick } from "$lib/quicking.svelte";
+import { editOnOpen } from "$lib/edit-on-open.svelte";
+import { framed } from "$lib/framed.svelte";
 import { arriving } from "$lib/arrival";
 import { remember } from "$lib/order";
 import { address } from "$testing/address.svelte";
@@ -48,6 +50,7 @@ async function discard() {
 }
 
 afterEach(() => {
+  editOnOpen.forget();
   quick.close();
   notices.clear();
   went.to = [];
@@ -622,6 +625,99 @@ test("takes the item's own commands from the keyboard, the tag chooser with them
 
   await fireEvent.keyDown(window, { key: "p" });
   expect(quick.item).toBe("linked");
+});
+
+test("arrives editing where a double tap asked for it, and asks nothing of the next arrival", async () => {
+  pool(holding(saying("one", "the words")));
+  editOnOpen.ask("one");
+
+  const { unmount } = render(Item, { id: "one" });
+  expect(await screen.findByLabelText("What it says")).toBeDefined();
+  expect(editOnOpen.id).toBeUndefined();
+  unmount();
+
+  render(Item, { id: "one" });
+  await screen.findByText("the words");
+  expect(screen.queryByLabelText("What it says")).toBeNull();
+});
+
+test("an ask for an item that never arrived is forgotten as the page is left", async () => {
+  pool((request) =>
+    routeOf(request) === "GET /v1/items/gone"
+      ? json(404, { error: { code: "no-such-item" } })
+      : json(200, { values: [] }),
+  );
+  editOnOpen.ask("gone");
+
+  const { unmount } = render(Item, { id: "gone" });
+  await screen.findByText(/No such item/);
+  expect(editOnOpen.id).toBe("gone");
+  unmount();
+
+  expect(editOnOpen.id).toBeUndefined();
+});
+
+/** The first tap of a double has already brought the item here. */
+test("opens editing when the ask comes after it arrived", async () => {
+  pool(holding(saying("one", "the words")));
+
+  render(Item, { id: "one" });
+  await screen.findByText("the words");
+  editOnOpen.ask("one");
+
+  expect(await screen.findByLabelText("What it says")).toBeDefined();
+});
+
+test("a double click on the words edits only on a phone", async () => {
+  pool(holding(saying("one", "the words")));
+
+  render(Item, { id: "one" });
+  await fireEvent.dblClick(await screen.findByText("the words"));
+  await tick();
+  expect(screen.queryByLabelText("What it says")).toBeNull();
+
+  viewport(390);
+  try {
+    await fireEvent.dblClick(screen.getByText("the words"));
+    expect(await screen.findByLabelText("What it says")).toBeDefined();
+  } finally {
+    viewport(1024);
+  }
+});
+
+test("on a phone an edit frames the page, the field filling it and the tags under it", async () => {
+  viewport(390);
+  try {
+    pool(holding(saying("one", "the words")));
+    render(Item, { id: "one" });
+    await screen.findByText("the words");
+    expect(framed.current).toBe(false);
+
+    await fireEvent.keyDown(window, { key: "e" });
+    const field = await screen.findByLabelText("What it says");
+    expect(framed.current).toBe(true);
+    expect(field.className).toContain("flex-1");
+    expect(screen.getByRole("button", { name: "Add a tag" })).toBeDefined();
+    // The bar is the frame's foot, in its flow, rather than docked over a spacer.
+    const bar = document.querySelector('[data-bar="foot"]')!;
+    expect(bar.closest(".fixed")).toBeNull();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await vi.waitFor(() => expect(framed.current).toBe(false));
+  } finally {
+    viewport(1024);
+  }
+});
+
+test("when wide an edit frames nothing, the field as tall as its words", async () => {
+  pool(holding(saying("one", "the words")));
+  render(Item, { id: "one" });
+  await screen.findByText("the words");
+
+  await fireEvent.keyDown(window, { key: "e" });
+  const field = await screen.findByLabelText("What it says");
+  expect(framed.current).toBe(false);
+  expect(field.className).not.toContain("flex-1");
 });
 
 /** An edit offers the item's tags and nothing that decides it, until it is closed. */

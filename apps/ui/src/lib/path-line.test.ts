@@ -151,6 +151,15 @@ describe("completing a segment", () => {
     expect(matching(level, "not")).toHaveLength(3);
     expect(completionOf(level, "not")).toBe("notes");
   });
+
+  test("finishes the one name that begins with the segment, among others that only hold its letters", () => {
+    const level = [
+      folder("kontradiktion", "kontradiktion"),
+      folder("notemap", "notemap"),
+    ];
+    expect(matching(level, "no")).toHaveLength(2);
+    expect(completionOf(level, "no")).toBe("notemap/");
+  });
 });
 
 describe("popping a segment", () => {
