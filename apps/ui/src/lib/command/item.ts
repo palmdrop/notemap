@@ -123,7 +123,6 @@ export function commandsFor(item: Item, at: Surroundings): readonly Command[] {
     });
   }
 
-  // Published for the keyboard alone: no surface draws it.
   const link = links(holds)[0];
   if (link !== undefined) {
     commands.push({

@@ -198,5 +198,17 @@ test("offers follow only where the words hold a link it would follow", () => {
       }),
     ),
   ).not.toContain("follow");
-  expect(ids(saying("<https://one.example>"))).toContain("follow");
+});
+
+test("follows an address written in angle brackets", () => {
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+
+  take("follow", saying("see <https://one.example/a>"));
+
+  expect(open).toHaveBeenCalledWith(
+    "https://one.example/a",
+    "_blank",
+    "noopener,noreferrer",
+  );
+  open.mockRestore();
 });

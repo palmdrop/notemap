@@ -1349,11 +1349,11 @@ one and deselects otherwise; `f` opens the tags panel ([below](#tags-and-a-filte
 list to the other view *(2026-10-01)*. The selected row adds every command its own actions draw
 ([below](#a-command-is-what-a-key-and-a-button-both-reach)): `p` process, `m` manual, `D` discard,
 `u` undiscard, `e` edit, `c` copy, `o` open, `t` the tag chooser. So a key reaches exactly what a
-button reaches, on either surface — but for `l`, which follows the first link in the item's words
-in a new tab and has no button: it is published like the rest, for a palette to list once one
-exists *(2026-12-06)*. An item whose words hold no link has no `l`. *(Amended 2026-11-24.)* A row no longer draws its actions — they
+button reaches, on either surface. *(Amended 2026-11-24.)* A row no longer draws its actions — they
 are the item's — so its keys reach what the item's bar and ⋯ menu draw rather than anything on the
-row; a command with a refusal has no key. On the queue
+row; a command with a refusal has no key. The one key with no button is `l`, which follows the
+first link in the item's words in a new tab: it is published like the rest, for a palette to list
+once one exists, and an item whose words hold no link has no `l` *(2026-12-06)*. On the queue
 the capture box is the row above the first ([above](#capture-is-the-head-of-the-queue)): `k` off
 the first row goes into its field, and `j` from the box is the first row.
 
