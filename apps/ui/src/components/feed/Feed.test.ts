@@ -964,6 +964,29 @@ test("on a phone a feed row swiped right stands open on nothing: Manual and Disc
   await fireEvent.pointerUp(row, { pointerType: "touch", clientX: 250 });
 });
 
+test("on a phone a feed's index line swipes left to the route, and right onto nothing", async () => {
+  viewport(390);
+  pool(held(anItem("one")));
+  rememberView("index");
+  render(Feed);
+  await screen.findByText("one");
+  const line = document.querySelector('[data-line="one"]')!;
+
+  await fireEvent.pointerDown(line, { pointerType: "touch", clientX: 100 });
+  await fireEvent.pointerMove(line, { pointerType: "touch", clientX: 250 });
+  expect(
+    line.parentElement?.querySelector('[data-uncovered="by-hand"]'),
+  ).toBeNull();
+  expect((line as HTMLElement).style.translate).toBe("");
+  await fireEvent.pointerUp(line, { pointerType: "touch", clientX: 250 });
+
+  await fireEvent.pointerDown(line, { pointerType: "touch", clientX: 300 });
+  await fireEvent.pointerMove(line, { pointerType: "touch", clientX: 280 });
+  await fireEvent.pointerMove(line, { pointerType: "touch", clientX: 180 });
+  await fireEvent.pointerUp(line, { pointerType: "touch", clientX: 180 });
+  expect(quick.item).toBe("one");
+});
+
 test("when wide a hovered row offers Copy, and nothing else beside its words", async () => {
   const writeText = vi.fn(() => Promise.resolve());
   Object.defineProperty(navigator, "clipboard", {

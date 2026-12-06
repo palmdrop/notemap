@@ -4,6 +4,10 @@
 **Last updated**: 2026-12-06
 **Shipped**:
 
+- 2026-12-06 — **An index line swipes without being opened.** Left to the route, and on the queue
+  right onto Manual and Discard, said by icon alone. The swipe is one piece shared by the row and
+  the line.
+
 - 2026-12-06 — **An edit's field is as tall as it needs.** When wide it grows with its words; on a
   phone it takes the screen between the head and the bar, its tags under it. Neither has a handle.
 
@@ -1592,6 +1596,10 @@ or leaving the queue puts it back and opens nothing; from an open row a drag lef
 back, never as far as the route. Buttons rather
 than a second, longer swipe: two actions told apart by how far a finger went are taken by mistake.
 The feed swipes left only, its rows not all still to be decided.
+**An index line swipes as a row does, unselected** *(2026-12-06; only the row a selected line
+opened into swiped before)*: left to the route, and on the queue right onto Manual and Discard. A
+line is one row of words tall, so what it uncovers is said by icon alone, each 56px wide, the shelf
+112px; the row's own keep their words.
 **A touch is a swipe or a scroll, decided once** *(2026-11-30)*: nothing moves until the finger
 has gone 10px, and a move further sideways than up or down is a swipe — the same split the
 browser makes, which scrolls a row only up and down, so every touch moves the row or the list and

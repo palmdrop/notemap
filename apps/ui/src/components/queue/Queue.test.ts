@@ -2716,6 +2716,64 @@ test("on a phone a queue row swiped right stands open on Manual and Discard, and
   expect(uncovered("one", "by-hand")).toBeNull();
 });
 
+const uncoveredLine = (id: string, what: string) =>
+  document
+    .querySelector(`[data-line="${id}"]`)
+    ?.parentElement?.querySelector(`[data-uncovered="${what}"]`) ?? null;
+
+test("on a phone an index line swipes left to the route without being selected, its mark an icon alone", async () => {
+  viewport(390);
+  pool(queued("one"));
+  rememberView("index");
+  render(Queue);
+  await screen.findByText("one");
+  const line = document.querySelector('[data-line="one"]')!;
+
+  const finger = await drag(line, [300, 300 - SLOP, 250], { lift: false });
+  const route = uncoveredLine("one", "route")!;
+  expect(route.textContent?.trim()).toBe("");
+  expect(route.querySelector("svg")).not.toBeNull();
+  await finger.lift();
+  expect(quick.item).toBeUndefined();
+
+  await swipe(line, 300, 200);
+  expect(quick.item).toBe("one");
+  expect(stamps(true)).toHaveLength(0);
+});
+
+test("on a phone an index line swiped right stands open on Manual and Discard, by icon alone", async () => {
+  viewport(390);
+  pool(queued("one"));
+  rememberView("index");
+  render(Queue);
+  await screen.findByText("one");
+  const line = document.querySelector('[data-line="one"]')!;
+
+  await swipe(line, 100, 200);
+  const shelf = uncoveredLine("one", "by-hand") as HTMLElement;
+  const manual = within(shelf).getByRole("button", { name: "Manual" });
+  expect(manual.textContent?.trim()).toBe("");
+
+  await fireEvent.click(within(shelf).getByRole("button", { name: "Discard" }));
+  await vi.waitFor(() => {
+    expect(asked()).toContain("POST /v1/items/one/archive");
+  });
+  expect(uncoveredLine("one", "by-hand")).toBeNull();
+});
+
+test("when wide an index line does not swipe", async () => {
+  pool(queued("one"));
+  rememberView("index");
+  render(Queue);
+  await screen.findByText("one");
+  const line = document.querySelector('[data-line="one"]')!;
+
+  await swipe(line, 300, 200);
+  await swipe(line, 100, 300);
+  expect(quick.item).toBeUndefined();
+  expect(uncoveredLine("one", "by-hand")).toBeNull();
+});
+
 test("on a phone a touch read as a scroll moves no row, however far it drifts sideways after", async () => {
   viewport(390);
   pool(queued("one"));
