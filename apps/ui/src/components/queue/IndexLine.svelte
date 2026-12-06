@@ -6,7 +6,6 @@
   import Gutter from "$components/primitives/marks/Gutter.svelte";
   import Stamp from "$components/primitives/marks/Stamp.svelte";
   import { width } from "$lib/breakpoint";
-  import { openItem } from "$lib/edit-on-open.svelte";
   import { pickedBy, type Picked } from "$lib/marking.svelte";
   import { modality } from "$lib/modality.svelte";
   import { pickable, unselecting } from "$lib/pick";
@@ -105,7 +104,6 @@
     onclickcapture={swiping.clicked}
     onclick={pickable(onselect)}
     onmousedown={unselecting}
-    ondblclick={width.wide ? undefined : () => openItem(item.id, true)}
     style:translate={swiping.offset === 0
       ? undefined
       : `${String(swiping.offset)}px 0`}

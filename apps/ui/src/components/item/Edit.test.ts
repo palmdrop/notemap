@@ -430,6 +430,42 @@ test("the field is as tall as its words, grows as they are typed, and has no han
   }
 });
 
+/** The browser pulls a page up when it gets shorter than where it was scrolled to; fitting must not. */
+test("fitting the field leaves the page scrolled where it was", async () => {
+  const page = { scrollTop: 500 };
+  const was = Object.getOwnPropertyDescriptor(document, "scrollingElement");
+  Object.defineProperty(document, "scrollingElement", {
+    configurable: true,
+    value: page,
+  });
+  Object.defineProperty(HTMLTextAreaElement.prototype, "scrollHeight", {
+    configurable: true,
+    get(this: HTMLTextAreaElement) {
+      // Measured at its shortest, the page beneath it has been clamped.
+      page.scrollTop = 0;
+      return this.value.split("\n").length * 20;
+    },
+  });
+  try {
+    pool(accepting());
+    render(Edit, { item: anItem("one"), onclose: vi.fn() });
+    const field = screen.getByLabelText("What it says");
+    page.scrollTop = 500;
+
+    await fireEvent.input(field, { target: { value: "one\ntwo" } });
+
+    expect((field as HTMLTextAreaElement).style.height).toBe("40px");
+    expect(page.scrollTop).toBe(500);
+  } finally {
+    Reflect.deleteProperty(HTMLTextAreaElement.prototype, "scrollHeight");
+    if (was === undefined) {
+      Reflect.deleteProperty(document, "scrollingElement");
+    } else {
+      Object.defineProperty(document, "scrollingElement", was);
+    }
+  }
+});
+
 test("a field that fills takes the room it is framed in, not the height of its words", () => {
   const restore = measuringLines();
   try {

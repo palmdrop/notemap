@@ -110,6 +110,14 @@
     return () => framed.set(false);
   });
 
+  // An ask for an item that never arrived here is not kept for its next open.
+  $effect(() => {
+    const mine = id;
+    return () => {
+      if (editOnOpen.id === mine) editOnOpen.forget();
+    };
+  });
+
   $effect(() => {
     if (item !== undefined && editOnOpen.id === item.id) {
       untrack(() => {
@@ -218,7 +226,7 @@
 
 <div
   class="-mx-3.5 flex flex-col gap-4 px-gutter pt-4 pb-4 wide:-mx-8 wide:px-5 {framing
-    ? 'min-h-0 flex-1'
+    ? 'min-h-0 flex-1 overflow-y-auto'
     : ''}"
 >
   {#if item !== undefined}
@@ -298,10 +306,16 @@
   {/if}
 </div>
 
-<!-- Docked at the foot of the item's pane at every width. -->
+<!-- Docked at the foot of the item's pane at every width; framed, the foot of the frame. -->
 {#if item !== undefined}
-  <div aria-hidden="true" class="h-28 shrink-0"></div>
-  <div class="fixed right-0 bottom-0 left-(--pane-left,0) z-20">
+  {#if !framing}
+    <div aria-hidden="true" class="h-28"></div>
+  {/if}
+  <div
+    class={framing
+      ? "-mx-3.5 shrink-0"
+      : "fixed right-0 bottom-0 left-(--pane-left,0) z-20"}
+  >
     <ItemBar
       {item}
       {commands}

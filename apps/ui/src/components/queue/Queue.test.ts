@@ -86,7 +86,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  editOnOpen.take("");
+  editOnOpen.forget();
   forgetSecondTap();
   quick.close();
   notices.clear();
@@ -920,15 +920,34 @@ test("on a phone a double tap on an index line opens the item editing", async ()
   pool(queued("one"));
   rememberView("index");
   render(Queue);
-  const one = await screen.findByText("one");
 
-  await fireEvent.dblClick(one);
+  await fireEvent.click(await screen.findByText("one"), { detail: 1 });
+  // The first tap opened the line into its row, which takes the rest of the double.
+  const opened = screen.getByText("one");
+  await fireEvent.click(opened, { detail: 2 });
+  await fireEvent.dblClick(opened);
 
   expect(quick.item).toBeUndefined();
   expect(went.to).toEqual(["/items/one"]);
   expect(editOnOpen.take("one")).toBe(true);
 });
 
+test("on a phone a double tap while marking stays on the queue, the marks kept", async () => {
+  viewport(390);
+  pool(queued("one", "two"));
+  render(Listed);
+  await fireEvent.click(await screen.findByText("one"), { ctrlKey: true });
+  await screen.findByText("1 selected");
+
+  const two = screen.getByText("two");
+  await fireEvent.click(two, { detail: 1 });
+  await fireEvent.click(two, { detail: 2 });
+  await fireEvent.dblClick(two);
+
+  expect(went.to).toEqual([]);
+  expect(editOnOpen.id).toBeUndefined();
+  expect(screen.getByText("2 selected")).toBeDefined();
+});
 /** The box is the selection, and the actions are its foot. */
 test("draws the box around the selected row and nowhere else", async () => {
   pool(queued("one", "two"));

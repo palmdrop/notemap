@@ -212,7 +212,7 @@
     return editing !== undefined;
   }
 
-  /** How far a row swiped right stands open: two actions of 88px. */
+  /** How wide each action a swipe uncovers is, with room for its word under its icon. */
   const ACTION = 88;
   const swipes = $derived(
     !width.wide && !marking && surface !== "item" && onprocess !== undefined,
@@ -330,7 +330,7 @@
   );
   /** Only a phone has the double: when wide, `e` edits and `p` routes. */
   const doubleTap = $derived(
-    width.wide || editing !== undefined
+    width.wide || marking || editing !== undefined
       ? undefined
       : surface === "item"
         ? mayEdit

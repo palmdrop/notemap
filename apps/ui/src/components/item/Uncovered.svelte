@@ -4,9 +4,9 @@
   import { ENOUGH } from "$lib/swiping.svelte";
 
   /**
-   * What a swiped row uncovers, drawn under it: on the left the route a swipe
-   * left opens, in ink once it would; on the right the actions a swipe right
-   * stands open on. `worded` says each beside its icon, where the row is tall
+   * What a swiped row uncovers, drawn under it: at its right edge the route a
+   * swipe left opens, in ink once it would; at its left edge the actions a
+   * swipe right stands open on. `worded` says each beside its icon, where the row is tall
    * enough to hold both.
    */
   let {

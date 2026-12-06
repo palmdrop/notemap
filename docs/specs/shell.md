@@ -2271,9 +2271,12 @@ that opened the item ([The row](#the-row)) *(2026-12-06)*. **A phone never edits
 row**: Edit on a row there opens the item editing. The field has a ruled edge and no handle to
 drag *(2026-12-06; it was a box 88px tall, or a third of a phone's screen, that a drag on its corner
 made taller, and nobody would)*: **when wide it is as tall as its words**, growing as they are
-typed, so none of them hide behind a scroll of the field's own; **on a phone the page frames
-itself around it**, the head and the bar held still and the field taking the room between, the
-tags under it and where the item went set aside until the edit closes. The bar becomes **Attach,
+typed, so none of them hide behind a scroll of the field's own, and the page stays scrolled where
+it was as it grows; **on a phone the page frames itself around it**, the head and the bar held
+still and the field taking the room between, the tags under it and where the item went set aside
+until the edit closes. The bar is the frame's foot rather than docked over it, so it gives back
+the room it stops taking as it shortens over the keyboard; what is under the field scrolls
+within the frame once it runs past it. The bar becomes **Attach,
 Cancel and Save**. **Leaving with changes asks** `lose your
 changes?` — Keep editing, Lose changes, Save — and that includes the system's back gesture, which
 reaches the same guard through history. *(Save stays in the question: it was there before, and

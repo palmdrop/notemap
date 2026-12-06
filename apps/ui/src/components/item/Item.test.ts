@@ -50,7 +50,7 @@ async function discard() {
 }
 
 afterEach(() => {
-  editOnOpen.take("");
+  editOnOpen.forget();
   quick.close();
   notices.clear();
   went.to = [];
@@ -641,6 +641,22 @@ test("arrives editing where a double tap asked for it, and asks nothing of the n
   expect(screen.queryByLabelText("What it says")).toBeNull();
 });
 
+test("an ask for an item that never arrived is forgotten as the page is left", async () => {
+  pool((request) =>
+    routeOf(request) === "GET /v1/items/gone"
+      ? json(404, { error: { code: "no-such-item" } })
+      : json(200, { values: [] }),
+  );
+  editOnOpen.ask("gone");
+
+  const { unmount } = render(Item, { id: "gone" });
+  await screen.findByText(/No such item/);
+  expect(editOnOpen.id).toBe("gone");
+  unmount();
+
+  expect(editOnOpen.id).toBeUndefined();
+});
+
 /** The first tap of a double has already brought the item here. */
 test("opens editing when the ask comes after it arrived", async () => {
   pool(holding(saying("one", "the words")));
@@ -682,6 +698,9 @@ test("on a phone an edit frames the page, the field filling it and the tags unde
     expect(framed.current).toBe(true);
     expect(field.className).toContain("flex-1");
     expect(screen.getByRole("button", { name: "Add a tag" })).toBeDefined();
+    // The bar is the frame's foot, in its flow, rather than docked over a spacer.
+    const bar = document.querySelector('[data-bar="foot"]')!;
+    expect(bar.closest(".fixed")).toBeNull();
 
     await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await vi.waitFor(() => expect(framed.current).toBe(false));

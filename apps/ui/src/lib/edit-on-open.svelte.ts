@@ -23,11 +23,15 @@ export const editOnOpen = {
     wanted = undefined;
     return asked;
   },
+  forget(): void {
+    wanted = undefined;
+  },
 };
 
 /** Out to the item's own surface from a list, which marks it as the reader's place. */
 export function openItem(id: string, editing = false): void {
   if (editing) editOnOpen.ask(id);
+  else editOnOpen.forget();
   lastOpened.set(id);
   void goto(itemHref(id));
 }

@@ -1,14 +1,21 @@
 /**
  * A field as tall as what it holds, so none of it is hidden behind a scroll
- * of its own: fitted again as it is typed into, as `held` changes from
- * outside, and as a new width rewraps it.
+ * of its own: fitted again as `held` changes, typed or set from outside, and
+ * as a new width rewraps it.
  */
 export function fitted(held: () => string) {
   return (field: HTMLTextAreaElement) => {
     const fit = () => {
+      // Measuring lets the field fall to one line for a moment, and a page
+      // shorter than where it was scrolled to would be pulled up with it.
+      const page = document.scrollingElement ?? undefined;
+      const scrolled = page?.scrollTop ?? 0;
       field.style.height = "auto";
       const edges = field.offsetHeight - field.clientHeight;
       field.style.height = `${String(field.scrollHeight + edges)}px`;
+      if (page !== undefined && page.scrollTop !== scrolled) {
+        page.scrollTop = scrolled;
+      }
     };
 
     $effect(() => {
@@ -23,11 +30,9 @@ export function fitted(held: () => string) {
       fit();
     });
     rewrapped.observe(field);
-    field.addEventListener("input", fit);
 
     return () => {
       rewrapped.disconnect();
-      field.removeEventListener("input", fit);
       field.style.height = "";
     };
   };
