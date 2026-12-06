@@ -48,6 +48,7 @@
   import { installed } from "$lib/installed/standalone";
   import { preloadSurfaces } from "$lib/preload";
   import { arriving } from "$lib/arrival";
+  import { framed } from "$lib/framed.svelte";
 
   import "./layout.css";
 
@@ -149,7 +150,11 @@
   /** The one surface that takes the window when wide. */
   const takesWindow = $derived(page.route.id === "/items/[id]/process");
   /** Frames rather than pages: head and foot held, the middle scrolling. */
-  const fills = $derived(takesWindow || page.route.id === "/capture");
+  const fills = $derived(
+    takesWindow ||
+      page.route.id === "/capture" ||
+      (page.route.id === "/items/[id]" && framed.current),
+  );
 
   /** Pages drawn edge to edge in ruled rows, their own padding inside them. */
   const BLEEDS = new Set([

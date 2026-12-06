@@ -17,6 +17,7 @@ import { keyboard, viewport } from "$testing/dom";
 import { notices } from "$lib/notices.svelte";
 import { quick } from "$lib/quicking.svelte";
 import { editOnOpen } from "$lib/edit-on-open.svelte";
+import { framed } from "$lib/framed.svelte";
 import { arriving } from "$lib/arrival";
 import { remember } from "$lib/order";
 import { address } from "$testing/address.svelte";
@@ -666,6 +667,38 @@ test("a double click on the words edits only on a phone", async () => {
   } finally {
     viewport(1024);
   }
+});
+
+test("on a phone an edit frames the page, the field filling it and the tags under it", async () => {
+  viewport(390);
+  try {
+    pool(holding(saying("one", "the words")));
+    render(Item, { id: "one" });
+    await screen.findByText("the words");
+    expect(framed.current).toBe(false);
+
+    await fireEvent.keyDown(window, { key: "e" });
+    const field = await screen.findByLabelText("What it says");
+    expect(framed.current).toBe(true);
+    expect(field.className).toContain("flex-1");
+    expect(screen.getByRole("button", { name: "Add a tag" })).toBeDefined();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await vi.waitFor(() => expect(framed.current).toBe(false));
+  } finally {
+    viewport(1024);
+  }
+});
+
+test("when wide an edit frames nothing, the field as tall as its words", async () => {
+  pool(holding(saying("one", "the words")));
+  render(Item, { id: "one" });
+  await screen.findByText("the words");
+
+  await fireEvent.keyDown(window, { key: "e" });
+  const field = await screen.findByLabelText("What it says");
+  expect(framed.current).toBe(false);
+  expect(field.className).not.toContain("flex-1");
 });
 
 /** An edit offers the item's tags and nothing that decides it, until it is closed. */

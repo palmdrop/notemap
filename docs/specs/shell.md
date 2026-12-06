@@ -4,6 +4,9 @@
 **Last updated**: 2026-12-06
 **Shipped**:
 
+- 2026-12-06 — **An edit's field is as tall as it needs.** When wide it grows with its words; on a
+  phone it takes the screen between the head and the bar, its tags under it. Neither has a handle.
+
 - 2026-12-06 — **On a phone a double tap edits; when wide a double click does nothing.** A quick
   double tap on a row or an index line opens the item with its words in the field, the selected row
   included; a slow one still opens it to read. A phone never edits in the row. When wide, `e` and
@@ -2257,8 +2260,13 @@ the ruled line over the bar, with Undo. **Discarded** is a grey state box with *
 
 **Editing** is Edit in the ⋯ menu, `e`, or on a phone a double tap on the words, or on the row
 that opened the item ([The row](#the-row)) *(2026-12-06)*. **A phone never edits in the
-row**: Edit on a row there opens the item editing. The field has a ruled edge,
-and the bar becomes **Attach, Cancel and Save**. **Leaving with changes asks** `lose your
+row**: Edit on a row there opens the item editing. The field has a ruled edge and no handle to
+drag *(2026-12-06; it was a box 88px tall, or a third of a phone's screen, that a drag on its corner
+made taller, and nobody would)*: **when wide it is as tall as its words**, growing as they are
+typed, so none of them hide behind a scroll of the field's own; **on a phone the page frames
+itself around it**, the head and the bar held still and the field taking the room between, the
+tags under it and where the item went set aside until the edit closes. The bar becomes **Attach,
+Cancel and Save**. **Leaving with changes asks** `lose your
 changes?` — Keep editing, Lose changes, Save — and that includes the system's back gesture, which
 reaches the same guard through history. *(Save stays in the question: it was there before, and
 dropping it would lose a way out; DECISIONS.md names only the first two.)*

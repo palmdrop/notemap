@@ -25,6 +25,7 @@
   import { pending } from "$lib/pending.svelte";
   import { width } from "$lib/breakpoint";
   import { editOnOpen } from "$lib/edit-on-open.svelte";
+  import { framed } from "$lib/framed.svelte";
   import { doubled } from "$lib/pick";
   import { reachable } from "$lib/reachable.svelte";
   import { trail } from "$lib/trail.svelte";
@@ -100,6 +101,14 @@
       editing = new Editing(item, () => (editing = undefined));
     }
   }
+
+  /** On a phone the field takes the screen, its tags under it and its bar at the foot. */
+  const framing = $derived(editing !== undefined && !width.wide);
+
+  $effect(() => {
+    framed.set(framing);
+    return () => framed.set(false);
+  });
 
   $effect(() => {
     if (item !== undefined && editOnOpen.id === item.id) {
@@ -208,20 +217,24 @@
 </script>
 
 <div
-  class="-mx-3.5 flex flex-col gap-4 px-gutter pt-4 pb-4 wide:-mx-8 wide:px-5"
+  class="-mx-3.5 flex flex-col gap-4 px-gutter pt-4 pb-4 wide:-mx-8 wide:px-5 {framing
+    ? 'min-h-0 flex-1'
+    : ''}"
 >
   {#if item !== undefined}
     <!-- Read as a row reads: the words, where it went, then its tags. -->
-    <div class="flex max-w-read flex-col gap-4">
+    <div
+      class="flex max-w-read flex-col gap-4 {framing ? 'min-h-0 flex-1' : ''}"
+    >
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div
-        class="flex flex-col gap-3 text-read"
+        class="flex flex-col gap-3 text-read {framing ? 'min-h-0 flex-1' : ''}"
         ondblclick={editing === undefined && mayEdit && !width.wide
           ? doubled(edit)
           : undefined}
       >
         {#if editing !== undefined}
-          <Edit {editing} />
+          <Edit {editing} fills={framing} />
         {:else}
           <Payload {item} whole />
         {/if}
@@ -236,25 +249,28 @@
         </p>
       {/if}
 
-      <!-- A route in its window is said on its record's line; the box only
-           stands in until that record has been read. -->
-      {#each unread as firing (firing.record)}
-        <Windowed {firing} offline={!pool.yes} />
-      {/each}
-      <Routing
-        boxed
-        summary={item.routing}
-        records={drawn}
-        offline={!pool.yes}
-        onundone={() => records.reread()}
-      />
-      {#if aboutRecords !== undefined}
-        {#if aboutRecords.asking === true}
-          <Asking />
-        {:else if aboutRecords.alarm}
-          <div role="status" class="text-danger">{aboutRecords.said}</div>
-        {:else}
-          <div>{aboutRecords.said}</div>
+      <!-- Framed for editing, the field takes this room. -->
+      {#if !framing}
+        <!-- A route in its window is said on its record's line; the box only
+             stands in until that record has been read. -->
+        {#each unread as firing (firing.record)}
+          <Windowed {firing} offline={!pool.yes} />
+        {/each}
+        <Routing
+          boxed
+          summary={item.routing}
+          records={drawn}
+          offline={!pool.yes}
+          onundone={() => records.reread()}
+        />
+        {#if aboutRecords !== undefined}
+          {#if aboutRecords.asking === true}
+            <Asking />
+          {:else if aboutRecords.alarm}
+            <div role="status" class="text-danger">{aboutRecords.said}</div>
+          {:else}
+            <div>{aboutRecords.said}</div>
+          {/if}
         {/if}
       {/if}
 
@@ -284,7 +300,7 @@
 
 <!-- Docked at the foot of the item's pane at every width. -->
 {#if item !== undefined}
-  <div aria-hidden="true" class="h-28"></div>
+  <div aria-hidden="true" class="h-28 shrink-0"></div>
   <div class="fixed right-0 bottom-0 left-(--pane-left,0) z-20">
     <ItemBar
       {item}
