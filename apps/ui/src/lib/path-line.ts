@@ -1,7 +1,7 @@
 import type { CandidateEntry, RememberedPlace } from "@notemap/client";
 
 import { commonPrefix } from "$lib/candidate-list";
-import { heads, search } from "$lib/matching";
+import { heads, search } from "@notemap/text";
 
 /**
  * A typed path, split where the line reads it. Everything before the last slash
@@ -276,7 +276,8 @@ export function walkStart(
 
 /**
  * What `⇥` puts in place of what is being typed. One match completes to the
- * whole name; several complete only as far as they agree, which is the shell
+ * whole name, and so does the one match at the head of a name among others;
+ * several at the head complete only as far as they agree, which is the shell
  * behaviour this borrows and is why a common prefix is worth extending to at
  * all. Nothing to add answers undefined, so the key does nothing visible rather
  * than something surprising.
@@ -288,14 +289,15 @@ export function completionOf(
   const hits = matching(entries, typing);
   if (hits.length === 0) return undefined;
 
-  if (hits.length === 1) {
-    const only = textOf(hits[0] as CandidateEntry);
+  const headed = heads(hits, typing, (entry) => [entry.label]);
+  const lone =
+    hits.length === 1 ? hits[0] : headed.length === 1 ? headed[0] : undefined;
+  if (lone !== undefined) {
+    const only = textOf(lone);
     return only === typing ? undefined : only;
   }
 
-  const shared = commonPrefix(
-    heads(hits, typing, (entry) => [entry.label]).map((entry) => entry.label),
-  );
+  const shared = commonPrefix(headed.map((entry) => entry.label));
   return shared.length > typing.length &&
     shared.toLowerCase().startsWith(typing.toLowerCase())
     ? shared

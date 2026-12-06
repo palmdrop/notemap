@@ -397,7 +397,7 @@ test("a tag set that cannot be added to still holds the +'s place, unreachable",
 
 /** The offer narrows at typing speed; its panel turns toward each new height from where it stands. */
 test("the offer's panel grows and shrinks with the narrowing, from the height it stood at", async () => {
-  tagSet({ offered: ["reading", "research", "design"] });
+  tagSet({ offered: ["reading", "travel", "design"] });
   const line = await opened();
   const list = screen.getByRole("listbox", {
     name: "Tags in use",

@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from "$components/primitives/icon/Icon.svelte";
-  import { search } from "$lib/matching";
+  import { search } from "@notemap/text";
   import type { Takeable } from "$lib/processing";
 
   /**

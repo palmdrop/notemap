@@ -1,6 +1,6 @@
 import type { CandidateEntry } from "@notemap/client";
 
-import { heads, search } from "$lib/matching";
+import { heads, search } from "@notemap/text";
 
 /**
  * A flat answer, narrowed and completed as it is typed into. The hierarchical

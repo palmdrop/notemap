@@ -1,9 +1,11 @@
 # Spec: The command line
 
 **Status**: Draft
-**Last updated**: 2026-12-05
+**Last updated**: 2026-12-06
 **Shipped**:
 
+- 2026-12-06 — **The capture box finds a tag by its letters in order**, as the web shell does:
+  `prid` offers `project-ideas`. The rule is shared, in `@notemap/text`.
 - 2026-12-05 — **`notemap tags` and the capture box draw the pool's frecency order**, and
   `tags --by name` prints them by name. The offer is shared with the Raycast extension.
   ([plan](../plans/frecency-ordering.md))
@@ -90,7 +92,9 @@ long that takes.
 - It holds the words, the tags, the attachments and, under a trigger tag that asks for something, a
   field for each thing it asks.
 - Tags are offered from the cache — every tag in use the pool last reported, and every trigger tag
-  the cached templates declare — and a tag not among them can be typed.
+  the cached templates declare — and a tag not among them can be typed. What is typed narrows them
+  by the web shell's rule, from `@notemap/text`: what starts with it, then what holds it, then what
+  holds its letters in order.
 - An asked field offers the values its schema fixes, starting on the template's default where it has
   one. The values a destination holds are asked for once the tag is chosen and offered if the pool
   answers; a value it does not hold can still be typed. Where the default is not among what is

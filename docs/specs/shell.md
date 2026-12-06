@@ -4,6 +4,10 @@
 **Last updated**: 2026-12-06
 **Shipped**:
 
+- 2026-12-06 — **A name is found by its letters in order.** Every line that narrows a list finds
+  `project-ideas` from `prid`, after what starts with the line and what holds it whole. The rule
+  moved into `@notemap/text`, shared with the command line's capture box.
+
 - 2026-12-06 — **`l` follows a link.** On a selected row or an item's own page, `l` opens the
   first link in the item's words in a new tab. A key without a button, published for a palette to
   list later. See [follow-a-link-by-key](../plans/follow-a-link-by-key.md).
@@ -1988,16 +1992,20 @@ browsed into. The template form does the same.
 only while `as` is `block`, and a hidden field comes out as nothing when a later condition is
 judged, so `trigger tags` is not offered through a frontmatter setting nobody can see.
 
-**Matching is one rule, wherever a line narrows a list** *(amended 2026-09-13)*. Case is ignored,
-and a name is found by its head first and by anything in it second: what is typed at the start of
-a name lists ahead of what falls in the middle of one, so completing a name still finds it at the
-top, and a channel is found by a word in its title. The tag chooser, the place line's segments,
-the destination line and its bands narrow by the same rule, so there is one thing to learn and one
-place it changes. Before this it was the head alone, everywhere.
+**Matching is one rule, wherever a line narrows a list** *(amended 2026-09-13, and 2026-12-06)*.
+Case is ignored, and a name is found by its head first, by anything whole in it second, and by its
+letters in the order typed third, gaps between them allowed: what is typed at the start of a name
+lists ahead of what falls in the middle of one, so completing a name still finds it at the top, a
+channel is found by a word in its title, and `prid` finds `project-ideas`. Within each band the
+list keeps the order it came in. The tag chooser, the filter's tags, the place line's segments, the
+destination line and its bands narrow by the same rule, and so does the command line's capture box:
+the rule lives in `@notemap/text`, so there is one thing to learn and one place it changes. Before
+2026-09-13 it was the head alone, everywhere; before 2026-12-06 a name had to hold the line whole.
 
-**`⇥` completes from the head matches alone.** A name that holds the line in its middle has a head
+**`⇥` completes from the head matches alone.** A name that holds the line anywhere else has a head
 the person never typed, so it cannot continue what they wrote; several head matches complete as
-far as they agree, and a lone match of either kind completes outright. Committing a line resolves
+far as they agree, and a lone match of any kind completes outright, as does a lone head match among
+others *(2026-12-06: matching by letters made a lone head match among others common)*. Committing a line resolves
 the whole of a title. **The head of a title resolves only on a field marked
 `x-notemap-offered-only`** *(amended 2026-10-29; it resolved everywhere, so `Note` in `under` filed
 under `## Notes` when a new heading was meant)*: there the head of one that no other begins with
