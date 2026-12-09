@@ -7,6 +7,7 @@
   import TagSet from "$components/primitives/controls/TagSet.svelte";
   import Sheet from "$components/primitives/sheets/Sheet.svelte";
   import { client } from "$lib/client";
+  import { steady } from "$lib/steady";
   import { triggeredBy } from "$lib/templates";
   import { TRIGGER_NAMESPACE } from "$lib/trigger";
 
@@ -45,7 +46,9 @@
     );
   });
 
-  const names = $derived(counted.map(([name]) => name));
+  /** In the order the sheet opened with: a tag put on the rest does not move from under the press. */
+  const keep = steady<string>((name) => name);
+  const names = $derived(keep.hold(counted.map(([name]) => name)));
 
   const inUse = client.tags.inUse;
 
@@ -76,18 +79,16 @@
   {onclose}
   main={{ label: "Done", onclick: onclose }}
 >
-  <div class="flex flex-wrap items-center gap-1 px-gutter py-4">
-    <TagSet
-      bind:this={set}
-      {names}
-      {offered}
-      {partly}
-      field
-      label="Add a tag to every selected item"
-      onadd={(tag) => onbatch({ kind: "tag", tag })}
-      onremove={(tag) => onbatch({ kind: "untag", tag })}
-    />
-  </div>
+  <TagSet
+    bind:this={set}
+    {names}
+    {offered}
+    {partly}
+    field
+    label="Add a tag to every selected item"
+    onadd={(tag) => onbatch({ kind: "tag", tag })}
+    onremove={(tag) => onbatch({ kind: "untag", tag })}
+  />
   <p class="m-0 px-gutter pb-3 text-small text-muted">
     A dashed tag is on some of them, and says how many: press it to put it on
     all. × takes a tag off all of them.

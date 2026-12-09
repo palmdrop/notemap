@@ -464,6 +464,59 @@ test("as a field, the line stands over the tags and stays, its offer with it, an
   expect(screen.getByRole("listbox", { name: "Tags in use" })).toBeDefined();
 });
 
+test("as a field, the tags stand between the line and its offer", () => {
+  const { container } = tagSet({
+    field: true,
+    names: ["home"],
+    offered: ["reading"],
+  });
+
+  const line = screen.getByRole("combobox", { name: "Add a tag" });
+  const chip = container.querySelector("[data-tag='home']")!;
+  const offer = screen.getByRole("listbox", { name: "Tags in use" });
+  expect(
+    line.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(
+    chip.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
+
+test("as a field, a tag taken is scrolled along the row into view, and only that one", async () => {
+  const along = vi.spyOn(Element.prototype, "scrollBy");
+  const boxed = vi
+    .spyOn(Element.prototype, "getBoundingClientRect")
+    .mockImplementation(function (this: Element) {
+      const [left, right] =
+        this.getAttribute("data-tag") === "reading" ? [400, 460] : [0, 390];
+      return { left, right } as DOMRect;
+    });
+  const props = {
+    offered: ["reading"],
+    field: true,
+    onadd: () => {},
+    onremove: () => {},
+  };
+  const { rerender } = render(TagSet, { ...props, names: ["home"] });
+
+  await rerender({ ...props, names: ["home", "reading"] });
+  await rerender({ ...props, names: ["reading", "home"] });
+  await vi.waitFor(() => expect(along).toHaveBeenCalledTimes(1));
+  expect(along.mock.calls[0]![0]).toMatchObject({ left: 70 });
+  boxed.mockRestore();
+  along.mockRestore();
+});
+
+test("as a field, a press on a tag keeps the caret in the line", async () => {
+  tagSet({ field: true, names: ["home"] });
+
+  expect(
+    await fireEvent.mouseDown(
+      screen.getByRole("button", { name: "remove home" }),
+    ),
+  ).toBe(false);
+});
+
 test("as a field, esc on an empty line is left to what holds it", async () => {
   tagSet({ field: true });
   const line = screen.getByRole("combobox", { name: "Add a tag" });
@@ -559,6 +612,26 @@ test("on a phone the tag sheet holds what is carried, each taken off by its ×",
   );
 
   expect(removed).toHaveBeenCalledWith("seedling");
+  viewport(1024);
+});
+
+test("on a phone, with the keyboard up, the tag sheet's tags are one row, and wrap once it is down", async () => {
+  viewport(390);
+  tagSet({ names: ["home", "seedling"] });
+
+  await fireEvent.click(screen.getByRole("button", { name: "Add a tag" }));
+  const sheet = screen.getByRole("dialog", { name: "tags" });
+  const line = within(sheet).getByRole("combobox", { name: "Add a tag" });
+  await vi.waitFor(() => expect(document.activeElement).toBe(line));
+
+  const row = sheet.querySelector("[data-tag='home']")!.parentElement!;
+  expect(row.classList.contains("flex-nowrap")).toBe(true);
+  expect(row.classList.contains("overflow-x-auto")).toBe(true);
+
+  line.blur();
+  await vi.waitFor(() =>
+    expect(row.classList.contains("flex-wrap")).toBe(true),
+  );
   viewport(1024);
 });
 

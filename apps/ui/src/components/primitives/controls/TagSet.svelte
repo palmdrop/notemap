@@ -12,7 +12,9 @@
   import type { Ask, Supplied } from "$lib/asked";
   import { completed, narrowed, takenAs } from "$lib/candidate-list";
   import { width } from "$lib/breakpoint";
+  import { keyboard } from "$lib/keyboard.svelte";
   import {
+    bringAlongRow,
     drawOut,
     fade,
     fromFoot,
@@ -94,8 +96,9 @@
     partly?: (name: string) => string | undefined;
     /**
      * The line drawn as a field over the tags, its offer in the flow beneath
-     * it, both always there: for a set in a sheet, which clips what hangs over
-     * it, and where leaving the line must not move the tags under a press.
+     * them, both always there: for a set in a sheet, which clips what hangs
+     * over it, and where a press on a tag must not move the tags under it.
+     * It fills the sheet's width, out to its edges.
      */
     field?: boolean;
     /** Whether the `+` is drawn. A row offers it only while it is selected. */
@@ -107,6 +110,17 @@
   } = $props();
 
   const id = $props.id();
+
+  /**
+   * The field's tags with the keyboard up: one row scrolled sideways. Where it
+   * was scrolled to is put back when the keyboard comes up again, the row
+   * having wrapped while it was down.
+   */
+  let row = $state<HTMLElement | null>(null);
+  let along = 0;
+  $effect(() => {
+    if (keyboard.up && row !== null) row.scrollLeft = along;
+  });
 
   /** How many the panel offers while the line is empty; typing narrows the whole list. */
   const SHOWN = 8;
@@ -523,6 +537,9 @@
       data-marked={filtered ? "" : undefined}
       data-tag={name}
       transition:unfold={{ fade: true }}
+      onintroend={(event) => {
+        if (field) bringAlongRow(event.currentTarget);
+      }}
     >
       <span
         title={filed
@@ -782,7 +799,7 @@
        start of the set's own row where it cannot; the set's container is
        what it is placed against, so callers make that container relative. -->
     <div
-      class={field ? "mb-2 basis-full" : "offer z-30"}
+      class={field ? "basis-full" : "offer z-30"}
       style="position-anchor: {anchor}"
       in:hung|global
       out:unhung|global
@@ -800,16 +817,36 @@
 {/snippet}
 
 {#if field}
-  <span
-    class="relative flex min-h-11 basis-full items-center rounded-control border border-rule bg-tag focus-within:border-ink"
-  >
-    <span aria-hidden="true" class="pl-3 text-muted">#</span>
-    {@render entry(
-      "min-w-0 flex-1 bg-transparent py-2.5 pr-3 pl-1 caret-ink outline-none placeholder:text-muted",
-    )}
-  </span>
-  {@render offer()}
-  {@render carried()}
+  <div class="flex flex-wrap items-center gap-1 px-gutter py-4">
+    <span
+      class="relative flex min-h-11 basis-full items-center rounded-control border border-rule bg-tag focus-within:border-ink"
+    >
+      <span aria-hidden="true" class="pl-3 text-muted">#</span>
+      {@render entry(
+        "min-w-0 flex-1 bg-transparent py-2.5 pr-3 pl-1 caret-ink outline-none placeholder:text-muted",
+      )}
+    </span>
+    <!-- Under the line, where the keyboard leaves them in view: one row while
+       it is up, so however many there are the offer stays where it was, and a
+       chip's height even with none. A press in it keeps the caret in the line,
+       since the keyboard going down would wrap the row under the press. The
+       row runs to the sheet's edges, and its padding keeps each ×'s reach
+       inside what it clips. -->
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div
+      bind:this={row}
+      onmousedown={(event) => event.preventDefault()}
+      onscroll={() => {
+        if (keyboard.up && row !== null) along = row.scrollLeft;
+      }}
+      class="-mx-gutter -my-2.5 flex min-h-11 basis-[calc(100%+2*var(--spacing-gutter))] items-center gap-1 px-gutter py-2.5 {keyboard.up
+        ? '[scrollbar-width:none] flex-nowrap overflow-x-auto'
+        : 'flex-wrap'}"
+    >
+      {@render carried()}
+    </div>
+    {@render offer()}
+  </div>
 {:else}
   {@render carried()}
   {@render place()}
@@ -820,24 +857,22 @@
       onclose={() => (sheet = false)}
       main={{ label: "Done", onclick: () => (sheet = false) }}
     >
-      <div class="flex flex-wrap items-center gap-1 px-gutter py-4">
-        <TagSet
-          bind:this={inner}
-          {names}
-          {offered}
-          {fires}
-          {held}
-          {waiting}
-          {marked}
-          {ask}
-          {besides}
-          {partly}
-          field
-          {label}
-          {onadd}
-          {onremove}
-        />
-      </div>
+      <TagSet
+        bind:this={inner}
+        {names}
+        {offered}
+        {fires}
+        {held}
+        {waiting}
+        {marked}
+        {ask}
+        {besides}
+        {partly}
+        field
+        {label}
+        {onadd}
+        {onremove}
+      />
       {#snippet foot()}
         <ActionBar label="Tags">
           <BarAction

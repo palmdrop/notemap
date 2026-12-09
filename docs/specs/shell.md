@@ -2627,10 +2627,13 @@ beside them; on a phone those dock at the foot and the + stands aside. When wide
 the pointer offers **+ tag**, so a tag is added without leaving the list. **The batch's bar** says `n selected` on its line, with All and Clear, and holds
 **Discard** (or **Undiscard** where something selected is discarded), **Tag** and **Route**: docked
 at the foot on a phone, in the list's head when wide. **Tag** opens a sheet with **a field at its head**, `# Add a tag`, drawn as the place field is,
-the caret in it and the offer always beneath it, and under those the tags the rows carry, the most
-carried first *(2026-11-23, replacing a sheet of toggles sent on Apply, 2026-11-16)*. Leaving the
-field moves nothing, so the tags stay where they were pressed; `esc` empties the field, and on an
-empty one closes the sheet. The offer keeps the order it opened in, and a tag taken off stays in it
+the caret in it, under it the tags the rows carry, and the offer always beneath those *(2026-11-23,
+replacing a sheet of toggles sent on Apply, 2026-11-16; the tags above the offer 2026-12-09)*. The
+tags keep the order the sheet opened with, the most carried first, and a tag put on since goes at
+the end; on a phone, with the keyboard up, they are one row that scrolls sideways, as the phone's
+tag sheet has them. A press on a tag keeps the caret in the field, so the tags stay where they were
+pressed; leaving the field moves nothing, but on a phone the keyboard going down lets the row wrap.
+`esc` empties the field, and on an empty one closes the sheet. The offer keeps the order it opened in, and a tag taken off stays in it
 to be put back: a tag typed or picked goes on every row at once, and its ×
 takes it off every one, as a row's own tags do. A tag on only some of the rows is drawn dashed with
 how many (`2/5`), and a press puts it on the rest. Trigger tags are left to **Route**. **Done**
@@ -2722,9 +2725,15 @@ words. The offer is a ruled box of 44px rows; a trigger tag is the route icon an
 its template's name muted at the right, and a typed name no offer holds says `new`. **When wide the offer
 opens downward from the line. On a phone `+ tag` opens a sheet instead** *(2026-11-25)*: titled
 `tags`, held to what the keyboard leaves of the view, it is the set as a field — the line on top
-taking the caret, the offer beneath it, what is carried beneath that with each ×, as the sheet that
-tags selected rows has it — and Done at its foot. A tag taken lands at once and the line empties
-for the next; Done, ×, `esc` or the veil put the sheet away. A press in the sheet is the sheet's,
+taking the caret, what is carried beneath it with each ×, the offer beneath that, as the sheet that
+tags selected rows has it — and Done at its foot. **While the keyboard is up, what is carried is one
+row that scrolls sideways**, a tag's height even with none, so the offer stands at the same height
+however many tags there are. A tag taken is scrolled into view as it lands, along the row and
+nothing else; a press on a tag keeps the caret in the line, so the keyboard stays up. With the
+keyboard down the row wraps, and it is scrolled back to where it stood when the keyboard comes up.
+*(2026-12-09. The carried tags stood under the offer before, where the keyboard covered them and
+taking a tag showed nothing.)* A tag taken lands at once and the line empties for the next; Done,
+×, `esc` or the veil put the sheet away. A press in the sheet is the sheet's,
 never the row it was opened from. *(It opened downward at every width before, the line first
 scrolled to the top of the view, which on a device took the line out of view under the keyboard;
 anchored to the line's roomier side it opened over the words. Before 2026-11-24 it opened upward

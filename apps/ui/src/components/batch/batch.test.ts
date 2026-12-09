@@ -39,6 +39,26 @@ test("the tag sheet draws a tag on only some of the rows dashed with how many, a
   expect(onbatch).toHaveBeenCalledWith({ kind: "untag", tag: "home" });
 });
 
+test("the tag sheet keeps the order it opened in, so a tag put on the rest stays where it was pressed", async () => {
+  pool(() => json(200, { values: [] }));
+  const props = { onbatch: vi.fn(), onclose: vi.fn() };
+  const order = () =>
+    [...document.querySelectorAll("[data-tag]")].map((one) =>
+      one.getAttribute("data-tag"),
+    );
+  const { rerender } = render(BatchTags, {
+    ...props,
+    marked: [tagged("one", "home", "idea"), tagged("two", "home")],
+  });
+  expect(order()).toEqual(["home", "idea"]);
+
+  await rerender({
+    ...props,
+    marked: [tagged("one", "home", "idea"), tagged("two", "idea", "zebra")],
+  });
+  expect(order()).toEqual(["home", "idea", "zebra"]);
+});
+
 test("the tag sheet opens on its line, and a new tag typed goes on every row", async () => {
   pool(() => json(200, { values: [] }));
   const onbatch = vi.fn();
