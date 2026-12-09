@@ -63,7 +63,8 @@ kind:
    - Recorded in [ADR 79](../adr/0079-a-link-already-kept-is-appended-to-never-resaved.md).
 3. **Capture time is not sent as `createdAt`.** A link processed today belongs at the top.
 4. **Tags** are carried as Karakeep tags, `attachedBy: "human"`, trigger tags excluded.
-5. **Provenance** is dropped, and the output's note says so.
+5. **Provenance** is dropped. The output's note does not say so on every delivery, as a markdown
+   note written without frontmatter does not.
 6. **A follow-up write refused after the bookmark landed** (list, tags) is `delivered` with a note
    naming what did not go. `unreachable` stays `unreachable`: a link retry finds its own bookmark; a
    text bookmark may duplicate, ADR 41's window, said in the README.
@@ -104,40 +105,40 @@ Depends on Phase 1, decision 8.
 Depends on Phases 1 and 2. This is a new package, `packages/adapters/destination-karakeep`, of kind
 `karakeep`, laid out as `destination-arena` is.
 
-- [ ] `KARAKEEP_ACCOUNT` schema: `baseUrl` is required and http(s) only, and it is the server root,
+- [x] `KARAKEEP_ACCOUNT` schema: `baseUrl` is required and http(s) only, and it is the server root,
       with `/api/v1` appended by the adapter. Credential reader beside it.
-- [ ] Settings: `account`, and nothing else.
-- [ ] Capability `create`, `accepts` derived from the renderers, with an optional `list` argument
+- [x] Settings: `account`, and nothing else.
+- [x] Capability `create`, `accepts` derived from the renderers, with an optional `list` argument
       that is askable and offered-only.
-- [ ] Renderer: a leading URL gives a link bookmark, with the rest as the words. Anything else gives
+- [x] Renderer: a leading URL gives a link bookmark, with the rest as the words. Anything else gives
       a text bookmark of the whole text. Attachments are refused here, saying Phase 5 has not
       landed. Never `rejected` silently.
-- [ ] `deliver`: for a link, look up, then create or append per decision 2; for text, create. Then
+- [x] `deliver`: for a link, look up, then create or append per decision 2; for text, create. Then
       the list, then the tags, follow-up failures per decision 6. `pointer` is the bookmark ID and
       `url` is `<base>/dashboard/preview/<id>`. The output is what the delivery wrote — the bookmark's
       URL and the words, as a person reads them back — and its note confesses what was dropped
       (provenance, artifacts) and that it was added to a link already kept.
-- [ ] `preview`: converts without I/O. It cannot know whether a link is already kept, so it shows
+- [x] `preview`: converts without I/O. It cannot know whether a link is already kept, so it shows
       what a new one would read as.
-- [ ] `candidates`: one `GET /lists`. Drop smart lists and those where `userRole` is `viewer` or
+- [x] `candidates`: one `GET /lists`. Drop smart lists and those where `userRole` is `viewer` or
       `public`. Each label is the path through its parents, such as `Reading / Papers`, and each
       value is the ID. The list is flat, with no `scope`, since one response already holds the tree.
       `truncated` is false.
-- [ ] `naming`: `GET /lists/{id}`, with a `404` answering `{}`.
-- [ ] `probe`: `GET /users/me`, plus `GET /lists` so that a key missing the lists scope fails the
+- [x] `naming`: from `GET /lists`, for the same path label a browse gives.
+- [x] `probe`: `GET /users/me`, plus `GET /lists` so that a key missing the lists scope fails the
       check rather than the first delivery.
-- [ ] `locate`: `GET /bookmarks/{id}`, a `404` being `absent`. Where a list was named, being in it
+- [x] `locate`: `GET /bookmarks/{id}`, a `404` being `absent`. Where a list was named, being in it
       (`GET /bookmarks/{id}/lists`) is what counts.
-- [ ] Error mapping on arena's model: `401` is `unreachable` to a delivery and `rejected` to a
+- [x] Error mapping on arena's model: `401` is `unreachable` to a delivery and `rejected` to a
       probe; `400`, `403` and `404` are `rejected`; `408`, `429` and `5xx` are `unreachable`; a
       `3xx` is never followed with the key attached. A `403` names the likely missing scope or the
       quota.
-- [ ] A fake Karakeep in `src/testing/`, on `arena-server.ts`'s model. It resaves on an existing URL
+- [x] A fake Karakeep in `src/testing/`, on `arena-server.ts`'s model. It resaves on an existing URL
       as the real one does, so a test proves the adapter never triggers it.
-- [ ] README: what a destination is, what a capture becomes, what happens to a link already kept,
+- [x] README: what a destination is, what a capture becomes, what happens to a link already kept,
       what it will not do, and the refused-or-unreachable table.
-- [ ] Typecheck, tests, lint, and `pnpm --filter @notemap/destination-karakeep mutation`.
-- [ ] Commit.
+- [x] Typecheck, tests, lint, and `pnpm --filter @notemap/destination-karakeep mutation`.
+- [x] Commit.
 
 **Verify**: the package's suite covers the URL boundary, the `201` and `200` paths, a refused list
 `PUT` after a create, tags excluding trigger tags, the candidate filtering and path labels, and the

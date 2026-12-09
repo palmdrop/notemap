@@ -1,0 +1,24 @@
+{
+  "name": "@notemap/destination-karakeep",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "mutation": "stryker run"
+  },
+  "dependencies": {
+    "@notemap/core": "workspace:*",
+    "@notemap/output-markdown": "workspace:*"
+  },
+  "devDependencies": {
+    "@notemap/schema-ajv": "workspace:*",
+    "@types/node": "^26.6.4",
+    "vitest": "^4.1.10"
+  }
+}
