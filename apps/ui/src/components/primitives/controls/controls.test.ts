@@ -482,28 +482,39 @@ test("as a field, the tags stand between the line and its offer", () => {
   ).toBeTruthy();
 });
 
-test("as a field, a tag taken is brought into view", async () => {
-  const shown = vi
-    .spyOn(Element.prototype, "scrollIntoView")
-    .mockImplementation(() => {});
-  const { container, rerender } = render(TagSet, {
-    names: ["home"],
+test("as a field, a tag taken is scrolled along the row into view, and only that one", async () => {
+  const along = vi.spyOn(Element.prototype, "scrollBy");
+  const boxed = vi
+    .spyOn(Element.prototype, "getBoundingClientRect")
+    .mockImplementation(function (this: Element) {
+      const [left, right] =
+        this.getAttribute("data-tag") === "reading" ? [400, 460] : [0, 390];
+      return { left, right } as DOMRect;
+    });
+  const props = {
     offered: ["reading"],
     field: true,
     onadd: () => {},
     onremove: () => {},
-  });
+  };
+  const { rerender } = render(TagSet, { ...props, names: ["home"] });
 
-  await rerender({ names: ["home", "reading"] });
-  await vi.waitFor(() =>
-    expect(shown.mock.contexts).toContain(
-      container.querySelector("[data-tag='reading']"),
+  await rerender({ ...props, names: ["home", "reading"] });
+  await rerender({ ...props, names: ["reading", "home"] });
+  await vi.waitFor(() => expect(along).toHaveBeenCalledTimes(1));
+  expect(along.mock.calls[0]![0]).toMatchObject({ left: 70 });
+  boxed.mockRestore();
+  along.mockRestore();
+});
+
+test("as a field, a press on a tag keeps the caret in the line", async () => {
+  tagSet({ field: true, names: ["home"] });
+
+  expect(
+    await fireEvent.mouseDown(
+      screen.getByRole("button", { name: "remove home" }),
     ),
-  );
-  expect(shown.mock.contexts).not.toContain(
-    container.querySelector("[data-tag='home']"),
-  );
-  shown.mockRestore();
+  ).toBe(false);
 });
 
 test("as a field, esc on an empty line is left to what holds it", async () => {

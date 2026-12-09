@@ -185,6 +185,26 @@ export function bringIntoView(
   });
 }
 
+/**
+ * Scrolled along its row, and nothing else, until it stands clear of the
+ * row's padding, gliding there unless motion is off.
+ */
+export function bringAlongRow(node: Element): void {
+  const row = node.parentElement;
+  if (row === null) return;
+  const room = Number.parseFloat(getComputedStyle(row).paddingInlineStart) || 0;
+  const box = row.getBoundingClientRect();
+  const at = node.getBoundingClientRect();
+  const past = at.right + room - box.right;
+  const short = box.left + room - at.left;
+  const by = past > 0 ? past : short > 0 ? -short : 0;
+  if (by === 0) return;
+  row.scrollBy({
+    left: by,
+    behavior: duration("short") === 0 ? "instant" : "smooth",
+  });
+}
+
 /** Whether the box fits the view less what stands over its edges. */
 function fits(node: Element): boolean {
   const clear = (value: string) => Number.parseFloat(value) || 0;
