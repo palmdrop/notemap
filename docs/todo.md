@@ -35,6 +35,8 @@
   observer, with a map from element to row, would do the same. A cleanup rather than a speed-up:
   making the 125 took about 12ms at 4× CPU on 2026-11-26, against a second for the rows themselves.
 
+- [ ] routing icon favicon with transparent background so it does not look square in the browser tab
+
 ## Composer and capture
 
 - [ ] Consider capture templates: on capture time, I select a capture format which auto-tags and auto-routes (optionally) the finished capture when it is committed.
