@@ -17,7 +17,15 @@ export type BookmarkInput =
 export type Upload = {
   readonly filename: string;
   readonly mime: string;
+  /** How many bytes `bytes` yields, which the request must say before it sends them. */
+  readonly length: number;
   readonly bytes: AsyncIterable<Uint8Array>;
+};
+
+/** A file Karakeep holds, and what it found the bytes to be. */
+export type Uploaded = {
+  readonly id: string;
+  readonly contentType: string;
 };
 
 /** A bookmark read back, down to what a delivery needs from it. */
@@ -46,8 +54,8 @@ export type Karakeep = {
   bookmark(id: string, signal?: AbortSignal): Promise<HeldBookmark | undefined>;
   create(input: BookmarkInput, signal?: AbortSignal): Promise<HeldBookmark>;
   setNote(id: string, note: string, signal?: AbortSignal): Promise<void>;
-  /** The file's bytes, kept by Karakeep until a bookmark is made of them. Answers its id. */
-  upload(file: Upload, signal?: AbortSignal): Promise<string>;
+  /** The file's bytes, kept by Karakeep until a bookmark is made of them. */
+  upload(file: Upload, signal?: AbortSignal): Promise<Uploaded>;
   /** Idempotent on Karakeep's side: a bookmark already in the list answers as one added. */
   addToList(list: string, id: string, signal?: AbortSignal): Promise<void>;
   /** Missing tags are made; attached ones are left as they are. */
@@ -81,8 +89,11 @@ export function createKarakeep(credential: KarakeepCredential): Karakeep {
     path: string,
     init: {
       body?: unknown;
-      /** Sent as it is, with whatever type it says of itself. */
-      form?: FormData;
+      /** Sent as it is read, under these headers. */
+      stream?: {
+        readonly body: AsyncIterable<Uint8Array>;
+        readonly headers: Readonly<Record<string, string>>;
+      };
       signal?: AbortSignal | undefined;
       /** A status read as an answer rather than thrown on: asking after something gone. */
       absent?: number;
@@ -100,14 +111,17 @@ export function createKarakeep(credential: KarakeepCredential): Karakeep {
           ...(init.body === undefined
             ? {}
             : { "content-type": "application/json" }),
+          ...init.stream?.headers,
         },
         ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
-        ...(init.form === undefined ? {} : { body: init.form }),
+        ...(init.stream === undefined
+          ? {}
+          : { body: init.stream.body, duplex: "half" }),
         // The key is attached to this request and to nothing else. A redirect
         // followed automatically would carry it wherever the answer pointed.
         redirect: "manual",
         ...(init.signal === undefined ? {} : { signal: init.signal }),
-      });
+      } as RequestInit);
     } catch (cause) {
       throw new Unreachable(`${method} ${url}: ${why(cause)}`, { cause });
     }
@@ -217,26 +231,19 @@ export function createKarakeep(credential: KarakeepCredential): Karakeep {
     },
 
     upload: async (file, signal) => {
-      // Collected rather than streamed: a multipart body wants its parts whole,
-      // and Karakeep takes no file larger than its own cap, 50 MB by default.
-      const chunks: Uint8Array[] = [];
-      for await (const chunk of file.bytes) chunks.push(chunk);
-
-      const form = new FormData();
-      form.append(
-        "file",
-        new Blob(chunks as Uint8Array<ArrayBuffer>[], { type: file.mime }),
-        file.filename,
+      const body = await json(
+        await asked("POST", "/assets", { stream: multipart(file), signal }),
       );
-
-      const id = at(
-        await json(await asked("POST", "/assets", { form, signal })),
-        "assetId",
-      );
-      if (typeof id !== "string" || id === "") {
+      const id = at(body, "assetId");
+      const contentType = at(body, "contentType");
+      if (
+        typeof id !== "string" ||
+        id === "" ||
+        typeof contentType !== "string"
+      ) {
         throw new Unreachable("Karakeep answered no asset id");
       }
-      return id;
+      return { id, contentType };
     },
 
     addToList: async (list, id, signal) => {
@@ -308,6 +315,45 @@ function failure(status: number, what: string, detail: string): Error {
   return new Refused(`Karakeep answered ${status} to ${what}${detail}`);
 }
 
+/**
+ * One file as a multipart form, streamed with its length said up front. A
+ * length is not optional: Karakeep refuses an oversized body by its
+ * `Content-Length` before reading it, and fails outright on a chunked one.
+ */
+function multipart(file: Upload): {
+  readonly body: AsyncIterable<Uint8Array>;
+  readonly headers: Readonly<Record<string, string>>;
+} {
+  const boundary = `notemap-${crypto.randomUUID()}`;
+  const encoder = new TextEncoder();
+  const head = encoder.encode(
+    `--${boundary}\r\n` +
+      `Content-Disposition: form-data; name="file"; filename="${quoted(file.filename)}"\r\n` +
+      `Content-Type: ${file.mime}\r\n\r\n`,
+  );
+  const tail = encoder.encode(`\r\n--${boundary}--\r\n`);
+
+  return {
+    body: (async function* () {
+      yield head;
+      yield* file.bytes;
+      yield tail;
+    })(),
+    headers: {
+      "content-type": `multipart/form-data; boundary=${boundary}`,
+      "content-length": String(head.byteLength + file.length + tail.byteLength),
+    },
+  };
+}
+
+/** A filename inside a quoted header parameter, escaped as a browser's form does. */
+function quoted(filename: string): string {
+  return filename
+    .replaceAll('"', "%22")
+    .replaceAll("\r", "%0D")
+    .replaceAll("\n", "%0A");
+}
+
 /** Why a 404 most often happens, by what was asked. */
 function hint(what: string): string {
   if (what.includes("/bookmarks/check-url")) {
@@ -330,16 +376,46 @@ async function said(response: Response): Promise<string> {
   }
   if (text === "") return "";
 
-  let message: unknown = text;
+  let words = text;
   try {
-    const body: unknown = JSON.parse(text);
-    message = at(body, "message") ?? at(body, "error") ?? text;
+    words = messageIn(JSON.parse(text)) ?? text;
   } catch {
     // Plain text, which is the message itself.
   }
 
-  const words = typeof message === "string" ? message : text;
   return `: ${words.slice(0, SAID_LIMIT)}`;
+}
+
+/**
+ * What a JSON refusal says: its `message`, or its `error`, which a validation
+ * failure makes an object whose `message` is the issues as JSON in turn.
+ */
+function messageIn(body: unknown): string | undefined {
+  const error = at(body, "error");
+  const message =
+    at(body, "message") ??
+    (typeof error === "string" ? error : at(error, "message"));
+  if (typeof message !== "string") return undefined;
+
+  let issues: unknown;
+  try {
+    issues = JSON.parse(message);
+  } catch {
+    return message;
+  }
+  if (!Array.isArray(issues)) return message;
+
+  const said = issues.flatMap((issue) => {
+    const what = at(issue, "message");
+    const path = at(issue, "path");
+    if (typeof what !== "string") return [];
+    return [
+      Array.isArray(path) && path.length > 0
+        ? `${path.join(".")}: ${what}`
+        : what,
+    ];
+  });
+  return said.length === 0 ? message : said.join("; ");
 }
 
 function listOf(body: unknown): KarakeepList | undefined {

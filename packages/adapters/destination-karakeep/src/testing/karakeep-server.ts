@@ -65,7 +65,40 @@ export type KarakeepServerOptions = {
   readonly port?: number;
   readonly host?: string;
   readonly key?: string;
+  /** The largest upload body taken, as `MAX_ASSET_SIZE_MB` sets it. Absent is 50 MiB and 1 MiB over. */
+  readonly maxUploadBytes?: number;
 };
+
+const DEFAULT_MAX_UPLOAD = 51 * 1024 * 1024;
+
+/** A validation failure, shaped as `@hono/zod-validator` answers one. */
+const ZOD = {
+  success: false,
+  error: {
+    name: "ZodError",
+    message: JSON.stringify([
+      { code: "invalid_type", path: ["type"], message: "Required" },
+    ]),
+  },
+};
+
+/** What Karakeep sniffs, by the bytes each kind begins with. */
+const SIGNATURES: readonly (readonly [string, readonly number[]])[] = [
+  ["image/png", [0x89, 0x50, 0x4e, 0x47]],
+  ["image/jpeg", [0xff, 0xd8, 0xff]],
+  ["image/gif", [0x47, 0x49, 0x46, 0x38]],
+  ["application/pdf", [0x25, 0x50, 0x44, 0x46]],
+];
+
+/** Karakeep takes an MP4 upload, which it makes no bookmark of: `ftyp` four bytes in. */
+const MP4 = [0x66, 0x74, 0x79, 0x70];
+
+function sniffed(bytes: Uint8Array): string | undefined {
+  if (MP4.every((byte, at) => bytes[at + 4] === byte)) return "video/mp4";
+  return SIGNATURES.find(([, magic]) =>
+    magic.every((byte, at) => bytes[at] === byte),
+  )?.[0];
+}
 
 const API = "/api/v1";
 
@@ -135,6 +168,18 @@ export async function startKarakeepServer(
 
     void read(request).then(async (bytes) => {
       if (route === "POST /assets") {
+        // As Karakeep v0.36 does: a body with no length fails inside its body
+        // limit, and one whose length is over the cap is refused by it.
+        if (request.headers["content-length"] === undefined) {
+          return answer(500, "Internal Server Error");
+        }
+        if (
+          Number(request.headers["content-length"]) >
+          (options.maxUploadBytes ?? DEFAULT_MAX_UPLOAD)
+        ) {
+          return answer(413, { error: "Asset is too big" });
+        }
+
         const form = await new Request("http://fake/", {
           method: "POST",
           headers: { "content-type": request.headers["content-type"] ?? "" },
@@ -142,11 +187,17 @@ export async function startKarakeepServer(
         }).formData();
         const file = form.get("file");
         if (!(file instanceof Blob)) return answer(400, { error: "no file" });
+        const content = new Uint8Array(await file.arrayBuffer());
+        // The type is read from the bytes, never from what the form claimed.
+        const contentType = sniffed(content);
+        if (contentType === undefined) {
+          return answer(400, { error: "Unsupported asset type" });
+        }
         const id = `asset-${String((uploadsMinted += 1))}`;
         const row: UploadedRow = {
           fileName: file instanceof File ? file.name : "",
-          contentType: file.type,
-          content: await file.text(),
+          contentType,
+          content: new TextDecoder().decode(content),
         };
         uploads.set(id, row);
         return answer(200, {
@@ -163,7 +214,7 @@ export async function startKarakeepServer(
         raw !== "" &&
         request.headers["content-type"] !== "application/json"
       ) {
-        return answer(400, { success: false, error: { name: "ZodError" } });
+        return answer(400, ZOD);
       }
       const body =
         raw === "" ? {} : (JSON.parse(raw) as Record<string, unknown>);
@@ -177,9 +228,14 @@ export async function startKarakeepServer(
       }
 
       if (route === "GET /bookmarks/check-url") {
+        // As Karakeep's own does: only stored URLs that begin with the
+        // normalised form are looked at, compared exactly as they were stored.
         const wanted = normalised(url.searchParams.get("url") ?? "");
         const match = held.find(
-          (each) => each.url !== undefined && normalised(each.url) === wanted,
+          (each) =>
+            each.url !== undefined &&
+            each.url.startsWith(wanted) &&
+            normalised(each.url) === wanted,
         );
         return answer(200, { bookmarkId: match?.id ?? null });
       }
@@ -241,7 +297,7 @@ export async function startKarakeepServer(
           held.push(made);
           return answer(201, bookmarkOut(made));
         }
-        return answer(400, { success: false, error: { name: "ZodError" } });
+        return answer(400, ZOD);
       }
 
       if (parts[0] === "bookmarks" && parts[1] !== undefined) {

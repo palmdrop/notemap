@@ -22,11 +22,7 @@ function shapes(rendered: Rendered) {
   return {
     bookmarks: rendered.bookmarks.map((each) =>
       each.type === "asset"
-        ? {
-            file: each.asset.asset.filename,
-            as: each.assetType,
-            words: each.words,
-          }
+        ? { file: each.asset.asset.filename, words: each.words }
         : each,
     ),
     left: rendered.left,
@@ -94,8 +90,8 @@ describe("a capture's files", () => {
     ).toEqual({
       bookmarks: [
         { type: "link", url: "https://a.test/1", words: "why" },
-        { file: "photo.png", as: "image", words: "" },
-        { file: "paper.pdf", as: "pdf", words: "" },
+        { file: "photo.png", words: "" },
+        { file: "paper.pdf", words: "" },
       ],
       left: [],
     });
@@ -106,8 +102,8 @@ describe("a capture's files", () => {
       shapes(renderNote(delivery({ text: "mum, 1994", assets: [PNG, PDF] }))),
     ).toEqual({
       bookmarks: [
-        { file: "photo.png", as: "image", words: "mum, 1994" },
-        { file: "paper.pdf", as: "pdf", words: "" },
+        { file: "photo.png", words: "mum, 1994" },
+        { file: "paper.pdf", words: "" },
       ],
       left: [],
     });
@@ -139,7 +135,7 @@ describe("the attachments alone", () => {
         ),
       ),
     ).toEqual({
-      bookmarks: [{ file: "photo.png", as: "image", words: "" }],
+      bookmarks: [{ file: "photo.png", words: "" }],
       left: ["archive.zip"],
     });
   });
@@ -190,6 +186,12 @@ describe("words added to a note already there", () => {
   /** What lets a retried delivery land on its own earlier write. */
   it("are not added again where the note holds them", () => {
     expect(appendedNote(`mine\n\n${SEAM}\n\ntheirs`, "theirs")).toBeUndefined();
+  });
+
+  it("read a rule as a line of three dashes, spaced or last", () => {
+    expect(appendedNote("mine\n  ---  \ntheirs", "theirs")).toBeUndefined();
+    expect(appendedNote("theirs\n---", "theirs")).toBeUndefined();
+    expect(appendedNote("a --- b", "b")).toBe(`a --- b\n\n${SEAM}\n\nb`);
   });
 
   it("write nothing where there are none", () => {

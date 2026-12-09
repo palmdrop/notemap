@@ -18,6 +18,7 @@ import {
 import { createKarakeep, type Karakeep } from "./api";
 import {
   appendedNote,
+  ASSET_TYPES,
   droppedBy,
   renderAssets,
   type KarakeepBookmark,
@@ -94,19 +95,23 @@ export function createKarakeepDestination(
       // next is made. A link a retry makes again is found rather than made, so
       // only a file or text bookmark that landed before a later one failed is
       // made twice.
+      const refused: string[] = [];
+
       for (const bookmark of wanted.bookmarks) {
         let kept: Kept;
         try {
           kept = await keepIt(keep, bookmark, signal);
         } catch (cause) {
           const failed = failure(cause);
-          // `rejected` claims nothing was delivered, so it cannot stand for a
-          // delivery whose earlier bookmarks are already there.
-          if (made.length === 0 || failed.kind !== "rejected") return failed;
-          said.push(
-            `${String(made.length)} of ${String(wanted.bookmarks.length)} bookmarks went; ${labelOf(bookmark)} did not: ${failed.detail}`,
+          if (failed.kind !== "rejected") return failed;
+          // A refusal is most often about this one bookmark — a file too
+          // large, or not what it said it was — so the rest are still tried.
+          refused.push(
+            wanted.bookmarks.length > 1
+              ? `${labelOf(bookmark)}: ${failed.detail}`
+              : failed.detail,
           );
-          break;
+          continue;
         }
         made.push({ bookmark, ...kept });
 
@@ -139,14 +144,24 @@ export function createKarakeepDestination(
 
       const [first] = made;
       if (first === undefined) {
-        return { kind: "rejected", detail: "nothing was made" };
+        return { kind: "rejected", detail: refused.join("; ") };
       }
 
+      // `rejected` claims nothing was delivered, so it cannot stand for a
+      // delivery some of whose bookmarks are there.
+      if (refused.length > 0) {
+        said.unshift(
+          `${String(refused.length)} of ${String(wanted.bookmarks.length)} bookmarks did not go: ${refused.join("; ")}`,
+        );
+      }
+
+      // Two lines Karakeep reads as one link land on one bookmark.
+      const ids = [...new Set(made.map((each) => each.id))];
       return {
         kind: "delivered",
         pointer: first.id,
         url: `${web}/dashboard/preview/${encodeURIComponent(first.id)}`,
-        ...(made.length > 1 ? { pointers: made.map((each) => each.id) } : {}),
+        ...(ids.length > 1 ? { pointers: ids } : {}),
         output: outputOf(
           made.map((each) => each.bookmark),
           delivery,
@@ -287,19 +302,28 @@ async function keepIt(
 
   if (bookmark.type === "asset") {
     const { asset } = bookmark.asset;
-    const assetId = await keep.upload(
+    const uploaded = await keep.upload(
       {
         filename: asset.filename,
         mime: asset.mime,
+        length: asset.bytes,
         bytes: await bookmark.asset.open(signal),
       },
       signal,
     );
+    // What the bytes are, as Karakeep read them, and not what the file was
+    // attached as: a PNG attached as a PDF is an image.
+    const assetType = ASSET_TYPES[uploaded.contentType];
+    if (assetType === undefined) {
+      throw new Refused(
+        `Karakeep read ${asset.filename} as ${uploaded.contentType}, which it keeps no bookmark of`,
+      );
+    }
     const made = await keep.create(
       {
         type: "asset",
-        assetType: bookmark.assetType,
-        assetId,
+        assetType,
+        assetId: uploaded.id,
         fileName: asset.filename,
         ...(bookmark.words === "" ? {} : { note: bookmark.words }),
       },

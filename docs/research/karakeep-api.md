@@ -29,9 +29,22 @@ Nothing here has been checked against a running instance.
 
 `GET /bookmarks/check-url?url=<url>` → `200 {"bookmarkId": string | null}`.
 
-Both sides are normalised before comparing: the fragment is dropped, and a trailing `/` is dropped
-from any path other than `/`. Otherwise exact and case-sensitive, and only the caller's own
-bookmarks. A `url` that `new URL` cannot parse throws, unguarded, so it is likely a `500`.
+*Corrected 2026-12-09, after review and a live check.* Only the **input** is normalised up front:
+`new URL(…)`, the fragment dropped, and a trailing `/` dropped from any path other than `/`, then
+`toString()`. The query is then a **prefix range over the stored URLs as they were stored**
+(`url >= N AND url < N+1`), and only the rows in that range are normalised and compared. A stored URL
+that does not begin with `N` is never seen:
+
+- a bare origin stored without its `/` (`https://a.example` sorts before `https://a.example/`)
+- a path ending in `/` followed by a query (`…/x/?q=1`; `N` is `…/x?q=1`)
+- an upper-case or non-ASCII host or path (`N` is lower-cased, punycoded and percent-encoded)
+
+Only the caller's own bookmarks. A `url` that `new URL` cannot parse throws, unguarded, so it is
+likely a `500`.
+
+The consequence, with the resave below: a link sent to `POST /bookmarks` in one of those shapes is
+stored, missed by the next lookup, and resaved by the next create. A URL that begins with its own
+normalised form is always found.
 
 `GET /bookmarks/search?q=url:…` also exists but is a case-insensitive substring match and needs a
 search backend configured. Not used.
@@ -105,7 +118,12 @@ constraint error is caught). `404` for a list that is missing or not visible, `4
 ## Assets
 
 `POST /assets`, multipart, field `file` → `200 {assetId, contentType, size, fileName}`. The type is
-sniffed from the bytes. A bookmark may be made from `image/gif`, `image/jpeg`, `image/png`,
+sniffed from the bytes, and `contentType` is what was found, not what the form claimed.
+
+The body is limited by Hono's `bodyLimit` at `MAX_ASSET_SIZE_MB` plus 1 MiB. With a
+`Content-Length` it refuses from the header, before reading. **Without one — a chunked body — the
+route fails with a `500`** inside Karakeep v0.36 (`Cannot read private member #state`, in its log).
+A streamed body must say its length. Checked live 2026-12-09. A bookmark may be made from `image/gif`, `image/jpeg`, `image/png`,
 `image/webp` and `application/pdf` (`SUPPORTED_BOOKMARK_ASSET_TYPES`). Over `MAX_ASSET_SIZE_MB`,
 default 50, is `413 {"error": "Asset is too big"}`; an unsupported type `400`; a storage quota `403`.
 

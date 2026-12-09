@@ -36,11 +36,15 @@ pattern beside it.
 
 One capture may become several bookmarks.
 
-- Every **line that is one URL and nothing else** is its own **link** bookmark. Karakeep fetches the
-  page and titles it, so no title is sent. A URL inside a sentence stays part of the words.
+- Every **line that is one link and nothing else** is a **link** bookmark: a bare URL, `<url>`, or
+  `[text](url)`, whose text then leads the link's words. A bare URL leaves behind the punctuation a
+  sentence puts after it. A URL inside a sentence stays part of the words. A link named on two
+  lines, or in two spellings Karakeep reads as one, is one bookmark. Karakeep fetches the page and
+  titles it, so no title is sent.
 - Every **image and PDF** is its own **file** bookmark, after the links, in the order they were
-  attached. GIF, JPEG, PNG and WebP are images. Any other file is left out, and the delivery's
-  note names it.
+  attached. GIF, JPEG, PNG and WebP are images. Whether it is an image or a PDF is what Karakeep
+  finds the bytes to be, not what the file was attached as. Any other file is left out, and the
+  delivery's note names it.
 - **The words** go where they most likely belong, which is a guess: words under a link line, up to
   the next, are that link's note, and words above the first link are the first link's too. With no
   link line they are the first file's note, and with no file either they are a **text** bookmark of
@@ -60,8 +64,16 @@ fragment and its trailing `/`, so `…/a/#b` finds a bookmark of `…/a`.
 
 - **Not kept**: the bookmark is made, with the words as its note.
 - **Kept**: nothing is made. The words are **added below its note**, after a line of `---`, and the
-  bookmark is otherwise left exactly as it was: its date, whether it is archived, its title. Words
-  the note already holds are not added again.
+  bookmark is otherwise left exactly as it was: its date, whether it is archived, its title. A block
+  of words the note already holds whole, between rules, is not added again; words that are only
+  part of a longer block are.
+
+The lookup only sees stored links that **begin with** its normalised form of the link. So the link is
+sent in a form it can always find: as written where that already begins with the normalised form,
+and otherwise as the normalised form, fragment kept. A bare origin gains its `/`, a host is
+lower-cased and punycoded, and `…/x/?q=1` loses its `/`. A bookmark *you* saved in one of those
+shapes cannot be found by the lookup, and is never touched: the delivery makes a second bookmark
+beside it.
 
 The lookup exists because posting a link Karakeep already keeps **resaves** it: it moves to the top,
 comes out of the archive, and takes whatever note was sent in place of the one it had. This kind never
@@ -72,8 +84,10 @@ an edit made to that note in Karakeep in the moment between them is lost.
 
 A Karakeep too old to have `check-url` answers `404`, and every link delivery is refused saying so.
 
-An uploaded file is read whole before it is sent, since a multipart body wants its parts whole.
-Karakeep takes nothing larger than its own cap, 50 MB by default.
+A file is **streamed**, never held whole, with its length said up front. Karakeep refuses a body
+over its cap, 50 MB by default, from that length before reading it, so an oversized file is refused
+after a few MB rather than after all of it. A length is not optional: Karakeep v0.36 fails outright
+on a body sent without one.
 
 ## Retrying
 
@@ -88,7 +102,8 @@ that fails part way and is retried makes its earlier files again — its links a
 are.na.
 
 Once a bookmark is there, a list or a tag Karakeep **refuses** does not undo it, and neither does a
-later bookmark refused: the delivery is `delivered`, and its note says what did not go and why. `rejected` would claim nothing was
+bookmark refused: every bookmark is tried, the delivery is `delivered` where any landed, and its note
+says what did not go and why. `rejected` would claim nothing was
 delivered and be abandoned at once.
 
 ## Looking for a delivery
@@ -115,7 +130,7 @@ list is what counts: a bookmark taken out of a list goes on existing.
 | `400` — Karakeep would not take it, or a smart list        | `rejected`                                         |
 | `408`, `429`, `5xx` — busy, rate-limited or broken         | `unreachable`                                      |
 | A list or tags refused after the bookmark landed           | `delivered`, its note naming what did not go       |
-| A later bookmark refused, earlier ones having landed | `delivered`, its note naming what did not go |
+| A bookmark refused where another landed | `delivered`, its note naming what did not go |
 | `413` — a file larger than Karakeep takes | `rejected`, or `delivered` as above |
 | The capture holds nothing Karakeep can keep | `rejected` |
 | The network could not be reached at all                    | `unreachable`                                      |

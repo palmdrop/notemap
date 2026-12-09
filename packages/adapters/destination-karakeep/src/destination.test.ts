@@ -1,5 +1,4 @@
 import {
-  NotOffered,
   Rejected,
   Unusable,
   type DeliveredOutput,
@@ -226,6 +225,80 @@ describe("a link Karakeep already keeps", () => {
   });
 });
 
+/**
+ * `check-url` reads only the stored URLs that begin with its normalised form,
+ * and a create resaves an exact match. These are the shapes where the two
+ * disagree.
+ */
+describe("a link in a shape check-url cannot read as it is written", () => {
+  it.each([
+    ["https://site.example", "https://site.example/"],
+    ["https://example.com/x/?a=1", "https://example.com/x?a=1"],
+    ["https://EXAMPLE.com/Up", "https://example.com/Up"],
+  ])(
+    "is sent as %s → %s, and found when it comes again",
+    async (written, sent) => {
+      const capture = delivery({ text: `${written}\n\nfirst` });
+      const first = delivered(await deliver(capture));
+      expect(server.bookmarks()[0]?.url).toBe(sent);
+
+      server.bookmarks()[0]!.note = "first\n\nedited by a person";
+      server.bookmarks()[0]!.archived = true;
+      const again = delivered(
+        await deliver(delivery({ text: `${written}\n\nsecond` })),
+      );
+
+      expect(server.bookmarks()).toHaveLength(1);
+      expect(again.pointer).toBe(first.pointer);
+      expect(server.bookmarks()[0]).toMatchObject({
+        note: `first\n\nedited by a person\n\n${SEAM}\n\nsecond`,
+        archived: true,
+      });
+    },
+  );
+
+  /** What remains: a person's own, stored where check-url cannot see it, gets a second bookmark rather than losing anything. */
+  it("leaves a person's own bookmark of that shape alone, beside a new one", async () => {
+    server.keeps({ url: "https://site.example", note: "mine", archived: true });
+    delivered(
+      await deliver(delivery({ text: "https://site.example\n\ntheirs" })),
+    );
+
+    expect(
+      server.bookmarks().map((each) => [each.url, each.note, each.archived]),
+    ).toEqual([
+      ["https://site.example", "mine", true],
+      ["https://site.example/", "theirs", false],
+    ]);
+  });
+});
+
+describe("words a kept link's note already holds", () => {
+  it("are only whole blocks, so a word inside another is still added", async () => {
+    server.keeps({ url: LINK, note: "not good at all" });
+    delivered(await deliver(delivery({ text: `${LINK}\n\ngood` })));
+    expect(server.bookmarks()[0]?.note).toBe(
+      `not good at all\n\n${SEAM}\n\ngood`,
+    );
+  });
+});
+
+describe("one link named twice", () => {
+  it("keeps only the words there are, where one line had none", async () => {
+    delivered(await deliver(delivery({ text: `${LINK}\n${LINK}\nsecond` })));
+    expect(server.bookmarks()[0]?.note).toBe("second");
+  });
+
+  it("is one bookmark, each line's words a block of its note", async () => {
+    const outcome = delivered(
+      await deliver(delivery({ text: `${LINK}\nfirst\n${LINK}/\nsecond` })),
+    );
+    expect(server.bookmarks()).toHaveLength(1);
+    expect(server.bookmarks()[0]?.note).toBe(`first\n\n${SEAM}\n\nsecond`);
+    expect(outcome).not.toHaveProperty("pointers");
+  });
+});
+
 describe("a retry", () => {
   it("after a create whose answer was lost, lands on the bookmark it made", async () => {
     server.losesAnswerOnce("POST /bookmarks");
@@ -271,8 +344,8 @@ describe("text", () => {
 });
 
 describe("a capture of several links and files", () => {
-  const PNG = deliveredAsset("a", "photo.png", "image/png", "png bytes");
-  const PDF = deliveredAsset("b", "paper.pdf", "application/pdf", "%PDF");
+  const PNG = deliveredAsset("a", "photo.png", "image/png");
+  const PDF = deliveredAsset("b", "paper.pdf", "application/pdf");
   const ZIP = deliveredAsset("c", "archive.zip", "application/zip");
 
   it("is a bookmark per link and per file, in order, each listed and tagged", async () => {
@@ -307,10 +380,8 @@ describe("a capture of several links and files", () => {
       "image",
       "pdf",
     ]);
-    expect(made[2]?.asset).toMatchObject({
-      contentType: "image/png",
-      content: "png bytes",
-    });
+    expect(made[2]?.asset?.contentType).toBe("image/png");
+    expect(made[2]?.asset?.content).toMatch(/PNG bytes of photo\.png$/);
     expect(made.every((each) => each.lists.includes("reading"))).toBe(true);
     expect(made.every((each) => each.tags.includes("later"))).toBe(true);
 
@@ -357,7 +428,7 @@ describe("a capture of several links and files", () => {
     expect(outcome.pointer).toBe(server.bookmarks()[0]?.id);
     expect(outcome).not.toHaveProperty("pointers");
     expect(outcome.output?.note).toBe(
-      "1 of 2 bookmarks went; photo.png did not: Karakeep answered 413 to POST /assets: Asset is too big",
+      "1 of 2 bookmarks did not go: photo.png: Karakeep answered 413 to POST /assets: Asset is too big",
     );
   });
 
@@ -381,6 +452,70 @@ describe("a capture of several links and files", () => {
       "asset",
     ]);
     expect(server.bookmarks()[0]?.note).toBe("why");
+  });
+
+  it("makes a file the bookmark its bytes are, whatever it was attached as", async () => {
+    const png = deliveredAsset(
+      "a",
+      "x.pdf",
+      "application/pdf",
+      Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 1, 2),
+    );
+    delivered(await deliver(delivery({ text: "", assets: [png] })));
+    expect(server.bookmarks()[0]?.asset).toMatchObject({
+      assetType: "image",
+      contentType: "image/png",
+    });
+  });
+
+  it("refuses a file whose bytes are something Karakeep keeps no bookmark of", async () => {
+    const video = deliveredAsset(
+      "a",
+      "clip.png",
+      "image/png",
+      Uint8Array.of(0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 1),
+    );
+    expect(await deliver(delivery({ text: "", assets: [video] }))).toEqual({
+      kind: "rejected",
+      detail:
+        "Karakeep read clip.png as video/mp4, which it keeps no bookmark of",
+    });
+  });
+
+  it("goes on past a file Karakeep refuses, and names it", async () => {
+    const fake = deliveredAsset(
+      "a",
+      "fake.png",
+      "image/png",
+      Uint8Array.of(1, 2, 3),
+    );
+    const outcome = delivered(
+      await deliver(
+        delivery({ text: "https://a.test/1", assets: [fake, PNG] }),
+      ),
+    );
+    expect(server.bookmarks().map((each) => each.type)).toEqual([
+      "link",
+      "asset",
+    ]);
+    expect(outcome.output?.note).toBe(
+      "1 of 3 bookmarks did not go: fake.png: Karakeep answered 400 to POST /assets: Unsupported asset type",
+    );
+  });
+
+  it("is refused a file too large by its length, before Karakeep reads it", async () => {
+    await server.close();
+    server = await startKarakeepServer({ maxUploadBytes: 64 });
+    const big = deliveredAsset(
+      "a",
+      "big.png",
+      "image/png",
+      new Uint8Array(100).fill(0x89),
+    );
+    expect(await deliver(delivery({ text: "", assets: [big] }))).toEqual({
+      kind: "rejected",
+      detail: "Karakeep answered 413 to POST /assets: Asset is too big",
+    });
   });
 
   it("is unreachable where an upload answers no id", async () => {
@@ -641,6 +776,36 @@ describe("when Karakeep says no", () => {
     expect(server.requests()).toEqual([]);
   });
 
+  it("gives no list's hint to a 404 that is not about a list", async () => {
+    server.keeps({ url: LINK, note: "mine" });
+    server.answerOnce("PATCH /bookmarks/bookmark-1", 404, "Bookmark not found");
+    expect(await deliver(delivery({ text: `${LINK}\n\nmore` }))).toEqual({
+      kind: "rejected",
+      detail:
+        "Karakeep answered 404 to PATCH /bookmarks/bookmark-1: Bookmark not found",
+    });
+  });
+
+  it("reads a validation failure for its issues", async () => {
+    server.answerOnce("POST /bookmarks", 400, {
+      success: false,
+      error: {
+        name: "ZodError",
+        message: JSON.stringify([
+          {
+            path: ["note"],
+            message: "String must contain at most 50000 character(s)",
+          },
+          { path: [], message: "Invalid input" },
+        ]),
+      },
+    });
+    expect(await deliver()).toMatchObject({
+      detail:
+        "Karakeep answered 400 to POST /bookmarks: note: String must contain at most 50000 character(s); Invalid input",
+    });
+  });
+
   it.each([408, 429, 500, 503])("is unreachable on %i", async (status) => {
     server.answerOnce("POST /bookmarks", status);
     expect((await deliver()).kind).toBe("unreachable");
@@ -696,106 +861,6 @@ describe("a preview", () => {
   });
 });
 
-describe("browsing for a list", () => {
-  const browse = (field = "list") =>
-    adapter().candidates?.(row(), { capability: "create", field } as never);
-
-  it("answers every list a bookmark can go in, by its path, valued by ID", async () => {
-    server.holds([
-      { id: "r", name: "Reading" },
-      { id: "p", name: "Papers", parentId: "r" },
-      { id: "s", name: "Starred", type: "smart" },
-      { id: "v", name: "Theirs", userRole: "viewer" },
-      { id: "o", name: "Open", userRole: "public" },
-      { id: "e", name: "Shared", userRole: "editor" },
-    ]);
-
-    expect(await browse()).toEqual({
-      entries: [
-        { label: "Reading", value: "r" },
-        { label: "Reading / Papers", value: "p" },
-        { label: "Shared", value: "e" },
-      ],
-      truncated: false,
-    });
-  });
-
-  it("stops at a parent it cannot see, or one it has passed", async () => {
-    server.holds([
-      { id: "a", name: "A", parentId: "gone" },
-      { id: "b", name: "B", parentId: "c" },
-      { id: "c", name: "C", parentId: "b" },
-      { id: "x", name: "X", parentId: "b" },
-    ]);
-
-    expect((await browse())?.entries.map((each) => each.label)).toEqual([
-      "A",
-      "B / C",
-      "C / B",
-      "C / B / X",
-    ]);
-  });
-
-  it("passes over a list it cannot read", async () => {
-    server.answerOnce("GET /lists", 200, {
-      lists: [{ id: "r", name: "Reading" }, { id: "n" }, { name: "N" }],
-    });
-    expect((await browse())?.entries).toEqual([
-      { label: "Reading", value: "r" },
-    ]);
-  });
-
-  it("offers nothing for another field or capability", async () => {
-    await expect(browse("channel")).rejects.toBeInstanceOf(NotOffered);
-    await expect(
-      adapter().candidates?.(row(), {
-        capability: "append",
-        field: "list",
-      } as never),
-    ).rejects.toBeInstanceOf(NotOffered);
-  });
-
-  it("cannot browse settings it cannot read", async () => {
-    await expect(
-      adapter().candidates?.({ ...row(), settings: {} }, {
-        capability: "create",
-        field: "list",
-      } as never),
-    ).rejects.toThrow(/no readable karakeep settings/);
-  });
-
-  it("names a list by its path", async () => {
-    server.holds([
-      { id: "r", name: "Reading" },
-      { id: "p", name: "Papers", parentId: "r" },
-    ]);
-    const naming = (value: string) =>
-      adapter().naming?.(row(), {
-        capability: "create",
-        field: "list",
-        value,
-      } as never);
-
-    expect(await naming("p")).toEqual({
-      entry: { label: "Reading / Papers", value: "p" },
-    });
-    expect(await naming("gone")).toEqual({});
-    const asked = server.requests().length;
-    expect(await naming("")).toEqual({});
-    expect(server.requests()).toHaveLength(asked);
-  });
-
-  it("names nothing for another field", async () => {
-    await expect(
-      adapter().naming?.(row(), {
-        capability: "create",
-        field: "channel",
-        value: "x",
-      } as never),
-    ).rejects.toBeInstanceOf(NotOffered);
-  });
-});
-
 describe("a check", () => {
   const probe = (destination = row()) => adapter().probe?.(destination);
 
@@ -836,79 +901,5 @@ describe("a check", () => {
   it("passes on a server that cannot be reached as it is", async () => {
     server.answerOnce("GET /users/me", 503);
     await expect(probe()).rejects.not.toBeInstanceOf(Rejected);
-  });
-});
-
-describe("looking for a delivery", () => {
-  const locate = (args: object, pointer?: string) =>
-    adapter().locate?.(row(), {
-      capability: "create",
-      arguments: args,
-      ...(pointer === undefined ? {} : { pointer }),
-    } as never);
-
-  it("finds the bookmark, or its absence", async () => {
-    const id = server.keeps({ url: LINK });
-    expect(await locate({}, id)).toEqual({ kind: "present", found: 1, of: 1 });
-    server.remove(id);
-    expect(await locate({}, id)).toEqual({ kind: "absent" });
-  });
-
-  it("counts being in the list, where one was named", async () => {
-    server.holds([{ id: "reading", name: "Reading" }]);
-    const id = server.keeps({ url: LINK, lists: ["reading"] });
-    const out = server.keeps({ url: "https://example.com/b" });
-
-    expect(await locate({ list: "reading" }, id)).toMatchObject({
-      kind: "present",
-    });
-    expect(await locate({ list: "reading" }, out)).toEqual({ kind: "absent" });
-    server.remove(id);
-    expect(await locate({ list: "reading" }, id)).toEqual({ kind: "absent" });
-  });
-
-  it("counts each bookmark of a record naming several", async () => {
-    const one = server.keeps({ url: LINK });
-    const two = server.keeps({ url: "https://example.com/b" });
-    const request = (pointers: string[]) =>
-      adapter().locate?.(row(), {
-        capability: "create",
-        arguments: {},
-        pointer: one,
-        pointers,
-      } as never);
-
-    expect(await request([one, two])).toEqual({
-      kind: "present",
-      found: 2,
-      of: 2,
-    });
-    server.remove(two);
-    expect(await request([one, two])).toEqual({
-      kind: "present",
-      found: 1,
-      of: 2,
-    });
-  });
-
-  it("knows nothing of a record that names no bookmark", async () => {
-    expect(await locate({})).toEqual({ kind: "unknown" });
-    expect(await locate({}, "")).toEqual({ kind: "unknown" });
-    expect(server.requests()).toEqual([]);
-  });
-
-  it("asks after the bookmark alone where the list cannot be read", async () => {
-    const id = server.keeps({ url: LINK });
-    expect(await locate({ list: 3 }, id)).toMatchObject({ kind: "present" });
-  });
-
-  it("cannot look with settings it cannot read", async () => {
-    await expect(
-      adapter().locate?.({ ...row(), settings: {} }, {
-        capability: "create",
-        arguments: {},
-        pointer: "b",
-      } as never),
-    ).rejects.toThrow(/no readable karakeep settings/);
   });
 });

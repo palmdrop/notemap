@@ -84,7 +84,7 @@ Depends on nothing.
       shapes, the resave behaviour verbatim from the source, scopes, and errors.
 - [x] Settle the design with the developer. _(2026-12-09)_
 - [x] ADR 79 for decision 2. _(2026-12-09)_
-- [ ] Commit.
+- [x] Commit.
 
 **Verify**: the research doc answers every request the adapter makes, from source.
 
@@ -96,7 +96,7 @@ Depends on Phase 1, decision 8.
       import it.
 - [x] Typecheck, tests, lint. Run `pnpm --filter @notemap/destination-arena mutation` to confirm
       the boundary cases are still killed where they now live.
-- [ ] Commit.
+- [x] Commit.
 
 **Verify**: arena's suite is unchanged and green, and `blocks.ts` no longer defines the judgement.
 
@@ -192,6 +192,26 @@ belong.
 
 **Verify**: a capture with two link lines, a PNG, a PDF and a `.zip` delivers four bookmarks in the
 list, each tagged, and a note naming the `.zip` — against the fake and against a real Karakeep.
+
+### Review fixes
+
+From [the review](../reviews/karakeep-destination-2026-12-09.md), 2026-12-09. The Phase 5 live check
+used only the one URL shape the lookup reads correctly, which is how #1 got through it.
+
+- [x] #1, #5: send links in a form `check-url` can always find; amend ADR 79, the research notes,
+      `core.md` and the README.
+- [x] #2: "already holds these words" compares whole blocks between rules.
+- [x] #3: the fake's `check-url` is a prefix range like the real one, and its upload sniffs, caps,
+      and fails a chunked body.
+- [x] #4: uploads are streamed with their length said.
+- [x] #6: a file's bookmark type is what Karakeep sniffed.
+- [x] #7, #8, #11: one bookmark per link, CRLF, `<url>` and `[text](url)` lines, trailing
+      punctuation, `://` required; amend ADR 80.
+- [x] #9: validation refusals name their issues.
+- [x] #10: a refused bookmark does not stop the rest, and each is named.
+- [x] #12: tests beside `api.ts`, `candidates.ts`, `locate.ts` and `url.ts`.
+- [x] Every finding re-checked against Karakeep v0.36.0 in podman, the reviewer's URL shapes included.
+- [x] Commit.
 
 ---
 

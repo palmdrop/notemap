@@ -1,7 +1,8 @@
 # 79. A link Karakeep already keeps is appended to, never resaved
 
 **Date**: 2026-12-09
-**Status**: Accepted
+**Status**: Accepted. Amended the same day (see the end), after review found the lookup sees less
+than it was taken to.
 **Deciders**: palmdrop, with Claude
 
 ---
@@ -81,6 +82,30 @@ finds.
   a refusal.
 
 ---
+
+## Amendment, 2026-12-09: the lookup sees only what begins with its own form
+
+`check-url` was taken to normalise both sides. It normalises only the link it is given, then looks
+at the stored URLs that **begin with** that form, as they were stored. A link stored as a bare
+origin, with an upper-case or non-ASCII host, or as `…/x/?q=1` is never found — and a create of the
+same string matches it exactly and resaves it. Review reproduced that live: four of five shapes lost
+the person's note and archive.
+
+So the link sent is chosen so the lookup always finds it: the parsed URL where it begins with its
+own normalised form, and that normalised form, fragment kept, where it does not. A create can then
+only match a bookmark the lookup would have found, and the resave is closed.
+
+What changes in the consequences:
+
+- **Good**, narrowed — a link this kind made is always found again, so a retry cannot make a second
+  bookmark of it.
+- **Bad**, new — a person's own bookmark stored in a shape the lookup cannot see is not found. It is
+  not touched either: the delivery makes a second bookmark beside it. Nothing is lost, which is the
+  requirement; a duplicate is what is paid.
+- **Neutral**, new — a link may be stored in a different spelling than the capture's: a bare origin
+  gains its `/`, a host is lower-cased and punycoded, `…/x/?q=1` loses the `/`.
+- **Changed** — "words the note already holds" means a whole block between rules, not any substring.
+  A capture of `good` against a note `not good at all` is added.
 
 ## More information
 

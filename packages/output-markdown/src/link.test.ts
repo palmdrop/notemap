@@ -89,3 +89,85 @@ describe("the link lines of a capture", () => {
     expect(linkLines("mailto:a@example.com").links).toEqual([]);
   });
 });
+
+describe("what counts as a link line", () => {
+  it("is CRLF as well as LF, and leaves no carriage return in the words", () => {
+    expect(linkLines("lead\r\nhttps://a.test/1\r\nunder\r\nmore")).toEqual({
+      lead: "lead",
+      links: [{ url: "https://a.test/1", words: "under\nmore" }],
+    });
+    expect(leadingLink("https://a.test/1\r\nwhy\r\nmore")).toEqual({
+      url: "https://a.test/1",
+      rest: "why\nmore",
+    });
+  });
+
+  it("is a URL in angle brackets", () => {
+    expect(linkLines("<https://a.test/1>").links).toEqual([
+      { url: "https://a.test/1", words: "" },
+    ]);
+  });
+
+  it("is a markdown link, its text leading the words", () => {
+    expect(linkLines("[The paper](https://a.test/1)\nwhy").links).toEqual([
+      { url: "https://a.test/1", words: "The paper\nwhy" },
+    ]);
+    expect(leadingLink("[The paper](https://a.test/1)\n\nwhy")).toEqual({
+      url: "https://a.test/1",
+      rest: "The paper\n\nwhy",
+    });
+    expect(linkLines("[](https://a.test/1)").links).toEqual([
+      { url: "https://a.test/1", words: "" },
+    ]);
+  });
+
+  it("is not a bracketed form of something that is not a web address", () => {
+    expect(linkLines("[x](mailto:a@b.test)").links).toEqual([]);
+    expect(linkLines("<ftp://a.test/1>").links).toEqual([]);
+  });
+
+  it("leaves the punctuation a sentence put after it", () => {
+    expect(linkLines("https://a.test/c.").links[0]?.url).toBe(
+      "https://a.test/c",
+    );
+    expect(linkLines("https://a.test/c!?,").links[0]?.url).toBe(
+      "https://a.test/c",
+    );
+  });
+
+  it("keeps a closing bracket the URL opened, and drops one it did not", () => {
+    expect(linkLines("https://a.test/wiki/A_(b)").links[0]?.url).toBe(
+      "https://a.test/wiki/A_(b)",
+    );
+    expect(linkLines("https://a.test/c).").links[0]?.url).toBe(
+      "https://a.test/c",
+    );
+  });
+
+  it("is not a scheme without its slashes", () => {
+    expect(linkLines("http:foo").links).toEqual([]);
+    expect(leadingLink("https:/a.test")).toBeUndefined();
+  });
+
+  it("is an upper-case scheme", () => {
+    expect(linkLines("HTTPS://a.test/1").links[0]?.url).toBe(
+      "HTTPS://a.test/1",
+    );
+  });
+});
+
+describe("what is not quite a link line", () => {
+  it("is a scheme that only ends in http", () => {
+    expect(linkLines("foohttps://a.test/1").links).toEqual([]);
+  });
+
+  it("is a URL with nothing after its slashes", () => {
+    expect(linkLines("https://").links).toEqual([]);
+  });
+
+  it("keeps a markdown link's text without the space around it", () => {
+    expect(linkLines("[ The paper ](https://a.test/1)").links).toEqual([
+      { url: "https://a.test/1", words: "The paper" },
+    ]);
+  });
+});

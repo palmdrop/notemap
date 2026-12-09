@@ -1,7 +1,7 @@
 # 80. A capture becomes a bookmark per link and per file, and the words are a best guess
 
 **Date**: 2026-12-09
-**Status**: Accepted. Follows [ADR 59](0059-one-block-per-file-and-a-multi-block-delivery-names-its-channel.md)
+**Status**: Accepted, amended the same day after review (see the end). Follows [ADR 59](0059-one-block-per-file-and-a-multi-block-delivery-names-its-channel.md)
 for files; departs from it for links and for where the words go.
 **Deciders**: palmdrop, with Claude
 
@@ -59,6 +59,20 @@ what did not go, as on the arena kind.
   its note, where before it was a text bookmark.
 
 ---
+
+## Amendment, 2026-12-09
+
+Review found the rule looser than the words, and four things are now settled:
+
+- **A link line** is a bare URL, a URL in angle brackets, or a markdown link `[text](url)`, the whole
+  of a line, with `http://` or `https://`. A markdown link's text leads that link's words. A bare
+  URL leaves the punctuation a sentence puts after it (`.`, `,`, `!`, and a `)` it did not open). A
+  line break is `\n` or `\r\n`. This is the same judgement `leadingLink` makes for the are.na kind.
+- **One link named twice**, or in two spellings Karakeep reads as one, is one bookmark, each line's
+  words a block of its note.
+- **A file's bookmark is what Karakeep found the bytes to be**, not what it was attached as.
+- **A refusal of one bookmark does not stop the rest.** Every bookmark is tried, and the note names
+  each that did not go. Most refusals here are about one file — too large, not what it claimed.
 
 ## More information
 

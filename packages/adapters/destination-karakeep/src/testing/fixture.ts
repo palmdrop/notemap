@@ -52,14 +52,31 @@ export function resolverFor(server: KarakeepServer): CredentialResolver {
       : Promise.reject(new Error(`no karakeep account named ${account}`));
 }
 
-/** An asset whose bytes are held in memory. */
+/** How each kind a fake Karakeep sniffs begins, so a fixture's bytes read as what they claim. */
+const MAGIC: Readonly<Record<string, string>> = {
+  "image/png": "\x89PNG",
+  "image/jpeg": "\xff\xd8\xff",
+  "image/gif": "GIF8",
+  "application/pdf": "%PDF",
+};
+
+/**
+ * An asset whose bytes are held in memory. Absent content is what the MIME
+ * claims, begun as such a file begins; given content is sent as it is, so a
+ * file can claim to be what it is not.
+ */
 export function deliveredAsset(
   slot: string,
   filename: string,
   mime: string,
-  content = `bytes of ${filename}`,
-): DeliveredAsset {
-  const bytes = new TextEncoder().encode(content);
+  content?: Uint8Array,
+): DeliveredAsset & { readonly opens: () => number } {
+  const bytes =
+    content ??
+    Uint8Array.from(
+      `${MAGIC[mime] ?? ""} bytes of ${filename}`,
+      (character) => character.charCodeAt(0) & 0xff,
+    );
   const asset: Asset = {
     id: `asset-${filename}` as AssetId,
     filename,
@@ -67,16 +84,20 @@ export function deliveredAsset(
     blob: "0".repeat(64) as Asset["blob"],
     bytes: bytes.byteLength,
   };
+  let opens = 0;
 
   return {
     slot,
     asset,
-    open: () =>
-      Promise.resolve(
+    open: () => {
+      opens += 1;
+      return Promise.resolve(
         (async function* () {
           yield bytes;
         })(),
-      ),
+      );
+    },
+    opens: () => opens,
   };
 }
 
