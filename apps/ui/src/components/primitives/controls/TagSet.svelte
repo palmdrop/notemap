@@ -193,7 +193,7 @@
 
   let stepping = $state<Stepping | undefined>(undefined);
   /** Which taking of a tag the question is for: one put away and taken again is a new one. */
-  let asked = 0;
+  let taking = 0;
   const stepped = $derived(stepping !== undefined);
 
   // Drawn without a <dialog>, so back on a phone would leave the page: the
@@ -391,12 +391,10 @@
     }
 
     draft = "";
-    const mine = (asked += 1);
+    const mine = (taking += 1);
     stepping = { tag: name, at: 0, values: {} };
     void asking.then((found) => {
-      if (mine !== asked || stepping === undefined || (!adding && !field)) {
-        return;
-      }
+      if (mine !== taking || stepping === undefined) return;
       if (found === undefined || found.steps.length === 0) {
         done();
         onadd(name);
@@ -629,7 +627,7 @@
     autofocus={!field}
     bind:value={draft}
     onblur={field || stepping !== undefined ? undefined : close}
-    inert={step !== undefined}
+    inert={stepping !== undefined}
     {onkeydown}
     spellcheck="false"
     autocapitalize="off"
@@ -638,7 +636,9 @@
     placeholder={field ? "Add a tag" : ""}
     role="combobox"
     aria-autocomplete="list"
-    aria-expanded={(adding || field) && rows.length > 0}
+    aria-expanded={(adding || field) &&
+      stepping === undefined &&
+      rows.length > 0}
     aria-controls="{id}-tags"
     aria-activedescendant={stepping === undefined ? active : undefined}
     class={classes}
@@ -798,26 +798,29 @@
             {/if}
           </div>
         </div>
+        <!-- Drawn and given the caret as the tag is taken, before what it asks
+           is known, so what is typed meanwhile is seen where it will be used. -->
+        <div class="border-b border-rule px-gutter pb-3">
+          <input
+            {@attach (node) => node.focus({ preventScroll: true })}
+            bind:value={draft}
+            {onkeydown}
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            aria-label={step?.label ?? fires?.(stepping.tag) ?? stepping.tag}
+            aria-busy={step === undefined}
+            placeholder={step?.default ?? ""}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={step !== undefined && rows.length > 0}
+            aria-controls={step === undefined ? undefined : `${id}-tags`}
+            aria-activedescendant={step === undefined ? undefined : active}
+            aria-describedby="{id}-step"
+            class="min-h-11 w-full rounded-control border border-rule bg-tag px-3 caret-ink outline-none placeholder:text-muted focus:border-ink"
+          />
+        </div>
         {#if step !== undefined}
-          <div class="border-b border-rule px-gutter pb-3">
-            <input
-              {@attach (node) => node.focus({ preventScroll: true })}
-              bind:value={draft}
-              {onkeydown}
-              spellcheck="false"
-              autocapitalize="off"
-              autocomplete="off"
-              aria-label={step.label}
-              placeholder={step.default ?? ""}
-              role="combobox"
-              aria-autocomplete="list"
-              aria-expanded={rows.length > 0}
-              aria-controls="{id}-tags"
-              aria-activedescendant={active}
-              aria-describedby="{id}-step"
-              class="min-h-11 w-full rounded-control border border-rule bg-tag px-3 caret-ink outline-none placeholder:text-muted focus:border-ink"
-            />
-          </div>
           {@render listbox()}
         {/if}
       </div>

@@ -1727,7 +1727,9 @@ who does not know the names. **Taken, the destination leaves the line** and the 
 name in bold with what it has been routed to before beside it — **`14 routed`** `last today`, read off
 the places the pool remembers for it — and `change` at the right, which gives the bands back. So
 does backspacing past the head of an empty place line. A destination is described only once it is
-taken, describing being I/O that may hang.
+taken. *(Amended 2026-12-09: the reason given was that describing is I/O that may hang. It is not:
+`describe()` answers from a declared shape and never leaves the daemon, as `core.md` and ADR 30
+have it.)*
 
 **`manual` and `discard` in the `otherwise` band act at once**, as they do on the row: no note, no
 second step, the status line saying `marked manual` or `discarded` with `undo`, and the surface moving
@@ -2899,7 +2901,8 @@ the tags; leaving the line takes nothing. **The tag lands with its values once t
 given**, as one operation, which is the same whether it drains now or tomorrow. The destination is
 asked to describe itself for at most two seconds first, and one that does not answer leaves every
 field typed. **The question opens as the tag is taken**, naming the template and saying it is
-asking until the description is in; put away meanwhile, it stays away. Opening the tag line asks
+asking until the description is in, its field already taking the caret: what is typed meanwhile is
+the first answer, and `⏎`, `⇥` and `↑↓` wait for the answers. Put away meanwhile, it stays away. Opening the tag line asks
 every destination a trigger tag would ask about to describe itself, so by the time one is taken the
 answer is usually there. *(2026-12-09. Until then nothing showed for those two seconds, and the
 tag read as dropped.)* **Below `wide` the panel is a sheet across the foot of the screen** while it asks.
@@ -2911,7 +2914,11 @@ says nothing more: where it filed is on the routing line.
 
 Describing a destination is I/O that can hang on an unmounted drive, so **only the chosen one is
 ever described** — which is why a destination is settled before anything is asked of it, rather
-than a flattened destination×capability list being offered up front.
+than a flattened destination×capability list being offered up front. *(Amended 2026-12-09:
+describing never leaves the daemon — it answers from a declared shape, and whether a destination is
+really there is `probe`'s to ask (`core.md`, ADR 30) — so nothing hangs on it. The composer still
+settles a destination first, and the tag line describes every destination a trigger tag would ask
+about ahead of time.)*
 
 ### Reachable, pending, refused
 
@@ -4224,7 +4231,9 @@ redrawn keep their structure in the new tokens until their phase of
   `routes/layout.css` is the import list that pulls them in. `tokens.css` is the one file allowed to
   name a value, and the gate exempts it by that path.
 - The queue is one scrollable, paginated list. Nothing navigates away to process an item.
-- Only the chosen destination is described; `describe()` may hang.
+- The composer describes only the chosen destination; the tag line describes, as it opens, every
+  destination a trigger tag would ask about *(2026-12-09; `describe()` was thought to hang, and
+  never leaves the daemon)*.
 - There is no count of the queue and none is invented.
 - Tests live beside components and assert what the shell draws, enables and disables — the existing
   suite in `apps/ui` is the floor, not the ceiling.

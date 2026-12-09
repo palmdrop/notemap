@@ -653,7 +653,9 @@ async function slowTodo() {
   const describing: string[] = [];
   pool((request) => {
     const route = routeOf(request);
-    if (route === "GET /v1/templates") return json(200, { values: [todo()] });
+    if (route === "GET /v1/templates") {
+      return json(200, { values: [{ ...todo(), name: "Todo list" }] });
+    }
     if (route.endsWith("/description")) {
       describing.push(route);
       return new Promise((settle) => {
@@ -683,9 +685,12 @@ test("a trigger tag's question opens at once, asking, and asks once its destinat
 
   await takeTag("route/todo");
   const question = await screen.findByRole("dialog");
-  // The tag in its head, and the template under it.
-  expect(within(question).getAllByText("todo")).toHaveLength(2);
-  expect(within(question).queryByRole("combobox")).toBeNull();
+  expect(within(question).getByText("Todo list")).toBeDefined();
+  expect(within(question).getByRole("status")).toBeDefined();
+  const field = within(question).getByRole("combobox", { name: "Todo list" });
+  expect(field.getAttribute("aria-busy")).toBe("true");
+  expect(document.activeElement).toBe(field);
+  expect(within(question).queryByRole("listbox")).toBeNull();
 
   answer();
   expect(

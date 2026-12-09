@@ -4,6 +4,7 @@ import { expect, test, vi } from "vitest";
 import OrderSelector from "./OrderSelector.svelte";
 import TagSet from "./TagSet.svelte";
 import { viewport } from "$testing/dom";
+import type { Ask } from "$lib/asked";
 
 test("the order selector reports which end the reader wants to start from", async () => {
   const chose = vi.fn();
@@ -46,6 +47,8 @@ function tagSet(
     held: (name: string) => boolean;
     addable: boolean;
     field: boolean;
+    ask: (name: string) => Promise<Ask | undefined> | undefined;
+    askAhead: () => void;
   }> = {},
 ) {
   const added = vi.fn();
@@ -633,6 +636,85 @@ test("on a phone, with the keyboard up, the tag sheet's tags are one row, and wr
     expect(row.classList.contains("flex-wrap")).toBe(true),
   );
   viewport(1024);
+});
+
+/** An `ask` the test answers, per tag, when it chooses. */
+function asking() {
+  const pending = new Map<string, (ask: Ask) => void>();
+  const ask = (name: string) =>
+    new Promise<Ask | undefined>((settle) => pending.set(name, settle));
+  const answer = (name: string, field: string) =>
+    pending.get(name)?.({
+      template: name,
+      steps: [{ field, label: field }],
+    });
+  return { ask, answer };
+}
+
+test("opening the line asks ahead, each time it opens", async () => {
+  const askAhead = vi.fn();
+  tagSet({ askAhead });
+
+  const line = await opened();
+  expect(askAhead).toHaveBeenCalledTimes(1);
+  await pressed(line, "Escape");
+  await opened();
+  expect(askAhead).toHaveBeenCalledTimes(2);
+});
+
+test("on a phone, a tag that asks opens its question at once, its field taking what is typed and nothing taken until it asks", async () => {
+  viewport(390);
+  const { ask, answer } = asking();
+  const { added } = tagSet({
+    offered: ["route/todo"],
+    fires: () => "Todo list",
+    ask,
+  });
+
+  await fireEvent.click(screen.getByRole("button", { name: "Add a tag" }));
+  const sheet = screen.getByRole("dialog", { name: "tags" });
+  const line = within(sheet).getByRole("combobox", { name: "Add a tag" });
+  await typed(line, "route/todo");
+  await pressed(line, "Enter");
+
+  const field = screen.getByRole("combobox", { name: "Todo list" });
+  expect(document.activeElement).toBe(field);
+  expect((line as HTMLInputElement & { inert: boolean }).inert).toBe(true);
+
+  await typed(field, "Ne");
+  for (const key of ["Enter", "Tab", "ArrowDown"]) {
+    expect(await pressed(field, key)).toBe(false);
+  }
+  expect(added).not.toHaveBeenCalled();
+
+  answer("route/todo", "list");
+  const asked = await screen.findByRole("combobox", { name: "list" });
+  expect(asked).toBe(field);
+  expect((asked as HTMLInputElement).value).toBe("Ne");
+
+  await pressed(asked, "Enter");
+  expect(added).toHaveBeenCalledWith("route/todo", { list: "Ne" });
+  viewport(1024);
+});
+
+test("an answer for a question put away does not reach the one asked after it", async () => {
+  const { ask, answer } = asking();
+  tagSet({ offered: ["route/a", "route/b"], ask });
+
+  let line = await opened();
+  await typed(line, "route/a");
+  await pressed(line, "Enter");
+  await pressed(screen.getByRole("combobox", { name: "route/a" }), "Escape");
+
+  line = screen.getByRole("combobox", { name: "Add a tag" });
+  await typed(line, "route/b");
+  await pressed(line, "Enter");
+  answer("route/a", "from a");
+  await new Promise((settle) => setTimeout(settle, 0));
+  expect(screen.queryByRole("combobox", { name: "from a" })).toBeNull();
+
+  answer("route/b", "from b");
+  expect(await screen.findByRole("combobox", { name: "from b" })).toBeDefined();
 });
 
 test("when wide the + opens the line in place, with no sheet", async () => {
