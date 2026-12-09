@@ -100,6 +100,21 @@ export function saidFor(
   return said.length === 0 ? undefined : said.join(", ");
 }
 
+/**
+ * Every destination a trigger tag would ask about, described now, so taking
+ * one finds what its fields hold already known.
+ */
+export function askAhead(): void {
+  const asking = client.templates.held.filter(
+    (template) =>
+      template.triggerTag !== undefined &&
+      Object.keys(template.asked ?? {}).length > 0,
+  );
+  for (const destination of new Set(asking.map((one) => one.destination))) {
+    void described(destination);
+  }
+}
+
 /** Long enough for a destination that answers, short enough that one asleep does not hold a tag back. */
 const DESCRIBING = 2_000;
 

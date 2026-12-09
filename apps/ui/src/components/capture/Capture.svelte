@@ -11,7 +11,7 @@
   import Icon from "$components/primitives/icon/Icon.svelte";
   import TagSet from "$components/primitives/controls/TagSet.svelte";
   import HeldAttachment from "$components/item/HeldAttachment.svelte";
-  import { askingFor, saidFor, type Supplied } from "$lib/asked";
+  import { askAhead, askingFor, saidFor, type Supplied } from "$lib/asked";
   import { isImage } from "$lib/attachments";
   import { WEB } from "$lib/channels";
   import { client } from "$lib/client";
@@ -369,6 +369,7 @@
       label="Tag the capture"
       fires={(name) => triggeredBy(name)?.name}
       ask={askingFor}
+      {askAhead}
       besides={(name) => saidFor(name, given[name])}
       onadd={(name, supplied) => {
         tags = [...tags, name];

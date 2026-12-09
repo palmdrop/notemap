@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick, untrack } from "svelte";
   import Icon from "$components/primitives/icon/Icon.svelte";
+  import Asking from "$components/primitives/marks/Asking.svelte";
   import ActionBar from "$components/primitives/blocks/ActionBar.svelte";
   import BarAction from "$components/primitives/blocks/BarAction.svelte";
   import Sheet from "$components/primitives/sheets/Sheet.svelte";
@@ -53,6 +54,7 @@
     waiting,
     marked,
     ask,
+    askAhead,
     besides,
     partly,
     field = false,
@@ -87,6 +89,8 @@
      * that asks nothing, so an ordinary tag lands on the keystroke.
      */
     ask?: (name: string) => Promise<Ask | undefined> | undefined;
+    /** As the line opens, so what taking a tag asks is at hand by the time one is taken. */
+    askAhead?: () => void;
     /** Said after a carried tag: where the values it was given put the item. */
     besides?: (name: string) => string | undefined;
     /**
@@ -146,6 +150,7 @@
   }
 
   function open(): void {
+    askAhead?.();
     if (width.wide) adding = true;
     else sheet = true;
   }
@@ -175,15 +180,20 @@
     if (asked) void tick().then(() => line?.focus({ preventScroll: true }));
   }
 
-  /** A trigger tag taken, and the values it is being given before it lands. */
+  /**
+   * A trigger tag taken, and the values it is being given before it lands.
+   * Without `ask`, what it asks is still being found out.
+   */
   type Stepping = {
     readonly tag: string;
-    readonly ask: Ask;
+    readonly ask?: Ask;
     readonly at: number;
     readonly values: Supplied;
   };
 
   let stepping = $state<Stepping | undefined>(undefined);
+  /** Which taking of a tag the question is for: one put away and taken again is a new one. */
+  let asked = 0;
   const stepped = $derived(stepping !== undefined);
 
   // Drawn without a <dialog>, so back on a phone would leave the page: the
@@ -195,9 +205,7 @@
     return () => watcher.destroy();
   });
 
-  const step = $derived(
-    stepping === undefined ? undefined : stepping.ask.steps[stepping.at],
-  );
+  const step = $derived(stepping?.ask?.steps[stepping.at]);
 
   /** What the destination answered for the field being asked, while it is the one asked. */
   let listed = $state<readonly CandidateEntry[]>([]);
@@ -383,14 +391,18 @@
     }
 
     draft = "";
+    const mine = (asked += 1);
+    stepping = { tag: name, at: 0, values: {} };
     void asking.then((found) => {
-      if (!adding && !field) return;
+      if (mine !== asked || stepping === undefined || (!adding && !field)) {
+        return;
+      }
       if (found === undefined || found.steps.length === 0) {
         done();
         onadd(name);
         return;
       }
-      stepping = { tag: name, ask: found, at: 0, values: {} };
+      stepping = { ...stepping, ask: found };
     });
   }
 
@@ -399,7 +411,7 @@
    * value left out is the default, which is the pool's to fill in.
    */
   function give(value: string | undefined): void {
-    if (stepping === undefined || step === undefined) return;
+    if (stepping?.ask === undefined || step === undefined) return;
     const values =
       value === undefined
         ? stepping.values
@@ -459,6 +471,16 @@
   }
 
   function onkeydown(event: KeyboardEvent): void {
+    // Nothing to take yet; what is typed meanwhile is the first answer.
+    const finding = stepping !== undefined && step === undefined;
+    if (
+      finding &&
+      ["Tab", "ArrowDown", "ArrowUp", "Enter"].includes(event.key)
+    ) {
+      event.preventDefault();
+      return;
+    }
+
     if (event.key === "Tab" && !event.shiftKey) {
       // The line is what the control is for, so the key never leaves it.
       event.preventDefault();
@@ -618,7 +640,7 @@
     aria-autocomplete="list"
     aria-expanded={(adding || field) && rows.length > 0}
     aria-controls="{id}-tags"
-    aria-activedescendant={step === undefined ? active : undefined}
+    aria-activedescendant={stepping === undefined ? active : undefined}
     class={classes}
     in:drawOut
   />
@@ -720,7 +742,7 @@
 {/snippet}
 
 {#snippet offer()}
-  {#if stepping !== undefined && step !== undefined}
+  {#if stepping !== undefined}
     <!-- Asking for a value it is the quick route's shape: a sheet across a
        phone's foot, a dialog in the middle of a wide window, over a veil, with
        a field of its own for a typed answer. Closing it leaves the tag off. -->
@@ -764,32 +786,40 @@
             </button>
           </div>
           <div class="px-gutter py-3">
-            <span class="block">{stepping.ask.template}</span>
-            <small class="block text-small text-muted"
-              >{step.label}{#if step.default !== undefined}, default {step.default}{/if}</small
+            <span class="block"
+              >{stepping.ask?.template ?? fires?.(stepping.tag)}</span
             >
+            {#if step === undefined}
+              <small class="block text-small text-muted"><Asking /></small>
+            {:else}
+              <small class="block text-small text-muted"
+                >{step.label}{#if step.default !== undefined}, default {step.default}{/if}</small
+              >
+            {/if}
           </div>
         </div>
-        <div class="border-b border-rule px-gutter pb-3">
-          <input
-            {@attach (node) => node.focus({ preventScroll: true })}
-            bind:value={draft}
-            {onkeydown}
-            spellcheck="false"
-            autocapitalize="off"
-            autocomplete="off"
-            aria-label={step.label}
-            placeholder={step.default ?? ""}
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded={rows.length > 0}
-            aria-controls="{id}-tags"
-            aria-activedescendant={active}
-            aria-describedby="{id}-step"
-            class="min-h-11 w-full rounded-control border border-rule bg-tag px-3 caret-ink outline-none placeholder:text-muted focus:border-ink"
-          />
-        </div>
-        {@render listbox()}
+        {#if step !== undefined}
+          <div class="border-b border-rule px-gutter pb-3">
+            <input
+              {@attach (node) => node.focus({ preventScroll: true })}
+              bind:value={draft}
+              {onkeydown}
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              aria-label={step.label}
+              placeholder={step.default ?? ""}
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={rows.length > 0}
+              aria-controls="{id}-tags"
+              aria-activedescendant={active}
+              aria-describedby="{id}-step"
+              class="min-h-11 w-full rounded-control border border-rule bg-tag px-3 caret-ink outline-none placeholder:text-muted focus:border-ink"
+            />
+          </div>
+          {@render listbox()}
+        {/if}
       </div>
     </div>
   {:else if (adding || field) && rows.length > 0}

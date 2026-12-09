@@ -2898,7 +2898,11 @@ line; with no default an empty line stays and asks again. `esc` steps back a fie
 the tags; leaving the line takes nothing. **The tag lands with its values once the last is
 given**, as one operation, which is the same whether it drains now or tomorrow. The destination is
 asked to describe itself for at most two seconds first, and one that does not answer leaves every
-field typed. **Below `wide` the panel is a sheet across the foot of the screen** while it asks.
+field typed. **The question opens as the tag is taken**, naming the template and saying it is
+asking until the description is in; put away meanwhile, it stays away. Opening the tag line asks
+every destination a trigger tag would ask about to describe itself, so by the time one is taken the
+answer is usually there. *(2026-12-09. Until then nothing showed for those two seconds, and the
+tag read as dropped.)* **Below `wide` the panel is a sheet across the foot of the screen** while it asks.
 
 **A trigger tag carried with values says them after it** — `route/todo` then `list Next`, label
 then value, a value left out reading as the default it will take — wherever the tag has not yet

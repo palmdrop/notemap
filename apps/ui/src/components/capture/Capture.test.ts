@@ -647,6 +647,68 @@ async function takeTag(name: string) {
   await fireEvent.keyDown(line, { key: "Enter" });
 }
 
+/** The todo template, its destination describing itself only when `answer` is called. */
+async function slowTodo() {
+  let answer = () => {};
+  const describing: string[] = [];
+  pool((request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/templates") return json(200, { values: [todo()] });
+    if (route.endsWith("/description")) {
+      describing.push(route);
+      return new Promise((settle) => {
+        answer = () =>
+          settle(json(200, { kind: "described", capabilities: [APPEND] }));
+      });
+    }
+    return empty.clone();
+  });
+  await client.templates.load();
+  render(Capture);
+  return { describing, answer: () => answer() };
+}
+
+test("opening the tag line describes what a trigger tag would ask, before one is taken", async () => {
+  const { describing } = await slowTodo();
+  expect(describing).toHaveLength(0);
+
+  await fireEvent.click(
+    screen.getByRole("button", { name: "Tag the capture" }),
+  );
+  await vi.waitFor(() => expect(describing).toHaveLength(1));
+});
+
+test("a trigger tag's question opens at once, asking, and asks once its destination answers", async () => {
+  const { answer } = await slowTodo();
+
+  await takeTag("route/todo");
+  const question = await screen.findByRole("dialog");
+  // The tag in its head, and the template under it.
+  expect(within(question).getAllByText("todo")).toHaveLength(2);
+  expect(within(question).queryByRole("combobox")).toBeNull();
+
+  answer();
+  expect(
+    await within(question).findByRole("combobox", { name: "list" }),
+  ).toBeDefined();
+});
+
+test("a trigger tag's question put away while asking stays away when the answer comes", async () => {
+  const { answer } = await slowTodo();
+
+  await takeTag("route/todo");
+  const question = await screen.findByRole("dialog");
+  await fireEvent.click(
+    within(question).getByRole("button", { name: "Leave the tag off" }),
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+
+  answer();
+  await new Promise((settle) => setTimeout(settle, 0));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.querySelector("[data-tag='route/todo']")).toBeNull();
+});
+
 test("asks a trigger tag's template for its heading, from the note's own", async () => {
   const { sent, asking } = await servingTodo(todo());
 
