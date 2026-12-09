@@ -833,7 +833,7 @@
      row runs to the sheet's edges, and its padding keeps each ×'s reach
      inside what it clips. -->
   <div
-    class="-mx-gutter -my-2.5 flex basis-full items-center gap-1 px-gutter py-2.5 {keyboard.up
+    class="-mx-gutter -my-2.5 flex basis-[calc(100%+2*var(--spacing-gutter))] items-center gap-1 px-gutter py-2.5 {keyboard.up
       ? '[scrollbar-width:none] flex-nowrap overflow-x-auto'
       : 'flex-wrap'}"
   >
