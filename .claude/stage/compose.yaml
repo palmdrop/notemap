@@ -38,6 +38,7 @@ services:
     environment:
       NOTEMAP_STAGE_WEBDAV_PASSWORD: stage
       NOTEMAP_STAGE_ARENA_TOKEN: stage-arena-token
+      NOTEMAP_STAGE_KARAKEEP_KEY: stage-karakeep-key
     volumes:
       - state:/var/lib/notemap
       - ${STAGE_DEFINITION:?}/config.toml:/etc/notemap/config.template.toml:ro
@@ -92,6 +93,17 @@ services:
     volumes:
       - ${STAGE_DEFINITION:?}/fixtures.json:/stage/fixtures.json:ro
 
+  karakeep:
+    build:
+      <<: *branch
+      target: karakeep
+    networks: [stack]
+    environment:
+      KARAKEEP_KEY: stage-karakeep-key
+      FIXTURES: /stage/fixtures.json
+    volumes:
+      - ${STAGE_DEFINITION:?}/fixtures.json:/stage/fixtures.json:ro
+
   pages:
     build:
       <<: *branch
@@ -117,6 +129,8 @@ services:
         condition: service_started
       arena:
         condition: service_started
+      karakeep:
+        condition: service_started
       pages:
         condition: service_started
     restart: "no"
@@ -128,6 +142,7 @@ services:
       - "127.0.0.1:${STAGE_PORT_APP:?}:8000"
       - "127.0.0.1:${STAGE_PORT_WEBDAV:?}:8001"
       - "127.0.0.1:${STAGE_PORT_ARENA:?}:8002"
+      - "127.0.0.1:${STAGE_PORT_KARAKEEP:?}:8003"
     volumes:
       - ${STAGE_DEFINITION:?}/Caddyfile:/etc/caddy/Caddyfile:ro
     # Seeded before the URL answers, so nobody signs in to an empty pool.

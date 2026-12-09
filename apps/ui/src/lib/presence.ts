@@ -10,24 +10,30 @@ export function askingToWithdraw(
   kind: string | undefined,
   pointer: string | undefined,
 ): string {
-  const block = kind === "arena";
+  const unit = UNITS[kind ?? ""];
 
   if (presence?.kind === "present") {
-    if (block && presence.of > 1) {
-      return `${String(presence.found)} of ${String(presence.of)} blocks are still there. Withdraw anyway?`;
+    if (unit !== undefined && presence.of > 1) {
+      return `${String(presence.found)} of ${String(presence.of)} ${unit}s are still there. Withdraw anyway?`;
     }
-    return `${thing(block, pointer)} is still there. Withdraw anyway?`;
+    return `${thing(unit, pointer)} is still there. Withdraw anyway?`;
   }
 
   if (presence?.kind === "absent") {
-    return `${thing(block, pointer)} is not there any more. Withdraw?`;
+    return `${thing(unit, pointer)} is not there any more. Withdraw?`;
   }
 
   return "Withdraw?";
 }
 
-function thing(block: boolean, pointer: string | undefined): string {
-  if (block) return "The block";
+/** What a kind that does not write files makes, by kind. */
+const UNITS: Readonly<Record<string, string>> = {
+  arena: "block",
+  karakeep: "bookmark",
+};
+
+function thing(unit: string | undefined, pointer: string | undefined): string {
+  if (unit !== undefined) return `The ${unit}`;
   const name = pointer
     ?.split("/")
     .filter((part) => part !== "")

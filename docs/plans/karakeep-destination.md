@@ -148,24 +148,26 @@ Depends on Phases 1 and 2. This is a new package, `packages/adapters/destination
 
 Depends on Phase 3. Links can ship from here.
 
-- [ ] Register the kind and `KARAKEEP_ACCOUNT` in `apps/daemon/src/ports.ts`.
-- [ ] `apps/daemon/config.example.toml`: a `karakeep` account block that names the scopes a key
+- [x] Register the kind and `KARAKEEP_ACCOUNT` in `apps/daemon/src/ports.ts`.
+- [x] `apps/daemon/config.example.toml`: a `karakeep` account block that names the scopes a key
       needs.
-- [ ] UI: `kindIcon` and `KIND_NAMES` in `apps/ui/src/lib/looks.ts`, and the withdraw wording in
+- [x] UI: `kindIcon` and `KIND_NAMES` in `apps/ui/src/lib/looks.ts`, and the withdraw wording in
       `apps/ui/src/lib/presence.ts`, which today says "the file" for anything not arena and should
       say "the bookmark".
-- [ ] Stage: a fake Karakeep under `tests/stage/src/karakeep/`, plus compose, Caddy, ports and the
-      `.claude/stage` config and README. Add a seeded destination in `tests/seed`.
-- [ ] Full stack: a harness upstream and one test that routes a link capture into a list and reads
+- [x] Stage: a fake Karakeep under `tests/stage/src/karakeep/`, plus compose, Caddy, ports and the
+      `.claude/stage` config and README. A seeded destination and template in the stage fixtures.
+- [x] Full stack: a harness upstream and one test that routes a link capture into a list and reads
       the record back.
-- [ ] Specs: in `core.md`, the kinds that ship and the no-duplicate promise this kind makes for
+- [x] Specs: in `core.md`, the kinds that ship and the no-duplicate promise this kind makes for
       links but not for text. In `http-v1.md`, `GET /v1/destination-kinds` answering `karakeep`. In
       `shell.md`, the withdraw wording.
-- [ ] Typecheck, tests, lint, `pnpm test:stack`.
-- [ ] Commit.
+- [x] Typecheck, tests, lint, `pnpm test:stack`.
+- [x] Commit.
 
 **Verify**: the developer routes a link from the staged shell into a list on the fake and sees it
-through `_inspect`; then routes once against their real instance.
+through `_inspect`; then routes once against their real instance. Staging this branch needs
+`agent stage agent/karakeep-destination --definition-from agent/karakeep-destination`, the stage
+definition being read from `main` otherwise.
 
 ### Phase 5: attachments
 

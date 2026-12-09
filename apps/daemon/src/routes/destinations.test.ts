@@ -74,6 +74,7 @@ describe("GET /v1/destination-kinds", () => {
       "filesystem",
       "webdav",
       "arena",
+      "karakeep",
     ]);
     expect(answered.values[0]?.settingsSchema).toMatchObject({
       required: ["root"],

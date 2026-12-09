@@ -10,12 +10,13 @@ notemap built from one branch, with something at every destination and a pool al
 | `notemap` | the branch, `Dockerfile`         | the daemon, exactly as the release image builds it                 |
 | `webdav`  | `rclone serve webdav`, pinned    | a real WebDAV server, standing in for Nextcloud                    |
 | `arena`   | the branch, `Dockerfile.stage`   | a fake are.na, partial and in memory                               |
+| `karakeep` | the branch, `Dockerfile.stage`  | a fake Karakeep, partial and in memory                             |
 | `pages`   | the branch, `Dockerfile.stage`   | one placeholder page with OpenGraph tags, answered on every path   |
 | `seed`    | the branch, `Dockerfile.stage`   | runs once: signs in, lays out `fixtures.json`, captures, exits     |
 | `edge`    | caddy, pinned, and `Caddyfile`   | the only service with a published port                             |
 
-`seed` makes three destinations (a filesystem vault, a WebDAV folder, an are.na channel) and a
-routing template for each, then captures the usual seed items plus one per template carrying its
+`seed` makes four destinations (a filesystem vault, a WebDAV folder, an are.na channel, a Karakeep)
+and a routing template for each, then captures the usual seed items plus one per template carrying its
 trigger tag. Those are routed by the pool, and land once the trigger window has passed.
 
 The vault also holds `todo.md`, a list under four headings, and a fourth template, `Todo`
@@ -28,7 +29,7 @@ answers only once the pool is seeded.
 
 The fake are.na implements the calls the adapter makes and no more. What it accepts says nothing
 about whether are.na would. The block links in the log point at the real `www.are.na` and lead
-nowhere.
+nowhere. The same goes for the fake Karakeep, whose bookmark links name `karakeep:8080`.
 
 ## The password
 
@@ -51,12 +52,13 @@ branch is code nobody has reviewed yet.
 - **WebDAV**: the `webdav` port, as `stage` / `stage`. A browser gets a directory listing.
 - **are.na**: `GET /_inspect` on the `arena` port answers the blocks and uploads the fake holds.
   Nothing else of the fake is published.
+- **Karakeep**: `GET /_inspect` on the `karakeep` port answers the bookmarks and lists the fake holds.
 - **The log**: `podman logs <stage>-notemap-1`. A warning that a sign-in arrived for `notemap:4747`
   is the seed, which reaches the daemon by its service name rather than through `edge`.
 
 ## The network
 
-Everything built from the branch (`notemap`, `arena`, `pages`, `seed`) and `webdav` join `stack`
+Everything built from the branch (`notemap`, `arena`, `karakeep`, `pages`, `seed`) and `webdav` join `stack`
 alone, which is `internal: true`: it has no route out, to the internet or to the LAN. `edge` joins
 `stack` and the default network, publishes every port on `127.0.0.1`, and proxies to the services
 behind it. The app is reached over Twingate at `$STAGE_URL`. `agent stage` refuses a definition in

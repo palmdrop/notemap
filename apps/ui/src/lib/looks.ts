@@ -9,6 +9,7 @@ import { placeOf } from "./templates";
 export function kindIcon(kind: string | undefined): IconName {
   if (kind === "webdav") return "cloud";
   if (kind === "arena") return "grid";
+  if (kind === "karakeep") return "link";
   if (kind === "filesystem") return "folder";
   return "file";
 }
@@ -33,6 +34,7 @@ const KIND_NAMES: Readonly<Record<string, string>> = {
   filesystem: "markdown folder",
   webdav: "webdav",
   arena: "are.na",
+  karakeep: "karakeep",
 };
 
 /** A destination's kind, in the words a person knows it by. */

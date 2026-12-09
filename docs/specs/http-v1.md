@@ -2,8 +2,12 @@
 
 **Status**: Draft — capture, feed, assets, the action log, the queue, the archive, classification,
 editing, destinations, routing to one, pool settings, unfurling, storage and health are settled; the rest is stub
-**Last updated**: 2026-12-05
+**Last updated**: 2026-12-09
 **Shipped**:
+
+- 2026-12-09 — **`GET /v1/destination-kinds` answers a fourth kind, `karakeep`**, whose settings
+  hold an account name and nothing else, and whose account carries a required `baseUrl`.
+  ([plan](../plans/karakeep-destination.md))
 
 - 2026-12-05 — **`by` on `/v1/tags`, `/v1/templates`, `/v1/destinations` and
   `/v1/destinations/{id}/remembered`: `frecency`, the default, or `name`.** The pool ranks what a

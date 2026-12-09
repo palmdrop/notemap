@@ -1,8 +1,15 @@
 # Spec: Core
 
 **Status**: Draft
-**Last updated**: 2026-12-05
+**Last updated**: 2026-12-09
 **Shipped**:
+
+- 2026-12-09 — **A Karakeep is a destination.** A fourth kind, `karakeep`, whose destination is the
+  account and whose list is an optional argument. A capture opening with a link becomes a link
+  bookmark, anything else a text bookmark, and its tags become Karakeep tags. A link Karakeep already
+  keeps is added to, never resaved, so a retried link cannot duplicate.
+  ([plan](../plans/karakeep-destination.md),
+  [ADR 79](../adr/0079-a-link-already-kept-is-appended-to-never-resaved.md))
 
 - 2026-12-05 — **A search finds a Greek word whichever sigma it ends in.** The fold makes a final
   sigma medial, on both sides, and the store folds every item's words again.
@@ -1650,6 +1657,14 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   **refused**, where earlier ones landed, is `delivered` rather than `rejected`: the record names
   the blocks that went and the output's note says what did not and why. A refusal before anything
   lands is `rejected` as any other is.
+- **The karakeep kind adds to a link it already keeps, and never resaves it** (added 2026-12-09,
+  [ADR 79](../adr/0079-a-link-already-kept-is-appended-to-never-resaved.md)). A link is looked up
+  before anything is written. Where Karakeep already keeps it, the capture's words go below the
+  bookmark's note after a line of `---`, and not at all where the note already holds them; nothing
+  else on the bookmark changes, and no bookmark is made. So for a link this kind keeps the strong
+  promise: a retry finds what the last attempt wrote. A text bookmark makes no such promise, Karakeep
+  deduplicating nothing but links. A list or a tag refused after the bookmark landed is `delivered`,
+  its note saying what did not go, on the terms the arena kind's later block is.
 - **A capability may say an argument inherits, and when a field is worth offering** (added
   2026-09-21). `x-notemap-inherits` on an argument says that, left absent, it takes the
   destination's setting of the same name — which the markdown kinds' `frontmatter` and `hashtags`

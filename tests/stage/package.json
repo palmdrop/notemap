@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@notemap/destination-arena": "workspace:*",
+    "@notemap/destination-karakeep": "workspace:*",
     "@notemap/seed": "workspace:*"
   },
   "devDependencies": {

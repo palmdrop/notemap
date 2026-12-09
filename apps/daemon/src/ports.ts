@@ -13,6 +13,13 @@ import {
 } from "@notemap/destination-arena";
 import { createFilesystemDestination } from "@notemap/destination-fs";
 import {
+  asKarakeepCredential,
+  createKarakeepDestination,
+  KARAKEEP,
+  KARAKEEP_ACCOUNT,
+  karakeepRenderers,
+} from "@notemap/destination-karakeep";
+import {
   asWebdavCredential,
   createWebdavDestination,
   transportWarnings,
@@ -176,6 +183,11 @@ export function openPool(options: OpenPoolConfig): OpenPool {
       credentials: (name) => resolve(ARENA, name).then(asArenaCredential),
       accounts: names(ARENA),
     }),
+    createKarakeepDestination({
+      renderers: karakeepRenderers(),
+      credentials: (name) => resolve(KARAKEEP, name).then(asKarakeepCredential),
+      accounts: names(KARAKEEP),
+    }),
   ]);
 
   const mirrorWriter =
@@ -278,4 +290,5 @@ export const openAccounts = ({ store, config, clock }: OpenAccountsConfig) =>
 export const ACCOUNT_SCHEMAS: AccountKinds = {
   [WEBDAV]: WEBDAV_ACCOUNT,
   [ARENA]: ARENA_ACCOUNT,
+  [KARAKEEP]: KARAKEEP_ACCOUNT,
 };
