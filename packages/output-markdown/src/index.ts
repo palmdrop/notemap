@@ -4,6 +4,7 @@ export * from "./errors";
 export * from "./filename";
 export * from "./frontmatter";
 export * from "./headings";
+export * from "./link";
 export * from "./names";
 export * from "./note";
 export * from "./place";

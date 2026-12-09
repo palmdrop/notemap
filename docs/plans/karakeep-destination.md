@@ -91,9 +91,9 @@ Depends on nothing.
 
 Depends on Phase 1, decision 8.
 
-- [ ] Move `leadingUrl` and its tests out of `destination-arena/src/blocks.ts`, and have arena
+- [x] Move `leadingUrl` and its tests out of `destination-arena/src/blocks.ts`, and have arena
       import it.
-- [ ] Typecheck, tests, lint. Run `pnpm --filter @notemap/destination-arena mutation` to confirm
+- [x] Typecheck, tests, lint. Run `pnpm --filter @notemap/destination-arena mutation` to confirm
       the boundary cases are still killed where they now live.
 - [ ] Commit.
 

@@ -3,6 +3,7 @@ import {
   attachedAssets,
   carriedTags,
   fixedFrontmatter,
+  leadingLink,
 } from "@notemap/output-markdown";
 
 /**
@@ -52,11 +53,15 @@ export function renderNote(delivery: Delivery): readonly ArenaBlock[] {
     }));
   }
 
-  const url = leadingUrl(text);
-  if (url === undefined) return [{ value: text }];
+  const link = leadingLink(text);
+  if (link === undefined) return [{ value: text }];
 
-  const rest = text.slice(url.length).trim();
-  return [{ value: url, ...(rest === "" ? {} : { description: rest }) }];
+  return [
+    {
+      value: link.url,
+      ...(link.rest === "" ? {} : { description: link.rest }),
+    },
+  ];
 }
 
 /**
@@ -75,28 +80,6 @@ export function arenaRenderers(): ArenaRenderers {
 function textIn(delivery: Delivery): string {
   const text = delivery.payload.content["text"];
   return typeof text === "string" ? text.trim() : "";
-}
-
-/**
- * The whole of the first line, where that line is one URL and nothing else. A
- * URL with prose after it on the same line is prose: splitting there would send
- * are.na half a sentence and keep the other half as a caption.
- */
-function leadingUrl(text: string): string | undefined {
-  const [first = ""] = text.split("\n");
-  const candidate = first.trim();
-  if (candidate === "" || /\s/.test(candidate)) return undefined;
-
-  let url: URL;
-  try {
-    url = new URL(candidate);
-  } catch {
-    return undefined;
-  }
-
-  return url.protocol === "http:" || url.protocol === "https:"
-    ? candidate
-    : undefined;
 }
 
 /** Keys are alphanumeric or underscore, at most 40 characters. */
