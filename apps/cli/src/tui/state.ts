@@ -150,7 +150,7 @@ export type TagEntered =
 
 /**
  * `Enter` in the tags: the highlighted offer; where none is highlighted, what
- * was typed, or the next stop where nothing is.
+ * was typed, or the next stop where nothing is typed.
  */
 export function tagEntered(
   typed: string,

@@ -184,6 +184,10 @@ describe("Enter in the tags", () => {
       tag: "work/to",
     });
   });
+
+  it("starts on a tag typed whole with spaces around it", () => {
+    expect(firstChoice(["todo", "to"], " to ")).toBe(1);
+  });
 });
 
 describe("Enter in an asked field", () => {
@@ -200,7 +204,10 @@ describe("Enter in an asked field", () => {
   });
 
   it("takes the offer stepped to from a value typed whole", () => {
-    expect(fieldEntered(["Inbox", "Inbox/Later"], 1)).toBe("Inbox/Later");
+    const offered = ["Inbox/Later", "Inbox", "Inbox/Soon"];
+    const choice = firstChoice(offered, "Inbox");
+    expect(fieldEntered(offered, choice)).toBe("Inbox");
+    expect(fieldEntered(offered, cycled(choice, 3, 1))).toBe("Inbox/Soon");
   });
 
   it("leaves the default where nothing is highlighted", () => {
