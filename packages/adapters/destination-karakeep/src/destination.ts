@@ -8,12 +8,18 @@ import {
   type DestinationKindAdapter,
   type PayloadTypeName,
 } from "@notemap/core";
-import { CREATE, carriedTags, markdownOutput } from "@notemap/output-markdown";
+import {
+  CREATE,
+  PLACE_ASSETS,
+  carriedTags,
+  markdownOutput,
+} from "@notemap/output-markdown";
 
 import { createKarakeep, type Karakeep } from "./api";
 import {
   appendedNote,
   droppedBy,
+  renderAssets,
   type KarakeepBookmark,
   type KarakeepRenderers,
 } from "./bookmarks";
@@ -80,59 +86,84 @@ export function createKarakeepDestination(
         return { kind: "unreachable", detail: why(cause) };
       }
 
-      let kept: Kept;
-      try {
-        kept = await keepIt(keep, wanted.bookmark, signal);
-      } catch (cause) {
-        return failure(cause);
-      }
-
-      // The bookmark is there now. What follows is idempotent on Karakeep's
-      // side, so a retry is safe for a link — it finds its own bookmark — and a
-      // refusal is said rather than thrown, `rejected` asserting nothing was
-      // delivered when something was.
-      const short: string[] = [];
-
-      if (wanted.args.list !== undefined) {
-        try {
-          await keep.addToList(wanted.args.list, kept.id, signal);
-        } catch (cause) {
-          const failed = failure(cause);
-          if (failed.kind !== "rejected") return failed;
-          short.push(`not added to the list: ${failed.detail}`);
-        }
-      }
-
       const tags = carriedTags(delivery.tags, false);
-      if (tags.length > 0) {
+      const made: Made[] = [];
+      const said: string[] = [];
+
+      // One bookmark at a time, each put in its list and tagged before the
+      // next is made. A link a retry makes again is found rather than made, so
+      // only a file or text bookmark that landed before a later one failed is
+      // made twice.
+      for (const bookmark of wanted.bookmarks) {
+        let kept: Kept;
         try {
-          await keep.tag(kept.id, tags, signal);
+          kept = await keepIt(keep, bookmark, signal);
         } catch (cause) {
           const failed = failure(cause);
-          if (failed.kind !== "rejected") return failed;
-          short.push(`not tagged: ${failed.detail}`);
+          // `rejected` claims nothing was delivered, so it cannot stand for a
+          // delivery whose earlier bookmarks are already there.
+          if (made.length === 0 || failed.kind !== "rejected") return failed;
+          said.push(
+            `${String(made.length)} of ${String(wanted.bookmarks.length)} bookmarks went; ${labelOf(bookmark)} did not: ${failed.detail}`,
+          );
+          break;
         }
+        made.push({ bookmark, ...kept });
+
+        // What follows is idempotent on Karakeep's side, and a refusal is said
+        // rather than thrown: the bookmark is there.
+        const named =
+          wanted.bookmarks.length > 1 ? `${labelOf(bookmark)}: ` : "";
+        if (kept.how !== undefined) said.push(`${named}${kept.how}`);
+
+        if (wanted.args.list !== undefined) {
+          try {
+            await keep.addToList(wanted.args.list, kept.id, signal);
+          } catch (cause) {
+            const failed = failure(cause);
+            if (failed.kind !== "rejected") return failed;
+            said.push(`${named}not added to the list: ${failed.detail}`);
+          }
+        }
+
+        if (tags.length > 0) {
+          try {
+            await keep.tag(kept.id, tags, signal);
+          } catch (cause) {
+            const failed = failure(cause);
+            if (failed.kind !== "rejected") return failed;
+            said.push(`${named}not tagged: ${failed.detail}`);
+          }
+        }
+      }
+
+      const [first] = made;
+      if (first === undefined) {
+        return { kind: "rejected", detail: "nothing was made" };
       }
 
       return {
         kind: "delivered",
-        pointer: kept.id,
-        url: `${web}/dashboard/preview/${encodeURIComponent(kept.id)}`,
-        output: outputOf(wanted.bookmark, delivery, [
-          ...short,
-          ...(kept.how === undefined ? [] : [kept.how]),
-        ]),
+        pointer: first.id,
+        url: `${web}/dashboard/preview/${encodeURIComponent(first.id)}`,
+        ...(made.length > 1 ? { pointers: made.map((each) => each.id) } : {}),
+        output: outputOf(
+          made.map((each) => each.bookmark),
+          delivery,
+          wanted,
+          said,
+        ),
       };
     },
 
     /**
      * Converts and reaches nothing, so it cannot know whether a link is already
-     * kept: it shows the bookmark a new one would be.
+     * kept: it shows the bookmarks new ones would be.
      */
     preview: async (destination, delivery) => {
       const wanted = wanting(config.renderers, destination, delivery);
       if (wanted.kind === "refused") throw new Rejected(wanted.detail);
-      return outputOf(wanted.bookmark, delivery, []);
+      return outputOf(wanted.bookmarks, delivery, wanted, []);
     },
 
     candidates: karakeepCandidates(reach),
@@ -174,7 +205,10 @@ type Wanted =
       readonly kind: "wanted";
       readonly account: string;
       readonly args: KarakeepArguments;
-      readonly bookmark: KarakeepBookmark;
+      readonly bookmarks: readonly KarakeepBookmark[];
+      /** The files no bookmark could hold. */
+      readonly left: readonly string[];
+      readonly carrying: "everything" | "assets";
     }
   | { readonly kind: "refused"; readonly detail: string };
 
@@ -189,7 +223,7 @@ function wanting(
     return { kind: "refused", detail: why(unreadable(destination)) };
   }
 
-  if (delivery.capability !== CREATE) {
+  if (delivery.capability !== CREATE && delivery.capability !== PLACE_ASSETS) {
     return {
       kind: "refused",
       detail: `no capability named ${delivery.capability}`,
@@ -198,10 +232,16 @@ function wanting(
 
   const args = asKarakeepArguments(delivery.arguments);
   if (args === undefined) {
-    return { kind: "refused", detail: "that is not a create argument set" };
+    return {
+      kind: "refused",
+      detail: `that is not a ${delivery.capability} argument set`,
+    };
   }
 
-  const renderer = renderers[delivery.payload.type];
+  const carrying =
+    delivery.capability === PLACE_ASSETS ? "assets" : "everything";
+  const renderer =
+    carrying === "assets" ? renderAssets : renderers[delivery.payload.type];
   if (renderer === undefined) {
     // Unreachable through core, which refuses a payload type `accepts` does
     // not name before a decision is made.
@@ -211,15 +251,25 @@ function wanting(
     };
   }
 
-  const bookmark = renderer(delivery);
-  if ("refused" in bookmark)
-    return { kind: "refused", detail: bookmark.refused };
+  const rendered = renderer(delivery);
+  if ("refused" in rendered) {
+    return { kind: "refused", detail: rendered.refused };
+  }
 
-  return { kind: "wanted", account: settings.account, args, bookmark };
+  return {
+    kind: "wanted",
+    account: settings.account,
+    args,
+    bookmarks: rendered.bookmarks,
+    left: rendered.left,
+    carrying,
+  };
 }
 
-/** The bookmark the delivery landed on, and how, where that is worth saying. */
+/** The bookmark a delivery landed on, and how, where that is worth saying. */
 type Kept = { readonly id: string; readonly how?: string };
+
+type Made = Kept & { readonly bookmark: KarakeepBookmark };
 
 /**
  * A link is looked up before anything is written. Creating one Karakeep
@@ -233,6 +283,29 @@ async function keepIt(
 ): Promise<Kept> {
   if (bookmark.type === "text") {
     return { id: (await keep.create(bookmark, signal)).id };
+  }
+
+  if (bookmark.type === "asset") {
+    const { asset } = bookmark.asset;
+    const assetId = await keep.upload(
+      {
+        filename: asset.filename,
+        mime: asset.mime,
+        bytes: await bookmark.asset.open(signal),
+      },
+      signal,
+    );
+    const made = await keep.create(
+      {
+        type: "asset",
+        assetType: bookmark.assetType,
+        assetId,
+        fileName: asset.filename,
+        ...(bookmark.words === "" ? {} : { note: bookmark.words }),
+      },
+      signal,
+    );
+    return { id: made.id };
   }
 
   const found = await keep.bookmarkFor(bookmark.url, signal);
@@ -274,25 +347,38 @@ async function keepIt(
   };
 }
 
-/** The bookmark as a person reads it back, and what it could not carry. */
+/** What a person would call one bookmark, in a note naming several. */
+function labelOf(bookmark: KarakeepBookmark): string {
+  if (bookmark.type === "link") return bookmark.url;
+  if (bookmark.type === "asset") return bookmark.asset.asset.filename;
+  return "the text";
+}
+
+/** The bookmarks as a person reads them back, and what they could not carry. */
 function outputOf(
-  bookmark: KarakeepBookmark,
+  bookmarks: readonly KarakeepBookmark[],
   delivery: Delivery,
+  wanted: {
+    readonly left: readonly string[];
+    readonly carrying: "everything" | "assets";
+  },
   said: readonly string[],
 ): DeliveredOutput {
-  const dropped = droppedBy(delivery);
+  const dropped = droppedBy(delivery, wanted.left, wanted.carrying);
   const notes = [...said, ...(dropped === undefined ? [] : [dropped])];
-  const body =
-    bookmark.type === "text"
-      ? bookmark.text
-      : [bookmark.url, ...(bookmark.words === "" ? [] : [bookmark.words])].join(
-          "\n\n",
-        );
+  const body = bookmarks.map(readable).join("\n\n");
 
   return markdownOutput(
     `${body}\n`,
     notes.length === 0 ? undefined : notes.join("; "),
   );
+}
+
+function readable(bookmark: KarakeepBookmark): string {
+  if (bookmark.type === "text") return bookmark.text;
+  const head =
+    bookmark.type === "link" ? bookmark.url : bookmark.asset.asset.filename;
+  return bookmark.words === "" ? head : `${head}\n\n${bookmark.words}`;
 }
 
 /** Core checks settings against the schema first, so this is the two disagreeing. */

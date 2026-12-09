@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { karakeepRenderers, SEAM } from "./bookmarks";
 import { createKarakeepDestination } from "./destination";
 import {
+  deliveredAsset,
   delivery,
   destinationRow,
   resolverFor,
@@ -56,10 +57,20 @@ function delivered(outcome: DeliveryOutcome) {
 const LINK = "https://example.com/a";
 
 describe("what it says it can do", () => {
-  it("declares create, over the types it has a bookmark form for", async () => {
+  it("declares create and place-assets, over the types it has a bookmark form for", async () => {
     const described = await adapter().describe(row());
 
-    expect(described.capabilities.map((each) => each.name)).toEqual(["create"]);
+    expect(described.capabilities.map((each) => each.name)).toEqual([
+      "create",
+      "place-assets",
+    ]);
+    expect(described.capabilities[1]?.argumentsSchema).toHaveProperty(
+      "x-notemap-carries",
+      "assets",
+    );
+    expect(described.capabilities[0]?.argumentsSchema).not.toHaveProperty(
+      "x-notemap-carries",
+    );
     expect(described.capabilities[0]?.accepts).toEqual(["note"]);
   });
 
@@ -243,17 +254,184 @@ describe("a retry", () => {
 describe("text", () => {
   it("is a text bookmark of the whole capture", async () => {
     const outcome = delivered(
-      await deliver(delivery({ text: "a thought\n\nhttps://example.com/b" })),
+      await deliver(
+        delivery({ text: "a thought about https://example.com/b" }),
+      ),
     );
 
     expect(server.bookmarks()[0]).toMatchObject({
       type: "text",
-      text: "a thought\n\nhttps://example.com/b",
+      text: "a thought about https://example.com/b",
     });
     expect(server.requests()).toEqual(["POST /bookmarks"]);
     expect(await textOf(outcome.output)).toBe(
-      "a thought\n\nhttps://example.com/b\n",
+      "a thought about https://example.com/b\n",
     );
+  });
+});
+
+describe("a capture of several links and files", () => {
+  const PNG = deliveredAsset("a", "photo.png", "image/png", "png bytes");
+  const PDF = deliveredAsset("b", "paper.pdf", "application/pdf", "%PDF");
+  const ZIP = deliveredAsset("c", "archive.zip", "application/zip");
+
+  it("is a bookmark per link and per file, in order, each listed and tagged", async () => {
+    server.holds([{ id: "reading", name: "Reading" }]);
+    const outcome = delivered(
+      await deliver(
+        delivery({
+          text: "two reads\nhttps://a.test/1\nfirst\nhttps://a.test/2",
+          assets: [PNG, PDF, ZIP],
+          arguments: { list: "reading" },
+          tags: ["later"],
+        }),
+      ),
+    );
+    const made = server.bookmarks();
+
+    expect(
+      made.map((each) => [
+        each.type,
+        each.url ?? each.asset?.fileName,
+        each.note,
+      ]),
+    ).toEqual([
+      ["link", "https://a.test/1", "two reads\n\nfirst"],
+      ["link", "https://a.test/2", null],
+      ["asset", "photo.png", null],
+      ["asset", "paper.pdf", null],
+    ]);
+    expect(made.map((each) => each.asset?.assetType)).toEqual([
+      undefined,
+      undefined,
+      "image",
+      "pdf",
+    ]);
+    expect(made[2]?.asset).toMatchObject({
+      contentType: "image/png",
+      content: "png bytes",
+    });
+    expect(made.every((each) => each.lists.includes("reading"))).toBe(true);
+    expect(made.every((each) => each.tags.includes("later"))).toBe(true);
+
+    expect(outcome.pointer).toBe(made[0]?.id);
+    expect(outcome.url).toBe(
+      `${server.url}/dashboard/preview/${made[0]?.id ?? ""}`,
+    );
+    expect(outcome.pointers).toEqual(made.map((each) => each.id));
+    expect(await textOf(outcome.output)).toBe(
+      "https://a.test/1\n\ntwo reads\n\nfirst\n\nhttps://a.test/2\n\nphoto.png\n\npaper.pdf\n",
+    );
+    expect(outcome.output?.note).toBe(
+      "archive.zip left out: Karakeep keeps images and PDFs as files",
+    );
+  });
+
+  it("gives the words to the first file where there is no link", async () => {
+    delivered(await deliver(delivery({ text: "mum, 1994", assets: [PNG] })));
+    expect(server.bookmarks()[0]).toMatchObject({
+      type: "asset",
+      note: "mum, 1994",
+    });
+  });
+
+  it("names which link a note is about, where there are several", async () => {
+    server.keeps({ url: "https://a.test/2", note: "mine" });
+    const outcome = delivered(
+      await deliver(
+        delivery({ text: "https://a.test/1\nhttps://a.test/2\nnew" }),
+      ),
+    );
+    expect(outcome.output?.note).toBe(
+      "https://a.test/2: added below the note of a bookmark already keeping this link",
+    );
+  });
+
+  it("is delivered, saying what did not go, where a later bookmark is refused", async () => {
+    server.answerOnce("POST /assets", 413, { error: "Asset is too big" });
+    const outcome = delivered(
+      await deliver(delivery({ text: "https://a.test/1", assets: [PNG] })),
+    );
+
+    expect(server.bookmarks()).toHaveLength(1);
+    expect(outcome.pointer).toBe(server.bookmarks()[0]?.id);
+    expect(outcome).not.toHaveProperty("pointers");
+    expect(outcome.output?.note).toBe(
+      "1 of 2 bookmarks went; photo.png did not: Karakeep answered 413 to POST /assets: Asset is too big",
+    );
+  });
+
+  it("is rejected where the first is refused, nothing having gone", async () => {
+    server.answerOnce("POST /assets", 400, { error: "Unsupported asset type" });
+    expect(await deliver(delivery({ text: "", assets: [PNG] }))).toMatchObject({
+      kind: "rejected",
+    });
+  });
+
+  /** The link is found again; only the file is made twice. */
+  it("is unreachable where a later bookmark could not be reached, and a retry makes only the file again", async () => {
+    server.answerOnce("POST /assets", 503);
+    const capture = delivery({ text: "https://a.test/1\nwhy", assets: [PNG] });
+
+    expect((await deliver(capture)).kind).toBe("unreachable");
+    delivered(await deliver(capture));
+
+    expect(server.bookmarks().map((each) => each.type)).toEqual([
+      "link",
+      "asset",
+    ]);
+    expect(server.bookmarks()[0]?.note).toBe("why");
+  });
+
+  it("is unreachable where an upload answers no id", async () => {
+    server.answerOnce("POST /assets", 200, {});
+    expect(await deliver(delivery({ text: "", assets: [PNG] }))).toMatchObject({
+      kind: "unreachable",
+      detail: "Karakeep answered no asset id",
+    });
+  });
+});
+
+describe("the attachments alone", () => {
+  const PNG = deliveredAsset("a", "photo.png", "image/png");
+  const ZIP = deliveredAsset("c", "archive.zip", "application/zip");
+
+  it("are a file bookmark each, wordless, the links left behind", async () => {
+    const outcome = delivered(
+      await deliver(
+        delivery({
+          capability: "place-assets",
+          text: "https://a.test/1\nwhy",
+          assets: [PNG, ZIP],
+          artifacts: 1,
+        }),
+      ),
+    );
+
+    expect(server.bookmarks()).toEqual([
+      expect.objectContaining({ type: "asset", note: null }),
+    ]);
+    expect(server.requests()).not.toContain("GET /bookmarks/check-url");
+    expect(outcome.output?.note).toBe(
+      "archive.zip left out: Karakeep keeps images and PDFs as files",
+    );
+  });
+
+  it("are refused where none can be held", async () => {
+    expect(
+      await deliver(delivery({ capability: "place-assets", assets: [ZIP] })),
+    ).toMatchObject({ kind: "rejected" });
+    expect(server.requests()).toEqual([]);
+  });
+
+  it("are browsed for a list as create is", async () => {
+    server.holds([{ id: "r", name: "Reading" }]);
+    expect(
+      await adapter().candidates?.(row(), {
+        capability: "place-assets",
+        field: "list",
+      } as never),
+    ).toMatchObject({ entries: [{ label: "Reading", value: "r" }] });
   });
 });
 
@@ -306,6 +484,15 @@ describe("a list and tags", () => {
     expect(server.bookmarks()).toHaveLength(1);
     expect(outcome.output?.note).toMatch(
       /not added to the list: .*Smart lists cannot be added to/,
+    );
+  });
+
+  it("says a list that is gone is most likely deleted", async () => {
+    const outcome = delivered(
+      await deliver(delivery({ text: LINK, arguments: { list: "gone" } })),
+    );
+    expect(outcome.output?.note).toBe(
+      "not added to the list: Karakeep answered 404 to PUT /lists/gone/bookmarks/bookmark-1 — most often a list that was deleted: List not found",
     );
   });
 
@@ -678,6 +865,30 @@ describe("looking for a delivery", () => {
     expect(await locate({ list: "reading" }, out)).toEqual({ kind: "absent" });
     server.remove(id);
     expect(await locate({ list: "reading" }, id)).toEqual({ kind: "absent" });
+  });
+
+  it("counts each bookmark of a record naming several", async () => {
+    const one = server.keeps({ url: LINK });
+    const two = server.keeps({ url: "https://example.com/b" });
+    const request = (pointers: string[]) =>
+      adapter().locate?.(row(), {
+        capability: "create",
+        arguments: {},
+        pointer: one,
+        pointers,
+      } as never);
+
+    expect(await request([one, two])).toEqual({
+      kind: "present",
+      found: 2,
+      of: 2,
+    });
+    server.remove(two);
+    expect(await request([one, two])).toEqual({
+      kind: "present",
+      found: 1,
+      of: 2,
+    });
   });
 
   it("knows nothing of a record that names no bookmark", async () => {

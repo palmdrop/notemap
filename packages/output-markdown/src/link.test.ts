@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { leadingLink } from "./link";
+import { leadingLink, linkLines } from "./link";
 
 describe("a capture that opens with a link", () => {
   it("is a bare URL", () => {
@@ -50,5 +50,42 @@ describe("a capture that opens with a link", () => {
   it("is not one where there is nothing", () => {
     expect(leadingLink("")).toBeUndefined();
     expect(leadingLink("  \n ")).toBeUndefined();
+  });
+});
+
+describe("the link lines of a capture", () => {
+  it("are every line that is one URL, each with the words under it", () => {
+    expect(
+      linkLines(
+        "intro\n\nhttps://a.test/1\nwhy one\n\n  https://a.test/2  \nsee https://a.test/3 inline",
+      ),
+    ).toEqual({
+      lead: "intro",
+      links: [
+        { url: "https://a.test/1", words: "why one" },
+        { url: "https://a.test/2", words: "see https://a.test/3 inline" },
+      ],
+    });
+  });
+
+  it("leave a link with nothing under it wordless", () => {
+    expect(linkLines("https://a.test/1\nhttps://a.test/2")).toEqual({
+      lead: "",
+      links: [
+        { url: "https://a.test/1", words: "" },
+        { url: "https://a.test/2", words: "" },
+      ],
+    });
+  });
+
+  it("are none where every URL shares its line, and the words are all lead", () => {
+    expect(linkLines("  see https://a.test/1\n\nand more  ")).toEqual({
+      lead: "see https://a.test/1\n\nand more",
+      links: [],
+    });
+  });
+
+  it("are not a scheme a browser does not follow", () => {
+    expect(linkLines("mailto:a@example.com").links).toEqual([]);
   });
 });

@@ -1,6 +1,8 @@
 import type {
   Artifact,
   ArtifactId,
+  Asset,
+  AssetId,
   AssetRef,
   CapabilityName,
   DeliveredAsset,
@@ -48,6 +50,34 @@ export function resolverFor(server: KarakeepServer): CredentialResolver {
     account === ACCOUNT
       ? Promise.resolve({ key: server.key, baseUrl: server.url })
       : Promise.reject(new Error(`no karakeep account named ${account}`));
+}
+
+/** An asset whose bytes are held in memory. */
+export function deliveredAsset(
+  slot: string,
+  filename: string,
+  mime: string,
+  content = `bytes of ${filename}`,
+): DeliveredAsset {
+  const bytes = new TextEncoder().encode(content);
+  const asset: Asset = {
+    id: `asset-${filename}` as AssetId,
+    filename,
+    mime,
+    blob: "0".repeat(64) as Asset["blob"],
+    bytes: bytes.byteLength,
+  };
+
+  return {
+    slot,
+    asset,
+    open: () =>
+      Promise.resolve(
+        (async function* () {
+          yield bytes;
+        })(),
+      ),
+  };
 }
 
 type DeliveryOverrides = {

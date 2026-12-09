@@ -5,11 +5,13 @@
 **Shipped**:
 
 - 2026-12-09 — **A Karakeep is a destination.** A fourth kind, `karakeep`, whose destination is the
-  account and whose list is an optional argument. A capture opening with a link becomes a link
-  bookmark, anything else a text bookmark, and its tags become Karakeep tags. A link Karakeep already
-  keeps is added to, never resaved, so a retried link cannot duplicate.
+  account and whose list is an optional argument. Every line of a capture that is one link becomes
+  a link bookmark, every image and PDF a file bookmark, and the words a note where they most likely
+  belong, or a text bookmark; its tags become Karakeep tags. A link Karakeep already keeps is added
+  to, never resaved, so a retried link cannot duplicate.
   ([plan](../plans/karakeep-destination.md),
-  [ADR 79](../adr/0079-a-link-already-kept-is-appended-to-never-resaved.md))
+  [ADR 79](../adr/0079-a-link-already-kept-is-appended-to-never-resaved.md),
+  [ADR 80](../adr/0080-a-capture-becomes-a-bookmark-per-link-and-per-file.md))
 
 - 2026-12-05 — **A search finds a Greek word whichever sigma it ends in.** The fold makes a final
   sigma medial, on both sides, and the store folds every item's words again.
@@ -1662,9 +1664,17 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   before anything is written. Where Karakeep already keeps it, the capture's words go below the
   bookmark's note after a line of `---`, and not at all where the note already holds them; nothing
   else on the bookmark changes, and no bookmark is made. So for a link this kind keeps the strong
-  promise: a retry finds what the last attempt wrote. A text bookmark makes no such promise, Karakeep
-  deduplicating nothing but links. A list or a tag refused after the bookmark landed is `delivered`,
-  its note saying what did not go, on the terms the arena kind's later block is.
+  promise: a retry finds what the last attempt wrote. A text or file bookmark makes no such promise,
+  Karakeep deduplicating nothing but links. A list or a tag refused after the bookmark landed is
+  `delivered`, its note saying what did not go, on the terms the arena kind's later block is.
+- **The karakeep kind makes a bookmark per link line and per file** (added 2026-12-09,
+  [ADR 80](../adr/0080-a-capture-becomes-a-bookmark-per-link-and-per-file.md)). Every line that is
+  one URL is a link bookmark, then every image and PDF a file bookmark in slot order; any other file
+  is left out and named in the note. Words under a link line are its note and words above the first
+  link the first link's; with no link they are the first file's, and with no file a text bookmark.
+  The pointer is the first bookmark and the `url` follows it, and where there were several every
+  bookmark's id is in `pointers`. A later bookmark refused after earlier ones landed is `delivered`.
+  `place-assets` carries the images and PDFs alone, wordless.
 - **A capability may say an argument inherits, and when a field is worth offering** (added
   2026-09-21). `x-notemap-inherits` on an argument says that, left absent, it takes the
   destination's setting of the same name — which the markdown kinds' `frontmatter` and `hashtags`

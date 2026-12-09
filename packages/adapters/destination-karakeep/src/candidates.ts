@@ -7,7 +7,7 @@ import {
   type NamingAnswer,
   type NamingRequest,
 } from "@notemap/core";
-import { CREATE } from "@notemap/output-markdown";
+import { CREATE, PLACE_ASSETS } from "@notemap/output-markdown";
 
 import type { Karakeep, KarakeepList } from "./api";
 import { LIST_FIELD } from "./capabilities";
@@ -104,7 +104,10 @@ function offered(request: {
   readonly capability: string;
   readonly field: string;
 }): void {
-  if (request.capability !== CREATE || request.field !== LIST_FIELD) {
+  if (
+    (request.capability !== CREATE && request.capability !== PLACE_ASSETS) ||
+    request.field !== LIST_FIELD
+  ) {
     throw new NotOffered(
       `${request.capability} has no candidates for its ${request.field} field`,
     );

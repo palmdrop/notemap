@@ -1,9 +1,9 @@
 # A Karakeep destination
 
 **Date**: 2026-12-09
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/core.md`, `docs/specs/http-v1.md`, `docs/specs/shell.md`
-**Closed**:
+**Closed**: 2026-12-09
 
 ---
 
@@ -11,7 +11,7 @@
 
 > An item can be routed to a self-hosted Karakeep and arrives as a bookmark. A capture that opens
 > with a URL becomes a link bookmark carrying the rest of its words as the note. Any other capture
-> becomes a text bookmark. Its tags become Karakeep tags, the list it goes into is optional and can
+> becomes a text bookmark. *(Widened by Phase 5: a bookmark per link line and per image or PDF.)* Its tags become Karakeep tags, the list it goes into is optional and can
 > be browsed from the composer, and the routing record carries a followable link to the bookmark.
 
 The are.na kind is the model throughout: a destination **is the account**, the place is an
@@ -169,24 +169,29 @@ through `_inspect`; then routes once against their real instance. Staging this b
 `agent stage agent/karakeep-destination --definition-from agent/karakeep-destination`, the stage
 definition being read from `main` otherwise.
 
-### Phase 5: attachments
+### Phase 5: attachments, and several links
 
-Depends on Phase 4. This can be a separate PR.
+Depends on Phase 4. Settled 2026-12-09 with the developer, recorded in
+[ADR 80](../adr/0080-a-capture-becomes-a-bookmark-per-link-and-per-file.md): every line that is one
+URL is a link bookmark, every image and PDF a file bookmark, and the words go where they most likely
+belong.
 
-- [ ] Images and PDFs become `type: "asset"` bookmarks after `POST /assets`, one per file in slot
-      order, with the words as the first one's note. That is ADR 59's shape, so a capture reads the
-      same way on both boards.
-- [ ] A file Karakeep cannot hold is dropped and confessed in the output's note. A capture whose
-      every file is unsupported is `rejected` under `place-assets`.
-- [ ] Declare `place-assets` with `x-notemap-carries: "assets"`.
-- [ ] A link capture that also carries files: decide with the developer whether it is a link
-      bookmark plus asset bookmarks, or ADR 59's shape with the URL in the first one's note.
-- [ ] `locate` counts every bookmark the record names, as arena does for blocks.
-- [ ] Specs and README; typecheck, tests, lint, `pnpm test:stack`.
-- [ ] Commit.
+- [x] `linkLines` in `@notemap/output-markdown`, beside `leadingLink`.
+- [x] A bookmark per link line and per image or PDF, links first; words under a link are its note,
+      words above the first link the first link's, and with no link the first file's or a text
+      bookmark. A file Karakeep cannot hold is left out and named.
+- [x] Files upload to `POST /assets` and become `type: "asset"` bookmarks.
+- [x] Declare `place-assets` with `x-notemap-carries: "assets"`.
+- [x] One delivery, several bookmarks: the first is the pointer and the `url`, every one is in
+      `pointers`, and a later one refused is `delivered` with a note.
+- [x] `locate` counts every bookmark the record names.
+- [x] A 404's hint says what it most likely means for the request that met it.
+- [x] Specs and README; typecheck, tests, lint, `pnpm test:stack`.
+- [x] Checked against Karakeep v0.36.0 in podman, Phases 1–5.
+- [x] Commit.
 
-**Verify**: a capture with two images and a `.zip` delivers two asset bookmarks and a note naming
-the `.zip`, against the fake and once against the real instance.
+**Verify**: a capture with two link lines, a PNG, a PDF and a `.zip` delivers four bookmarks in the
+list, each tagged, and a note naming the `.zip` — against the fake and against a real Karakeep.
 
 ---
 

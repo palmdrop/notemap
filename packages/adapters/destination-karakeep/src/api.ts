@@ -4,7 +4,21 @@ import { KeyRefused, Refused, Unreachable } from "./errors";
 /** A bookmark as this adapter asks for one. No title: Karakeep reads the page itself. */
 export type BookmarkInput =
   | { readonly type: "link"; readonly url: string; readonly note?: string }
-  | { readonly type: "text"; readonly text: string };
+  | { readonly type: "text"; readonly text: string }
+  | {
+      readonly type: "asset";
+      readonly assetType: "image" | "pdf";
+      readonly assetId: string;
+      readonly fileName: string;
+      readonly note?: string;
+    };
+
+/** A file to upload, its bytes read as they are sent. */
+export type Upload = {
+  readonly filename: string;
+  readonly mime: string;
+  readonly bytes: AsyncIterable<Uint8Array>;
+};
 
 /** A bookmark read back, down to what a delivery needs from it. */
 export type HeldBookmark = {
@@ -32,6 +46,8 @@ export type Karakeep = {
   bookmark(id: string, signal?: AbortSignal): Promise<HeldBookmark | undefined>;
   create(input: BookmarkInput, signal?: AbortSignal): Promise<HeldBookmark>;
   setNote(id: string, note: string, signal?: AbortSignal): Promise<void>;
+  /** The file's bytes, kept by Karakeep until a bookmark is made of them. Answers its id. */
+  upload(file: Upload, signal?: AbortSignal): Promise<string>;
   /** Idempotent on Karakeep's side: a bookmark already in the list answers as one added. */
   addToList(list: string, id: string, signal?: AbortSignal): Promise<void>;
   /** Missing tags are made; attached ones are left as they are. */
@@ -65,6 +81,8 @@ export function createKarakeep(credential: KarakeepCredential): Karakeep {
     path: string,
     init: {
       body?: unknown;
+      /** Sent as it is, with whatever type it says of itself. */
+      form?: FormData;
       signal?: AbortSignal | undefined;
       /** A status read as an answer rather than thrown on: asking after something gone. */
       absent?: number;
@@ -84,6 +102,7 @@ export function createKarakeep(credential: KarakeepCredential): Karakeep {
             : { "content-type": "application/json" }),
         },
         ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+        ...(init.form === undefined ? {} : { body: init.form }),
         // The key is attached to this request and to nothing else. A redirect
         // followed automatically would carry it wherever the answer pointed.
         redirect: "manual",
@@ -197,6 +216,29 @@ export function createKarakeep(credential: KarakeepCredential): Karakeep {
       void response.body?.cancel();
     },
 
+    upload: async (file, signal) => {
+      // Collected rather than streamed: a multipart body wants its parts whole,
+      // and Karakeep takes no file larger than its own cap, 50 MB by default.
+      const chunks: Uint8Array[] = [];
+      for await (const chunk of file.bytes) chunks.push(chunk);
+
+      const form = new FormData();
+      form.append(
+        "file",
+        new Blob(chunks as Uint8Array<ArrayBuffer>[], { type: file.mime }),
+        file.filename,
+      );
+
+      const id = at(
+        await json(await asked("POST", "/assets", { form, signal })),
+        "assetId",
+      );
+      if (typeof id !== "string" || id === "") {
+        throw new Unreachable("Karakeep answered no asset id");
+      }
+      return id;
+    },
+
     addToList: async (list, id, signal) => {
       const response = await asked(
         "PUT",
@@ -248,12 +290,12 @@ function failure(status: number, what: string, detail: string): Error {
   }
   if (status === FORBIDDEN) {
     return new Refused(
-      `Karakeep refused ${what} with 403 — most often a key missing a scope this needs (bookmarks:readwrite, lists:readwrite, users:read), or a list you can only view${detail}`,
+      `Karakeep refused ${what} with 403 — most often a key missing a scope this needs (bookmarks:readwrite, lists:readwrite, assets:readwrite, users:read), or a list you can only view${detail}`,
     );
   }
   if (status === NOT_FOUND) {
     return new Refused(
-      `Karakeep answered 404 to ${what} — most often a list that was deleted, or a Karakeep too old to look a link up${detail}`,
+      `Karakeep answered 404 to ${what}${hint(what)}${detail}`,
     );
   }
   if (
@@ -264,6 +306,15 @@ function failure(status: number, what: string, detail: string): Error {
     return new Unreachable(`Karakeep answered ${status} to ${what}${detail}`);
   }
   return new Refused(`Karakeep answered ${status} to ${what}${detail}`);
+}
+
+/** Why a 404 most often happens, by what was asked. */
+function hint(what: string): string {
+  if (what.includes("/bookmarks/check-url")) {
+    return " — a Karakeep too old to look a link up";
+  }
+  if (what.includes("/lists/")) return " — most often a list that was deleted";
+  return "";
 }
 
 /**

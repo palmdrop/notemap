@@ -16,6 +16,8 @@ export type KarakeepServer = {
   readonly key: string;
   /** Every bookmark held, in the order they were made. */
   bookmarks(): readonly HeldBookmarkRow[];
+  /** Every file uploaded, by asset id, whether or not a bookmark was made of it. */
+  uploads(): Readonly<Record<string, UploadedRow>>;
   /** What arrived, in order, as `METHOD /path`, without `/api/v1`. */
   requests(): readonly string[];
   /** The lists the account holds, replacing whatever it held. */
@@ -33,14 +35,22 @@ export type KarakeepServer = {
 
 export type HeldBookmarkRow = {
   readonly id: string;
-  readonly type: "link" | "text";
+  readonly type: "link" | "text" | "asset";
   readonly url?: string;
   readonly text?: string;
+  /** For a file bookmark: what it was made from, as uploaded. */
+  readonly asset?: UploadedRow & { readonly assetType: string };
   note: string | null;
   archived: boolean;
   createdAt: string;
   readonly tags: string[];
   readonly lists: string[];
+};
+
+export type UploadedRow = {
+  readonly fileName: string;
+  readonly contentType: string;
+  readonly content: string;
 };
 
 export type ListRow = {
@@ -70,6 +80,8 @@ export async function startKarakeepServer(
   const seen: string[] = [];
   const answers = new Map<string, { status: number; body: unknown }>();
   const losing = new Set<string>();
+  const uploads = new Map<string, UploadedRow>();
+  let uploadsMinted = 0;
   let minted = 0;
   let clock = Date.parse("2026-01-01T00:00:00.000Z");
 
@@ -82,7 +94,20 @@ export async function startKarakeepServer(
     const url = new URL(request.url ?? "/", "http://localhost");
 
     if (request.method === "GET" && url.pathname === "/_inspect") {
-      return send(response, 200, { bookmarks: held, lists });
+      return send(response, 200, {
+        bookmarks: held.map(({ asset, ...rest }) =>
+          asset === undefined
+            ? rest
+            : {
+                ...rest,
+                asset: {
+                  fileName: asset.fileName,
+                  bytes: asset.content.length,
+                },
+              },
+        ),
+        lists,
+      });
     }
 
     if (!url.pathname.startsWith(API)) return send(response, 404, "Not Found");
@@ -108,9 +133,31 @@ export async function startKarakeepServer(
 
     const parts = path.split("/").filter((part) => part !== "");
 
-    void read(request).then((raw) => {
-      const body =
-        raw === "" ? {} : (JSON.parse(raw) as Record<string, unknown>);
+    void read(request).then(async (bytes) => {
+      if (route === "POST /assets") {
+        const form = await new Request("http://fake/", {
+          method: "POST",
+          headers: { "content-type": request.headers["content-type"] ?? "" },
+          body: new Uint8Array(bytes),
+        }).formData();
+        const file = form.get("file");
+        if (!(file instanceof Blob)) return answer(400, { error: "no file" });
+        const id = `asset-${String((uploadsMinted += 1))}`;
+        const row: UploadedRow = {
+          fileName: file instanceof File ? file.name : "",
+          contentType: file.type,
+          content: await file.text(),
+        };
+        uploads.set(id, row);
+        return answer(200, {
+          assetId: id,
+          contentType: row.contentType,
+          size: file.size,
+          fileName: row.fileName,
+        });
+      }
+
+      const raw = bytes.toString("utf8");
       // As Karakeep's validator does: a body it is not told is JSON is none.
       if (
         raw !== "" &&
@@ -118,6 +165,8 @@ export async function startKarakeepServer(
       ) {
         return answer(400, { success: false, error: { name: "ZodError" } });
       }
+      const body =
+        raw === "" ? {} : (JSON.parse(raw) as Record<string, unknown>);
 
       if (route === "GET /users/me") {
         return answer(200, { id: "user-1", name: "me", localUser: true });
@@ -153,6 +202,22 @@ export async function startKarakeepServer(
             id: mint(),
             type: "link",
             url: target,
+            note: typeof body["note"] === "string" ? body["note"] : null,
+            archived: false,
+            createdAt: now(),
+            tags: [],
+            lists: [],
+          };
+          held.push(made);
+          return answer(201, bookmarkOut(made));
+        }
+        if (body["type"] === "asset") {
+          const uploaded = uploads.get(String(body["assetId"]));
+          if (uploaded === undefined) return answer(404, "Asset not found");
+          const made: HeldBookmarkRow = {
+            id: mint(),
+            type: "asset",
+            asset: { ...uploaded, assetType: String(body["assetType"]) },
             note: typeof body["note"] === "string" ? body["note"] : null,
             archived: false,
             createdAt: now(),
@@ -244,6 +309,7 @@ export async function startKarakeepServer(
     key,
     bookmarks: () => held,
     requests: () => [...seen],
+    uploads: () => Object.fromEntries(uploads),
     holds: (rows) => {
       lists = rows;
     },
@@ -305,7 +371,13 @@ function bookmarkOut(row: HeldBookmarkRow): Record<string, unknown> {
     content:
       row.type === "link"
         ? { type: "link", url: row.url }
-        : { type: "text", text: row.text },
+        : row.type === "asset"
+          ? {
+              type: "asset",
+              assetType: row.asset?.assetType,
+              fileName: row.asset?.fileName,
+            }
+          : { type: "text", text: row.text },
   };
 }
 
@@ -322,11 +394,11 @@ function listOut(row: ListRow): Record<string, unknown> {
   };
 }
 
-function read(request: IncomingMessage): Promise<string> {
+function read(request: IncomingMessage): Promise<Buffer> {
   return new Promise((done) => {
     const chunks: Buffer[] = [];
     request.on("data", (chunk: Buffer) => chunks.push(chunk));
-    request.on("end", () => done(Buffer.concat(chunks).toString("utf8")));
+    request.on("end", () => done(Buffer.concat(chunks)));
   });
 }
 

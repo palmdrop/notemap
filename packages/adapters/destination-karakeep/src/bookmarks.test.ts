@@ -1,51 +1,171 @@
 import { describe, expect, it } from "vitest";
 
-import type { DeliveredAsset } from "@notemap/core";
-
-import { appendedNote, droppedBy, renderNote, SEAM } from "./bookmarks";
-import { delivery } from "./testing";
+import {
+  appendedNote,
+  droppedBy,
+  renderAssets,
+  renderNote,
+  SEAM,
+  type Rendered,
+} from "./bookmarks";
+import { delivery, deliveredAsset } from "./testing";
 
 const said = (text: string) => renderNote(delivery({ text }));
 
-describe("what a capture becomes", () => {
-  it("is a link where it opens with one, the rest its words", () => {
-    expect(said("https://example.com/a\n\nwhy it matters")).toEqual({
-      type: "link",
-      url: "https://example.com/a",
-      words: "why it matters",
+const PNG = deliveredAsset("a", "photo.png", "image/png");
+const PDF = deliveredAsset("b", "paper.pdf", "application/pdf");
+const ZIP = deliveredAsset("c", "archive.zip", "application/zip");
+
+/** What each bookmark is, read down to the parts a test is about. */
+function shapes(rendered: Rendered) {
+  if ("refused" in rendered) return rendered;
+  return {
+    bookmarks: rendered.bookmarks.map((each) =>
+      each.type === "asset"
+        ? {
+            file: each.asset.asset.filename,
+            as: each.assetType,
+            words: each.words,
+          }
+        : each,
+    ),
+    left: rendered.left,
+  };
+}
+
+describe("a capture's links", () => {
+  it("are a link bookmark, the words under it its note", () => {
+    expect(said("https://a.test/1\n\nwhy it matters")).toEqual({
+      bookmarks: [
+        { type: "link", url: "https://a.test/1", words: "why it matters" },
+      ],
+      left: [],
     });
   });
 
-  it("is a link with no words where the URL is all there is", () => {
-    expect(said("https://example.com/a")).toEqual({
-      type: "link",
-      url: "https://example.com/a",
-      words: "",
+  it("take the words above the first link as the first link's", () => {
+    expect(said("I liked this\n\nhttps://a.test/1\nmostly the end")).toEqual({
+      bookmarks: [
+        {
+          type: "link",
+          url: "https://a.test/1",
+          words: "I liked this\n\nmostly the end",
+        },
+      ],
+      left: [],
     });
   });
 
-  it("is text where it does not open with a link", () => {
-    expect(said("a thought about https://example.com/a")).toEqual({
-      type: "text",
-      text: "a thought about https://example.com/a",
+  it("are one bookmark each, each with the words under it", () => {
+    expect(
+      said(
+        "two reads\nhttps://a.test/1\nfirst\nhttps://a.test/2\nhttps://a.test/3\nsee https://a.test/4 too",
+      ),
+    ).toEqual({
+      bookmarks: [
+        { type: "link", url: "https://a.test/1", words: "two reads\n\nfirst" },
+        { type: "link", url: "https://a.test/2", words: "" },
+        {
+          type: "link",
+          url: "https://a.test/3",
+          words: "see https://a.test/4 too",
+        },
+      ],
+      left: [],
     });
   });
 
-  it("refuses a capture holding nothing", () => {
-    expect(said("   ")).toHaveProperty("refused");
+  it("are none where a URL shares its line, and the words are text", () => {
+    expect(said("a thought about https://a.test/1")).toEqual({
+      bookmarks: [{ type: "text", text: "a thought about https://a.test/1" }],
+      left: [],
+    });
+  });
+});
+
+describe("a capture's files", () => {
+  it("are a file bookmark each, after the links and without words", () => {
+    expect(
+      shapes(
+        renderNote(
+          delivery({ text: "https://a.test/1\nwhy", assets: [PNG, PDF] }),
+        ),
+      ),
+    ).toEqual({
+      bookmarks: [
+        { type: "link", url: "https://a.test/1", words: "why" },
+        { file: "photo.png", as: "image", words: "" },
+        { file: "paper.pdf", as: "pdf", words: "" },
+      ],
+      left: [],
+    });
+  });
+
+  it("take the words where there is no link, the first of them", () => {
+    expect(
+      shapes(renderNote(delivery({ text: "mum, 1994", assets: [PNG, PDF] }))),
+    ).toEqual({
+      bookmarks: [
+        { file: "photo.png", as: "image", words: "mum, 1994" },
+        { file: "paper.pdf", as: "pdf", words: "" },
+      ],
+      left: [],
+    });
+  });
+
+  it("leave behind a file Karakeep cannot hold, and say which", () => {
+    expect(
+      shapes(renderNote(delivery({ text: "notes", assets: [ZIP] }))),
+    ).toEqual({
+      bookmarks: [{ type: "text", text: "notes" }],
+      left: ["archive.zip"],
+    });
+  });
+
+  it("refuse a capture of nothing but files Karakeep cannot hold", () => {
+    expect(renderNote(delivery({ text: "", assets: [ZIP] }))).toEqual({
+      refused:
+        "Karakeep keeps images and PDFs, and this capture carries only archive.zip",
+    });
+  });
+});
+
+describe("the attachments alone", () => {
+  it("are a file bookmark each, wordless, the links and words left behind", () => {
+    expect(
+      shapes(
+        renderAssets(
+          delivery({ text: "https://a.test/1\nwhy", assets: [PNG, ZIP] }),
+        ),
+      ),
+    ).toEqual({
+      bookmarks: [{ file: "photo.png", as: "image", words: "" }],
+      left: ["archive.zip"],
+    });
+  });
+
+  it("refuse a capture with nothing Karakeep can hold", () => {
+    expect(renderAssets(delivery())).toEqual({
+      refused: "this capture carries no attachment to keep",
+    });
+    expect(renderAssets(delivery({ assets: [ZIP] }))).toEqual({
+      refused:
+        "Karakeep keeps images and PDFs, and this capture carries only archive.zip",
+    });
+  });
+});
+
+describe("a capture holding nothing", () => {
+  it("is refused", () => {
+    expect(said("   ")).toEqual({
+      refused: "this capture holds nothing to keep",
+    });
     const wordless = delivery();
     expect(
       renderNote({
         ...wordless,
         payload: { ...wordless.payload, content: { text: 3 } },
       }),
-    ).toHaveProperty("refused");
-  });
-
-  it("refuses a capture carrying attachments, rather than leaving them behind", () => {
-    const asset = { slot: "main", asset: { id: "a" } } as DeliveredAsset;
-    expect(
-      renderNote(delivery({ text: "https://example.com/a", assets: [asset] })),
     ).toHaveProperty("refused");
   });
 });
@@ -78,11 +198,15 @@ describe("words added to a note already there", () => {
   });
 });
 
-describe("what a bookmark cannot carry", () => {
-  it("confesses artifacts", () => {
-    expect(droppedBy(delivery({ artifacts: 1 }))).toBe(
-      "artifacts are left out",
+describe("what the bookmarks cannot carry", () => {
+  it("names the files left behind, and the artifacts", () => {
+    expect(droppedBy(delivery({ artifacts: 1 }), ["a.zip", "b.mp4"])).toBe(
+      "a.zip, b.mp4 left out: Karakeep keeps images and PDFs as files; artifacts are left out",
     );
-    expect(droppedBy(delivery())).toBeUndefined();
+    expect(droppedBy(delivery(), [])).toBeUndefined();
+  });
+
+  it("does not confess the artifacts a delivery of files alone never asked for", () => {
+    expect(droppedBy(delivery({ artifacts: 1 }), [], "assets")).toBeUndefined();
   });
 });

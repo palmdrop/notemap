@@ -232,10 +232,10 @@ format = "text" # text | json
 # Karakeep under Settings → API Keys. A destination of this kind *is* the
 # account; the list is chosen per capture, or left out.
 #
-# A key with scopes needs `bookmarks:readwrite`, `lists:readwrite` and
-# `users:read`; `fullaccess` covers them. Checking a destination catches a key
-# that cannot read, and not one that cannot write: that one fails its first
-# delivery with a 403 naming the scope.
+# A key with scopes needs `bookmarks:readwrite`, `lists:readwrite`,
+# `assets:readwrite` and `users:read`; `fullaccess` covers them. Checking a
+# destination catches a key that cannot read, and not one that cannot write:
+# that one fails its first delivery with a 403 naming the scope.
 #
 # [[accounts]]
 # kind = "karakeep"

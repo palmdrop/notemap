@@ -1,23 +1,36 @@
-import { ASKABLE_FIELD, OFFERED_ONLY_FIELD } from "@notemap/core";
+import {
+  ASKABLE_FIELD,
+  CARRIES,
+  CARRIES_ASSETS,
+  OFFERED_ONLY_FIELD,
+} from "@notemap/core";
 import type {
   Capability,
   JsonObject,
   JsonSchema,
   PayloadTypeName,
 } from "@notemap/core";
-import { CREATE } from "@notemap/output-markdown";
+import { CREATE, PLACE_ASSETS } from "@notemap/output-markdown";
 
 export const LIST_FIELD = "list";
 
 /**
- * One capability. A bookmark is always new or, for a link already kept, the
- * one that is there — which the adapter finds for itself — so there is nothing
- * for `append` to name.
+ * `create` keeps the capture, and `place-assets` its images and PDFs alone,
+ * saying so at the root of its arguments. Both take the list and nothing else:
+ * a bookmark is always new or, for a link already kept, the one that is there —
+ * which the adapter finds for itself — so there is nothing for `append` to name.
  */
 export function karakeepCapabilities(
   accepts: readonly PayloadTypeName[],
 ): readonly Capability[] {
-  return [{ name: CREATE, accepts, argumentsSchema: listArguments() }];
+  return [
+    { name: CREATE, accepts, argumentsSchema: listArguments() },
+    {
+      name: PLACE_ASSETS,
+      accepts,
+      argumentsSchema: { ...listArguments(), [CARRIES]: CARRIES_ASSETS },
+    },
+  ];
 }
 
 function listArguments(): JsonSchema {
