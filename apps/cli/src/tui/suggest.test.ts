@@ -5,8 +5,9 @@ import { suggested } from "./suggest";
 const TAGS = ["reading", "route/todo", "later", "bread", "Read-me"];
 
 describe("what is offered", () => {
-  it("is what starts with what was typed, then what holds it, whatever the case", () => {
+  it("is what starts with what was typed, then what holds it, then what holds its letters in order, whatever the case", () => {
     expect(suggested(TAGS, "rea")).toEqual(["reading", "Read-me", "bread"]);
+    expect(suggested(TAGS, "rtd")).toEqual(["route/todo"]);
   });
 
   it("leaves out what is already taken", () => {

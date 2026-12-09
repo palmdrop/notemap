@@ -111,6 +111,20 @@ test("the offer is drawn beneath the line, minus what the item carries, narrowed
   expect(options()).toEqual(["recipe", "+ rec"]);
 });
 
+/** A name sharing only the letters typed is offered, never taken in place of what was typed. */
+test("a fresh name goes ahead of what only holds its letters, and enter takes it", async () => {
+  const { added } = tagSet({ offered: ["chart", "cathedral"] });
+
+  const line = await opened();
+  await typed(line, "cat");
+  expect(options()).toEqual(["cathedral", "+ cat", "chart"]);
+
+  await typed(line, "crt");
+  expect(options()).toEqual(["+ crt", "chart"]);
+  await pressed(line, "Enter");
+  expect(added).toHaveBeenCalledWith("crt");
+});
+
 /** A long offer is a sample while the line is empty, and the whole list once typing narrows it. */
 test("offers a handful while the line is empty, and the whole narrowed list once typing", async () => {
   const many = Array.from({ length: 12 }, (_, at) => `tag-${String(at)}`);
@@ -397,7 +411,7 @@ test("a tag set that cannot be added to still holds the +'s place, unreachable",
 
 /** The offer narrows at typing speed; its panel turns toward each new height from where it stands. */
 test("the offer's panel grows and shrinks with the narrowing, from the height it stood at", async () => {
-  tagSet({ offered: ["reading", "research", "design"] });
+  tagSet({ offered: ["reading", "travel", "design"] });
   const line = await opened();
   const list = screen.getByRole("listbox", {
     name: "Tags in use",

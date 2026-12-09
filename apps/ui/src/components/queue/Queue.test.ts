@@ -30,6 +30,8 @@ import { remember as rememberView } from "$lib/view";
 import { firings } from "$lib/firings.svelte";
 import { commandOf } from "$lib/command/stack.svelte";
 import { handedness } from "$lib/handedness.svelte";
+import { editOnOpen } from "$lib/edit-on-open.svelte";
+import { DOUBLE_TAP, forgetSecondTap } from "$lib/pick";
 import Queue from "./Queue.svelte";
 import Listed from "./Queue.fixture.svelte";
 
@@ -84,6 +86,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  editOnOpen.forget();
+  forgetSecondTap();
   quick.close();
   notices.clear();
   went.to = [];
@@ -841,7 +845,7 @@ test("walking off a held row leaves it behind", async () => {
   expect(boxed[1]?.textContent).toContain("two");
 });
 
-test("goes to process on a double click, and leaves the row selected", async () => {
+test("when wide a double click goes nowhere, and leaves the row selected", async () => {
   pool(queued("one"));
 
   render(Queue);
@@ -851,13 +855,99 @@ test("goes to process on a double click, and leaves the row selected", async () 
   await fireEvent.click(body, { detail: 2 });
   await fireEvent.dblClick(body);
 
-  expect(quick.item).toBe("one");
-  // When wide the first click selects; the second of a double neither
-  // deselects nor opens.
+  expect(quick.item).toBeUndefined();
   expect(went.to).toEqual([]);
+  expect(editOnOpen.id).toBeUndefined();
   expect(stamps(true)).toHaveLength(1);
 });
 
+test("on a phone a double tap opens the item editing, and routes nothing", async () => {
+  viewport(390);
+  pool(queued("one"));
+  render(Listed);
+  const one = await screen.findByText("one");
+
+  await fireEvent.click(one, { detail: 1 });
+  await fireEvent.click(one, { detail: 2 });
+  await fireEvent.dblClick(one);
+
+  expect(quick.item).toBeUndefined();
+  expect(went.to).toEqual(["/items/one"]);
+  expect(editOnOpen.take("one")).toBe(true);
+});
+
+/** The first tap on the selected row has already opened it; the second is still the double's. */
+test("on a phone a second tap close behind the one that opened the selected row opens it editing", async () => {
+  viewport(390);
+  pool(queued("one", "two"));
+  render(Listed);
+  const one = await screen.findByText("one");
+  await fireEvent.click(one);
+
+  vi.useFakeTimers();
+  try {
+    await fireEvent.click(one);
+    expect(went.to).toEqual(["/items/one"]);
+    await vi.advanceTimersByTimeAsync(DOUBLE_TAP - 50);
+    await fireEvent.click(document.body);
+    expect(editOnOpen.take("one")).toBe(true);
+
+    await fireEvent.click(screen.getByText("two"));
+    await fireEvent.click(screen.getByText("two"));
+    await vi.advanceTimersByTimeAsync(DOUBLE_TAP + 50);
+    await fireEvent.click(document.body);
+    expect(editOnOpen.id).toBeUndefined();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("on a phone edit opens the item editing rather than the row", async () => {
+  viewport(390);
+  pool(queued("one"));
+  render(Listed);
+  await fireEvent.click(await screen.findByText("one"));
+
+  await fireEvent.keyDown(window, { key: "e" });
+
+  expect(screen.queryByLabelText("What it says")).toBeNull();
+  expect(went.to).toEqual(["/items/one"]);
+  expect(editOnOpen.take("one")).toBe(true);
+});
+
+test("on a phone a double tap on an index line opens the item editing", async () => {
+  viewport(390);
+  pool(queued("one"));
+  rememberView("index");
+  render(Queue);
+
+  await fireEvent.click(await screen.findByText("one"), { detail: 1 });
+  // The first tap opened the line into its row, which takes the rest of the double.
+  const opened = screen.getByText("one");
+  await fireEvent.click(opened, { detail: 2 });
+  await fireEvent.dblClick(opened);
+
+  expect(quick.item).toBeUndefined();
+  expect(went.to).toEqual(["/items/one"]);
+  expect(editOnOpen.take("one")).toBe(true);
+});
+
+test("on a phone a double tap while marking stays on the queue, the marks kept", async () => {
+  viewport(390);
+  pool(queued("one", "two"));
+  render(Listed);
+  await fireEvent.click(await screen.findByText("one"), { ctrlKey: true });
+  await screen.findByText("1 selected");
+
+  const two = screen.getByText("two");
+  await fireEvent.click(two, { detail: 1 });
+  await fireEvent.click(two, { detail: 2 });
+  await fireEvent.dblClick(two);
+
+  expect(went.to).toEqual([]);
+  expect(editOnOpen.id).toBeUndefined();
+  expect(screen.getByText("2 selected")).toBeDefined();
+});
 /** The box is the selection, and the actions are its foot. */
 test("draws the box around the selected row and nowhere else", async () => {
   pool(queued("one", "two"));
@@ -2643,6 +2733,64 @@ test("on a phone a queue row swiped right stands open on Manual and Discard, and
   });
   expect(notices.shown.at(-1)?.offer?.label).toBe("undo");
   expect(uncovered("one", "by-hand")).toBeNull();
+});
+
+const uncoveredLine = (id: string, what: string) =>
+  document
+    .querySelector(`[data-line="${id}"]`)
+    ?.parentElement?.querySelector(`[data-uncovered="${what}"]`) ?? null;
+
+test("on a phone an index line swipes left to the route without being selected, its mark an icon alone", async () => {
+  viewport(390);
+  pool(queued("one"));
+  rememberView("index");
+  render(Queue);
+  await screen.findByText("one");
+  const line = document.querySelector('[data-line="one"]')!;
+
+  const finger = await drag(line, [300, 300 - SLOP, 250], { lift: false });
+  const route = uncoveredLine("one", "route")!;
+  expect(route.textContent?.trim()).toBe("");
+  expect(route.querySelector("svg")).not.toBeNull();
+  await finger.lift();
+  expect(quick.item).toBeUndefined();
+
+  await swipe(line, 300, 200);
+  expect(quick.item).toBe("one");
+  expect(stamps(true)).toHaveLength(0);
+});
+
+test("on a phone an index line swiped right stands open on Manual and Discard, by icon alone", async () => {
+  viewport(390);
+  pool(queued("one"));
+  rememberView("index");
+  render(Queue);
+  await screen.findByText("one");
+  const line = document.querySelector('[data-line="one"]')!;
+
+  await swipe(line, 100, 200);
+  const shelf = uncoveredLine("one", "by-hand") as HTMLElement;
+  const manual = within(shelf).getByRole("button", { name: "Manual" });
+  expect(manual.textContent?.trim()).toBe("");
+
+  await fireEvent.click(within(shelf).getByRole("button", { name: "Discard" }));
+  await vi.waitFor(() => {
+    expect(asked()).toContain("POST /v1/items/one/archive");
+  });
+  expect(uncoveredLine("one", "by-hand")).toBeNull();
+});
+
+test("when wide an index line does not swipe", async () => {
+  pool(queued("one"));
+  rememberView("index");
+  render(Queue);
+  await screen.findByText("one");
+  const line = document.querySelector('[data-line="one"]')!;
+
+  await swipe(line, 300, 200);
+  await swipe(line, 100, 300);
+  expect(quick.item).toBeUndefined();
+  expect(uncoveredLine("one", "by-hand")).toBeNull();
 });
 
 test("on a phone a touch read as a scroll moves no row, however far it drifts sideways after", async () => {

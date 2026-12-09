@@ -430,6 +430,7 @@
       marked={(id) => marking.has(id)}
       marking={marking.on}
       onselect={select}
+      offline={!pool.yes}
       onprocess={(id) => {
         if (!marking.on) quick.open(id);
       }}

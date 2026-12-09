@@ -4,6 +4,7 @@
   import { SvelteMap } from "svelte/reactivity";
 
   import { commits } from "$lib/command/keys";
+  import { fitted } from "$lib/fitted.svelte";
   import { publish } from "$lib/command/stack.svelte";
   import { aboutItem } from "$lib/excerpt";
   import { markingHidden, showingNewest, slide } from "$lib/motion";
@@ -13,7 +14,9 @@
   import HeldAttachment from "./HeldAttachment.svelte";
   import { isPicked, type Editing, type Held } from "./editing.svelte";
 
-  let { editing }: { editing: Editing } = $props();
+  /** `fills` takes the room its surface frames for it, rather than the height of the words. */
+  let { editing, fills = false }: { editing: Editing; fills?: boolean } =
+    $props();
 
   const pictures = $derived(editing.attachments.filter((held) => held.image));
   const files = $derived(editing.attachments.filter((held) => !held.image));
@@ -118,6 +121,7 @@
   bind:this={field}
   bind:value={editing.text}
   autofocus
+  {@attach fills ? undefined : fitted(() => editing.text)}
   onkeydown={(event) => {
     if (commits(event)) {
       event.preventDefault();
@@ -125,8 +129,9 @@
     }
   }}
   aria-label="What it says"
-  class="block min-h-[88px] w-full resize-y rounded-control border border-rule bg-transparent p-3 outline-none max-wide:min-h-[30dvh]"
-></textarea>
+  class="block w-full resize-none rounded-control border border-rule bg-transparent p-3 outline-none {fills
+    ? 'min-h-24 flex-1'
+    : 'min-h-[88px]'}"></textarea>
 
 <!-- Under the words behind the short rule, where the row being edited draws them. -->
 {#if files.length > 0}

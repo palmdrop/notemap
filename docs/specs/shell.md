@@ -4,6 +4,22 @@
 **Last updated**: 2026-12-06
 **Shipped**:
 
+- 2026-12-06 — **An index line swipes without being opened.** Left to the route, and on the queue
+  right onto Manual and Discard, said by icon alone. The swipe is one piece shared by the row and
+  the line.
+
+- 2026-12-06 — **An edit's field is as tall as it needs.** When wide it grows with its words; on a
+  phone it takes the screen between the head and the bar, its tags under it. Neither has a handle.
+
+- 2026-12-06 — **On a phone a double tap edits; when wide a double click does nothing.** A quick
+  double tap on a row or an index line opens the item with its words in the field, the selected row
+  included; a slow one still opens it to read. A phone never edits in the row. When wide, `e` and
+  `p` are the way, and a double click is the browser's.
+
+- 2026-12-06 — **A name is found by its letters in order.** Every line that narrows a list finds
+  `project-ideas` from `prid`, after what starts with the line and what holds it whole. The rule
+  moved into `@notemap/text`, shared with the command line's capture box.
+
 - 2026-12-06 — **`l` follows a link.** On a selected row or an item's own page, `l` opens the
   first link in the item's words in a new tab. A key without a button, published for a palette to
   list later. See [follow-a-link-by-key](../plans/follow-a-link-by-key.md).
@@ -1332,14 +1348,19 @@ tags and a body carrying prose both want. A control inside one — a tag, an act
 worth clicking for its own sake and is not that click. The stamp stays a button, and is what says a
 row can be selected at all.
 
-**Double-clicking a row goes to process.** Selecting is a toggle, so a naive double would select
-the row, deselect it, and then navigate — a flicker nobody asked for. A click carries how many of
-them it is and the row takes only the first, so the gesture reads: select, nothing, go. The item's
-own surface is reached by `open`. **A double the browser has already spent goes nowhere**: double-
-clicking a word selects it, which is how anybody takes text out of a page, and leaving the surface
-out from under a selection they just made is not what they asked for. So the row goes only where
-the double selected nothing — the gutter, the marks and the space around the prose — and the
-body's words stay the browser's.
+**On a phone a double tap on a row opens the item editing** *(amended 2026-12-06; until then a
+double click went to process, at any width, and a quick double tap routed where a slow one opened
+— two gestures told apart by speed alone, and the swipe already routes)*. A slow double is two
+taps: the first selects, the second opens the item to read. A quick one opens it with its words in
+the field, and **it does so on the selected row too**, where the first tap has already opened the
+item: a second tap within 300ms of the one that opened it is the double's, swallowed rather than
+pressing whatever it landed on, and turns the arrival into editing. A sealed item opens editing too,
+since its own surface revises it; a discarded one only opens. An index line takes the same double.
+Selecting is a toggle, so a naive double would select the row, deselect it, and then navigate — a
+flicker nobody asked for. A click carries how many of them it is and the row takes only the first,
+so the gesture reads: select, nothing, go. **When wide a double click does nothing**, on a row, a
+line, the item's words or the route's: `e` edits and `p` routes, and a double click on prose is
+the browser's, selecting a word.
 
 **The keyboard on a register** is the same keyboard on the queue and on the feed, because a
 register walks the same way whatever it holds. `j`/`k` walk the rows, moving the selection and
@@ -1373,7 +1394,7 @@ fixed size, the same whether a day or a month passed: time passing is read from 
 the same row the timeline draws, with its actions, its tags and its editable shape, growing out of
 the line where it stood rather than sliding in, and shrinking back into it when the selection
 leaves. Everything the selected row answers on the timeline it answers here — `enter` goes to
-process, `e` edits, `t` tags; `j`/`k` walk the lines; a double click on a line goes to process.
+process, `e` edits, `t` tags; `j`/`k` walk the lines; on a phone a double tap on a line opens the item editing.
 The feed has the same view. By day, the index takes the same headings as the timeline,
 each line keeping its time alone, and opens no gap: the heading already says that a day passed.
 
@@ -1575,6 +1596,10 @@ or leaving the queue puts it back and opens nothing; from an open row a drag lef
 back, never as far as the route. Buttons rather
 than a second, longer swipe: two actions told apart by how far a finger went are taken by mistake.
 The feed swipes left only, its rows not all still to be decided.
+**An index line swipes as a row does, unselected** *(2026-12-06; only the row a selected line
+opened into swiped before)*: left to the route, and on the queue right onto Manual and Discard. A
+line is one row of words tall, so what it uncovers is said by icon alone, each 56px wide, the shelf
+112px; the row's own keep their words.
 **A touch is a swipe or a scroll, decided once** *(2026-11-30)*: nothing moves until the finger
 has gone 10px, and a move further sideways than up or down is a swipe — the same split the
 browser makes, which scrolls a row only up and down, so every touch moves the row or the list and
@@ -1653,7 +1678,7 @@ measure — is superseded; the rules that outlived the modal are folded in below
 
 **Processing has two tiers.** The quick tier is on the row ([Actions](#actions)): `manual`,
 `discard`, and a template by its tag, none of which needs a destination argument. The deep tier is
-a **surface**, `/items/{id}/process`, reached from the row's `process`, from a double click on a
+a **surface**, `/items/{id}/process`, reached from the row's `process`, from a swipe left on a
 row, from the feed's `process`, and from the item's own surface. It is a page, not a modal: the
 capture at a fixed head, the decision in a scrolling middle, `route` in a fixed foot.
 
@@ -1675,7 +1700,7 @@ window is open, and whatever the status line's route in flight offers after it �
 delivery is attempted, `cancel` once the pool is retrying it *(2026-11-03)* — until it lands; then
 the line reads where it went. Under that, the words, at the prose measure, with the
 capture's attachments above them as [Content](#content) draws them. Under the words, while not editing, a block per link they name *(2026-09-24;
-[Content](#content))*. `edit`, a double click on the words, or `e` opens editing: the words become a
+[Content](#content))*. `edit`, `e`, or on a phone a double tap on the words opens editing: the words become a
 ruled box with the caret in it, `restore` puts them back and a bold `done` closes the
 box, `edit` being hidden meanwhile. **The edited words are this delivery's alone** — the record's
 `content` exactly as the modal's rewrite was ([ADR 45](../adr/0045-a-delivery-may-carry-its-own-content.md)):
@@ -1988,16 +2013,20 @@ browsed into. The template form does the same.
 only while `as` is `block`, and a hidden field comes out as nothing when a later condition is
 judged, so `trigger tags` is not offered through a frontmatter setting nobody can see.
 
-**Matching is one rule, wherever a line narrows a list** *(amended 2026-09-13)*. Case is ignored,
-and a name is found by its head first and by anything in it second: what is typed at the start of
-a name lists ahead of what falls in the middle of one, so completing a name still finds it at the
-top, and a channel is found by a word in its title. The tag chooser, the place line's segments,
-the destination line and its bands narrow by the same rule, so there is one thing to learn and one
-place it changes. Before this it was the head alone, everywhere.
+**Matching is one rule, wherever a line narrows a list** *(amended 2026-09-13, and 2026-12-06)*.
+Case is ignored, and a name is found by its head first, by anything whole in it second, and by its
+letters in the order typed third, gaps between them allowed: what is typed at the start of a name
+lists ahead of what falls in the middle of one, so completing a name still finds it at the top, a
+channel is found by a word in its title, and `prid` finds `project-ideas`. Within each band the
+list keeps the order it came in. The tag chooser, the filter's tags, the place line's segments, the
+destination line and its bands narrow by the same rule, and so does the command line's capture box:
+the rule lives in `@notemap/text`, so there is one thing to learn and one place it changes. Before
+2026-09-13 it was the head alone, everywhere; before 2026-12-06 a name had to hold the line whole.
 
-**`⇥` completes from the head matches alone.** A name that holds the line in its middle has a head
+**`⇥` completes from the head matches alone.** A name that holds the line anywhere else has a head
 the person never typed, so it cannot continue what they wrote; several head matches complete as
-far as they agree, and a lone match of either kind completes outright. Committing a line resolves
+far as they agree, and a lone match of any kind completes outright, as does a lone head match among
+others *(2026-12-06: matching by letters made a lone head match among others common)*. Committing a line resolves
 the whole of a title. **The head of a title resolves only on a field marked
 `x-notemap-offered-only`** *(amended 2026-10-29; it resolved everywhere, so `Note` in `under` filed
 under `## Notes` when a new heading was meant)*: there the head of one that no other begins with
@@ -2237,8 +2266,18 @@ the person.
 the ruled line over the bar, with Undo. **Discarded** is a grey state box with **Undiscard**, and
 **Manual: processed by hand** a box of its own; the Undo of a manual mark is in its record.
 
-**Editing** is Edit in the ⋯ menu, `e`, or a double tap on the words. The field has a ruled edge,
-and the bar becomes **Attach, Cancel and Save**. **Leaving with changes asks** `lose your
+**Editing** is Edit in the ⋯ menu, `e`, or on a phone a double tap on the words, or on the row
+that opened the item ([The row](#the-row)) *(2026-12-06)*. **A phone never edits in the
+row**: Edit on a row there opens the item editing. The field has a ruled edge and no handle to
+drag *(2026-12-06; it was a box 88px tall, or a third of a phone's screen, that a drag on its corner
+made taller, and nobody would)*: **when wide it is as tall as its words**, growing as they are
+typed, so none of them hide behind a scroll of the field's own, and the page stays scrolled where
+it was as it grows; **on a phone the page frames itself around it**, the head and the bar held
+still and the field taking the room between, the tags under it and where the item went set aside
+until the edit closes. The bar is the frame's foot rather than docked over it, so it gives back
+the room it stops taking as it shortens over the keyboard; what is under the field scrolls
+within the frame once it runs past it. The bar becomes **Attach,
+Cancel and Save**. **Leaving with changes asks** `lose your
 changes?` — Keep editing, Lose changes, Save — and that includes the system's back gesture, which
 reaches the same guard through history. *(Save stays in the question: it was there before, and
 dropping it would lose a way out; DECISIONS.md names only the first two.)*
@@ -2772,9 +2811,12 @@ made `qu` over `quote`)*. Nothing is marked while the line is empty: a reflex `�
 the line away rather than classifying the item with whatever is offered first. `⇥` completes what was
 typed as far as the offer agrees, and once there is nothing left to complete walks the offer,
 moving the mark; `↑↓` and the pointer walk it too, without moving the caret out of the line, and
-the walk goes on from wherever the mark is — there is no dead press. `⏎` takes the marked row. A name no offer holds is the
-panel's **last row**, `+ <name>` — how a fresh tag is made — and it is the only row, so the one
-marked, exactly where nothing else matched at all. `esc` or leaving the line puts it away and takes
+the walk goes on from wherever the mark is — there is no dead press. `⏎` takes the marked row. A name no offer holds has a
+row of its own, `+ <name>` — how a fresh tag is made — **after what begins with or holds the line
+and ahead of what only holds its letters in order** *(amended 2026-12-06; it was the last row, and
+once letters in order matched, `cat` then `⏎` took `chart`)*, so it is the first row, and the one
+marked, exactly where nothing begins with or holds what was typed. An asked field's typed value is
+placed the same way. `esc` or leaving the line puts it away and takes
 nothing: a name half-typed is not a decision, and a panel row is taken without the line ever losing
 focus. The composer's row reads the client's held copy of the item, which is where a tag taken
 through the outbox lands first, so it draws taken at once and drops the account of taken-and-dropped

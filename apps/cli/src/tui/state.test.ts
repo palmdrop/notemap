@@ -99,6 +99,17 @@ describe("the highlighted offer", () => {
     expect(firstChoice(["Next"], "Ne", "Inbox")).toBe(0);
     expect(firstChoice([], "x")).toBe(-1);
   });
+
+  it("starts on nothing where the first offer only holds the letters typed, so Enter keeps them", () => {
+    const offered = ["chart"];
+    const choice = firstChoice(offered, "cat");
+    expect(choice).toBe(-1);
+    expect(tagEntered("cat", offered, offered, choice)).toEqual({
+      kind: "add",
+      tag: "cat",
+    });
+    expect(firstChoice(["education"], "cat")).toBe(0);
+  });
 });
 
 describe("the offers on one line", () => {

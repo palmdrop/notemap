@@ -1,4 +1,5 @@
 import type { Attachable } from "@notemap/capture";
+import { match } from "@notemap/text";
 
 import type { Draft } from "./draft";
 
@@ -87,7 +88,8 @@ export const clamped = (choice: number, count: number): number =>
 /**
  * Where the highlight starts: on the default where it is offered; on nothing
  * where nothing is typed, so `Enter` moves on, or leaves a field to its
- * default; otherwise on the first offer.
+ * default; otherwise on the first offer, where it starts with or holds what
+ * was typed. One that only holds its letters is not taken in place of them.
  */
 export function firstChoice(
   offeredNow: readonly string[],
@@ -96,8 +98,10 @@ export function firstChoice(
 ): number {
   const at = fallback === undefined ? -1 : offeredNow.indexOf(fallback);
   if (at !== -1) return at;
-  if (typed.trim() === "") return -1;
-  return offeredNow.length === 0 ? -1 : 0;
+  const clean = typed.trim();
+  if (clean === "") return -1;
+  const first = offeredNow[0];
+  return first === undefined || match(first, clean) === "scattered" ? -1 : 0;
 }
 
 const MORE_BEFORE = "‹ ";

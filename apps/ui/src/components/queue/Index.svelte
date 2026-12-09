@@ -1,23 +1,19 @@
 <script lang="ts">
-  import { modality } from "$lib/modality.svelte";
-  import Icon from "$components/primitives/icon/Icon.svelte";
   import type { Snippet } from "svelte";
 
   import type { Item } from "@notemap/client";
 
-  import Gutter from "$components/primitives/marks/Gutter.svelte";
-  import Stamp from "$components/primitives/marks/Stamp.svelte";
   import Day from "$components/primitives/register/Day.svelte";
   import Register from "$components/primitives/register/Register.svelte";
   import { isImage } from "$lib/attachments";
   import { client } from "$lib/client";
   import { byDay as headed, plain } from "$lib/days";
   import { lineOf } from "$lib/excerpt";
-  import { pickedBy, type Picked } from "$lib/marking.svelte";
-  import { doubled, pickable, unselecting } from "$lib/pick";
+  import type { Picked } from "$lib/marking.svelte";
   import { bringIntoView, following, slide } from "$lib/motion";
   import { triggeredBy } from "$lib/templates";
-  import { TRIGGER_NAMESPACE } from "$lib/trigger";
+
+  import IndexLine from "./IndexLine.svelte";
 
   /**
    * One line per item, for scanning rather than reading: the stamp, the first
@@ -38,6 +34,8 @@
     marked,
     marking = false,
     cursor,
+    shelves = false,
+    offline = false,
     onselect,
     onprocess,
   }: {
@@ -58,6 +56,9 @@
     marking?: boolean;
     /** The line the keys are on while lines are being marked. */
     cursor?: string;
+    /** Whether a line swiped right stands open on Manual and Discard: the queue's do. */
+    shelves?: boolean;
+    offline?: boolean;
     onselect: (id: string, how: Picked) => void;
     onprocess: (id: string) => void;
   } = $props();
@@ -146,61 +147,21 @@
 {/snippet}
 
 {#snippet said(line: Extract<Line, { kind: "line" }>)}
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div
-    class="relative col-span-full grid cursor-pointer grid-cols-subgrid border-b border-rule transition-[background-color] duration-(--duration-short) ease-fade {cursor ===
-      line.item.id && modality.keys
-      ? 'outline-1 -outline-offset-1 outline-ink'
-      : ''} {marked?.(line.item.id) === true
-      ? 'bg-chosen'
-      : selected === line.item.id
-        ? 'bg-picked'
-        : ''}"
-    onclick={pickable((how) => onselect(line.item.id, how))}
-    onmousedown={unselecting}
-    ondblclick={doubled(() => onprocess(line.item.id))}
-  >
-    <span class="absolute inset-y-0 left-0">
-      <Gutter
-        marked={marked?.(line.item.id) ?? false}
-        cursor={cursor === line.item.id}
-      />
-    </span>
-    <span
-      bind:this={stamps[line.item.id]}
-      class="scroll-mt-held py-2 pl-gutter text-time whitespace-nowrap"
-    >
-      <Stamp
-        at={line.item.createdAt}
-        dated={!byDay}
-        onopen={(event) => onselect(line.item.id, pickedBy(event))}
-        marked={marked?.(line.item.id) ?? false}
-        {marking}
-        inline
-      />
-    </span>
-    <span class="min-w-0 overflow-hidden py-2 text-ellipsis whitespace-nowrap">
-      {line.said}
-    </span>
-    <span class="py-2 pr-gutter text-right whitespace-nowrap max-wide:hidden">
-      <span class="inline-flex gap-1">
-        {#each line.tags as tag (tag.name)}
-          {@const said =
-            tag.fires && tag.name.startsWith(TRIGGER_NAMESPACE)
-              ? tag.name.slice(TRIGGER_NAMESPACE.length)
-              : tag.name}
-          <span
-            class="inline-flex min-h-6 items-center gap-1 rounded-tag border border-tag-line bg-tag px-1.5 text-small text-tag-ink"
-          >
-            {#if tag.fires}<Icon name="route" class="size-3.5" />{:else}<span
-                aria-hidden="true">#</span
-              >{/if}{said}
-          </span>
-        {/each}
-      </span>
-    </span>
-  </div>
+  <IndexLine
+    item={line.item}
+    said={line.said}
+    tags={line.tags}
+    selected={selected === line.item.id}
+    marked={marked?.(line.item.id) ?? false}
+    cursor={cursor === line.item.id}
+    {byDay}
+    {marking}
+    {shelves}
+    {offline}
+    bind:stamp={stamps[line.item.id]}
+    onselect={(how) => onselect(line.item.id, how)}
+    onprocess={() => onprocess(line.item.id)}
+  />
 {/snippet}
 
 <div

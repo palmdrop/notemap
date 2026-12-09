@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { untrack } from "svelte";
-
   import type { BatchAction, Item } from "@notemap/client";
 
   import Edit from "$components/item/Edit.svelte";
@@ -9,6 +7,7 @@
   import Payload from "$components/item/Payload.svelte";
   import Routing from "$components/item/Routing.svelte";
   import Tags from "$components/item/Tags.svelte";
+  import Uncovered from "$components/item/Uncovered.svelte";
   import Windowed from "$components/item/Windowed.svelte";
   import Box from "$components/primitives/blocks/Box.svelte";
   import Icon from "$components/primitives/icon/Icon.svelte";
@@ -18,19 +17,19 @@
   import Pending from "$components/primitives/marks/Pending.svelte";
   import Stamp from "$components/primitives/marks/Stamp.svelte";
   import Became from "$components/primitives/marks/Became.svelte";
-  import { goto } from "$app/navigation";
 
   import { itemHref } from "$components/item/href";
   import { width } from "$lib/breakpoint";
   import type { Firing } from "$lib/firings.svelte";
   import { NOT_DELIVERED, REJECTED } from "$lib/action-log";
+  import { editOnOpen, openItem } from "$lib/edit-on-open.svelte";
   import { lastOpened } from "$lib/last-opened.svelte";
+  import { secondTap } from "$lib/pick";
   import { modality } from "$lib/modality.svelte";
   import { notices } from "$lib/notices.svelte";
   import { became, editable } from "$lib/lineage";
   import {
     bringIntoView,
-    duration,
     fade,
     following,
     leave,
@@ -45,15 +44,7 @@
   import { DISCARD, MANUAL, refusalFor, type ByHand } from "$lib/processing";
   import { discard, manual } from "$lib/quick";
   import { swiped } from "$lib/swiped.svelte";
-  import {
-    FLICK_WINDOW,
-    flickOf,
-    glideMs,
-    readingOf,
-    speedOf,
-    type Reading,
-    type Sample,
-  } from "$lib/swipe";
+  import { Swiping } from "$lib/swiping.svelte";
   import { recordsOf } from "$lib/records.svelte";
   import { undrainedSince } from "$lib/undrained-since";
 
@@ -201,11 +192,19 @@
     tags?.add();
   }
 
-  /** Opens the capture's editable shape, for the key that asks for it. */
+  /**
+   * Opens the capture's editable shape, for the key that asks for it. On a
+   * phone the words are edited on the item's own surface, never in the row.
+   */
   export function edit(): void {
-    if (mayEdit && editing === undefined) {
+    if (!width.wide && surface !== "item") openEditing();
+    else if (mayEdit && editing === undefined) {
       editing = new Editing(item, () => (editing = undefined));
     }
+  }
+
+  function openEditing(): void {
+    openItem(item.id, true);
   }
 
   /** Whether the capture is drawn as its field, for the surface deciding what a key reaches. */
@@ -213,65 +212,18 @@
     return editing !== undefined;
   }
 
-  /**
-   * A swipe left on a row opens the quick route, the row following the
-   * finger. On the queue a swipe right stands the row open on Manual and
-   * Discard, until one is taken, the row is tapped or the list moves. One that
-   * starts within the edge's 24px is the system's back gesture, not the row's.
-   * A touch read as a scroll leaves the row where it is until it lifts.
-   */
-  const EDGE = 24;
-  const ENOUGH = 80;
-  /** How far a row swiped right stands open: two actions of 88px. */
-  const SHELF = 176;
-  type Swipe = {
-    readonly from: Sample;
-    readonly base: number;
-    readonly dx: number;
-    readonly reading: Reading;
-    /** Where the finger was when it became a swipe: the row moves from there, not with a jump. */
-    readonly follows?: number;
-    /** The start, and the moments the flick is read from. */
-    readonly samples: readonly Sample[];
-  };
-  let swipe = $state<Swipe | undefined>(undefined);
+  /** How wide each action a swipe uncovers is, with room for its word under its icon. */
+  const ACTION = 88;
   const swipes = $derived(
     !width.wide && !marking && surface !== "item" && onprocess !== undefined,
   );
-  const shelves = $derived(swipes && surface === "queue");
-  const shelved = $derived(shelves && swiped.id === item.id);
-  const offset = $derived(swipe?.dx ?? (shelved ? SHELF : 0));
-
-  /** How long the glide to rest takes, timed as the row is let go. */
-  let glideFor = $state<number | undefined>(undefined);
-  /** Where a row let go set out from: what it uncovered stays under it until it is home. */
-  let gliding = $state<number | undefined>(undefined);
-  const uncovers = $derived(offset !== 0 ? offset : (gliding ?? 0));
-  let rested = 0;
-  let glided: ReturnType<typeof setTimeout> | undefined;
-  let timed: ReturnType<typeof setTimeout> | undefined;
-
-  $effect.pre(() => {
-    const now = offset;
-    const was = rested;
-    rested = now;
-    untrack(() => {
-      clearTimeout(glided);
-      const home =
-        now === 0 && was !== 0 && swipe === undefined && duration("long") > 0;
-      gliding = home ? was : undefined;
-      if (home) {
-        glided = setTimeout(
-          () => (gliding = undefined),
-          glideFor ?? duration("long"),
-        );
-      }
-    });
-  });
-
-  $effect(() => () => {
-    clearTimeout(glided);
-    clearTimeout(timed);
+  const swiping = new Swiping({
+    id: () => item.id,
+    swipes: () => swipes,
+    shelves: () => swipes && surface === "queue",
+    shelf: 2 * ACTION,
+    onroute: () => onprocess?.(),
+    ondecided: letGo,
   });
 
   /** The row last opened from this list, marked as the reader's place and not as a selection. */
@@ -309,7 +261,7 @@
     clearTimeout(holding);
     holding = setTimeout(() => {
       held = true;
-      swipe = undefined;
+      swiping.cancel();
       swiped.shut();
       onselect?.({ toggle: true, range: false });
       noteHeld();
@@ -321,86 +273,13 @@
     holding = undefined;
   }
 
-  /** A tap on one row while another stands open only puts that one back. */
-  let swallowing = false;
-
   function swipeFrom(event: PointerEvent): void {
     // A sheet opened from the row is drawn over everything, and is not the row.
     if (event.target instanceof Element && event.target.closest("dialog")) {
       return;
     }
     holdFrom(event);
-    if (!swipes || event.pointerType === "mouse") return;
-    swallowing = swiped.id !== undefined && !shelved;
-    if (swallowing) swiped.shut();
-    const x = event.clientX;
-    if (x < EDGE || x > window.innerWidth - EDGE) return;
-    const base = shelved ? SHELF : 0;
-    const from = sampled(event);
-    swipe = { from, base, dx: base, reading: "undecided", samples: [from] };
-  }
-
-  function sampled(event: PointerEvent): Sample {
-    return { x: event.clientX, y: event.clientY, t: event.timeStamp };
-  }
-
-  function swipeAlong(event: PointerEvent): void {
-    if (swipe === undefined || swipe.reading === "scroll") return;
-    const at = sampled(event);
-    const reading =
-      swipe.reading === "undecided" ? readingOf(swipe.from, at) : swipe.reading;
-    if (reading !== "undecided") letGo();
-    if (reading === "scroll") {
-      swipe = { ...swipe, reading, dx: swipe.base };
-      return;
-    }
-    const samples = [
-      swipe.from,
-      ...swipe.samples.slice(1).filter((one) => one.t >= at.t - FLICK_WINDOW),
-      at,
-    ];
-    if (reading === "undecided") {
-      swipe = { ...swipe, samples };
-      return;
-    }
-    const follows = swipe.follows ?? at.x;
-    const moved = at.x - follows;
-    swipe = {
-      ...swipe,
-      reading,
-      follows,
-      samples,
-      // From an open row a drag left only puts it back.
-      dx: Math.max(
-        swipe.base > 0 ? 0 : -Infinity,
-        Math.min(shelves ? SHELF : 0, swipe.base + moved),
-      ),
-    };
-  }
-
-  function swipeEnd(): void {
-    letGo();
-    const was = swipe;
-    swipe = undefined;
-    if (was === undefined) return;
-    const flick = was.reading === "swipe" ? flickOf(was.samples) : 0;
-    const open = was.base > 0;
-    if (was.dx <= -ENOUGH || (!open && flick === -1)) {
-      swiped.shut();
-      onprocess?.();
-    } else if (
-      shelves &&
-      flick !== -1 &&
-      (flick === 1 || was.dx >= was.base + (open ? -ENOUGH : ENOUGH))
-    ) {
-      swiped.open(item.id);
-    } else if (shelved) {
-      swiped.shut();
-    }
-    const rest = shelves && swiped.id === item.id ? SHELF : 0;
-    glideFor = glideMs(rest - was.dx, speedOf(was.samples));
-    clearTimeout(timed);
-    timed = setTimeout(() => (glideFor = undefined), glideFor);
+    swiping.start(event);
   }
 
   /** The editable shape, for the bar that saves it. */
@@ -411,8 +290,8 @@
   /**
    * A row being rewritten is not picked, nor processed, until that is left.
    * A click or tap selects the row, for its keys and its tags, and one on the
-   * selected row opens it; ctrl or shift selects either way. On the item a
-   * double tap on the words edits it.
+   * selected row opens it; ctrl or shift selects either way. On a phone a
+   * second tap close behind the one that opened it opens it editing.
    */
   const picked = $derived(
     editing !== undefined
@@ -422,8 +301,8 @@
             if (how.toggle || how.range) onselect?.(how);
             else if (!selected && onselect !== undefined) onselect(how);
             else {
-              lastOpened.set(item.id);
-              void goto(itemHref(item.id));
+              openItem(item.id);
+              if (!width.wide) secondTap(() => editOnOpen.ask(item.id));
             }
           }
         : onselect,
@@ -448,6 +327,16 @@
           ? edit
           : undefined
         : onprocess,
+  );
+  /** Only a phone has the double: when wide, `e` edits and `p` routes. */
+  const doubleTap = $derived(
+    width.wide || marking || editing !== undefined
+      ? undefined
+      : surface === "item"
+        ? mayEdit
+          ? edit
+          : undefined
+        : openEditing,
   );
 
   /** Brings the row into view, for the keys that walk the list. */
@@ -528,23 +417,6 @@
   {/if}
 {/snippet}
 
-{#snippet shelf(id: ByHand, icon: "check" | "trash", label: string)}
-  {@const refused = refusalFor(id, item, offline)}
-  <button
-    type="button"
-    disabled={refused !== undefined}
-    title={refused}
-    onclick={() => byHand(id)}
-    class="flex w-[88px] flex-none flex-col items-center justify-center gap-1 text-small disabled:opacity-50 {id ===
-    DISCARD
-      ? 'bg-danger text-paper'
-      : 'bg-off text-ink'}"
-  >
-    <Icon name={icon} />
-    {label}
-  </button>
-{/snippet}
-
 <!-- One element on the register's own tracks, so the row has a height of its
      own and the columns stay in register with every other row: the outer box
      is what moves, the inner what its height follows. -->
@@ -554,35 +426,14 @@
   out:leave={{ still: motion?.still ?? true }}
   {@attach following}
 >
-  {#if uncovers < 0}
-    <!-- What a swipe left uncovers: the route it opens, in ink once it would. -->
-    <div
-      aria-hidden="true"
-      data-uncovered="route"
-      class="absolute inset-y-0 right-0 flex items-center justify-end overflow-hidden transition-[background-color,color] duration-(--duration-short) ease-fade {uncovers <=
-      -ENOUGH
-        ? 'bg-ink text-paper'
-        : 'bg-off text-ink'}"
-      style:width="{-uncovers}px"
-    >
-      <span
-        class="flex w-[88px] flex-none flex-col items-center justify-center gap-1 text-small"
-      >
-        <Icon name="route" />
-        Route
-      </span>
-    </div>
-  {:else if uncovers > 0}
-    <div
-      data-uncovered="by-hand"
-      inert={!shelved}
-      class="absolute inset-y-0 left-0 flex overflow-hidden"
-      style:width="{uncovers}px"
-    >
-      {@render shelf(MANUAL, "check", "Manual")}
-      {@render shelf(DISCARD, "trash", "Discard")}
-    </div>
-  {/if}
+  <Uncovered
+    uncovers={swiping.uncovers}
+    shelved={swiping.shelved}
+    action={ACTION}
+    worded
+    refused={(id) => refusalFor(id, item, offline)}
+    onbyhand={byHand}
+  />
   <!-- Where the pointer is decides whether a marked row offers its `+`, and,
        when wide, whether the row offers Route beside its words. -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -599,25 +450,23 @@
     onpointerenter={() => (pointed = true)}
     onpointerleave={() => (pointed = false)}
     onpointerdown={swipeFrom}
-    onpointermove={swipeAlong}
-    onpointerup={swipeEnd}
+    onpointermove={(event) => swiping.move(event)}
+    onpointerup={() => {
+      letGo();
+      swiping.end();
+    }}
     onpointercancel={() => {
-      swipe = undefined;
+      swiping.cancel();
       letGo();
     }}
-    onclickcapture={(event) => {
-      if (!shelved && !swallowing) return;
-      // A tap while a row stands open puts it back, and opens nothing.
-      event.stopPropagation();
-      event.preventDefault();
-      swallowing = false;
-      swiped.shut();
-    }}
-    style:translate={offset === 0 ? undefined : `${String(offset)}px 0`}
-    style:--glide={glideFor === undefined ? undefined : `${String(glideFor)}ms`}
+    onclickcapture={swiping.clicked}
+    style:translate={swiping.offset === 0
+      ? undefined
+      : `${String(swiping.offset)}px 0`}
+    style:--glide={swiping.glide}
     class="relative col-span-full grid min-h-row scroll-mt-held grid-cols-subgrid self-start border-b border-rule {swipes
       ? 'touch-pan-y'
-      : ''} {swipe !== undefined
+      : ''} {swiping.moving
       ? 'transition-[background-color] duration-(--duration-short) ease-fade'
       : swipes
         ? '[transition:background-color_var(--duration-short)_var(--ease-fade),translate_var(--glide,var(--duration-long))_var(--ease-glide)]'
@@ -634,7 +483,7 @@
             ? 'bg-paper'
             : ''}"
   >
-    <Rail {selected} {marked} {cursor} onpick={pick} onreach={reach}>
+    <Rail {selected} {marked} {cursor} onpick={pick} onreach={doubleTap}>
       <Stamp
         at={item.createdAt}
         dated={false}
@@ -718,7 +567,7 @@
     <Body
       {selected}
       onpick={pick}
-      onreach={reach}
+      onreach={doubleTap}
       aside={surface === "queue" && onprocess !== undefined
         ? routeBeside
         : surface === "feed"

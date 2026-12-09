@@ -242,7 +242,7 @@
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
           class="max-w-prose break-words whitespace-pre-wrap"
-          ondblclick={edit}
+          ondblclick={steps.onPhone ? edit : undefined}
         >
           {decision.shownWords}
         </div>

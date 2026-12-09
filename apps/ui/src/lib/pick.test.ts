@@ -1,6 +1,14 @@
 import { afterEach, expect, test, vi } from "vitest";
 
-import { doubled, pickable, spendPress, unselecting } from "./pick";
+import {
+  DOUBLE_TAP,
+  doubled,
+  forgetSecondTap,
+  pickable,
+  secondTap,
+  spendPress,
+  unselecting,
+} from "./pick";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -126,4 +134,34 @@ test("a press with shift held selects no text, except in a field", () => {
   expect(press(document.createElement("div"))).toBe(true);
   expect(press(document.createElement("button"))).toBe(true);
   expect(press(document.createElement("input"))).toBe(false);
+});
+
+test("a click close behind a tap that left is the double's, and one later is the page's", () => {
+  vi.useFakeTimers();
+  try {
+    const double = vi.fn();
+    const page = vi.fn();
+    document.body.addEventListener("click", page);
+
+    secondTap(double);
+    vi.advanceTimersByTime(DOUBLE_TAP - 1);
+    document.body.click();
+    expect(double).toHaveBeenCalledTimes(1);
+    expect(page).not.toHaveBeenCalled();
+
+    document.body.click();
+    expect(double).toHaveBeenCalledTimes(1);
+    expect(page).toHaveBeenCalledTimes(1);
+
+    secondTap(double);
+    vi.advanceTimersByTime(DOUBLE_TAP);
+    document.body.click();
+    expect(double).toHaveBeenCalledTimes(1);
+    expect(page).toHaveBeenCalledTimes(2);
+
+    document.body.removeEventListener("click", page);
+  } finally {
+    vi.useRealTimers();
+    forgetSecondTap();
+  }
 });

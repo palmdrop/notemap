@@ -1,0 +1,149 @@
+<script lang="ts">
+  import type { Item } from "@notemap/client";
+
+  import Uncovered from "$components/item/Uncovered.svelte";
+  import Icon from "$components/primitives/icon/Icon.svelte";
+  import Gutter from "$components/primitives/marks/Gutter.svelte";
+  import Stamp from "$components/primitives/marks/Stamp.svelte";
+  import { width } from "$lib/breakpoint";
+  import { pickedBy, type Picked } from "$lib/marking.svelte";
+  import { modality } from "$lib/modality.svelte";
+  import { pickable, unselecting } from "$lib/pick";
+  import { MANUAL, refusalFor, type ByHand } from "$lib/processing";
+  import { discard, manual } from "$lib/quick";
+  import { swiped } from "$lib/swiped.svelte";
+  import { Swiping } from "$lib/swiping.svelte";
+  import { TRIGGER_NAMESPACE } from "$lib/trigger";
+
+  /**
+   * One line of the index: the stamp, the first words, the tags. On a phone it
+   * swipes as a row does, saying what it uncovers by icon alone.
+   */
+  let {
+    item,
+    said,
+    tags,
+    selected,
+    marked,
+    cursor,
+    byDay,
+    marking,
+    shelves,
+    offline,
+    stamp = $bindable(),
+    onselect,
+    onprocess,
+  }: {
+    item: Item;
+    said: string;
+    tags: readonly { readonly name: string; readonly fires: boolean }[];
+    selected: boolean;
+    marked: boolean;
+    cursor: boolean;
+    byDay: boolean;
+    marking: boolean;
+    /** Whether a swipe right stands the line open on Manual and Discard. */
+    shelves: boolean;
+    offline: boolean;
+    stamp?: HTMLElement | null;
+    onselect: (how: Picked) => void;
+    onprocess: () => void;
+  } = $props();
+
+  /** An action's width beside a line one row of words tall: room for an icon. */
+  const ACTION = 56;
+  const swipes = $derived(!width.wide && !marking);
+  const swiping = new Swiping({
+    id: () => item.id,
+    swipes: () => swipes,
+    shelves: () => swipes && shelves,
+    shelf: 2 * ACTION,
+    onroute: () => onprocess(),
+  });
+
+  function byHand(id: ByHand): void {
+    swiped.shut();
+    if (id === MANUAL) void manual(item);
+    else discard(item);
+  }
+</script>
+
+<div class="relative col-span-full grid grid-cols-subgrid">
+  <Uncovered
+    uncovers={swiping.uncovers}
+    shelved={swiping.shelved}
+    action={ACTION}
+    worded={false}
+    refused={(id) => refusalFor(id, item, offline)}
+    onbyhand={byHand}
+  />
+  <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div
+    data-line={item.id}
+    class="relative col-span-full grid cursor-pointer grid-cols-subgrid border-b border-rule {swipes
+      ? 'touch-pan-y'
+      : ''} {swiping.moving
+      ? 'transition-[background-color] duration-(--duration-short) ease-fade'
+      : swipes
+        ? '[transition:background-color_var(--duration-short)_var(--ease-fade),translate_var(--glide,var(--duration-long))_var(--ease-glide)]'
+        : 'transition-[background-color] duration-(--duration-short) ease-fade'} {cursor &&
+    modality.keys
+      ? 'outline-1 -outline-offset-1 outline-ink'
+      : ''} {marked
+      ? 'bg-chosen'
+      : selected
+        ? 'bg-picked'
+        : swipes
+          ? 'bg-paper'
+          : ''}"
+    onpointerdown={(event) => swiping.start(event)}
+    onpointermove={(event) => swiping.move(event)}
+    onpointerup={() => swiping.end()}
+    onpointercancel={() => swiping.cancel()}
+    onclickcapture={swiping.clicked}
+    onclick={pickable(onselect)}
+    onmousedown={unselecting}
+    style:translate={swiping.offset === 0
+      ? undefined
+      : `${String(swiping.offset)}px 0`}
+    style:--glide={swiping.glide}
+  >
+    <span class="absolute inset-y-0 left-0">
+      <Gutter {marked} {cursor} />
+    </span>
+    <span
+      bind:this={stamp}
+      class="scroll-mt-held py-2 pl-gutter text-time whitespace-nowrap"
+    >
+      <Stamp
+        at={item.createdAt}
+        dated={!byDay}
+        onopen={(event) => onselect(pickedBy(event))}
+        {marked}
+        {marking}
+        inline
+      />
+    </span>
+    <span class="min-w-0 overflow-hidden py-2 text-ellipsis whitespace-nowrap">
+      {said}
+    </span>
+    <span class="py-2 pr-gutter text-right whitespace-nowrap max-wide:hidden">
+      <span class="inline-flex gap-1">
+        {#each tags as tag (tag.name)}
+          {@const name =
+            tag.fires && tag.name.startsWith(TRIGGER_NAMESPACE)
+              ? tag.name.slice(TRIGGER_NAMESPACE.length)
+              : tag.name}
+          <span
+            class="inline-flex min-h-6 items-center gap-1 rounded-tag border border-tag-line bg-tag px-1.5 text-small text-tag-ink"
+          >
+            {#if tag.fires}<Icon name="route" class="size-3.5" />{:else}<span
+                aria-hidden="true">#</span
+              >{/if}{name}
+          </span>
+        {/each}
+      </span>
+    </span>
+  </div>
+</div>
