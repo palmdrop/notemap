@@ -22,6 +22,13 @@
       "settings": {
         "account": "arena"
       }
+    },
+    {
+      "name": "Keep",
+      "kind": "karakeep",
+      "settings": {
+        "account": "karakeep"
+      }
     }
   ],
   "templates": [
@@ -55,6 +62,15 @@
         "channel": "seeded"
       },
       "triggerTag": "route/board"
+    },
+    {
+      "name": "To the keep",
+      "destination": "Keep",
+      "capability": "create",
+      "arguments": {
+        "list": "seeded"
+      },
+      "triggerTag": "route/keep"
     },
     {
       "name": "Todo",

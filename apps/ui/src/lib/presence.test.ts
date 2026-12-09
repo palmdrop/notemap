@@ -29,6 +29,12 @@ describe("what withdrawing asks", () => {
     ).toBe("The block is still there. Withdraw anyway?");
   });
 
+  it("says a bookmark as the bookmark", () => {
+    expect(askingToWithdraw({ kind: "absent" }, "karakeep", "bookmark-1")).toBe(
+      "The bookmark is not there any more. Withdraw?",
+    );
+  });
+
   it("says a file that is gone is gone", () => {
     expect(
       askingToWithdraw({ kind: "absent" }, "webdav", "inbox/a-thought.md"),

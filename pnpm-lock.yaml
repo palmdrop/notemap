@@ -292,6 +292,9 @@ importers:
       '@notemap/destination-fs':
         specifier: workspace:*
         version: link:../../packages/adapters/destination-fs
+      '@notemap/destination-karakeep':
+        specifier: workspace:*
+        version: link:../../packages/adapters/destination-karakeep
       '@notemap/destination-webdav':
         specifier: workspace:*
         version: link:../../packages/adapters/destination-webdav
@@ -526,6 +529,25 @@ importers:
         version: 4.1.10(@types/node@26.6.4)(jsdom@30.0.1)(vite@8.2.1(@types/node@26.6.4)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.5)(yaml@2.9.0))
 
   packages/adapters/destination-fs:
+    dependencies:
+      '@notemap/core':
+        specifier: workspace:*
+        version: link:../../core
+      '@notemap/output-markdown':
+        specifier: workspace:*
+        version: link:../../output-markdown
+    devDependencies:
+      '@notemap/schema-ajv':
+        specifier: workspace:*
+        version: link:../schema-ajv
+      '@types/node':
+        specifier: ^26.6.4
+        version: 26.6.4
+      vitest:
+        specifier: ^4.1.10
+        version: 4.1.10(@types/node@26.6.4)(jsdom@30.0.1)(vite@8.2.1(@types/node@26.6.4)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.5)(yaml@2.9.0))
+
+  packages/adapters/destination-karakeep:
     dependencies:
       '@notemap/core':
         specifier: workspace:*
@@ -829,6 +851,9 @@ importers:
       '@notemap/destination-arena':
         specifier: workspace:*
         version: link:../../packages/adapters/destination-arena
+      '@notemap/destination-karakeep':
+        specifier: workspace:*
+        version: link:../../packages/adapters/destination-karakeep
       '@notemap/seed':
         specifier: workspace:*
         version: link:../seed

@@ -19,6 +19,7 @@
     "@notemap/blob-fs": "workspace:*",
     "@notemap/core": "workspace:*",
     "@notemap/destination-arena": "workspace:*",
+    "@notemap/destination-karakeep": "workspace:*",
     "@notemap/destination-fs": "workspace:*",
     "@notemap/destination-webdav": "workspace:*",
     "@notemap/log": "workspace:*",

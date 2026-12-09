@@ -28,3 +28,13 @@
 		respond "only /_inspect is served here" 404
 	}
 }
+
+# What the fake Karakeep holds, and nothing else of it.
+:8003 {
+	handle /_inspect {
+		reverse_proxy karakeep:8080
+	}
+	handle {
+		respond "only /_inspect is served here" 404
+	}
+}

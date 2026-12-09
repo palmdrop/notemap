@@ -6,6 +6,7 @@ export {
 } from "./arena.ts";
 export { browser, keepingCookies } from "./browser.ts";
 export { davServers, type DavServer } from "./dav.ts";
+export { karakeepServers, type KarakeepServer } from "./karakeep.ts";
 export {
   NAME,
   PASSWORD,

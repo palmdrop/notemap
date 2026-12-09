@@ -31,3 +31,9 @@ kind = "arena"
 name = "arena"
 baseUrl = "http://arena:8080"
 secretEnv = "NOTEMAP_STAGE_ARENA_TOKEN"
+
+[[accounts]]
+kind = "karakeep"
+name = "karakeep"
+baseUrl = "http://karakeep:8080"
+secretEnv = "NOTEMAP_STAGE_KARAKEEP_KEY"

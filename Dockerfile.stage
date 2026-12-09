@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 #
 # What a stage runs beside the daemon, which is built from `Dockerfile` itself:
-# a fake are.na, a page server for link previews, and the seed. Three targets
-# from one build, each one bundled file.
+# a fake are.na, a fake Karakeep, a page server for link previews, and the
+# seed. Four targets from one build, each one bundled file.
 #
 #   docker build -f Dockerfile.stage --target arena .
 #
@@ -37,6 +37,15 @@ USER node
 FROM runtime AS arena
 
 COPY --from=build /src/tests/stage/dist/arena.js /app/main.js
+
+EXPOSE 8080
+
+ENTRYPOINT ["node", "/app/main.js"]
+
+
+FROM runtime AS karakeep
+
+COPY --from=build /src/tests/stage/dist/karakeep.js /app/main.js
 
 EXPOSE 8080
 

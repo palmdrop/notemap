@@ -181,6 +181,7 @@ describe("GET /v1/account-kinds", () => {
 
     expect(kinds.values.map((each) => each.name).sort()).toEqual([
       "arena",
+      "karakeep",
       "webdav",
     ]);
     expect(

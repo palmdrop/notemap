@@ -224,3 +224,21 @@ format = "text" # text | json
 # kind = "arena"
 # name = "mine"
 # secretEnv = "NOTEMAP_ARENA_TOKEN"
+#
+# ## karakeep
+#
+# Karakeep is self-hosted, so an account names where it is: the address you
+# open it at in a browser, without `/api`. The secret is an API key, minted in
+# Karakeep under Settings → API Keys. A destination of this kind *is* the
+# account; the list is chosen per capture, or left out.
+#
+# A key with scopes needs `bookmarks:readwrite`, `lists:readwrite`,
+# `assets:readwrite` and `users:read`; `fullaccess` covers them. Checking a
+# destination catches a key that cannot read, and not one that cannot write:
+# that one fails its first delivery with a 403 naming the scope.
+#
+# [[accounts]]
+# kind = "karakeep"
+# name = "home"
+# baseUrl = "https://karakeep.example.com"
+# secretFile = "~/.config/notemap/karakeep-key"

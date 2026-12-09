@@ -1,8 +1,12 @@
 # Spec: The web shell
 
 **Status**: Implemented
-**Last updated**: 2026-12-06
+**Last updated**: 2026-12-09
 **Shipped**:
+
+- 2026-12-09 — **A Karakeep destination is drawn as one.** Its kind is named `karakeep` and drawn
+  with the link icon, and withdrawing one of its records asks after the bookmark.
+  ([plan](../plans/karakeep-destination.md))
 
 - 2026-12-06 — **An index line swipes without being opened.** Left to the route, and on the queue
   right onto Manual and Discard, said by icon alone. The swipe is one piece shared by the row and
@@ -2446,8 +2450,8 @@ to it.
 item, at the record's own address and in the log. It is for a delivery the person has removed from
 the destination, and it asks first. Pressing it asks the destination whether what the record points
 at is still there and says what came back, **never more than whether**: `The file a-thought.md is
-still there. Withdraw anyway?`, `3 of 5 blocks are still there. Withdraw anyway?`, `The file
-a-thought.md is not there any more. Withdraw?`, and a plain `Withdraw?` wherever the destination
+still there. Withdraw anyway?`, `3 of 5 blocks are still there. Withdraw anyway?`, `The bookmark is still there. Withdraw anyway?`,
+`The file a-thought.md is not there any more. Withdraw?`, and a plain `Withdraw?` wherever the destination
 could not say. A file still there may have been emptied or rewritten since, so the question never
 says the note is. Beside it, `withdraw` in alarm and `keep`; the confirming `withdraw` may be pressed
 before the answer comes, which holds its line meanwhile.
