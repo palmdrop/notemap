@@ -12,7 +12,9 @@
   import type { Ask, Supplied } from "$lib/asked";
   import { completed, narrowed, takenAs } from "$lib/candidate-list";
   import { width } from "$lib/breakpoint";
+  import { keyboard } from "$lib/keyboard.svelte";
   import {
+    bringIntoView,
     drawOut,
     fade,
     fromFoot,
@@ -107,6 +109,21 @@
   } = $props();
 
   const id = $props.id();
+
+  /**
+   * The tag taken last, brought into view once it has opened: with the
+   * keyboard up the field's tags are one row that scrolls sideways.
+   */
+  let landed: string | undefined;
+  let before: readonly string[] | undefined;
+  $effect.pre(() => {
+    const now = [...names];
+    const earlier = before;
+    before = now;
+    if (earlier !== undefined) {
+      landed = now.find((name) => !earlier.includes(name));
+    }
+  });
 
   /** How many the panel offers while the line is empty; typing narrows the whole list. */
   const SHOWN = 8;
@@ -523,6 +540,9 @@
       data-marked={filtered ? "" : undefined}
       data-tag={name}
       transition:unfold={{ fade: true }}
+      onintroend={(event) => {
+        if (field && name === landed) bringIntoView(event.currentTarget);
+      }}
     >
       <span
         title={filed
@@ -782,7 +802,7 @@
        start of the set's own row where it cannot; the set's container is
        what it is placed against, so callers make that container relative. -->
     <div
-      class={field ? "mb-2 basis-full" : "offer z-30"}
+      class={field ? "basis-full" : "offer z-30"}
       style="position-anchor: {anchor}"
       in:hung|global
       out:unhung|global
@@ -808,8 +828,18 @@
       "min-w-0 flex-1 bg-transparent py-2.5 pr-3 pl-1 caret-ink outline-none placeholder:text-muted",
     )}
   </span>
+  <!-- Under the line, where the keyboard leaves them in view: one row while
+     it is up, so however many there are the offer stays where it was. The
+     row runs to the sheet's edges, and its padding keeps each ×'s reach
+     inside what it clips. -->
+  <div
+    class="-mx-gutter -my-2.5 flex basis-full items-center gap-1 px-gutter py-2.5 {keyboard.up
+      ? '[scrollbar-width:none] flex-nowrap overflow-x-auto'
+      : 'flex-wrap'}"
+  >
+    {@render carried()}
+  </div>
   {@render offer()}
-  {@render carried()}
 {:else}
   {@render carried()}
   {@render place()}

@@ -464,6 +464,48 @@ test("as a field, the line stands over the tags and stays, its offer with it, an
   expect(screen.getByRole("listbox", { name: "Tags in use" })).toBeDefined();
 });
 
+test("as a field, the tags stand between the line and its offer", () => {
+  const { container } = tagSet({
+    field: true,
+    names: ["home"],
+    offered: ["reading"],
+  });
+
+  const line = screen.getByRole("combobox", { name: "Add a tag" });
+  const chip = container.querySelector("[data-tag='home']")!;
+  const offer = screen.getByRole("listbox", { name: "Tags in use" });
+  expect(
+    line.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(
+    chip.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
+
+test("as a field, a tag taken is brought into view", async () => {
+  const shown = vi
+    .spyOn(Element.prototype, "scrollIntoView")
+    .mockImplementation(() => {});
+  const { container, rerender } = render(TagSet, {
+    names: ["home"],
+    offered: ["reading"],
+    field: true,
+    onadd: () => {},
+    onremove: () => {},
+  });
+
+  await rerender({ names: ["home", "reading"] });
+  await vi.waitFor(() =>
+    expect(shown.mock.contexts).toContain(
+      container.querySelector("[data-tag='reading']"),
+    ),
+  );
+  expect(shown.mock.contexts).not.toContain(
+    container.querySelector("[data-tag='home']"),
+  );
+  shown.mockRestore();
+});
+
 test("as a field, esc on an empty line is left to what holds it", async () => {
   tagSet({ field: true });
   const line = screen.getByRole("combobox", { name: "Add a tag" });
@@ -559,6 +601,26 @@ test("on a phone the tag sheet holds what is carried, each taken off by its ×",
   );
 
   expect(removed).toHaveBeenCalledWith("seedling");
+  viewport(1024);
+});
+
+test("on a phone, with the keyboard up, the tag sheet's tags are one row, and wrap once it is down", async () => {
+  viewport(390);
+  tagSet({ names: ["home", "seedling"] });
+
+  await fireEvent.click(screen.getByRole("button", { name: "Add a tag" }));
+  const sheet = screen.getByRole("dialog", { name: "tags" });
+  const line = within(sheet).getByRole("combobox", { name: "Add a tag" });
+  await vi.waitFor(() => expect(document.activeElement).toBe(line));
+
+  const row = sheet.querySelector("[data-tag='home']")!.parentElement!;
+  expect(row.classList.contains("flex-nowrap")).toBe(true);
+  expect(row.classList.contains("overflow-x-auto")).toBe(true);
+
+  line.blur();
+  await vi.waitFor(() =>
+    expect(row.classList.contains("flex-wrap")).toBe(true),
+  );
   viewport(1024);
 });
 
