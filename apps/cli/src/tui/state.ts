@@ -86,19 +86,22 @@ export const clamped = (choice: number, count: number): number =>
   count === 0 || choice < 0 ? -1 : Math.min(choice, count - 1);
 
 /**
- * Where the highlight starts: on the default where it is offered; on nothing
- * where nothing is typed, so `Enter` moves on, or leaves a field to its
- * default; otherwise on the first offer, where it starts with or holds what
- * was typed. One that only holds its letters is not taken in place of them.
+ * Where the highlight starts: on what was typed where it is offered whole; on
+ * the default where it is offered; on nothing where nothing is typed, so
+ * `Enter` moves on, or leaves a field to its default; otherwise on the first
+ * offer, where it starts with or holds what was typed. One that only holds its
+ * letters is not taken in place of them.
  */
 export function firstChoice(
   offeredNow: readonly string[],
   typed: string,
   fallback?: string,
 ): number {
+  const clean = typed.trim();
+  const whole = clean === "" ? -1 : offeredNow.indexOf(clean);
+  if (whole !== -1) return whole;
   const at = fallback === undefined ? -1 : offeredNow.indexOf(fallback);
   if (at !== -1) return at;
-  const clean = typed.trim();
   if (clean === "") return -1;
   const first = offeredNow[0];
   return first === undefined || match(first, clean) === "scattered" ? -1 : 0;
@@ -146,43 +149,28 @@ export type TagEntered =
   { readonly kind: "next" } | { readonly kind: "add"; readonly tag: string };
 
 /**
- * `Enter` in the tags: with nothing typed, the highlighted offer, or the next
- * stop where none is highlighted; on a tag offered or none to offer, what was
- * typed; otherwise the highlighted offer.
+ * `Enter` in the tags: the highlighted offer; where none is highlighted, what
+ * was typed, or the next stop where nothing is typed.
  */
 export function tagEntered(
   typed: string,
-  known: readonly string[],
   offeredNow: readonly string[],
   choice: number,
 ): TagEntered {
+  const highlighted = offeredNow[choice];
+  if (highlighted !== undefined) return { kind: "add", tag: highlighted };
   const clean = typed.trim();
-  if (clean === "") {
-    const highlighted = offeredNow[choice];
-    return highlighted === undefined
-      ? { kind: "next" }
-      : { kind: "add", tag: highlighted };
-  }
-  if (known.includes(clean) || offeredNow.length === 0) {
-    return { kind: "add", tag: clean };
-  }
-  return { kind: "add", tag: offeredNow[choice] ?? clean };
+  return clean === "" ? { kind: "next" } : { kind: "add", tag: clean };
 }
 
 /**
- * `Enter` in an asked field: the highlighted offer where what was typed is not
- * one of the field's values; nothing where it is, or where nothing is
+ * `Enter` in an asked field: the highlighted offer; nothing where none is
  * highlighted, which keeps what was typed, or the default.
  */
-export function fieldEntered(
-  typed: string,
-  values: readonly string[],
+export const fieldEntered = (
   offeredNow: readonly string[],
   choice: number,
-): string | undefined {
-  if (values.includes(typed.trim())) return undefined;
-  return offeredNow[choice];
-}
+): string | undefined => offeredNow[choice];
 
 /** The attachments without the picked one, and what is picked after. */
 export function removed<T>(

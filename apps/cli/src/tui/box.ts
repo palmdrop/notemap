@@ -464,7 +464,7 @@ export async function box(context: Context): Promise<number> {
       return true;
     }
     if (key.name === "return") {
-      const entered = tagEntered(typed, offeredTags, offeredNow, choice);
+      const entered = tagEntered(typed, offeredNow, choice);
       if (entered.kind === "next") move(1);
       else addTag(entered.tag);
       return true;
@@ -492,12 +492,7 @@ export async function box(context: Context): Promise<number> {
       return true;
     }
     if (key.name === "return") {
-      const chosen = fieldEntered(
-        held.input.value,
-        valuesOf(field),
-        offeredNow,
-        choice,
-      );
+      const chosen = fieldEntered(offeredNow, choice);
       if (chosen !== undefined) {
         held.input.value = chosen;
         given.set(at, chosen);
