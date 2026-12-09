@@ -104,7 +104,7 @@ describe("the highlighted offer", () => {
     const offered = ["chart"];
     const choice = firstChoice(offered, "cat");
     expect(choice).toBe(-1);
-    expect(tagEntered("cat", offered, offered, choice)).toEqual({
+    expect(tagEntered("cat", offered, choice)).toEqual({
       kind: "add",
       tag: "cat",
     });
@@ -151,31 +151,38 @@ describe("the offers on one line", () => {
 
 describe("Enter in the tags", () => {
   it("moves on where nothing is typed or highlighted", () => {
-    expect(tagEntered("  ", [], ["a"], -1)).toEqual({ kind: "next" });
+    expect(tagEntered("  ", ["a"], -1)).toEqual({ kind: "next" });
   });
 
   it("takes the offer highlighted with nothing typed", () => {
-    expect(tagEntered("", ["a", "b"], ["a", "b"], 1)).toEqual({
+    expect(tagEntered("", ["a", "b"], 1)).toEqual({
       kind: "add",
       tag: "b",
     });
   });
 
-  it("takes a tag typed whole, or one nothing offers", () => {
-    expect(tagEntered("to", ["to", "todo"], ["to", "todo"], 1)).toEqual({
-      kind: "add",
-      tag: "to",
-    });
-    expect(tagEntered("new", ["todo"], [], -1)).toEqual({
-      kind: "add",
-      tag: "new",
-    });
+  it("takes what was typed where nothing is highlighted", () => {
+    expect(tagEntered("new", [], -1)).toEqual({ kind: "add", tag: "new" });
   });
 
   it("takes the highlighted offer over a part of it", () => {
-    expect(
-      tagEntered("to", ["todo", "tomorrow"], ["todo", "tomorrow"], 1),
-    ).toEqual({ kind: "add", tag: "tomorrow" });
+    expect(tagEntered("to", ["todo", "tomorrow"], 1)).toEqual({
+      kind: "add",
+      tag: "tomorrow",
+    });
+  });
+
+  it("starts on a tag typed whole, and takes the one stepped to from it", () => {
+    const offered = ["todo", "to", "work/to"];
+    const choice = firstChoice(offered, "to");
+    expect(tagEntered("to", offered, choice)).toEqual({
+      kind: "add",
+      tag: "to",
+    });
+    expect(tagEntered("to", offered, cycled(choice, 3, 1))).toEqual({
+      kind: "add",
+      tag: "work/to",
+    });
   });
 });
 
@@ -183,15 +190,21 @@ describe("Enter in an asked field", () => {
   const values = ["Inbox", "Next"];
 
   it("takes the highlighted offer over what was typed", () => {
-    expect(fieldEntered("Ne", values, ["Next"], 0)).toBe("Next");
+    expect(fieldEntered(["Next"], 0)).toBe("Next");
   });
 
-  it("keeps a value typed whole", () => {
-    expect(fieldEntered("Inbox", values, ["Inbox"], 0)).toBeUndefined();
+  it("starts on a value typed whole, over the default", () => {
+    expect(firstChoice(["Inbox/Later", "Inbox"], "Inbox", "Inbox/Later")).toBe(
+      1,
+    );
+  });
+
+  it("takes the offer stepped to from a value typed whole", () => {
+    expect(fieldEntered(["Inbox", "Inbox/Later"], 1)).toBe("Inbox/Later");
   });
 
   it("leaves the default where nothing is highlighted", () => {
-    expect(fieldEntered("", values, values, -1)).toBeUndefined();
+    expect(fieldEntered(values, -1)).toBeUndefined();
   });
 });
 
