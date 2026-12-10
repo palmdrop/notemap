@@ -1626,7 +1626,14 @@ delivery's next step, `Sending to Vault`, until it lands. *(Amended 2026-11-18, 
 review.)* **A reload does not lose a window**: on start the shell reads the log for windows still
 open and counts those whose records are pending, so the row, the line and Cancel come back; the
 row is read from the pool where the list never held it. A template's route is said on the line
-by its answers alone, never by a file name it made.
+by its answers alone, never by a file name it made. *(Amended 2026-12-10.)* **The row is the
+item as the shell holds it now**, so a tag put on it in its window — a second trigger tag, most
+often — is drawn on it and in its tag sheet; it was drawn from what the list last held, and a
+tag put on after it left showed only after a reload. **And the row is kept from the moment a
+trigger tag is sent**, while the shell looks up the route it made: the pool takes the item off
+the queue first, and a row dropped meanwhile and drawn again shut whatever was open on it, its
+tag sheet among them, and a capture sent with a trigger tag was gone before its window began.
+A tag that fired nothing lets the row go.
 
 #### The process surface
 
@@ -3222,8 +3229,9 @@ another device, or one drained from an outbox on a daemon nobody is watching, st
 line. But the log is polled on the reachability probe's own tempo, which is **longer than the window
 a fired template waits out** — so a line that only ever waited for it would offer the cancel with
 most of the window already spent. So the shell that did the tagging draws the route as soon as it
-can name the record, which it asks the pool for, and reads the item's log once for when its window
-closes; the log's own entry then opens the same route and adds nothing, and one that has already
+can name the record, which it asks the pool for once what carried the tag has reached it — a tag
+or capture waiting in the outbox is not the pool's yet *(amended 2026-12-10)* — and reads the
+item's log once for when its window closes; the log's own entry then opens the same route and adds nothing, and one that has already
 ended stays ended. This is the shell drawing what it just did; it is not the shell deciding what
 happened, and nothing here writes.
 

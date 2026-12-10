@@ -154,27 +154,60 @@ const LOOKS = [0, 500, 1500] as const;
  * The record is looked up rather than assumed, because the cancel is only real
  * with one, and the log is read for when the window closes. Quiet where
  * anything is missing — offline, or a tag that fired nothing. Nothing here
- * writes, and the log opens the same firing again regardless.
+ * writes, and the log opens the same firing again regardless. Until it is
+ * named the item is awaited, so a list holding its row keeps it.
  */
 export async function sayItFired(item: string, tag: string): Promise<void> {
   const template = triggeredBy(tag);
   if (template === undefined) return;
 
-  const fired = await firingOn(item, template);
-  if (fired === undefined) return;
+  const release = firings.awaiting(item);
+  try {
+    if (!(await sent(item))) return;
+    const fired = await firingOn(item, template);
+    if (fired === undefined) return;
 
-  const until = await windowOf(item, fired.id);
-  const where =
-    fired.target.kind === "destination"
-      ? whereOf(template.id, fired.target.arguments)
-      : undefined;
-  firings.opened({
-    record: fired.id,
-    item,
-    name: nameOf(template.id),
-    ...(where === undefined ? {} : { where }),
-    href: itemHref(item),
-    ...(until === undefined ? {} : { until }),
+    const until = await windowOf(item, fired.id);
+    const where =
+      fired.target.kind === "destination"
+        ? whereOf(template.id, fired.target.arguments)
+        : undefined;
+    firings.opened({
+      record: fired.id,
+      item,
+      name: nameOf(template.id),
+      ...(where === undefined ? {} : { where }),
+      href: itemHref(item),
+      ...(until === undefined ? {} : { until }),
+    });
+  } finally {
+    release();
+  }
+}
+
+/** How long a tag is waited for to reach the pool; past it, the log says what it fired. */
+const SENDING = 10_000;
+
+/**
+ * Whether the item's outbox has drained, so the pool holds what was sent: a
+ * capture is not the pool's until then, and its records are asked for in vain.
+ */
+function sent(item: string): Promise<boolean> {
+  return new Promise((done) => {
+    let finished = false;
+    const timer = setTimeout(() => finish(false), SENDING);
+    const watching = client.undrained.subscribe((held) => {
+      if (!held.has(item)) finish(true);
+    });
+
+    function finish(drained: boolean): void {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      // Called back at once on subscribing, before `watching` is assigned.
+      queueMicrotask(() => watching.unsubscribe());
+      done(drained);
+    }
   });
 }
 

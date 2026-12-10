@@ -15,6 +15,8 @@ import {
   type MockTransport,
 } from "@notemap/client/testing";
 
+import { firings } from "$lib/firings.svelte";
+
 function unanswered(): Response {
   return json(500, { error: { code: "nothing-stubbed" } });
 }
@@ -80,7 +82,11 @@ export function pool(handler: Handler): MockTransport {
 
 // The last client of a file has no successor to close it, and its probe would
 // go on ticking for as long as the worker lives. Every test builds its own.
-afterEach(() => client.close());
+// What a test left in flight is that client's, and is not the next one's.
+afterEach(() => {
+  client.close();
+  firings.clear();
+});
 
 /** Every route the shell caused, oldest first. */
 export function asked(): string[] {

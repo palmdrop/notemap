@@ -142,7 +142,8 @@
    * A route in its window keeps its row, by hand or by trigger tag, until the
    * window closes and the row slides out. The pool has already taken the item
    * off the queue, so the row is drawn from what this list last held of it,
-   * or, after a reload, from the item read again.
+   * or, after a reload, from the item read again, and kept as the client's
+   * copy changes.
    */
   $effect(() => {
     for (const row of $queue.items) seen.set(row.id, row);
@@ -179,15 +180,41 @@
       );
     }
   });
+  /**
+   * Whose rows are kept: a route in its window, and an item a trigger tag was
+   * just sent for, which the pool may take off the queue before the shell can
+   * name the route it made.
+   */
+  const windowed = $derived(
+    [
+      ...new Set([
+        ...firings.open
+          .filter((firing) => phaseOf(firing, firings.now) === "window")
+          .map((firing) => firing.item),
+        ...firings.awaited,
+      ]),
+    ].join(" "),
+  );
+  // Off the queue, a kept row is still the client's item: a tag put on it
+  // in its window is drawn.
+  $effect(() => {
+    const watching = (windowed === "" ? [] : windowed.split(" ")).map((id) =>
+      client.held(id).subscribe((item) => {
+        if (item !== undefined && untrack(() => seen.has(id))) {
+          seen.set(id, item);
+        }
+      }),
+    );
+    return () => {
+      for (const one of watching) one.unsubscribe();
+    };
+  });
   const inWindow = $derived(
-    firings.open
+    (windowed === "" ? [] : windowed.split(" "))
       .filter(
-        (firing) =>
-          phaseOf(firing, firings.now) === "window" &&
-          !$queue.items.some((row) => row.id === firing.item) &&
-          seen.has(firing.item),
+        (id) => !$queue.items.some((row) => row.id === id) && seen.has(id),
       )
-      .map((firing) => seen.get(firing.item) as Item),
+      .map((id) => seen.get(id) as Item),
   );
 
   const rows = $derived.by(() => {

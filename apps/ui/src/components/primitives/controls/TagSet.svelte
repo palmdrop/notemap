@@ -552,8 +552,10 @@
     {@const pending = waiting?.(name) === true}
     {@const where = besides?.(name)}
     {@const some = partly?.(name)}
+    <!-- In a row too long for it, unfolding would let a new tag shrink to
+       nothing and be brought into view as that. -->
     <span
-      class="whitespace-nowrap"
+      class="whitespace-nowrap {field ? 'shrink-0' : ''}"
       data-marked={filtered ? "" : undefined}
       data-tag={name}
       transition:unfold={{ fade: true }}

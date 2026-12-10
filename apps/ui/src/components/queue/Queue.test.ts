@@ -2485,6 +2485,74 @@ test("two routes in their windows on one row are both said, each with its own Ca
   firings.clear();
 });
 
+/** The pool's answer to a tag: the item carrying `tags`, filed by the first. */
+function filedBy(tags: readonly string[]) {
+  return json(200, {
+    ...anItem("one"),
+    tags: tags.map((name) => ({
+      name,
+      by: { kind: "person" },
+      addedAt: new Date().toISOString(),
+    })),
+    routing: { records: 1, pending: 1, to: [], templates: [] },
+  });
+}
+
+test("a tag put on a row in its window is drawn on it", async () => {
+  let carried = ["route/research"];
+  pool((request) =>
+    routeOf(request) === "POST /v1/items/one/tag"
+      ? filedBy(carried)
+      : queued("one", "two")(request),
+  );
+
+  render(Listed);
+  await screen.findByText("one");
+  await client.tag("one", "route/research");
+  await client.drain();
+  firings.opened({
+    record: "r1",
+    item: "one",
+    name: "Research",
+    until: Date.now() + 10_000,
+  });
+  expect(read(client.queue).items.map((one) => one.id)).toEqual(["two"]);
+  await screen.findByText(/Routing by/);
+
+  carried = ["route/research", "idea"];
+  await client.tag("one", "idea");
+  await client.drain();
+  await vi.waitFor(() => {
+    expect(
+      document.querySelector('[data-row="one"] [data-tag="idea"]'),
+    ).not.toBeNull();
+  });
+});
+
+test("a row a trigger tag was just sent for stays while its route is looked up", async () => {
+  pool((request) =>
+    routeOf(request) === "POST /v1/items/one/tag"
+      ? filedBy(["route/research"])
+      : queued("one", "two")(request),
+  );
+
+  render(Listed);
+  await screen.findByText("one");
+
+  const release = firings.awaiting("one");
+  await client.tag("one", "route/research");
+  await client.drain();
+  expect(read(client.queue).items.map((one) => one.id)).toEqual(["two"]);
+  await tick();
+  expect(document.querySelector('[data-row="one"]')).not.toBeNull();
+
+  // Nothing found: the tag fired nothing, and the row goes as the pool says.
+  release();
+  await vi.waitFor(() => {
+    expect(document.querySelector('[data-row="one"]')).toBeNull();
+  });
+});
+
 test("a route's row leaves once its window has closed", async () => {
   pool((request) => {
     const route = routeOf(request);
