@@ -39,7 +39,6 @@ function firstValueOf<T>(source: {
 afterEach(() => {
   panel.close();
   notices.clear();
-  firings.clear();
   tallying.clear();
   vi.useRealTimers();
 });

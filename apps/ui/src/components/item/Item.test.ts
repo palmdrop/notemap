@@ -1009,5 +1009,4 @@ test("two routes in their windows whose records are not read yet are both said, 
       await screen.findByRole("button", { name: `Cancel routing ${name}` }),
     ).toBeDefined();
   }
-  firings.clear();
 });

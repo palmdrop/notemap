@@ -181,9 +181,10 @@
     }
   });
   /**
-   * Whose rows are kept: a route in its window, and an item a trigger tag was
-   * just sent for, which the pool may take off the queue before the shell can
-   * name the route it made.
+   * Whose rows are kept: a route in its window, and an item whose route is
+   * being made or looked up, which the pool takes off the queue before the
+   * shell can name the route. A string, since the clock ticks each second and
+   * an equal one leaves the subscriptions below as they are.
    */
   const windowed = $derived(
     [
@@ -195,10 +196,11 @@
       ]),
     ].join(" "),
   );
+  const keptIds = $derived(windowed === "" ? [] : windowed.split(" "));
   // Off the queue, a kept row is still the client's item: a tag put on it
   // in its window is drawn.
   $effect(() => {
-    const watching = (windowed === "" ? [] : windowed.split(" ")).map((id) =>
+    const watching = keptIds.map((id) =>
       client.held(id).subscribe((item) => {
         if (item !== undefined && untrack(() => seen.has(id))) {
           seen.set(id, item);
@@ -210,7 +212,7 @@
     };
   });
   const inWindow = $derived(
-    (windowed === "" ? [] : windowed.split(" "))
+    keptIds
       .filter(
         (id) => !$queue.items.some((row) => row.id === id) && seen.has(id),
       )

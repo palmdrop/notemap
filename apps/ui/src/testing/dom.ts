@@ -6,6 +6,7 @@ import { chordFor } from "$lib/command/bindings";
 import { dispatch } from "$lib/command/dispatch";
 import { published } from "$lib/command/stack.svelte";
 import { clearDraft } from "$lib/draft";
+import { firings } from "$lib/firings.svelte";
 import { forgetEveryName } from "$lib/names.svelte";
 import { forgetOutputs } from "$lib/outputs";
 
@@ -219,6 +220,7 @@ beforeEach(async () => {
   (await import("$lib/described.svelte")).forgetDescriptions();
   forgetOutputs();
   clearDraft();
+  firings.clear();
   arriving("enter");
   delete document.documentElement.dataset["theme"];
 });

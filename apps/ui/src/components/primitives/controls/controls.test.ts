@@ -631,8 +631,6 @@ test("on a phone, with the keyboard up, the tag sheet's tags are one row, and wr
   const row = chip.parentElement!;
   expect(row.classList.contains("flex-nowrap")).toBe(true);
   expect(row.classList.contains("overflow-x-auto")).toBe(true);
-  // Unfolding hides its overflow, which would let a new tag in a full row
-  // shrink to nothing and be brought into view as that.
   expect(chip.classList.contains("shrink-0")).toBe(true);
 
   line.blur();

@@ -28,6 +28,7 @@ import { registering, said } from "$testing/highlights";
 import { remember } from "$lib/order";
 import { remember as rememberView } from "$lib/view";
 import { firings } from "$lib/firings.svelte";
+import { routeHere, tagged } from "$lib/firing";
 import { commandOf } from "$lib/command/stack.svelte";
 import { handedness } from "$lib/handedness.svelte";
 import { editOnOpen } from "$lib/edit-on-open.svelte";
@@ -2453,7 +2454,6 @@ test("a route in its window keeps its row, counting down with Cancel", async () 
     expect(screen.queryByText(/Routing by/)).toBeNull();
   });
   expect(document.querySelector('[data-row="one"]')).not.toBeNull();
-  firings.clear();
 });
 
 test("two routes in their windows on one row are both said, each with its own Cancel", async () => {
@@ -2482,8 +2482,24 @@ test("two routes in their windows on one row are both said, each with its own Ca
       screen.getByRole("button", { name: `Cancel routing ${name}` }),
     ).toBeDefined();
   }
-  firings.clear();
 });
+
+/** Whether `row` is ever taken out of the document, however soon it is put back. */
+function watchDropped(row: Element): () => boolean {
+  let dropped = false;
+  const watching = new MutationObserver((changes) => {
+    for (const change of changes) {
+      for (const gone of change.removedNodes) {
+        if (gone === row || gone.contains(row)) dropped = true;
+      }
+    }
+  });
+  watching.observe(document.body, { childList: true, subtree: true });
+  return () => {
+    watching.disconnect();
+    return dropped;
+  };
+}
 
 /** The pool's answer to a tag: the item carrying `tags`, filed by the first. */
 function filedBy(tags: readonly string[]) {
@@ -2529,28 +2545,90 @@ test("a tag put on a row in its window is drawn on it", async () => {
   });
 });
 
-test("a row a trigger tag was just sent for stays while its route is looked up", async () => {
+test("a row a trigger tag files is the same row while its route is looked up", async () => {
+  let answer = (): void => {};
+  const answered = new Promise<void>((done) => (answer = done));
+  pool(async (request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/templates") {
+      return json(200, {
+        values: [
+          {
+            id: "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a90",
+            name: "Research",
+            destination: "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a77",
+            capability: "create",
+            arguments: {},
+            folder: "create",
+            triggerTag: "route/research",
+            fired: { records: 0 },
+          },
+        ],
+      });
+    }
+    if (route === "POST /v1/items/one/tag") return filedBy(["route/research"]);
+    if (route === "GET /v1/items/one/routing") {
+      await answered;
+      return json(200, { values: [] });
+    }
+    return queued("one", "two")(request);
+  });
+  await client.templates.load();
+
+  render(Listed);
+  await screen.findByText("one");
+  const row = document.querySelector('[data-row="one"]')!;
+  const dropped = watchDropped(row);
+
+  const saying = tagged("one", "route/research");
+  await client.drain();
+  await tick();
+  expect(read(client.queue).items.map((one) => one.id)).toEqual(["two"]);
+  expect(document.querySelector('[data-row="one"]')).toBe(row);
+  expect(dropped()).toBe(false);
+
+  // Nothing found: the tag fired nothing, and the row goes as the pool says.
+  answer();
+  await saying;
+  await vi.waitFor(() => {
+    expect(document.querySelector('[data-row="one"]')).toBeNull();
+  });
+});
+
+test("a row routed by hand, unselected, is the same row into its window", async () => {
   pool((request) =>
-    routeOf(request) === "POST /v1/items/one/tag"
-      ? filedBy(["route/research"])
+    routeOf(request) === "POST /v1/items/one/route"
+      ? json(200, {
+          id: "r1",
+          item: "one",
+          at: new Date().toISOString(),
+          state: "pending",
+          until: new Date(Date.now() + 10_000).toISOString(),
+          target: {
+            kind: "destination",
+            destination: "vault",
+            capability: "create",
+            arguments: {},
+          },
+        })
       : queued("one", "two")(request),
   );
 
   render(Listed);
   await screen.findByText("one");
+  const row = document.querySelector('[data-row="one"]')!;
+  const dropped = watchDropped(row);
 
-  const release = firings.awaiting("one");
-  await client.tag("one", "route/research");
-  await client.drain();
-  expect(read(client.queue).items.map((one) => one.id)).toEqual(["two"]);
-  await tick();
-  expect(document.querySelector('[data-row="one"]')).not.toBeNull();
-
-  // Nothing found: the tag fired nothing, and the row goes as the pool says.
-  release();
-  await vi.waitFor(() => {
-    expect(document.querySelector('[data-row="one"]')).toBeNull();
+  await routeHere("one", {
+    destination: "vault",
+    capability: "create",
+    arguments: {},
   });
+  await tick();
+
+  expect(read(client.queue).items.map((one) => one.id)).toEqual(["two"]);
+  expect(document.querySelector('[data-row="one"]')).toBe(row);
+  expect(dropped()).toBe(false);
 });
 
 test("a route's row leaves once its window has closed", async () => {

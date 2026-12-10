@@ -49,7 +49,6 @@ vi.mock("$app/state", () => ({
 
 afterEach(() => {
   notices.clear();
-  firings.clear();
   online(true);
   went.to = [];
 });

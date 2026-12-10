@@ -164,9 +164,9 @@ export const firings = {
   },
 
   /**
-   * A trigger tag sent for the item, before its firing can be named: the pool
-   * may already have taken the item off the queue. Holds until what it gives
-   * back is called.
+   * What carried a trigger tag has reached the pool, and its firing is not
+   * named yet: the pool has taken the item off the queue. Holds until what it
+   * gives back is called.
    */
   awaiting(item: string): () => void {
     awaited.set(item, (awaited.get(item) ?? 0) + 1);
@@ -180,7 +180,7 @@ export const firings = {
     };
   },
 
-  /** Items a trigger tag was sent for whose firing is still being looked up. */
+  /** Items a trigger tag reached the pool for whose firing is still being looked up. */
   get awaited(): readonly string[] {
     return [...awaited.keys()];
   },

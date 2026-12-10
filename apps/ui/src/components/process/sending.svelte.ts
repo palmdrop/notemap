@@ -11,7 +11,7 @@ import { processHref } from "$components/item/href";
 import { resolve } from "$app/paths";
 import { client } from "$lib/client";
 import { nameOf } from "$lib/destinations";
-import { cancelRouting, routedHere } from "$lib/firing";
+import { cancelRouting, routeHere } from "$lib/firing";
 import { firings, left, offerOf, phaseOf } from "$lib/firings.svelte";
 import { notices } from "$lib/notices.svelte";
 import { recordsOf } from "$lib/records.svelte";
@@ -167,13 +167,13 @@ export class Sending {
     decision.busy = true;
     decision.said = "";
     try {
-      const record = await client.routing.route(
+      const record = await routeHere(
         decision.item.id,
         decision.request(),
+        decision.reading,
       );
       this.#classify(record);
       this.#made = record;
-      routedHere(record, decision.reading);
       const after = {
         record,
         to: nameOf(chosen),

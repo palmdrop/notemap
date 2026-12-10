@@ -1629,11 +1629,12 @@ row is read from the pool where the list never held it. A template's route is sa
 by its answers alone, never by a file name it made. *(Amended 2026-12-10.)* **The row is the
 item as the shell holds it now**, so a tag put on it in its window — a second trigger tag, most
 often — is drawn on it and in its tag sheet; it was drawn from what the list last held, and a
-tag put on after it left showed only after a reload. **And the row is kept from the moment a
-trigger tag is sent**, while the shell looks up the route it made: the pool takes the item off
-the queue first, and a row dropped meanwhile and drawn again shut whatever was open on it, its
-tag sheet among them, and a capture sent with a trigger tag was gone before its window began.
-A tag that fired nothing lets the row go.
+tag put on after it left showed only after a reload. **And the row is kept while its route is
+made**: from the moment a route by hand is asked for, or the moment what carried a trigger tag
+reaches the pool, however long the outbox took to send it, until the shell has named the route.
+The pool takes the item off the queue first, and a row dropped meanwhile and drawn again shut
+whatever was open on it, its tag sheet among them, and a capture sent with a trigger tag was gone
+before its window began. A tag that fired nothing lets the row go.
 
 #### The process surface
 
@@ -2909,7 +2910,7 @@ given**, as one operation, which is the same whether it drains now or tomorrow. 
 asked to describe itself for at most two seconds first, and one that does not answer leaves every
 field typed. **The question opens as the tag is taken**, naming the template and saying it is
 asking until the description is in, its field already taking the caret: what is typed meanwhile is
-the first answer, and `⏎`, `⇥` and `↑↓` wait for the answers. Put away meanwhile, it stays away. Opening the tag line asks
+the first answer, and `⏎`, `⇥` and `↑↓` do nothing until it asks. Put away meanwhile, it stays away. Opening the tag line asks
 every destination a trigger tag would ask about to describe itself, so by the time one is taken the
 answer is usually there. *(2026-12-09. Until then nothing showed for those two seconds, and the
 tag read as dropped.)* **Below `wide` the panel is a sheet across the foot of the screen** while it asks.
