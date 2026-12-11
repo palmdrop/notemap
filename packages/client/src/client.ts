@@ -232,7 +232,9 @@ export function createClient(config: ClientConfig): Client {
   const actions = createActions({
     api,
     applied: (since) => {
-      state.update((current) => caughtUp(current, since));
+      state.update((current) =>
+        caughtUp(current, since, undrained(current.outbox)),
+      );
       if (since.length > 0) counts.stale();
 
       // An operation still to send settles its item on its own answer, and a

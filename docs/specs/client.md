@@ -760,7 +760,11 @@ from its first read.
   says an item was processed — a template fired, routed, archived, revised, purged — takes that row
   off the queue before anything is told about it, so one read serves the corner and the surface both
   and a queue emptied from another device empties under the reader. It stays lazy: this happens on the watcher's
-  own reports, and a client nobody watches has no watcher to make one.
+  own reports, and a client nobody watches has no watcher to make one. Not while an operation on
+  that item is still to send *(added 2026-12-11)*: its answer takes the row off, in the change that
+  takes the operation out of the outbox, so a shell holding the row from that moment never sees
+  it go before. A trigger tag's own firing, read from the log before the tag's answer landed, took
+  the row off a turn early.
 - **It applies a tag added or taken off** *(added 2026-09-28)* to the copy held of the item it
   names, so a cached item's tags stop going stale while the pool is changed elsewhere and a
   [filtered surface](#a-filtered-surface) follows another device.

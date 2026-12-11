@@ -246,6 +246,47 @@ describe("what the pool did while nobody was asking", () => {
     stop();
   });
 
+  it("leaves a row a trigger tag fired on the queue until the tag's own answer takes it off", async () => {
+    vi.useFakeTimers();
+    let answer: (response: Response) => void = () => undefined;
+    const answered = new Promise<Response>((resolve) => {
+      answer = resolve;
+    });
+    const fired = pool(
+      anAction("a1", "template-fired", "one"),
+      anAction("a0", "captured"),
+    );
+    const { client } = clientOver((request) =>
+      routeOf(request) === "POST /v1/items/one/tag" ? answered : fired(request),
+    );
+
+    await client.enter("queue");
+    await client.tag("one", "route/research");
+
+    const stop = watch(client);
+    await turn();
+    expect(ids(read(client.queue))).toEqual(["one", "two"]);
+
+    const left: boolean[] = [];
+    const watching = client.undrained.subscribe((held) => {
+      if (!held.has("one")) left.push(ids(read(client.queue)).includes("one"));
+    });
+    answer(
+      json(
+        200,
+        anItem("one", {
+          routing: { records: 1, pending: 1, to: [], templates: [] },
+        }),
+      ),
+    );
+    await quiet();
+
+    expect(ids(read(client.queue))).toEqual(["two"]);
+    expect(left).toEqual([false]);
+    watching.unsubscribe();
+    stop();
+  });
+
   it("leaves the queue alone for an action that processed nothing", async () => {
     vi.useFakeTimers();
     const { client } = clientOver(

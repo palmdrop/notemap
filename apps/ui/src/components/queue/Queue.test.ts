@@ -2595,6 +2595,117 @@ test("a row a trigger tag files is the same row while its route is looked up", a
   });
 });
 
+test("a row a trigger tag files stays while the log hears of the firing before the tag's answer", async () => {
+  let answer = (): void => {};
+  const answered = new Promise<void>((done) => (answer = done));
+  let heard = false;
+  const at = new Date().toISOString();
+  const baseline = {
+    id: "a0",
+    at: "2026-01-01T00:00:00.000Z",
+    kind: "captured",
+    subject: "two",
+    detail: {},
+  };
+  pool(async (request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/templates") {
+      return json(200, {
+        values: [
+          {
+            id: "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a90",
+            name: "Research",
+            destination: "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a77",
+            capability: "create",
+            arguments: {},
+            folder: "create",
+            triggerTag: "route/research",
+            fired: { records: 0 },
+          },
+        ],
+      });
+    }
+    if (route === "GET /v1/actions") {
+      return json(200, {
+        values: heard
+          ? [
+              {
+                id: "a1",
+                at,
+                kind: "template-fired",
+                subject: "one",
+                detail: { record: "r1" },
+              },
+              baseline,
+            ]
+          : [baseline],
+      });
+    }
+    if (route === "POST /v1/items/one/tag") {
+      await answered;
+      return filedBy(["route/research"]);
+    }
+    if (route === "GET /v1/items/one/routing") {
+      return json(200, {
+        values: [
+          {
+            id: "r1",
+            item: "one",
+            at,
+            state: "pending",
+            applied: {
+              template: "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a90",
+              firedByTag: true,
+            },
+            target: {
+              kind: "destination",
+              destination: "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a77",
+              capability: "create",
+              arguments: {},
+            },
+          },
+        ],
+      });
+    }
+    if (route === "GET /v1/items/one") return filedBy(["route/research"]);
+    return queued("one", "two")(request);
+  });
+  await client.templates.load();
+  const watching = client.actions.watch().subscribe(() => {});
+
+  render(Listed);
+  await screen.findByText("one");
+  await vi.waitFor(() => {
+    expect(asked()).toContain("GET /v1/actions");
+  });
+  const row = document.querySelector('[data-row="one"]')!;
+  const dropped = watchDropped(row);
+
+  const saying = tagged("one", "route/research");
+  const draining = client.drain();
+  await vi.waitFor(() => {
+    expect(asked()).toContain("POST /v1/items/one/tag");
+  });
+
+  // The pool has filed it; the log is read before the tag's answer lands.
+  heard = true;
+  client.actions.ask();
+  await vi.waitFor(() => {
+    expect(asked().filter((one) => one === "GET /v1/actions")).toHaveLength(2);
+  });
+  await tick();
+
+  answer();
+  await draining;
+  await saying;
+  await tick();
+
+  expect(read(client.queue).items.map((one) => one.id)).toEqual(["two"]);
+  expect(document.querySelector('[data-row="one"]')).toBe(row);
+  expect(dropped()).toBe(false);
+  watching.unsubscribe();
+});
+
 test("a row routed by hand, unselected, is the same row into its window", async () => {
   pool((request) =>
     routeOf(request) === "POST /v1/items/one/route"
