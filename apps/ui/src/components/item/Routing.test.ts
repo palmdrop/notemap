@@ -8,7 +8,6 @@ import { pool } from "$testing/pool";
 import Routing from "./Routing.svelte";
 
 afterEach(() => {
-  firings.clear();
   vi.useRealTimers();
 });
 

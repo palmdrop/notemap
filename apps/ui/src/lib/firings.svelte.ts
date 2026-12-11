@@ -38,6 +38,8 @@ let now = $state(Date.now());
 let ticking: ReturnType<typeof setInterval> | undefined;
 
 const closed = new SvelteSet<string>();
+/** By item, how many trigger tags sent for it are still being looked up. */
+const awaited = new SvelteMap<string, number>();
 /** By record, the looks still to come. */
 const looks = new SvelteMap<string, ReturnType<typeof setTimeout>[]>();
 let asking: (() => void) | undefined;
@@ -161,6 +163,28 @@ export const firings = {
     return flying === undefined ? "cancel" : offerOf(flying, now);
   },
 
+  /**
+   * What carried a trigger tag has reached the pool, and its firing is not
+   * named yet: the pool has taken the item off the queue. Holds until what it
+   * gives back is called.
+   */
+  awaiting(item: string): () => void {
+    awaited.set(item, (awaited.get(item) ?? 0) + 1);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      const left = (awaited.get(item) ?? 1) - 1;
+      if (left > 0) awaited.set(item, left);
+      else awaited.delete(item);
+    };
+  },
+
+  /** Items a trigger tag reached the pool for whose firing is still being looked up. */
+  get awaited(): readonly string[] {
+    return [...awaited.keys()];
+  },
+
   /** The pool will try this one again: a delivery that failed and has not ended. */
   retrying(record: string): void {
     open = open.map((one) =>
@@ -189,6 +213,7 @@ export const firings = {
     for (const record of looks.keys()) stopLooking(record);
     open = [];
     closed.clear();
+    awaited.clear();
     tick();
   },
 };

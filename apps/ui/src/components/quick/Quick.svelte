@@ -11,7 +11,7 @@
   import { client } from "$lib/client";
   import { takenAs } from "$lib/candidate-list";
   import { excerptOf } from "$lib/excerpt";
-  import { routedHere } from "$lib/firing";
+  import { routeHere } from "$lib/firing";
   import { slide } from "$lib/motion";
   import { reachable } from "$lib/reachable.svelte";
   import { steady } from "$lib/steady";
@@ -64,11 +64,10 @@
     busy = true;
     said = "";
     try {
-      const record = await client.routing.route(id, {
+      await routeHere(id, {
         template: template.id,
         ...(Object.keys(values).length === 0 ? {} : { arguments: values }),
       });
-      routedHere(record);
       onclose();
     } catch (error) {
       said = saidBy(error);

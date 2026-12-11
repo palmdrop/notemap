@@ -1,6 +1,7 @@
 import {
   saidBy,
   type Action,
+  type RouteRequest,
   type RoutedRecord,
   type RoutingRecord,
   type RoutingTemplate,
@@ -128,6 +129,26 @@ export function routedHere(record: RoutedRecord, reading?: Reading): void {
   });
 }
 
+/**
+ * Routes an item by hand and draws the route in flight. The item is held from
+ * the request on: the pool's answer takes it off the queue before the route
+ * can be drawn.
+ */
+export async function routeHere(
+  item: string,
+  request: RouteRequest,
+  reading?: Reading,
+): Promise<RoutedRecord> {
+  const release = firings.awaiting(item);
+  try {
+    const record = await client.routing.route(item, request);
+    routedHere(record, reading);
+    return record;
+  } finally {
+    release();
+  }
+}
+
 /** Tags an item, and says what the tag filed where it filed something. */
 export async function tagged(
   item: string,
@@ -152,29 +173,56 @@ const LOOKS = [0, 500, 1500] as const;
  * offer a cancel with most of the window already spent.
  *
  * The record is looked up rather than assumed, because the cancel is only real
- * with one, and the log is read for when the window closes. Quiet where
- * anything is missing — offline, or a tag that fired nothing. Nothing here
- * writes, and the log opens the same firing again regardless.
+ * with one, and the log is read for when the window closes. Offline it waits
+ * for the outbox to send; quiet where anything is missing — a tag that fired
+ * nothing, or a pool that would not say. Nothing here writes, and the log
+ * opens the same firing again regardless. From the send until the route is
+ * named the item is awaited, so a list holding its row keeps it.
  */
 export async function sayItFired(item: string, tag: string): Promise<void> {
   const template = triggeredBy(tag);
   if (template === undefined) return;
 
-  const fired = await firingOn(item, template);
-  if (fired === undefined) return;
+  const release = await landed(item);
+  try {
+    const fired = await firingOn(item, template);
+    if (fired === undefined) return;
 
-  const until = await windowOf(item, fired.id);
-  const where =
-    fired.target.kind === "destination"
-      ? whereOf(template.id, fired.target.arguments)
-      : undefined;
-  firings.opened({
-    record: fired.id,
-    item,
-    name: nameOf(template.id),
-    ...(where === undefined ? {} : { where }),
-    href: itemHref(item),
-    ...(until === undefined ? {} : { until }),
+    const until = await windowOf(item, fired.id);
+    const where =
+      fired.target.kind === "destination"
+        ? whereOf(template.id, fired.target.arguments)
+        : undefined;
+    firings.opened({
+      record: fired.id,
+      item,
+      name: nameOf(template.id),
+      ...(where === undefined ? {} : { where }),
+      href: itemHref(item),
+      ...(until === undefined ? {} : { until }),
+    });
+  } finally {
+    release();
+  }
+}
+
+/**
+ * Waits for what carried the tag to reach the pool, and holds the item from
+ * then: a capture is not the pool's until its outbox drains, and its records
+ * are asked for in vain before.
+ */
+function landed(item: string): Promise<() => void> {
+  return new Promise((done) => {
+    let finished = false;
+    const watching = client.undrained.subscribe((held) => {
+      if (finished || held.has(item)) return;
+      finished = true;
+      // In the emission that takes the row off the queue: a microtask later,
+      // the list would already have been drawn without it.
+      done(firings.awaiting(item));
+      // Called back at once on subscribing, before `watching` is assigned.
+      queueMicrotask(() => watching.unsubscribe());
+    });
   });
 }
 

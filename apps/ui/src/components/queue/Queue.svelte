@@ -3,13 +3,11 @@
   import type { Item as Held } from "@notemap/client";
 
   /**
-   * What the queue last held of each item, kept across the surface being
-   * drawn again, so a row in its window survives leaving and coming back.
+   * What the queue last held of each item on it or kept, kept across the
+   * surface being drawn again, so a row in its window survives leaving and
+   * coming back.
    */
   const seen = new SvelteMap<string, Held>();
-
-  /** More than a session's windows, and the oldest let go past it. */
-  const REMEMBERED = 500;
 </script>
 
 <script lang="ts">
@@ -142,16 +140,11 @@
    * A route in its window keeps its row, by hand or by trigger tag, until the
    * window closes and the row slides out. The pool has already taken the item
    * off the queue, so the row is drawn from what this list last held of it,
-   * or, after a reload, from the item read again.
+   * or, after a reload, from the item read again, and kept as the client's
+   * copy changes.
    */
   $effect(() => {
     for (const row of $queue.items) seen.set(row.id, row);
-    untrack(() => {
-      for (const id of seen.keys()) {
-        if (seen.size <= REMEMBERED) break;
-        seen.delete(id);
-      }
-    });
   });
   /** Items read for a window, once each; one whose read failed is asked again. */
   const asked: Record<string, true> = {};
@@ -171,7 +164,9 @@
             item.archived === undefined &&
             (item.routing === undefined ||
               item.routing.records === item.routing.pending);
-          if (first) seen.set(item.id, item);
+          if (first && untrack(() => keptIds.includes(item.id))) {
+            seen.set(item.id, item);
+          }
         },
         () => {
           delete asked[firing.item];
@@ -179,15 +174,55 @@
       );
     }
   });
+  /**
+   * Whose rows are kept: a route in its window, and an item whose route is
+   * being made or looked up, which the pool takes off the queue before the
+   * shell can name the route. A string, since the clock ticks each second and
+   * an equal one leaves the subscriptions below as they are.
+   */
+  const windowed = $derived(
+    [
+      ...new Set([
+        ...firings.open
+          .filter((firing) => phaseOf(firing, firings.now) === "window")
+          .map((firing) => firing.item),
+        ...firings.awaited,
+      ]),
+    ].join(" "),
+  );
+  const keptIds = $derived(windowed === "" ? [] : windowed.split(" "));
+  // An item no longer drawn here is forgotten: routed again later, from the
+  // feed or its own page, it was not this queue's work.
+  $effect(() => {
+    const keep = new Set([
+      ...$queue.items.map((row) => row.id),
+      ...keptIds,
+      ...(selected === undefined ? [] : [selected]),
+    ]);
+    untrack(() => {
+      for (const id of seen.keys()) if (!keep.has(id)) seen.delete(id);
+    });
+  });
+  // Off the queue, a kept row is still the client's item: a tag put on it
+  // in its window is drawn.
+  $effect(() => {
+    const watching = keptIds.map((id) =>
+      client.held(id).subscribe((item) => {
+        if (item !== undefined && untrack(() => seen.has(id))) {
+          seen.set(id, item);
+        }
+      }),
+    );
+    return () => {
+      for (const one of watching) one.unsubscribe();
+    };
+  });
   const inWindow = $derived(
-    firings.open
+    keptIds
       .filter(
-        (firing) =>
-          phaseOf(firing, firings.now) === "window" &&
-          !$queue.items.some((row) => row.id === firing.item) &&
-          seen.has(firing.item),
+        (id) => !$queue.items.some((row) => row.id === id) && seen.has(id),
       )
-      .map((firing) => seen.get(firing.item) as Item),
+      .map((id) => seen.get(id) as Item),
   );
 
   const rows = $derived.by(() => {

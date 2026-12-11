@@ -185,3 +185,16 @@ test("says which of its three steps a route in flight is on", () => {
   );
   expect(phaseOf(research, until)).toBe("window");
 });
+
+test("an item stays awaited until every trigger tag sent for it is looked up", () => {
+  const first = firings.awaiting("one");
+  const second = firings.awaiting("one");
+  expect(firings.awaited).toEqual(["one"]);
+
+  first();
+  first();
+  expect(firings.awaited).toEqual(["one"]);
+
+  second();
+  expect(firings.awaited).toEqual([]);
+});

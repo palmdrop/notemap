@@ -17,7 +17,6 @@ vi.mock("$app/navigation", () => ({
 
 afterEach(() => {
   went.to = [];
-  firings.clear();
   online(true);
 });
 

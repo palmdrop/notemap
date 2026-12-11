@@ -1630,7 +1630,19 @@ delivery's next step, `Sending to Vault`, until it lands. *(Amended 2026-11-18, 
 review.)* **A reload does not lose a window**: on start the shell reads the log for windows still
 open and counts those whose records are pending, so the row, the line and Cancel come back; the
 row is read from the pool where the list never held it. A template's route is said on the line
-by its answers alone, never by a file name it made.
+by its answers alone, never by a file name it made. *(Amended 2026-12-10.)* **The row is the
+item as the shell holds it now**, so a tag put on it in its window — a second trigger tag, most
+often — is drawn on it and in its tag sheet; it was drawn from what the list last held, and a
+tag put on after it left showed only after a reload. **And the row is kept while its route is
+made**: from the moment a route by hand is asked for, or the moment what carried a trigger tag
+reaches the pool, however long the outbox took to send it, until the shell has named the route.
+The pool takes the item off the queue first, and a row dropped meanwhile and drawn again shut
+whatever was open on it, its tag sheet among them, and a capture sent with a trigger tag was gone
+before its window began. A tag that fired nothing lets the row go. *(Amended 2026-12-11.)* **Only
+the queue's own work comes back**: once a row has left, its window closed and the row let go, the
+queue forgets it, so an item routed again later — from the feed, from its own page — is not drawn
+on the queue in its new window. A row still selected when its window closes is not let go, and a
+route made on it then keeps it as the first did.
 
 #### The process surface
 
@@ -1731,7 +1743,9 @@ who does not know the names. **Taken, the destination leaves the line** and the 
 name in bold with what it has been routed to before beside it — **`14 routed`** `last today`, read off
 the places the pool remembers for it — and `change` at the right, which gives the bands back. So
 does backspacing past the head of an empty place line. A destination is described only once it is
-taken, describing being I/O that may hang.
+taken. *(Amended 2026-12-09: the reason given was that describing is I/O that may hang. It is not:
+`describe()` answers from a declared shape and never leaves the daemon, as `core.md` and ADR 30
+have it.)*
 
 **`manual` and `discard` in the `otherwise` band act at once**, as they do on the row: no note, no
 second step, the status line saying `marked manual` or `discarded` with `undo`, and the surface moving
@@ -2902,7 +2916,12 @@ line; with no default an empty line stays and asks again. `esc` steps back a fie
 the tags; leaving the line takes nothing. **The tag lands with its values once the last is
 given**, as one operation, which is the same whether it drains now or tomorrow. The destination is
 asked to describe itself for at most two seconds first, and one that does not answer leaves every
-field typed. **Below `wide` the panel is a sheet across the foot of the screen** while it asks.
+field typed. **The question opens as the tag is taken**, naming the template and saying it is
+asking until the description is in, its field already taking the caret: what is typed meanwhile is
+the first answer, and `⏎`, `⇥` and `↑↓` do nothing until it asks. Put away meanwhile, it stays away. Opening the tag line asks
+every destination a trigger tag would ask about to describe itself, so by the time one is taken the
+answer is usually there. *(2026-12-09. Until then nothing showed for those two seconds, and the
+tag read as dropped.)* **Below `wide` the panel is a sheet across the foot of the screen** while it asks.
 
 **A trigger tag carried with values says them after it** — `route/todo` then `list Next`, label
 then value, a value left out reading as the default it will take — wherever the tag has not yet
@@ -2911,7 +2930,11 @@ says nothing more: where it filed is on the routing line.
 
 Describing a destination is I/O that can hang on an unmounted drive, so **only the chosen one is
 ever described** — which is why a destination is settled before anything is asked of it, rather
-than a flattened destination×capability list being offered up front.
+than a flattened destination×capability list being offered up front. *(Amended 2026-12-09:
+describing never leaves the daemon — it answers from a declared shape, and whether a destination is
+really there is `probe`'s to ask (`core.md`, ADR 30) — so nothing hangs on it. The composer still
+settles a destination first, and the tag line describes every destination a trigger tag would ask
+about ahead of time.)*
 
 ### Reachable, pending, refused
 
@@ -3215,8 +3238,9 @@ another device, or one drained from an outbox on a daemon nobody is watching, st
 line. But the log is polled on the reachability probe's own tempo, which is **longer than the window
 a fired template waits out** — so a line that only ever waited for it would offer the cancel with
 most of the window already spent. So the shell that did the tagging draws the route as soon as it
-can name the record, which it asks the pool for, and reads the item's log once for when its window
-closes; the log's own entry then opens the same route and adds nothing, and one that has already
+can name the record, which it asks the pool for once what carried the tag has reached it — a tag
+or capture waiting in the outbox is not the pool's yet *(amended 2026-12-10)* — and reads the
+item's log once for when its window closes; the log's own entry then opens the same route and adds nothing, and one that has already
 ended stays ended. This is the shell drawing what it just did; it is not the shell deciding what
 happened, and nothing here writes.
 
@@ -4224,7 +4248,9 @@ redrawn keep their structure in the new tokens until their phase of
   `routes/layout.css` is the import list that pulls them in. `tokens.css` is the one file allowed to
   name a value, and the gate exempts it by that path.
 - The queue is one scrollable, paginated list. Nothing navigates away to process an item.
-- Only the chosen destination is described; `describe()` may hang.
+- The composer describes only the chosen destination; the tag line describes, as it opens, every
+  destination a trigger tag would ask about *(2026-12-09; `describe()` was thought to hang, and
+  never leaves the daemon)*.
 - There is no count of the queue and none is invented.
 - Tests live beside components and assert what the shell draws, enables and disables — the existing
   suite in `apps/ui` is the floor, not the ceiling.
