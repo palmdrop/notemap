@@ -8,7 +8,6 @@
 
   import { itemHref } from "$components/item/href";
   import { templateFromHref } from "$components/settings/href";
-  import { SHOWN_AFTER } from "$components/primitives/marks/Asking.svelte";
   import { arrivalOf, endingOf, firingOf, noticeOf } from "$lib/action-log";
   import { client } from "$lib/client";
   import { publish } from "$lib/command/stack.svelte";
@@ -31,6 +30,7 @@
     isCapture,
   } from "$lib/refused";
   import { reachable } from "$lib/reachable.svelte";
+  import { waited } from "$lib/waited.svelte";
   import { discardedKey, keyFor } from "$lib/routing";
   import { whereOf } from "$lib/asked";
   import { tallying } from "$lib/tallies";
@@ -60,37 +60,16 @@
   const open = $derived(panel.open);
 
   const refused = $derived($outbox.filter((held) => held.state === "refused"));
-  const unsent = $derived($outbox.filter((held) => held.state !== "refused"));
   const kept = $derived(refused.filter(isCapture));
 
-  /**
-   * Work is counted once it has waited as long as the asking mark does, as a
-   * row's own mark is: most of it drains before then, and a count that came
-   * and went would say nothing but move the line.
-   */
-  let clock = $state(Date.now());
-  const waited = $derived(
-    unsent.filter((held) => clock - Date.parse(held.at) >= SHOWN_AFTER),
-  );
+  const waiting = waited();
 
   /** Something is true or was just said: the line is drawn only then. */
   const saying = $derived(
     (!shut && (firings.open.length > 0 || notices.latest !== undefined)) ||
-      waited.length > 0 ||
+      waiting.operations.length > 0 ||
       !pool.yes,
   );
-
-  $effect(() => {
-    const due = unsent
-      .map((held) => Date.parse(held.at) + SHOWN_AFTER)
-      .filter((at) => at > clock);
-    if (due.length === 0) return;
-    const timer = setTimeout(
-      () => (clock = Date.now()),
-      Math.min(...due) - Date.now(),
-    );
-    return () => clearTimeout(timer);
-  });
 
   function toggle(): void {
     if (shut) panel.close();
@@ -373,7 +352,7 @@
     history={notices.history}
     firings={firings.open}
     now={firings.now}
-    unsent={waited}
+    unsent={waiting.operations}
     refused={kept}
     offline={!pool.yes}
     onclose={() => panel.close()}
@@ -427,7 +406,7 @@
     {/if}
 
     <Counts
-      pending={waited.length}
+      pending={waiting.operations.length}
       reachable={pool.yes}
       at={pool.at}
       ontoggle={toggle}

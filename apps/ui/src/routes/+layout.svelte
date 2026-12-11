@@ -36,6 +36,7 @@
   import { notices } from "$lib/notices.svelte";
   import { reachable, watched } from "$lib/reachable.svelte";
   import { session } from "$lib/session.svelte";
+  import { waited } from "$lib/waited.svelte";
   import { arrived } from "$lib/trail.svelte";
   import { watchVisible } from "$lib/visible";
   import {
@@ -91,10 +92,7 @@
   });
 
   const queue = client.counts.queue;
-  const outbox = client.outbox;
-  const waiting = $derived(
-    $outbox.filter((held) => held.state !== "refused").length,
-  );
+  const waiting = waited();
 
   /** The lists: searched, filtered, noticed, with the status line at their foot. */
   const LISTS = new Set(["/", "/feed", "/log"]);
@@ -249,8 +247,10 @@
       {#if width.full}
         <Glance />
       {/if}
-      {#if width.full && waiting > 0}
-        <p class="px-gutter py-2 text-small">{waiting} waiting to send</p>
+      {#if width.full && waiting.operations.length > 0}
+        <p class="px-gutter py-2 text-small">
+          {waiting.operations.length} waiting to send
+        </p>
       {/if}
       <div class="mt-auto">
         <Reach
@@ -309,7 +309,7 @@
   <Drawer
     current={page.url.pathname}
     queue={$queue}
-    {waiting}
+    waiting={waiting.operations.length}
     reachable={pool.known ? pool.yes : undefined}
     at={pool.at}
     who={who.who}

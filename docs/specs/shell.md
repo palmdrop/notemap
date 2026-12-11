@@ -917,7 +917,8 @@ until its own header is drawn.
 
 **Navigation is the drawer** on a phone, opened from the header's menu icon and coming in from the
 left over a veil: `queue`, `feed`, `log` and `settings`, each an icon and a word, the current one on
-the band, the queue with how much it holds. Under them, how much is waiting to send, and at its foot
+the band, the queue with how much it holds. Under them, how much has waited to send a second or
+more, as the status line counts it, and at its foot
 whether the pool answers — `online`, or `offline, last answered 12:31` in ink — and who this is.
 *(Amended 2026-11-19, by the developer, to see how it reads.)* **Under the surfaces, two squares**
 in the box grey: today's date (the month, and the day in a large figure) and how much was captured
@@ -3072,9 +3073,10 @@ not the notices — since cancelling needs the pool.
 **The right is what is true, counted in words, in a fixed order**, each only while it is true:
 
 - **`2 waiting`**, with the dot: the outbox operations this device has not sent, never a refusal.
-  It counts work **only once it has waited as long as the asking mark does** *(2026-10-01)*, as a
-  row's own mark does: a tag drains within a moment, and a count that came and went would say
-  nothing but move the line. Work restored from an earlier session has waited already.
+  It counts work **only once it has waited a second** *(2026-10-01; as long as the asking mark
+  does until 2026-12-11, which a send online could outlast)*: a tag drains within a moment, and a
+  count that came and went would say nothing but move the line. Work restored from an earlier
+  session has waited already. The drawer and the menu column count the same way.
 - **`Offline`**, last, in ink with a cloud struck out, while the pool does not answer. Offline is
   not a failure.
 

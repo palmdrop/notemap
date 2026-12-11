@@ -9,6 +9,7 @@ import { firings } from "$lib/firings.svelte";
 import { clearDraft, heldFiles, readDraft } from "$lib/draft";
 import { notices } from "$lib/notices.svelte";
 import { tallying } from "$lib/tallies";
+import { COUNTED_AFTER } from "$lib/waited.svelte";
 import StatusLine from "./StatusLine.fixture.svelte";
 import { panel } from "./panel.svelte";
 
@@ -1100,7 +1101,7 @@ test("work that drains at once is never counted", async () => {
 
   transport.unreachable(true);
   await client.tag("one", "kind/quote");
-  await vi.advanceTimersByTimeAsync(100);
+  await vi.advanceTimersByTimeAsync(COUNTED_AFTER - 100);
   expect(screen.queryByRole("button", { name: "1 waiting" })).toBeNull();
 
   await vi.advanceTimersByTimeAsync(200);
