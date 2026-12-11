@@ -2671,7 +2671,10 @@ test("a row a trigger tag files stays while the log hears of the firing before t
     return queued("one", "two")(request);
   });
   await client.templates.load();
-  const watching = client.actions.watch().subscribe(() => {});
+  const told: string[] = [];
+  const watching = client.actions.watch().subscribe((since) => {
+    for (const one of since.actions) told.push(one.id);
+  });
 
   render(Listed);
   await screen.findByText("one");
@@ -2691,7 +2694,7 @@ test("a row a trigger tag files stays while the log hears of the firing before t
   heard = true;
   client.actions.ask();
   await vi.waitFor(() => {
-    expect(asked().filter((one) => one === "GET /v1/actions")).toHaveLength(2);
+    expect(told).toEqual(["a1"]);
   });
   await tick();
 
@@ -2704,6 +2707,63 @@ test("a row a trigger tag files stays while the log hears of the firing before t
   expect(document.querySelector('[data-row="one"]')).toBe(row);
   expect(dropped()).toBe(false);
   watching.unsubscribe();
+});
+
+test("a row a trigger tag files stays while a tag put on it after is still to send", async () => {
+  let answer = (): void => {};
+  const answered = new Promise<void>((done) => (answer = done));
+  pool(async (request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/templates") {
+      return json(200, {
+        values: [
+          {
+            id: "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a90",
+            name: "Research",
+            destination: "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a77",
+            capability: "create",
+            arguments: {},
+            folder: "create",
+            triggerTag: "route/research",
+            fired: { records: 0 },
+          },
+        ],
+      });
+    }
+    if (route === "POST /v1/items/one/tag") {
+      const { tag } = (await request.clone().json()) as { tag: string };
+      if (tag === "idea") {
+        await answered;
+        return filedBy(["route/research", "idea"]);
+      }
+      return filedBy(["route/research"]);
+    }
+    return queued("one", "two")(request);
+  });
+  await client.templates.load();
+
+  render(Listed);
+  await screen.findByText("one");
+  const row = document.querySelector('[data-row="one"]')!;
+  const dropped = watchDropped(row);
+
+  const saying = tagged("one", "route/research");
+  const after = tagged("one", "idea");
+  const draining = client.drain();
+  await vi.waitFor(() => {
+    expect(
+      asked().filter((one) => one === "POST /v1/items/one/tag"),
+    ).toHaveLength(2);
+  });
+  await tick();
+
+  expect(read(client.queue).items.map((one) => one.id)).toEqual(["two"]);
+  expect(document.querySelector('[data-row="one"]')).toBe(row);
+  expect(dropped()).toBe(false);
+
+  answer();
+  await draining;
+  await Promise.all([saying, after]);
 });
 
 test("a row routed by hand, unselected, is the same row into its window", async () => {

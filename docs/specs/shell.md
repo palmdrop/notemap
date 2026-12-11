@@ -1634,11 +1634,13 @@ by its answers alone, never by a file name it made. *(Amended 2026-12-10.)* **Th
 item as the shell holds it now**, so a tag put on it in its window — a second trigger tag, most
 often — is drawn on it and in its tag sheet; it was drawn from what the list last held, and a
 tag put on after it left showed only after a reload. **And the row is kept while its route is
-made**: from the moment a route by hand is asked for, or the moment what carried a trigger tag
-reaches the pool, however long the outbox took to send it, until the shell has named the route.
+made**: from the moment a route by hand is asked for, or a trigger tag is put on it or sent with
+it, however long the outbox takes to send it, until the shell has named the route.
 The pool takes the item off the queue first, and a row dropped meanwhile and drawn again shut
 whatever was open on it, its tag sheet among them, and a capture sent with a trigger tag was gone
-before its window began. A tag that fired nothing lets the row go. *(Amended 2026-12-11.)* **Only
+before its window began. A tag that fired nothing lets the row go. *(Amended 2026-12-11; held from
+the gesture rather than from the send since the same day: a tag put on after the trigger tag, still
+unsent as the trigger tag's answer took the row off, left the row unheld.)* **Only
 the queue's own work comes back**: once a row has left, its window closed and the row let go, the
 queue forgets it, so an item routed again later — from the feed, from its own page — is not drawn
 on the queue in its new window. A row still selected when its window closes is not let go, and a
