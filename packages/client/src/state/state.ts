@@ -833,14 +833,13 @@ function reclassifiedBy(state: ClientState, action: Action): ClientState {
  * applied to the copy held as well.
  *
  * What arrived or returned is not placed here: an action carries no item to
- * place, so `heard` names what to read and the read places it. Nor does an
- * item with an operation still to send leave: that operation's answer moves
- * it, in the same change that takes it out of the outbox.
+ * place, so `heard` names what to read and the read places it. An item this
+ * client is sending an operation about is left to that operation's answer.
  */
 export function caughtUp(
   state: ClientState,
   actions: readonly Action[],
-  unsent: ReadonlySet<ItemId>,
+  sending: ReadonlySet<ItemId>,
 ): ClientState {
   let current = state;
   for (const action of actions) {
@@ -849,7 +848,7 @@ export function caughtUp(
     } else if (
       PROCESSING.has(action.kind) &&
       action.subject !== undefined &&
-      !unsent.has(action.subject)
+      !sending.has(action.subject)
     ) {
       current = leaving(current, action.subject, "queue");
     }

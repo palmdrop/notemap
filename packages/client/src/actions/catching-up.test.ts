@@ -18,9 +18,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function clientOver(handler: Handler) {
+function clientOver(handler: Handler, store = createMemoryStore()) {
   const transport = mockTransport(handler);
-  const client = createClient({ transport, store: createMemoryStore() });
+  const client = createClient({ transport, store });
   built.push(client);
   return { client, transport };
 }
@@ -263,8 +263,12 @@ describe("what the pool did while nobody was asking", () => {
     await client.enter("queue");
     await client.tag("one", "route/research");
 
-    const stop = watch(client);
+    const heard: ActionsSince[] = [];
+    const stop = watch(client, heard);
     await turn();
+    expect(
+      heard.flatMap((since) => since.actions.map((one) => one.id)),
+    ).toEqual(["a1"]);
     expect(ids(read(client.queue))).toEqual(["one", "two"]);
 
     const left: boolean[] = [];
@@ -284,6 +288,36 @@ describe("what the pool did while nobody was asking", () => {
     expect(ids(read(client.queue))).toEqual(["two"]);
     expect(left).toEqual([false]);
     watching.unsubscribe();
+    stop();
+  });
+
+  it("takes a row off the queue whose operation another process is sending", async () => {
+    vi.useFakeTimers();
+    const store = createMemoryStore();
+    await store.writeOperation({
+      id: "theirs",
+      operation: { kind: "tag", item: "one", tag: "route/research" },
+      at: "2026-09-08T09:59:00.000Z",
+      state: "sending",
+      until: "2999-01-01T00:00:00.000Z",
+    });
+    const { client, transport } = clientOver(
+      pool(anAction("a1", "template-fired", "one"), anAction("a0", "captured")),
+      store,
+    );
+
+    await client.enter("queue");
+    expect(read(client.undrained).has("one")).toBe(true);
+
+    const stop = watch(client);
+    await turn();
+
+    expect(ids(read(client.queue))).toEqual(["two"]);
+    expect(
+      transport.sent.filter(
+        (request) => routeOf(request) === "POST /v1/items/one/tag",
+      ),
+    ).toEqual([]);
     stop();
   });
 
