@@ -3,13 +3,11 @@
   import type { Item as Held } from "@notemap/client";
 
   /**
-   * What the queue last held of each item, kept across the surface being
-   * drawn again, so a row in its window survives leaving and coming back.
+   * What the queue last held of each item on it or kept, kept across the
+   * surface being drawn again, so a row in its window survives leaving and
+   * coming back.
    */
   const seen = new SvelteMap<string, Held>();
-
-  /** More than a session's windows, and the oldest let go past it. */
-  const REMEMBERED = 500;
 </script>
 
 <script lang="ts">
@@ -147,12 +145,6 @@
    */
   $effect(() => {
     for (const row of $queue.items) seen.set(row.id, row);
-    untrack(() => {
-      for (const id of seen.keys()) {
-        if (seen.size <= REMEMBERED) break;
-        seen.delete(id);
-      }
-    });
   });
   /** Items read for a window, once each; one whose read failed is asked again. */
   const asked: Record<string, true> = {};
@@ -172,7 +164,9 @@
             item.archived === undefined &&
             (item.routing === undefined ||
               item.routing.records === item.routing.pending);
-          if (first) seen.set(item.id, item);
+          if (first && untrack(() => keptIds.includes(item.id))) {
+            seen.set(item.id, item);
+          }
         },
         () => {
           delete asked[firing.item];
@@ -197,6 +191,18 @@
     ].join(" "),
   );
   const keptIds = $derived(windowed === "" ? [] : windowed.split(" "));
+  // An item no longer drawn here is forgotten: routed again later, from the
+  // feed or its own page, it was not this queue's work.
+  $effect(() => {
+    const keep = new Set([
+      ...$queue.items.map((row) => row.id),
+      ...keptIds,
+      ...(selected === undefined ? [] : [selected]),
+    ]);
+    untrack(() => {
+      for (const id of seen.keys()) if (!keep.has(id)) seen.delete(id);
+    });
+  });
   // Off the queue, a kept row is still the client's item: a tag put on it
   // in its window is drawn.
   $effect(() => {

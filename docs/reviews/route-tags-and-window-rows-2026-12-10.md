@@ -207,4 +207,4 @@ that happens needs designing.
 6. Fixed. The spec now says "do nothing until it asks".
 7. Fixed. An `afterEach` in `firing.test.ts` restores real timers.
 8. Fixed. The test comment is gone.
-9. Not changed here, as advised. Raised with the developer as a follow-up.
+9. Fixed here, at the developer's call. `seen` holds only what the queue draws: the rows on it, the kept ones, and the selected row. Anything else is forgotten, so the 500 cap is gone, and a window that closed while the queue was away is forgotten when it is drawn again. An item read after a reload is remembered only while it is still kept. Queue tests cover a route again after the row left, after the queue was away, after a reload read that outlived the window, and on a row still selected.

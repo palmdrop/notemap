@@ -1634,7 +1634,11 @@ made**: from the moment a route by hand is asked for, or the moment what carried
 reaches the pool, however long the outbox took to send it, until the shell has named the route.
 The pool takes the item off the queue first, and a row dropped meanwhile and drawn again shut
 whatever was open on it, its tag sheet among them, and a capture sent with a trigger tag was gone
-before its window began. A tag that fired nothing lets the row go.
+before its window began. A tag that fired nothing lets the row go. *(Amended 2026-12-11.)* **Only
+the queue's own work comes back**: once a row has left, its window closed and the row let go, the
+queue forgets it, so an item routed again later — from the feed, from its own page — is not drawn
+on the queue in its new window. A row still selected when its window closes is not let go, and a
+route made on it then keeps it as the first did.
 
 #### The process surface
 

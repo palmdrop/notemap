@@ -2524,14 +2524,14 @@ test("a tag put on a row in its window is drawn on it", async () => {
 
   render(Listed);
   await screen.findByText("one");
-  await client.tag("one", "route/research");
-  await client.drain();
   firings.opened({
     record: "r1",
     item: "one",
     name: "Research",
     until: Date.now() + 10_000,
   });
+  await client.tag("one", "route/research");
+  await client.drain();
   expect(read(client.queue).items.map((one) => one.id)).toEqual(["two"]);
   await screen.findByText(/Routing by/);
 
@@ -2657,16 +2657,10 @@ test("a route's row leaves once its window has closed", async () => {
 
   render(Listed);
   await screen.findByText("one");
-  const record = await client.routing.route("one", {
+  await routeHere("one", {
     destination: "vault",
     capability: "create",
     arguments: {},
-  });
-  firings.opened({
-    record: record.id,
-    item: "one",
-    name: "Vault",
-    until: Date.parse(record.until ?? ""),
   });
   expect(read(client.queue).items.map((one) => one.id)).toEqual(["two"]);
   await screen.findByText(/Routing by/);
@@ -2675,6 +2669,145 @@ test("a route's row leaves once its window has closed", async () => {
   await vi.waitFor(() => {
     expect(document.querySelector('[data-row="one"]')).toBeNull();
   });
+});
+
+/** A pool queuing "one" and "two" until "one" is routed, each route a record of its own. */
+function routing() {
+  let routed = 0;
+  pool((request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/queue") {
+      return json(200, {
+        values: (routed === 0 ? ["one", "two"] : ["two"]).map((id) =>
+          anItem(id),
+        ),
+      });
+    }
+    if (route === "POST /v1/items/one/route") {
+      routed += 1;
+      return json(200, {
+        id: `r${routed}`,
+        item: "one",
+        at: new Date().toISOString(),
+        state: "pending",
+        until: new Date(Date.now() + 10_000).toISOString(),
+        target: {
+          kind: "destination",
+          destination: "vault",
+          capability: "create",
+          arguments: {},
+        },
+      });
+    }
+    return json(200, { values: [] });
+  });
+}
+
+const BY_HAND = {
+  destination: "vault",
+  capability: "create",
+  arguments: {},
+} as const;
+
+test("an item routed again once its row has left is not drawn back on the queue", async () => {
+  routing();
+  render(Listed);
+  await screen.findByText("one");
+
+  await routeHere("one", BY_HAND);
+  await screen.findByText(/Routing by/);
+  firings.closed("r1");
+  await vi.waitFor(() => {
+    expect(document.querySelector('[data-row="one"]')).toBeNull();
+  });
+
+  // From the feed or its own page: not this queue's work.
+  const again = routeHere("one", BY_HAND);
+  await tick();
+  expect(document.querySelector('[data-row="one"]')).toBeNull();
+  await again;
+  await tick();
+  expect(firings.open.map((firing) => firing.record)).toEqual(["r2"]);
+  expect(document.querySelector('[data-row="one"]')).toBeNull();
+});
+
+test("an item whose window closed while the queue was away is not drawn back when routed again", async () => {
+  routing();
+  const first = render(Listed);
+  await screen.findByText("one");
+  await routeHere("one", BY_HAND);
+  await screen.findByText(/Routing by/);
+  first.unmount();
+  firings.closed("r1");
+
+  render(Listed);
+  await screen.findByText("two");
+  await routeHere("one", BY_HAND);
+  await tick();
+  expect(firings.open.map((firing) => firing.record)).toEqual(["r2"]);
+  expect(document.querySelector('[data-row="one"]')).toBeNull();
+});
+
+test("an item read for a route whose window has passed is not drawn when routed again", async () => {
+  let answer = (): void => {};
+  const reading = new Promise<void>((done) => (answer = done));
+  pool(async (request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/items/one") {
+      await reading;
+      return json(200, anItem("one"));
+    }
+    if (route === "GET /v1/queue") {
+      return json(200, { values: [anItem("two")] });
+    }
+    return json(200, { values: [] });
+  });
+  render(Listed);
+  await screen.findByText("two");
+
+  // Reopened after a reload, its window over before the item is read.
+  firings.opened({
+    record: "r1",
+    item: "one",
+    name: "Vault",
+    until: Date.now() + 10_000,
+  });
+  await vi.waitFor(() => {
+    expect(asked()).toContain("GET /v1/items/one");
+  });
+  firings.closed("r1");
+  answer();
+  await vi.waitFor(() => {
+    expect(document.querySelector('[data-row="one"]')).toBeNull();
+  });
+  await new Promise((done) => setTimeout(done, 0));
+
+  firings.opened({
+    record: "r2",
+    item: "one",
+    name: "Vault",
+    until: Date.now() + 10_000,
+  });
+  await tick();
+  expect(document.querySelector('[data-row="one"]')).toBeNull();
+});
+
+test("a selected row routed again after its window keeps its row through the new one once let go", async () => {
+  routing();
+  render(Listed);
+  await screen.findByText("one");
+  await open(0);
+
+  await routeHere("one", BY_HAND);
+  firings.closed("r1");
+  await tick();
+  expect(document.querySelector('[data-row="one"]')).not.toBeNull();
+
+  await routeHere("one", BY_HAND);
+  await fireEvent.keyDown(window, { key: "Escape" });
+  await tick();
+  expect(document.querySelector('[data-row="one"]')).not.toBeNull();
+  await screen.findByText(/Routing by/);
 });
 
 test("on a phone holding a row selects it, and says the hint no more", async () => {
