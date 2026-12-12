@@ -151,3 +151,19 @@ adapter's arguments schema". `PLACEHOLDER_FIELD` lives on settings and account s
   (`apps/daemon/src/accounts/check.ts`, at startup and on store), arguments (`routing/prepare.ts`,
   `templates/report.ts`) and config.toml payload types (`payload.ts`) all go through the single
   ajv validator, which declares every entry of `ANNOTATIONS`. No path compiles a schema without it.
+
+---
+
+## Resolution
+
+Checked 2026-12-12 against this branch; the files have been edited since (`3e0ddc2b`, `#134`, `#135`, `#142`), so the evidence is the current code.
+
+1. **Fixed.** `apps/ui/src/components/feed/Feed.svelte:133-143`: `stood` records the order and key it was measured in, and `stoodHere()` returns it only for the same `$feed.order` and `$feed.by`. The test at `Feed.test.ts:870` ("a selected row is drawn where a turned feed puts it") covers it.
+2. **Fixed.** WebDAV `root` carries no placeholder (`packages/adapters/destination-webdav/src/settings.ts`; only `credentials.ts:23`, the address, has one). `docs/specs/core.md:1704-1706` states the rule: where blank is a value, the placeholder is what blank comes out as, or there is none.
+3. **Fixed.** `docs/specs/shell.md:3554`: "The placeholder itself is never sent; what a blank field sends is unchanged." The test is named for the optional case (`apps/ui/src/components/settings/Destinations.test.ts:361`).
+4. **Fixed.** `docs/specs/core.md:1706-1707`: "the forms for arguments do not draw it, since their placeholder already says whether the field is required."
+5. **Fixed.** `Feed.svelte:133-135`: one `$state<{ id; at; order; by } | undefined>`.
+6. **Fixed.** `packages/adapters/schema-ajv/src/validator.test.ts:188-199` accepts a word and throws on `""` and on `true`.
+7. **Fixed.** `apps/ui/src/components/settings/Accounts.test.ts:128` asserts the `placeholder` attribute.
+8. **Fixed.** `packages/core/src/pool/destinations/vocabulary.ts:5` reads "an adapter's schemas".
+9. **Fixed.** `Feed.test.ts` has one helper, `drawn()` (`:77`); no copy remains.

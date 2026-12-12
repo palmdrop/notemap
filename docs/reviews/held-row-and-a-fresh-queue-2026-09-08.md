@@ -225,3 +225,21 @@ were defects in `walk`.
 
 **2026-09-09**: 1–7, 10 and 11 are fixed, 9 is withdrawn, 8 is accepted as self-healing.
 `pnpm -r --silent test`, `typecheck`, `lint` and `pnpm test:stack` (65 passed) are green.
+
+---
+
+## Resolution
+
+Checked 2026-12-12 against this branch. The shell was rebuilt in `3e0ddc2b` and `Queue.svelte` is no longer the file the review read, so UI findings are judged by what the tree holds now.
+
+1. **Fixed.** No reference to `lingering` remains under `apps/ui/src`, and `pnpm typecheck` (svelte-check included) is green on this branch.
+2. **Fixed.** Same evidence: svelte-check is green, and the review's `Queue.svelte:81` is gone with the rebuild.
+3. **Fixed.** `packages/client/src/cache.test.ts` carries "stays on the pool's page through a turn" and passes with the full suite (`pnpm -r --no-sort --silent test` exits 0). The two `apps/ui` assertions were rewritten (`3b860b42`) and pass.
+4. **Fixed.** `pnpm lint` is green on this branch.
+5. **Fixed.** `packages/client/src/surfaces/reads.ts:123` (`stillHeld`), used at `:197`. `reads.test.ts:36` ("does not carry back a row that left the surface while it was").
+6. **Fixed.** `reads.ts:112` (`whileReading`), used at `:180`. `reads.test.ts:245` ("leaves the surface no position the new order cannot be read from").
+7. **Fixed.** `packages/client/src/state/state.ts:579` (`rejoined`), called from `reads.ts:213`.
+8. **Won't fix.** The review's own note: "Accepted 2026-09-09. Left to self-heal; the fallback stays recorded in the plan's Unknowns."
+9. **Won't fix.** Withdrawn in the review itself ("Wrong on my part"): the wire type of `Action.kind` is `string`.
+10. **Fixed.** `rank` is exported (`packages/client/src/state/state.ts:354`) and the shell compares ranks through it (`apps/ui/src/lib/held.ts:13`).
+11. **Unverified.** The `svelte:window` Escape handler on `Queue.svelte` the review read does not exist after the rebuild. `Escape` is now handled per control (`ItemHead.svelte:54`, `TagSet.svelte:517`, `PathLine.svelte:377`, `FilterPanel.svelte:306`). I did not trace whether the open row closes on `esc` pressed inside a field in the new shell.

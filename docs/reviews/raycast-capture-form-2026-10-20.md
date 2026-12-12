@@ -128,3 +128,17 @@ extension could not produce such a capture. The asset count is in the payload, s
   says so.
 - **Plan `Status: In progress`** — every task is done, but the hand check in Raycast is still
   outstanding.
+
+---
+
+## Resolution
+
+Checked 2026-12-12 against this branch. Paths are under `apps/raycast-extension/src/` unless they say otherwise.
+
+1. **Fixed.** `capture.tsx:57-63` restores into a field only where it is still empty ("what was typed first wins").
+2. **Fixed.** `lib/draft.ts:62-85`: one write at a time and only the latest waits behind it, with a drop never overtaken by a keep; tested at `lib/draft.test.ts:64,82`.
+3. **Fixed.** `keep` and `drop` never reject (`lib/draft.ts:12-16`, failures are logged), so `leaving` cannot throw at `capture.tsx:204`. A failed read sets `restored` to false (`:61-67`), and the keep effect writes only when `restored === true` (`:80`), so it cannot wipe the draft. `read` has a rejection handler.
+4. **Fixed.** `capture.tsx:44,80,183`: `sent` is set at the start of the submit and turns the keep effect into a no-op; it is cleared on failure (`:197`).
+5. **Fixed.** `CONTEXT.md:45-50` says "The Raycast form keeps one too, across launches, without its attachments", and `docs/specs/shell.md:197` carries the dated entry for 2026-10-20.
+6. **Fixed.** `packages/capture/src/outbox.ts:55` (`about`) answers "1 attachment" / "3 attachments"; `packages/capture/src/outbox.test.ts:62-63`.
+7. **Fixed.** `lib/draft.test.ts:111` ("goes on writing after a write that failed"); `lib/submitting.test.ts:107-118` asserts that `client.capture` received `text: ""` and the asset.

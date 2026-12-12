@@ -102,3 +102,16 @@ spaces in it is odd rather than wrong.
   and the module is synchronous; there is nothing to wait for.
 - **The remount test does not assert the text survives the remount** — the text path is covered
   by the "starts from the draft" case through storage, which is the same path a remount takes.
+
+---
+
+## Resolution
+
+Checked 2026-12-12 against the code on this branch, with `b7507b92` as the commit that took the review.
+
+1. **Fixed.** `docs/plans/capture-draft.md:14,48` now say the picture is held in memory and at module scope, and that nothing about it is written (`b7507b92` touches the plan).
+2. **Won't fix.** The review's own note: "Accepted 2026-09-22 — the developer keeps the todo edits on this branch."
+3. **Fixed.** `b7507b92` changes `docs/specs/shell.md` (5 lines), which is the wrap. The line number has since moved with later edits, so the line itself was not re-found.
+4. **Fixed.** `apps/ui/src/lib/draft.ts:38-40` dedupes with `new Set(held.tags)` in `readDraft`.
+5. **Fixed.** `apps/ui/src/lib/draft.ts:67-70` (`writeDraft`) treats whitespace-only text with no tags as empty.
+6. **Fixed.** `apps/ui/src/lib/draft.ts:20`: `EMPTY` is a plain `const`, no longer exported.

@@ -1,7 +1,7 @@
 # Review: Shell minor changes after use — `agent/shell-minor-changes`
 
 **Date**: 2026-09-15
-**Status**: Resolved — 1–11 and 13 addressed on the branch the same day (the queue foot test now
+**Status**: Partially addressed — 1–11 and 13 addressed on the branch the same day (the queue foot test now
 tells the selected foot from the cells; the preview-place-undefined and the block-`undo` fold cases
 in 13 were left); 12 partly.
 **Scope**: `packages/core/src/pool/routing/route.ts`, `packages/adapters/store-sqlite/src/mapping.ts`,
@@ -217,4 +217,18 @@ index, or leave it and accept the coverage is thin.
 
 ## Resolution
 
-<!-- Add once findings are addressed, and flip **Status** above. -->
+Checked 2026-12-12 against this branch. The shell was rebuilt in `3e0ddc2b`, so findings about components that no longer have the shape the review read are marked Unverified, with what I looked at. Paths are under `apps/ui/src/` unless they say otherwise.
+
+1. **Fixed.** `components/primitives/controls/TagSet.svelte`: `moved` is gone, and `walk` (`:461-469`) starts from row 0 or the last row when nothing is marked. `controls.test.ts:248` ("the first arrow from an empty line lands on the first row, not on a dead press").
+2. **Fixed.** `TagSet.svelte:135,505-512`: `at` starts `undefined`, and `Enter` with nothing marked closes the line (`done()`).
+3. **Unverified.** `Rail.svelte` and `Body.svelte` under `components/primitives/register/` carry no `border-t` or `border-transparent` any more; I did not trace whether a selected row still moves by a pixel in the new layout.
+4. **Unverified.** The read-only place and its `beside` fields were part of a `Process.svelte` that has been replaced by the route page in steps (`components/process/Process.svelte:40`). Not traced.
+5. **Fixed.** `lib/forecast.ts:97` exports `leafOf`. I did not check the second half (the name from a rewrite's content).
+6. **Fixed.** `lib/action-log.ts:270` reads `target === "user"` from the cancelled action's detail.
+7. **Fixed.** `docs/specs/shell.md` lists shipments as `- YYYY-MM-DD — **Title.**` items, and `**Last updated**` is 2026-12-09 (`:4`).
+8. **Fixed.** The "Absolute rather than in flow" comment is gone from `TagSet.svelte`.
+9. **Unverified.** The `×` was reworked (`TagSet.svelte:609`, `remove {name}`); I did not trace when it clears.
+10. **Unverified.** Same: the inert tag's markup changed and I did not read what a screen reader is given for it.
+11. **Fixed.** `TagSet.svelte:320,382` check `names` as well as the entries, so a carried tag's name is not offered as new.
+12. **Unverified.** `Queue.test.ts` and `Block.test.ts` as the review read them no longer exist in that form (`Block.test.ts` was deleted in `3e0ddc2b`). The review's Status already says "12 partly".
+13. **Still open.** `components/process/Process.test.ts:601` covers an untouched template committing as the template. I found no test for a place that must not read `Vault / undefined`, and none for `↓` after a hover (`components/primitives/controls/controls.test.ts` has no hover case), and `Block.test.ts` is gone. The Status line says two of the cases "were left".
