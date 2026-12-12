@@ -160,8 +160,24 @@ test("draws an image inside a link as its words, not a second link", () => {
   expect(html.querySelector("a")?.textContent).toBe("badge");
 });
 
-test("lists an image's address among the links", () => {
-  expect(links("![x](https://example.org/x.png)")).toEqual([
-    "https://example.org/x.png",
-  ]);
+test("leaves an image's address out of the links, which are previewed", () => {
+  expect(
+    links("![x](https://example.org/x.png) and https://example.org/page"),
+  ).toEqual(["https://example.org/page"]);
+});
+
+test("draws an image with no alt text inside a link as the link's own address", () => {
+  const html = drawn("[![](https://a.example/x.png)](https://b.example/)");
+
+  expect(html.querySelector("img")).toBeNull();
+  const link = html.querySelector("a");
+  expect(link?.textContent).toBe("https://b.example/");
+  expect(link?.getAttribute("href")).toBe("https://b.example/");
+});
+
+test("draws no link at all where an image with no alt text is all there was of it", () => {
+  const html = drawn("[![](javascript:alert(1))]()");
+
+  expect(html.querySelector("img")).toBeNull();
+  expect(html.querySelector("a")).toBeNull();
 });

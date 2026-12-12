@@ -22,24 +22,37 @@ export function rendered(text: string): string {
     htmlExtensions: [gfmAutolinkLiteralHtml()],
   });
 
+  const wrapping = new Set<Element>();
   for (const image of holder.content.querySelectorAll("img")) {
     const address = image.getAttribute("src") ?? "";
-    const words = image.getAttribute("alt") || address;
+    const alt = image.getAttribute("alt") ?? "";
+    const outer = image.closest("a");
 
+    if (outer !== null) {
+      wrapping.add(outer);
+      if (alt === "") image.remove();
+      else image.replaceWith(alt);
+      continue;
+    }
+
+    const words = alt || address;
     if (words === "") {
       image.remove();
       continue;
     }
 
-    if (image.closest("a") !== null) {
-      image.replaceWith(words);
-      continue;
-    }
-
     const link = document.createElement("a");
     link.setAttribute("href", address);
+    link.setAttribute("data-image", "");
     link.textContent = words;
     image.replaceWith(link);
+  }
+
+  for (const link of wrapping) {
+    if ((link.textContent ?? "").trim() !== "") continue;
+    const address = link.getAttribute("href") ?? "";
+    if (address === "") link.remove();
+    else link.textContent = address;
   }
 
   for (const link of holder.content.querySelectorAll("a[href]")) {
@@ -73,12 +86,16 @@ export function rendered(text: string): string {
   return holder.innerHTML;
 }
 
-/** Every address the rendered text would let a reader follow, each once, in the order written. */
+/**
+ * Every address the rendered text would let a reader follow, each once, in
+ * the order written. An image's is left out: it is for following, never for
+ * previewing, which would fetch it.
+ */
 export function links(text: string): string[] {
   const holder = document.createElement("template");
   holder.innerHTML = rendered(text);
-  const hrefs = [...holder.content.querySelectorAll("a[href]")].map(
-    (link) => link.getAttribute("href") ?? "",
-  );
+  const hrefs = [
+    ...holder.content.querySelectorAll("a[href]:not([data-image])"),
+  ].map((link) => link.getAttribute("href") ?? "");
   return [...new Set(hrefs)];
 }
