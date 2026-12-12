@@ -5,10 +5,9 @@ import { MAX_WORDS } from "@notemap/text";
 
 import { readRefusal, saidBy, Unreachable } from "../errors";
 import type { Writable } from "../observable/observable";
+import { readBack } from "#state/read-back";
 import {
-  answerStands,
   belongs,
-  cached,
   emptyPage,
   filterFor,
   filterOf,
@@ -183,14 +182,20 @@ async function walk(
 
   try {
     const slice = await read(api, surface, page);
-    state.update((current) => {
-      const unsent = undrained(current.outbox);
-      const standing = slice.values.filter((item) =>
-        answerStands(current, item, unsent),
+    state.update((before) => {
+      const unsent = undrained(before.outbox);
+      const current = readBack(
+        before,
+        slice.values.map((item) => item.id),
+        slice.values,
+        unsent,
       );
-      const items = cached(current, standing);
+      const { items } = current;
+      const standing = slice.values.filter(
+        (item) => items.get(item.id) === item,
+      );
       const held = answering(current, surface, page);
-      if (held === undefined) return { ...current, items };
+      if (held === undefined) return current;
 
       // The pool says what is on the page, except where a copy is kept over
       // its answer: that is on the page only where the kept copy belongs.
@@ -206,7 +211,7 @@ async function walk(
       });
 
       return withReading(
-        { ...current, items },
+        current,
         surface,
         withUnsent(
           surface,

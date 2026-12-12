@@ -2422,6 +2422,7 @@ test("a route in its window keeps its row, counting down with Cancel", async () 
       cancelled.push(route);
       return json(200, {});
     }
+    if (route === "GET /v1/items/one") return json(200, anItem("one"));
     return json(200, { values: [] });
   });
 
@@ -2926,7 +2927,17 @@ test("an item read for a route whose window has passed is not drawn when routed 
     const route = routeOf(request);
     if (route === "GET /v1/items/one") {
       await reading;
-      return json(200, anItem("one"));
+      return json(
+        200,
+        anItem("one", {
+          routing: {
+            records: 1,
+            pending: 1,
+            to: [{ kind: "destination", destination: "vault" }],
+            templates: [],
+          },
+        }),
+      );
     }
     if (route === "GET /v1/queue") {
       return json(200, { values: [anItem("two")] });

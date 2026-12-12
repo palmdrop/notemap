@@ -536,6 +536,7 @@ describe("what arrived from elsewhere", () => {
           anAction("a1", "captured", "filed"),
           anAction("a0", "captured"),
         ],
+        feed: { values: [anItem("two"), anItem("one")] },
         items: { filed: fresh("filed", { routing: ROUTED }) },
       }),
     );
@@ -546,7 +547,7 @@ describe("what arrived from elsewhere", () => {
     await turn();
 
     expect(ids(read(client.queue))).toEqual(["one", "two"]);
-    expect(ids(read(client.feed))).toEqual(["filed"]);
+    expect(ids(read(client.feed))).toEqual(["filed", "two", "one"]);
     stop();
   });
 

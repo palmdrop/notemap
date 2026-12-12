@@ -33,13 +33,12 @@ import { MAX_BATCH } from "#state/batches";
 import { hydrate } from "#state/hydrate";
 import { persist } from "#state/persist";
 import { retained } from "#state/retention";
+import { readBack } from "#state/read-back";
 import {
-  answerStands,
   cached,
   caughtUp,
   drawnFrom,
   emptyState,
-  forget,
   forgotten,
   fromCache,
   processed,
@@ -421,42 +420,25 @@ export function createClient(config: ClientConfig): Client {
     }
   }
 
-  /**
-   * What the pool holds for an item, over whatever was drawn for it. An item
-   * the pool does not have is forgotten: the operation that drew it was refused
-   * and nothing will ever claim it.
-   */
-  async function reread(id: ItemId): Promise<void> {
-    const item = await fetched(id);
+  /** The read-back of `ids`, against what is still to send as it lands. */
+  function readBackOf(ids: readonly ItemId[], answered: readonly Item[]): void {
     state.update((current) =>
-      item === undefined ? forget(current, id) : settle(current, item),
+      readBack(current, ids, answered, undrained(current.outbox)),
     );
   }
 
-  /**
-   * `reread` for several items in one request, settled only where nothing has
-   * moved on while it was out: an operation queued since keeps its optimistic
-   * copy, and one that landed since keeps the newer answer it brought.
-   */
+  async function reread(id: ItemId): Promise<void> {
+    const item = await fetched(id);
+    readBackOf([id], item === undefined ? [] : [item]);
+  }
+
   async function rereadAll(ids: readonly ItemId[]): Promise<void> {
     if (ids.length === 0) return;
 
     const { values } = await answered(
       api.GET("/v1/items", { params: { query: { id: [...ids] } } }),
     );
-    const fresh = new Map(values.map((item) => [item.id, item]));
-
-    state.update((current) => {
-      const unsent = undrained(current.outbox);
-      let next = current;
-      for (const id of ids) {
-        if (unsent.has(id)) continue;
-        const item = fresh.get(id);
-        if (item === undefined) next = forget(next, id);
-        else if (answerStands(next, item, unsent)) next = settle(next, item);
-      }
-      return next;
-    });
+    readBackOf(ids, values);
   }
 
   /**
@@ -636,12 +618,9 @@ export function createClient(config: ClientConfig): Client {
       after(async () => {
         try {
           const item = await fetched(id);
-          if (item !== undefined) {
-            state.update((current) => ({
-              ...current,
-              items: cached(current, [item]),
-            }));
-          }
+          // The pool's copy is what was asked for, even where the cache keeps
+          // its own over it.
+          readBackOf([id], item === undefined ? [] : [item]);
           return { fromCache: false, ...(item === undefined ? {} : { item }) };
         } catch (error) {
           // The cached copy is kept rather than dropped: nothing the pool
@@ -816,14 +795,11 @@ export function createClient(config: ClientConfig): Client {
           counts.stale();
         }),
       reread: async (item) => {
-        const held = await fetched(item).catch(() => undefined);
-        if (held === undefined) return;
-        await after(() =>
-          state.update((current) => ({
-            ...current,
-            items: cached(current, [held]),
-          })),
-        );
+        const held = await fetched(item).catch(() => null);
+        if (held === null) return;
+        await after(() => {
+          readBackOf([item], held === undefined ? [] : [held]);
+        });
       },
     }),
 

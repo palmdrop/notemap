@@ -5,9 +5,14 @@ import { createMemoryStore } from "./adapters/memory-store";
 import { createClient } from "./client";
 import { Refused, Unreachable } from "./errors";
 import type { PendingOperation } from "#outbox/operations";
-import { read } from "#testing/observing";
+import { read, until } from "#testing/observing";
 import { anItem, asked, routeOf, stoppedClock } from "#testing/pool";
-import { json, mockTransport, refusal, type Handler } from "#testing/transport";
+import {
+  json,
+  mockTransport,
+  refusal,
+  type Handler,
+} from "#testing/transport";
 import type { Client, ListState } from "./types";
 
 const clock = stoppedClock();
@@ -479,6 +484,25 @@ describe("routing", () => {
       if (route === "GET /v1/items/one/routing") {
         return json(200, { values: held().map(record) });
       }
+      if (route === "GET /v1/items/one") {
+        const standing = held().length;
+        return json(
+          200,
+          anItem(
+            "one",
+            standing === 0
+              ? {}
+              : {
+                  routing: {
+                    records: standing,
+                    pending: 0,
+                    to: [{ kind: "user" }],
+                    templates: [],
+                  },
+                },
+          ),
+        );
+      }
       if (route === "POST /v1/routing/record-1/cancel") {
         return new Response(null, { status: 204 });
       }
@@ -626,6 +650,7 @@ describe("routing", () => {
           values: [{ ...record("record-2"), withdrawnAt: "earlier" }],
         });
       }
+      if (route === "GET /v1/items/one") return json(200, anItem("one"));
       if (route === "POST /v1/routing/record-1/cancel") {
         return new Response(null, { status: 204 });
       }
@@ -1118,5 +1143,116 @@ describe("the store", () => {
     expect((await store.readItems()).map((item) => item.id)).toEqual([
       optimistic.id,
     ]);
+  });
+});
+
+const ids = (list: ListState) => list.items.map((item) => item.id);
+
+describe("a read-back", () => {
+  /**
+   * A queue of `one`, whose tag request waits until released, and whose read
+   * of `one` answers whatever `copy` holds.
+   */
+  function poolTagging(copy: () => Item) {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { client, transport } = clientOver(async (request) => {
+      const route = routeOf(request);
+      if (route === "GET /v1/queue")
+        return json(200, { values: [anItem("one")] });
+      if (route === "GET /v1/items/one") return json(200, copy());
+      if (route === "GET /v1/items/one/routing")
+        return json(200, { values: [] });
+      if (route === "POST /v1/routing/record-1/cancel")
+        return new Response(null, { status: 204 });
+      if (route === "POST /v1/items/one/tag") {
+        await gate;
+        return json(200, anItem("one", { tags: [TAGGED] }));
+      }
+      return json(200, { values: [] });
+    });
+    return { client, transport, release };
+  }
+
+  const TAGGED = {
+    name: "reading",
+    by: { kind: "person" },
+    addedAt: "2026-08-17T12:00:00.000Z",
+  } as const;
+
+  const tagsOf = (client: Client) =>
+    read(client.held("one"))?.tags?.map((tag) => tag.name);
+
+  it("keeps an unsent tag drawn on an item that is opened, and answers the pool's copy", async () => {
+    const { client, transport, release } = poolTagging(() => anItem("one"));
+    await client.loadQueue();
+
+    await client.tag("one", "reading");
+    await until(() =>
+      transport.sent.some((one) => routeOf(one) === "POST /v1/items/one/tag"),
+    );
+    const opened = await client.item("one");
+
+    expect(opened.item?.tags).toEqual([]);
+    expect(tagsOf(client)).toEqual(["reading"]);
+
+    release();
+    await client.drain();
+  });
+
+  it("takes an item opened as processed off the queue", async () => {
+    const { client } = poolTagging(() =>
+      anItem("one", {
+        modifiedAt: "2026-08-17T13:00:00.000Z",
+        archived: { archivedAt: "2026-08-17T13:00:00.000Z" },
+      }),
+    );
+    await client.loadQueue();
+    expect(ids(read(client.queue))).toEqual(["one"]);
+
+    await client.item("one");
+
+    expect(ids(read(client.queue))).toEqual([]);
+  });
+
+  it("takes an item a feed page answers as processed off the queue", async () => {
+    const archived = anItem("one", {
+      modifiedAt: "2026-08-17T13:00:00.000Z",
+      archived: { archivedAt: "2026-08-17T13:00:00.000Z" },
+    });
+    const { client } = clientOver((request) => {
+      const route = routeOf(request);
+      if (route === "GET /v1/queue")
+        return json(200, { values: [anItem("one")] });
+      if (route === "GET /v1/feed") return json(200, { values: [archived] });
+      return json(200, { values: [] });
+    });
+    await client.loadQueue();
+    expect(ids(read(client.queue))).toEqual(["one"]);
+
+    await client.loadFeed();
+
+    expect(ids(read(client.queue))).toEqual([]);
+  });
+
+  it("keeps an unsent tag drawn when routing reads the item again", async () => {
+    const { client, transport, release } = poolTagging(() => anItem("one"));
+    await client.loadQueue();
+
+    await client.tag("one", "reading");
+    await until(() =>
+      transport.sent.some((one) => routeOf(one) === "POST /v1/items/one/tag"),
+    );
+    await client.routing.cancel("record-1", "one");
+
+    expect(
+      transport.sent.filter((one) => routeOf(one) === "GET /v1/items/one"),
+    ).toHaveLength(1);
+    expect(tagsOf(client)).toEqual(["reading"]);
+
+    release();
+    await client.drain();
   });
 });

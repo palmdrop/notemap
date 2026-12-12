@@ -528,8 +528,10 @@ A client presents four surfaces, each a thin projection of core:
   was the pool's answer or the client's own copy, and what went wrong where the pool did not
   answer — the same three things a surface reports, about one item. An item the pool answers *no
   such item* for is an absent item with no failure beside it: the pool decided, and a link that
-  outlives what it names is not a failure of anything. The cached copy is kept either way, an
-  answer about the pool being no statement about what this client holds. What the client holds is
+  outlives what it names is not a failure of anything. What the pool answered is a
+  [read-back](#how-the-cache-is-written) *(2026-12-12)*: `item` answers the pool's copy, while the
+  cache keeps its own where an operation on the item is still to send, and an item opened as
+  processed leaves the queue. A pool that did not answer leaves the cached copy as it was. What the client holds is
   then followed rather than re-read (`held`), so a mutation made where one item is drawn marks it
   the way it marks a row.
 
@@ -600,9 +602,8 @@ processed — routed or archived — which the pool decides, not the scroll.
   order being left, so a turn that fails gives them up rather than claiming an order its position
   is not in.
 - **A read does not take back what moved on while it was out** *(2026-12-05)*. A page's answer
-  is folded over the cache on the terms the watcher's reads are: an item with an operation still
-  to send keeps its optimistic copy, and one whose held copy is newer than the answer keeps that.
-  A kept copy is on the page only where it belongs there, so an item archived as the queue is read
+  is a [read-back](#how-the-cache-is-written), so each item it names is settled onto every page it
+  belongs on, the other surface's included, except where the held copy is kept. A kept copy is on the page only where it belongs there, so an item archived as the queue is read
   again — come back to before the archive has reached the pool, or reached it after the read was
   asked — stays off the queue rather than being drawn again until the archive's own answer takes it
   away. The other way round, an item an operation still to send puts on a page — a capture, an
@@ -808,10 +809,9 @@ from its first read.
     may now belong in a window that never had it. Whether it is work again is the read's to say.
 
   Not where an operation on the item is still to send, nor a revision of an item with an edit still
-  to send, that revision being the edit landing. **The answer is applied only where nothing moved
-  on while the read was out**: an item with an operation queued since keeps its optimistic copy,
-  and one whose held copy is newer than the answer keeps it. An item the pool leaves out of its
-  answer is forgotten, as a single read answered `no-such-item` forgets one.
+  to send, that revision being the edit landing. The answer is a
+  [read-back](#how-the-cache-is-written): an item with an operation queued while the read was out
+  keeps its optimistic copy, and an item the pool leaves out of its answer is forgotten.
 - **It says which items arrived from elsewhere** *(added 2026-10-09)*. A report carries `arrived`
   beside `actions`: the captures and revisions it is reading because this client did not hold them.
   It is the shell's way to tell another device's capture from its own without reaching into the
@@ -1024,7 +1024,8 @@ assumes.
 **Withdrawing and reinstating settle the item from the pool's own copy** (added 2026-10-26). Either
 one moves the item's routing summary, its tags (a trigger tag comes off or goes back on) and when
 it was processed, all at once, so the client reads the item again after the answer and places it
-where it now belongs rather than folding the change in by hand. A summary the client works out
+where it now belongs rather than folding the change in by hand. That read, and the one after a
+cancel, is a [read-back](#how-the-cache-is-written). A summary the client works out
 from records leaves withdrawn ones out, as the pool's does. `presence` is a passthrough, asked
 every time and kept by nothing: its answer is about the destination now.
 
@@ -1142,9 +1143,10 @@ that did not land, which is still dropped rather than allowed to stop the writes
 **A refusal with nothing to reverse is settled from the pool** (2026-08-25,
 [ADR 24](../adr/0024-a-refusal-after-a-restart-is-settled-from-the-pool.md)). A reversal is a
 closure made when the operation was applied, and an operation read back from the store has none. So
-where a refusal cannot be rolled back the client re-reads the item and folds the pool's answer over
-whatever was drawn for it — an item the pool does not have is forgotten, which is what a refused
-capture needs. The re-read is safe because a refusal means the pool answered, so it is reachable
+where a refusal cannot be rolled back the client re-reads the item, and the answer is a
+[read-back](#how-the-cache-is-written) — an item the pool does not have is forgotten, which is what
+a refused capture needs. A refused operation is not one still to send, so the answer replaces what
+it drew unless another operation on the item is still waiting, whose own answer then settles it. The re-read is safe because a refusal means the pool answered, so it is reachable
 exactly when it is needed.
 
 **Draining and reconciliation.** An operation is applied optimistically, then confirmed against the
@@ -1447,6 +1449,26 @@ a surface holding no rows the pool gave it is **drawn from the cache** instead o
 - Nothing places an item into a cache-drawn surface. Placement by rank is for a page with a window
   ([the queue](#the-queue)); a cache-drawn surface reads the cache itself, so an arrival is in it
   by being cached at all.
+
+### How the cache is written
+
+*(2026-12-12, [plan](../plans/client-cache-and-catching-up.md).)* Two things write the pool's
+answer into the cache, and they follow different rules.
+
+- **An operation's own answer is settled.** The pool replied to something this client sent, so
+  the answer replaces the optimistic copy and the item goes onto every page it belongs on and off
+  every page it does not ([draining and reconciliation](#the-outbox)).
+- **What a read answers is a read-back** ([CONTEXT.md](../../CONTEXT.md)). The pool answered a
+  question this client asked, and the answer may predate something the read did not see. It
+  replaces the held copy only where nothing like that is waiting: not for an item with an
+  operation still to send, whose own answer settles it, and not where the held copy is newer than
+  the answer. An answer that stands is settled onto the pages, as an operation's is. An item the
+  pool holds nothing for is forgotten, unless an operation still to send is about it.
+
+Every read of items is a read-back, whatever asked it: a surface's page, `item`, the watcher's
+reads, the re-read after a refusal or a recall, and the re-read after a routing decision is
+cancelled, withdrawn or reinstated. `hold` alone reads only what the cache does not already hold,
+and so has nothing to replace.
 
 ### What the cache keeps
 

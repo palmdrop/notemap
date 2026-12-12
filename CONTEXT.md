@@ -692,6 +692,14 @@ it describes a pool that is no longer there. What the client can see is unproces
 set and is kept whatever its size; the rest is history and is capped.
 _Avoid_: local store, offline copy, snapshot, mirror
 
+**Read-back**:
+What the pool answered to a read, which replaces the cached copy only where nothing the read did not
+see is waiting: not for an item with an operation still to send, nor where the copy held is newer
+than the answer. An answer that stands is put on every page it belongs on, and an item the pool
+holds nothing for is forgotten. Not an operation's own answer, which replaces the optimistic copy
+outright.
+_Avoid_: refresh, sync, re-fetch, reconcile
+
 **Outbox**:
 A client's ordered set of pending mutations, held locally and drained to the pool — at once when
 it can reach it, on reconnect when it cannot. Carries captures and classification, never

@@ -119,24 +119,24 @@ Depends on Phase 0 only. Small; it settles the outbox before anything builds on 
 
 Depends on Phase 1. Decision 1.
 
-- [ ] **Read-back** in CONTEXT.md (decision 1)
-- [ ] The read-back function, in `state/`, with unit tests:
+- [x] _(2026-12-12)_ **Read-back** in CONTEXT.md (decision 1)
+- [x] _(2026-12-12)_ The read-back function, in `state/`, with unit tests:
   - an unsent operation keeps the optimistic copy;
   - an older answer loses to a newer copy;
   - an answer that stands is settled onto the right pages;
   - a missing item is forgotten.
-- [ ] `reread`, `rereadAll`, `item()`, `routing.reread` and `walk`'s item half use it. `item()`
+- [x] _(2026-12-12)_ `reread`, `rereadAll`, `item()`, `routing.reread` and `walk`'s item half use it. `item()`
       still returns what the pool answered: the caller asked for the pool's copy, even when the
       cache keeps the optimistic one.
-- [ ] Tests at the client level:
+- [x] _(2026-12-12)_ Tests at the client level:
   - opening an item with an unsent tag keeps the tag drawn;
   - opening an item the pool has processed takes it off the queue;
   - `routing.reread` while a tag is unsent keeps the tag.
-- [ ] Spec: `client.md` states the rule once, where it describes how the cache is written, and
+- [x] _(2026-12-12)_ Spec: `client.md` states the rule once, where it describes how the cache is written, and
       the per-path wording that disagrees with it goes
-- [ ] Verify: client tests, typecheck, lint; `pnpm --filter @notemap/client mutation` over the
+- [x] _(2026-12-12)_ Verify: client tests, typecheck, lint; `pnpm --filter @notemap/client mutation` over the
       changed files, reading every survivor in the new function
-- [ ] Commit
+- [x] _(2026-12-12)_ Commit
 
 ### Phase 3: catching up
 
