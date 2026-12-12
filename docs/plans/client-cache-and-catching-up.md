@@ -52,44 +52,38 @@ one rule serve every read, including the reread after a refusal (see Unknowns).
 
 ---
 
-## Decisions to settle before Phase 2
+## Decisions (settled 2026-12-12)
 
-These shape the API, so they are the developer's (AGENTS.md).
+1. **A read's answer is a read-back.** A new glossary term, **Read-back**: what the pool answered to
+   a read, which replaces the cached copy only where nothing the read did not see is waiting. One
+   function in `state/` applies it: `answerStands` against the outbox's unsent set, `settle` what
+   stands, forget an id the pool does not have. `reread`, `rereadAll`, `item()`, `routing.reread`
+   and `walk`'s item half all go through it. `settle` stays the one path for an operation's own
+   answer. CONTEXT.md gains the term in Phase 2, and the code and spec use it.
+2. **A watcher whose read does not reach its mark reads the surfaces again**, through the path a
+   return from unreachable already takes (`readAfterReturn`). It does not page back through the
+   log.
+3. **An entry another process sent is re-read when it leaves this outbox.** Its targets go through
+   the read-back when it leaves through the outbox's re-read of the store or through `forget()`.
+   What counts as unsent is not narrowed.
+4. **The client answers when one operation has gone.** It is a method taking an operation id, and
+   it resolves once that operation has landed or been refused. `firing.ts` takes the id at the
+   gesture and waits on it. `undrained` is not widened.
+5. **Renames:**
 
-1. **One function for "a read's answer", in `state/`.** Proposed name: `readBack(state, items)`.
-   It applies `answerStands` against the outbox's unsent set, settles what stands, and forgets
-   an id the pool does not have. `reread`, `rereadAll`, `item()`, `routing.reread` and `walk`'s
-   item half all go through it. `settle` stays as the single path for an operation's own
-   answer. The name needs to come from CONTEXT.md vocabulary, or the glossary needs a term.
-2. **What a watcher does when one read does not reach its mark (`more`).** Two options:
-   - **(a) Read the surfaces again,** as a return from unreachable already does
-     (`readAfterReturn`). This is one code path, cheap, and correct whatever was missed.
-   - **(b) Page back through the log to the mark** and apply every action. This is exact, but it
-     is unbounded after a long sleep, and nothing else in the client walks the log backwards.
+| Today | Where | Becomes |
+|---|---|---|
+| `reconciled(state, id)` | `state/state.ts` | `placed` |
+| `reconciled()` | `outbox/outbox.ts` | `fromStore` |
+| `watching(transport, …)` | `client.ts` | `reporting` |
+| `sweep()` | `client.ts` | `drainAndRefresh` |
+| `outbox.sending()` | `outbox/outbox.ts` | `sendingHere` |
+| `held` / `settle` / `settled` beyond the above | client | renamed case by case where they collide; `settle` keeps meaning an operation's own answer; each rename listed in the PR |
 
-   Recommendation: (a).
-3. **Entries another process sent, once they leave this outbox.** When an entry restored from
-   the shared store leaves through `reconciled()`'s "theirs" branch or through `forget()`,
-   reread its targets through the rule in decision 1. The alternative is to narrow what counts
-   as unsent to entries this process will settle. That touches every caller of `undrained` and
-   moves the stale window rather than closing it. Recommendation: reread.
-4. **A trigger tag waits for its own operation.** In `apps/ui/src/lib/firing.ts`, `landed()`
-   waits for the item to leave `undrained`, so a second operation on the item holds the row and
-   it slides out and back. The fix is to wait for the tag's own operation id to leave the
-   outbox. This needs the client to say when one operation has gone. Proposed: an
-   `outbox`-level "has this operation left" observable keyed by operation id, rather than
-   widening `undrained`. The shape is settled with the developer.
-5. **Renames.** Several names collide in the client:
-   - `reconciled` means page placement in `state.ts` but re-reading the store in `outbox.ts`;
-   - `watching` is both the transport wrapper and the action watcher;
-   - `held` has six meanings;
-   - `settle`/`settled` has five;
-   - `sweep()` clashes with the glossary's **Sweep**;
-   - `outbox.sending()` means "started in this process", while the state `"sending"` means
-     "leased by anyone".
+The action watcher keeps `watching`.
 
-   Proposed names are written into Phase 6 once agreed. Only the colliding names are in scope;
-   nothing else is renamed.
+6. **A changed pool identity drops destinations, templates and tags too**, as `client.md` and
+   ADR 23 say. `rebuilt()` follows the spec, and the spec does not change.
 
 ---
 
@@ -123,9 +117,10 @@ Depends on Phase 0 only. Small; it settles the outbox before anything builds on 
 
 ### Phase 2: one rule for a read's answer
 
-Depends on Phase 1, and on decision 1.
+Depends on Phase 1. Decision 1.
 
-- [ ] The function from decision 1, in `state/`, with unit tests:
+- [ ] **Read-back** in CONTEXT.md (decision 1)
+- [ ] The read-back function, in `state/`, with unit tests:
   - an unsent operation keeps the optimistic copy;
   - an older answer loses to a newer copy;
   - an answer that stands is settled onto the right pages;
@@ -145,7 +140,7 @@ Depends on Phase 1, and on decision 1.
 
 ### Phase 3: catching up
 
-Depends on Phase 2, and on decisions 2 and 3.
+Depends on Phase 2. Decisions 2 and 3.
 
 - [ ] **The watcher applies only the newest page.** In `actions/watching.ts` `since()`, `more` is
       computed and then dropped before `applied`. When it is true, the decision-2 path runs.
@@ -166,9 +161,9 @@ Depends on Phase 2, and on decisions 2 and 3.
 
 ### Phase 4: a trigger tag waits for its own operation
 
-Depends on Phase 1, and on decision 4. Independent of Phases 2–3.
+Depends on Phase 1. Decision 4. Independent of Phases 2–3.
 
-- [ ] The client says when one operation has left the outbox (decision 4)
+- [ ] The client method that resolves when one operation has landed or been refused (decision 4)
 - [ ] `firing.ts` `landed()` waits for the tag's own operation, taken at the gesture
 - [ ] Test, UI level: tag the item with a trigger tag, then another tag; the row is not dropped
       and redrawn (review caught-up-leaves-unsent #3)
@@ -185,9 +180,9 @@ Depends on Phase 0 only.
       `whole()`, the `value !== held` filter drops the write of `undefined` when `held` was
       `undefined`. Use a skip of the first value, compared by value. Test: start cold, sign out,
       and hydrate again; no settings come back.
-- [ ] **`rebuilt()` keeps destinations, templates and tags;** `client.md:112` and `:920` say they
-      are dropped. Settle with the developer which is meant, then align the code or the spec.
-      Test whichever holds.
+- [ ] **`rebuilt()` keeps destinations, templates and tags,** where `client.md` and ADR 23 say a
+      changed pool identity drops them (decision 6). It drops them. Test: an identity change
+      leaves no destinations, templates or tags cached.
 - [ ] **`close()` does not flush the persist queue.** `persist` returns a way to wait for queued
       writes and to stop. `close()` awaits it, and a closed client writes nothing more. Test:
       writes queued before `close()` are in the store after it resolves.
@@ -197,7 +192,7 @@ Depends on Phase 0 only.
 
 ### Phase 6: renames
 
-Depends on Phases 1–5, so the renames do not fight open work. Decision 5 settles the names.
+Depends on Phases 1–5, so the renames do not fight open work. Decision 5.
 
 - [ ] Each agreed rename, done mechanically across the monorepo, `apps/ui` included
 - [ ] CONTEXT.md updated where a new name is a domain word
