@@ -39,6 +39,7 @@ function engineOver(
   const reread: string[] = [];
   const waiting: ((outcome: Outcome) => void)[] = [];
   const released: Operation[] = [];
+  const reported: unknown[] = [];
 
   const empty = emptyState();
   const state: Writable<ClientState> = writable({
@@ -72,7 +73,9 @@ function engineOver(
       released.push(operation);
       return Promise.resolve();
     },
-    report: () => undefined,
+    report: (error) => {
+      reported.push(error);
+    },
     send: (operation) => {
       sent.push(operation);
       return new Promise<Landed>((resolve, reject) => {
@@ -89,7 +92,7 @@ function engineOver(
     for (const settle of waiting.splice(0)) settle(outcome);
   }
 
-  return { outbox, state, sent, reread, released, answer };
+  return { outbox, state, sent, reread, released, reported, answer };
 }
 
 const ARCHIVE: Operation = { kind: "archive", item: "one" };
@@ -289,6 +292,62 @@ describe("an operation the store could not hold", () => {
     expect(state.get().outbox.map((held) => held.operation.kind)).toEqual([
       "tag",
     ]);
+  });
+});
+
+describe("a store that fails while an operation is sent", () => {
+  it("settles the drain when leasing throws, reports it, and leaves the entry for the next drain", async () => {
+    const base = createMemoryStore();
+    let failing = true;
+    const store: ClientStore = {
+      ...base,
+      leaseOperation(id, now, until) {
+        if (failing) return Promise.reject(new Error("the disk is gone"));
+        return base.leaseOperation(id, now, until);
+      },
+    };
+    const { outbox, state, sent, reported, answer } = engineOver(
+      [anItem("one")],
+      store,
+    );
+
+    await outbox.enqueue(ARCHIVE);
+    await outbox.drain();
+
+    expect(reported).toHaveLength(1);
+    expect(sent).toEqual([]);
+    expect(state.get().outbox[0]?.state).toBe("pending");
+
+    failing = false;
+    const draining = outbox.drain();
+    await flush();
+    answer({ item: ARCHIVED });
+    await draining;
+
+    expect(sent).toEqual([ARCHIVE]);
+    expect(state.get().outbox).toEqual([]);
+  });
+
+  it("settles the drain when recording the failure throws", async () => {
+    const base = createMemoryStore();
+    let writes = 0;
+    const store: ClientStore = {
+      ...base,
+      writeOperation(entry) {
+        writes += 1;
+        if (writes > 1) return Promise.reject(new Error("the disk is gone"));
+        return base.writeOperation(entry);
+      },
+    };
+    const { outbox, reported, answer } = engineOver([anItem("one")], store);
+
+    await outbox.enqueue(ARCHIVE);
+    const draining = outbox.drain();
+    await flush();
+    answer({ error: new Refused("no-such-item", "that item is not here") });
+    await draining;
+
+    expect(reported).toHaveLength(1);
   });
 });
 

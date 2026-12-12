@@ -324,11 +324,12 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     const next = previous.then(work);
 
     for (const target of targets) chains.set(target, next);
-    void next.then(() => {
+    const settled = () => {
       for (const target of targets) {
         if (chains.get(target) === next) chains.delete(target);
       }
-    });
+    };
+    void next.then(settled, settled);
   }
 
   /**
@@ -364,6 +365,8 @@ export function createOutbox(deps: OutboxDeps): Outbox {
             if (recalled.has(entry.id)) return;
             started.add(entry.id);
             await send(entry);
+          } catch (error) {
+            deps.report(error);
           } finally {
             handedOver.delete(entry.id);
             started.delete(entry.id);
