@@ -481,7 +481,10 @@ and never answers, which is what a tunnel dropping mid-request looks like, holds
 with nothing to time it out, and a shell that waited for its last call would never end. So a shell
 may close on a drain it has stopped waiting for, which is what the Raycast capture command does
 once its note is safely in the outbox. What was being sent is written back as unreachable, and the
-promise `close()` answers settles once it has been (2026-10-06). Abandoning is quick — every
+promise `close()` answers settles once it has been (2026-10-06), **and once every change to the
+cache already made has reached the store** *(2026-12-12)*: the cache is followed into the store a
+write at a time, and a process that ended with writes still queued would start next time from a
+cache older than the one it closed. Abandoning is quick — every
 request still to go fails on a signal already fired — so a shell can afford to await it, and one
 whose process is killed when it moves on must: Raycast ends a command the moment it pops to root,
 and a process ended mid-write leaves its operation leased, unsent until the lease lapses and
@@ -489,7 +492,10 @@ something drains again.
 
 Closing does not undo. The signal a close fires does not un-fire, so a closed client sends nothing
 further: what it is given is written to the store and waits there, which from the outside is
-indistinguishable from a pool that cannot be reached. A client is therefore built for a piece of
+indistinguishable from a pool that cannot be reached. **The cache stops following into the store at
+the close** *(2026-12-12)*: an operation given afterwards is written to the outbox, but the copy it
+draws is not, and a sign-out afterwards leaves the store as the close left it. The next client over
+that store draws the item once the operation lands. A client is therefore built for a piece of
 work and closed when that work ends. Binding one to a view is the shape to avoid — a render that
 unmounts and mounts again leaves the second mount holding a client the first one closed, and every
 capture made through it looks offline.

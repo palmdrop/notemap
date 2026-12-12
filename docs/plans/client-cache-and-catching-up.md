@@ -177,19 +177,19 @@ Depends on Phase 1. Decision 4. Independent of Phases 2–3.
 
 Depends on Phase 0 only.
 
-- [ ] **Sign-out on a cold start leaves pool settings in the store.** In `state/persist.ts`
+- [x] _(2026-12-12)_ **Sign-out on a cold start leaves pool settings in the store.** In `state/persist.ts`
       `whole()`, the `value !== held` filter drops the write of `undefined` when `held` was
       `undefined`. Use a skip of the first value, compared by value. Test: start cold, sign out,
       and hydrate again; no settings come back.
-- [ ] **`rebuilt()` keeps destinations, templates and tags,** where `client.md` and ADR 23 say a
+- [x] _(2026-12-12)_ **`rebuilt()` keeps destinations, templates and tags,** where `client.md` and ADR 23 say a
       changed pool identity drops them (decision 6). It drops them. Test: an identity change
       leaves no destinations, templates or tags cached.
-- [ ] **`close()` does not flush the persist queue.** `persist` returns a way to wait for queued
+- [x] _(2026-12-12)_ **`close()` does not flush the persist queue.** `persist` returns a way to wait for queued
       writes and to stop. `close()` awaits it, and a closed client writes nothing more. Test:
       writes queued before `close()` are in the store after it resolves.
-- [ ] Spec: `client.md`
-- [ ] Verify: client tests, typecheck, lint
-- [ ] Commit
+- [x] _(2026-12-12)_ Spec: `client.md`
+- [x] _(2026-12-12)_ Verify: client tests, typecheck, lint
+- [x] _(2026-12-12)_ Commit
 
 ### Phase 6: renames
 

@@ -304,3 +304,53 @@ describe("hydration", () => {
     expect(read(client.outbox)[0]?.state).toBe("refused");
   });
 });
+
+describe("the store a closed client follows", () => {
+  /** A store whose item writes wait until released. */
+  function slowToWriteItems() {
+    const base = createMemoryStore();
+    let release = () => {};
+    const gate = new Promise<void>((done) => (release = done));
+    const store: ClientStore = {
+      ...base,
+      async writeItems(items) {
+        await gate;
+        return base.writeItems(items);
+      },
+    };
+    return { base, store, release };
+  }
+
+  it("holds every write queued before the close once the close answers", async () => {
+    const { base, store, release } = slowToWriteItems();
+    const { client } = clientOver(store, (request) =>
+      routeOf(request) === "GET /v1/queue"
+        ? json(200, { values: [anItem("one")] })
+        : json(200, { values: [] }),
+    );
+    await client.loadQueue();
+
+    setTimeout(release, 20);
+    await client.close();
+
+    expect((await base.readItems()).map((item) => item.id)).toEqual(["one"]);
+  });
+
+  it("writes nothing once closed", async () => {
+    const store = createMemoryStore();
+    const { client } = clientOver(store, (request) =>
+      routeOf(request) === "GET /v1/queue"
+        ? json(200, { values: [anItem("one")] })
+        : json(200, { values: [] }),
+    );
+    await client.loadQueue();
+    await until(async () => (await store.readItems()).length === 1);
+
+    await client.close();
+    await client.logout().catch(() => undefined);
+    await new Promise((settle) => setTimeout(settle, 0));
+
+    expect(read(client.queue).items).toEqual([]);
+    expect((await store.readItems()).map((item) => item.id)).toEqual(["one"]);
+  });
+});

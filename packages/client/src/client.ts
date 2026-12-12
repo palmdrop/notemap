@@ -31,7 +31,7 @@ import type { Transport } from "#ports/transport";
 import { createRouting } from "./routing/routing";
 import { MAX_BATCH } from "#state/batches";
 import { hydrate } from "#state/hydrate";
-import { persist } from "#state/persist";
+import { persist, type Persisting } from "#state/persist";
 import { retained } from "#state/retention";
 import { readBack } from "#state/read-back";
 import {
@@ -331,6 +331,7 @@ export function createClient(config: ClientConfig): Client {
    * leaves a cold client rather than a dead one, which is why this cannot be
    * allowed to reject: a rejected `ready` is a client where nothing works.
    */
+  let persisting: Persisting | undefined;
   const ready = hydrate(state, store, report)
     .catch((error: unknown) => {
       report(error);
@@ -338,7 +339,10 @@ export function createClient(config: ClientConfig): Client {
     })
     .then((hydrated) => {
       outbox.restored(hydrated.outbox.map((held) => held.id));
-      persist(state, store, hydrated, report);
+      // Closed while the store was read, there is nothing to follow.
+      if (!closing.signal.aborted) {
+        persisting = persist(state, store, hydrated, report);
+      }
       // Not waited on: a client whose store cannot be walked is a client, and
       // nothing a caller does next depends on the bytes being gone.
       void reclaim(store, hydrated.outbox, Date.parse(now())).catch(report);
@@ -889,7 +893,7 @@ export function createClient(config: ClientConfig): Client {
       onReturn.unsubscribe();
       onReach.unsubscribe();
       onSession.unsubscribe();
-      return draining.catch(() => undefined);
+      return draining.catch(() => undefined).then(() => persisting?.stop());
     },
   };
 }

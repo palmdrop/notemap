@@ -633,10 +633,13 @@ export interface Client {
    * it moves on awaits this first, or leaves the operation leased until the
    * lease lapses.
    *
-   * This does not undo. A closed client sends nothing further — what it is
-   * given is written and then waits — so a client is built for a piece of work
-   * and closed when that work ends, not held across one that may close it
-   * before it is used.
+   * The answer also waits for every change to the cache already made to reach
+   * the store, and after it the cache is no longer followed into the store.
+   *
+   * This does not undo. A closed client sends nothing further — an operation it
+   * is given is written to the outbox and then waits — so a client is built for
+   * a piece of work and closed when that work ends, not held across one that
+   * may close it before it is used.
    */
   close(): Promise<void>;
 }

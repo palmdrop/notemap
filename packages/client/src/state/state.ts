@@ -268,16 +268,13 @@ function startedOver(
   return kept;
 }
 
+/**
+ * What was drawn from the old pool dropped, as a sign-out drops it, under the
+ * new identity. The batches made here are kept: one may still be in the
+ * outbox, which a rebuild keeps.
+ */
 export function rebuilt(state: ClientState, pool: PoolIdentity): ClientState {
-  const { poolSettings: _poolSettings, ...rest } = state;
-  return {
-    ...rest,
-    pool,
-    items: new Map(),
-    feed: emptyPage(state.feed.order, WHOLE, state.feed.by),
-    queue: emptyPage(state.queue.order),
-    filtered: startedOver(state.filtered),
-  };
+  return { ...forgotten(state), batches: state.batches, pool };
 }
 
 /**
