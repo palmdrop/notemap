@@ -22,7 +22,11 @@ const clock = stoppedClock();
 /** Lets every queued microtask and the outbox's own awaits settle. */
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-type Outcome = { readonly item?: Item; readonly error?: unknown };
+type Outcome = {
+  readonly item?: Item;
+  readonly error?: unknown;
+  readonly next?: readonly Operation[];
+};
 
 const answering = (outcome: Outcome): Settlement =>
   replacing(outcome.item as Item);
@@ -83,7 +87,10 @@ function engineOver(
       return new Promise<Landed>((resolve, reject) => {
         waiting.push((outcome) =>
           outcome.error === undefined
-            ? resolve({ settle: answering(outcome), next: [] })
+            ? resolve({
+                settle: answering(outcome),
+                next: outcome.next ?? [],
+              })
             : reject(outcome.error),
         );
       });
@@ -422,6 +429,192 @@ describe("a store that fails while an operation is sent", () => {
     await draining;
 
     expect(sent).toEqual([CAPTURE, TAG]);
+  });
+});
+
+describe("a store that fails once the pool has taken an operation", () => {
+  it("settles the operation as landed, reports the failure, and records no refusal", async () => {
+    const base = createMemoryStore();
+    const store: ClientStore = {
+      ...base,
+      removeOperation: () => Promise.reject(new Error("the disk is gone")),
+    };
+    const { outbox, state, reported, answer } = engineOver(
+      [anItem("one")],
+      store,
+    );
+
+    await outbox.enqueue(ARCHIVE);
+    const draining = outbox.drain();
+    await flush();
+    answer({ item: ARCHIVED });
+    await draining;
+
+    expect(reported).toHaveLength(1);
+    expect(state.get().outbox).toEqual([]);
+    expect(state.get().queue.ids).not.toContain("one");
+    expect(state.get().items.get("one")?.archived).toBeDefined();
+    expect((await base.readOutbox()).map((entry) => entry.state)).not.toContain(
+      "refused",
+    );
+  });
+
+  it("settles the operation as landed where what follows it cannot be queued", async () => {
+    const base = createMemoryStore();
+    let writes = 0;
+    const store: ClientStore = {
+      ...base,
+      writeOperation(entry) {
+        writes += 1;
+        if (writes > 1) return Promise.reject(new Error("the disk is gone"));
+        return base.writeOperation(entry);
+      },
+    };
+    const TAG: Operation = { kind: "tag", item: "one", tag: "idea" };
+    const { outbox, state, reported, answer } = engineOver(
+      [anItem("one")],
+      store,
+    );
+
+    await outbox.enqueue(ARCHIVE);
+    const draining = outbox.drain();
+    await flush();
+    answer({ item: ARCHIVED, next: [TAG] });
+    await draining;
+
+    expect(reported).toHaveLength(1);
+    expect(state.get().outbox).toEqual([]);
+    expect(state.get().queue.ids).not.toContain("one");
+    expect(state.get().items.get("one")?.archived).toBeDefined();
+  });
+
+  it("leaves the outbox as landed where its answer cannot be drawn", async () => {
+    const { outbox, state, reported, answer } = engineOver([anItem("one")]);
+
+    await outbox.enqueue(ARCHIVE);
+    const draining = outbox.drain();
+    await flush();
+    answer({});
+    await draining;
+
+    expect(reported).toHaveLength(1);
+    expect(state.get().outbox).toEqual([]);
+    expect(state.get().queue.ids).not.toContain("one");
+  });
+});
+
+describe("a refusal's undo", () => {
+  const refused = () => new Refused("no-such-item", "that item is not here");
+
+  it("takes back its own tag and leaves a later one standing", async () => {
+    const { outbox, state, answer } = engineOver([anItem("one")]);
+
+    await outbox.enqueue({ kind: "tag", item: "one", tag: "a" });
+    await outbox.enqueue({ kind: "tag", item: "one", tag: "b" });
+    const draining = outbox.drain();
+    await flush();
+    answer({ error: refused() });
+    await flush();
+
+    expect(
+      state
+        .get()
+        .items.get("one")
+        ?.tags?.map((tag) => tag.name),
+    ).toEqual(["b"]);
+
+    answer({ item: anItem("one", { tags: [] }) });
+    await draining;
+  });
+
+  it("puts back its own untag where another tag came off after it", async () => {
+    const tagged = anItem("one", {
+      tags: [
+        {
+          name: "a",
+          by: { kind: "person" },
+          addedAt: "2026-08-17T10:00:00.000Z",
+        },
+        {
+          name: "b",
+          by: { kind: "person" },
+          addedAt: "2026-08-17T10:00:00.000Z",
+        },
+      ],
+    });
+    const { outbox, state, answer } = engineOver([tagged]);
+
+    await outbox.enqueue({ kind: "untag", item: "one", tag: "a" });
+    await outbox.enqueue({ kind: "untag", item: "one", tag: "b" });
+    const draining = outbox.drain();
+    await flush();
+    answer({ error: refused() });
+    await flush();
+
+    expect(
+      state
+        .get()
+        .items.get("one")
+        ?.tags?.map((tag) => tag.name),
+    ).toEqual(["a"]);
+
+    answer({ item: anItem("one", { tags: [] }) });
+    await draining;
+  });
+
+  it("of a tag leaves an archive made after it standing", async () => {
+    const { outbox, state, answer } = engineOver([anItem("one")]);
+
+    await outbox.enqueue({ kind: "tag", item: "one", tag: "a" });
+    await outbox.enqueue(ARCHIVE);
+    const draining = outbox.drain();
+    await flush();
+    answer({ error: refused() });
+    await flush();
+
+    expect(state.get().items.get("one")?.archived).toBeDefined();
+    expect(state.get().queue.ids).not.toContain("one");
+
+    answer({ item: ARCHIVED });
+    await draining;
+  });
+
+  it("of an archive leaves a tag made after it standing", async () => {
+    const { outbox, state, answer } = engineOver([anItem("one")]);
+
+    await outbox.enqueue(ARCHIVE);
+    await outbox.enqueue({ kind: "tag", item: "one", tag: "a" });
+    const draining = outbox.drain();
+    await flush();
+    answer({ error: refused() });
+    await flush();
+
+    const held = state.get().items.get("one");
+    expect(held?.archived).toBeUndefined();
+    expect(held?.processedAt).toBe(anItem("one").processedAt);
+    expect(held?.tags?.map((tag) => tag.name)).toEqual(["a"]);
+    expect(state.get().queue.ids).toEqual(["one"]);
+
+    answer({ item: anItem("one") });
+    await draining;
+  });
+
+  it("of an unarchive leaves a tag made after it standing", async () => {
+    const { outbox, state, answer } = engineOver([ARCHIVED]);
+
+    await outbox.enqueue(UNARCHIVE);
+    await outbox.enqueue({ kind: "tag", item: "one", tag: "a" });
+    const draining = outbox.drain();
+    await flush();
+    answer({ error: refused() });
+    await flush();
+
+    const held = state.get().items.get("one");
+    expect(held?.archived).toEqual(ARCHIVED.archived);
+    expect(held?.tags?.map((tag) => tag.name)).toEqual(["a"]);
+
+    answer({ item: ARCHIVED });
+    await draining;
   });
 });
 

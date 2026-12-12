@@ -11,12 +11,14 @@ function sameTag(one: { tag: string }, other: Operation): boolean {
 
 /**
  * Classification never moves an item within a page, but it decides which
- * filtered pages hold one.
+ * filtered pages hold one. The undo reverses this one tag alone, so a refusal
+ * leaves whatever else was drawn on the item since.
  */
 function reclassified(
   state: ClientState,
   item: string,
   tags: (held: readonly Tag[]) => readonly Tag[],
+  back: (held: readonly Tag[]) => readonly Tag[],
 ): Applied {
   const previous = state.items.get(item);
   if (previous === undefined) return unchanged(state);
@@ -32,7 +34,9 @@ function reclassified(
         : reconciled(
             {
               ...current,
-              items: cached(current, [{ ...held, tags: previous.tags }]),
+              items: cached(current, [
+                { ...held, tags: [...back(held.tags ?? [])] },
+              ]),
             },
             item,
           );
@@ -65,10 +69,20 @@ export function tagged(
   operation: { readonly item: string; readonly tag: string },
   at: string,
 ): Applied {
-  return reclassified(state, operation.item, (held) =>
-    held.some((each) => each.name === operation.tag)
-      ? held
-      : [...held, { name: operation.tag, by: { kind: "person" }, addedAt: at }],
+  const had = (state.items.get(operation.item)?.tags ?? []).some(
+    (each) => each.name === operation.tag,
+  );
+  return reclassified(
+    state,
+    operation.item,
+    (held) =>
+      held.some((each) => each.name === operation.tag)
+        ? held
+        : [
+            ...held,
+            { name: operation.tag, by: { kind: "person" }, addedAt: at },
+          ],
+    (held) => (had ? held : held.filter((each) => each.name !== operation.tag)),
   );
 }
 
@@ -76,8 +90,17 @@ export function untagging(
   state: ClientState,
   operation: { readonly item: string; readonly tag: string },
 ): Applied {
-  return reclassified(state, operation.item, (held) =>
-    held.filter((each) => each.name !== operation.tag),
+  const before = state.items.get(operation.item)?.tags ?? [];
+  const was = before.findIndex((each) => each.name === operation.tag);
+  const taken = before[was];
+  return reclassified(
+    state,
+    operation.item,
+    (held) => held.filter((each) => each.name !== operation.tag),
+    (held) =>
+      taken === undefined || held.some((each) => each.name === operation.tag)
+        ? held
+        : held.toSpliced(Math.min(was, held.length), 0, taken),
   );
 }
 

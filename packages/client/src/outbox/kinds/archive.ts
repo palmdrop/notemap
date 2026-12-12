@@ -24,6 +24,26 @@ function replaced(
   return [...ids.slice(0, where), id, ...ids.slice(where)];
 }
 
+/**
+ * The archive taken back off the copy held now, and nothing else: what was
+ * drawn on the item since it was archived is not this undo's to discard.
+ */
+function unarchived(current: ClientState, previous: Item, drawn: Item): Item {
+  const held = current.items.get(previous.id);
+  if (held === undefined) return previous;
+
+  const { archived, ...rest } = held;
+  const kept = archived === drawn.archived ? previous.archived : archived;
+  return {
+    ...rest,
+    ...(kept === undefined ? {} : { archived: kept }),
+    processedAt:
+      held.processedAt === drawn.processedAt
+        ? previous.processedAt
+        : held.processedAt,
+  };
+}
+
 export function archiving(
   state: ClientState,
   operation: Extract<Operation, { kind: "archive" }>,
@@ -48,7 +68,7 @@ export function archiving(
     const held = current.filtered.queue;
     const back = {
       ...current,
-      items: cached(current, [previous]),
+      items: cached(current, [unarchived(current, previous, archived)]),
       queue: withIds(
         current.queue,
         replaced(current.queue.ids, operation.item, was),

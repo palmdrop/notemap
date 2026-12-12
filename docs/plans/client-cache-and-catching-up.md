@@ -94,26 +94,26 @@ The action watcher keeps `watching`.
 Depends on [#148](https://github.com/palmdrop/notemap/pull/148), which changes `outbox.ts`, being
 merged.
 
-- [ ] Create branch `agent/client-cache-and-catching-up` from `main` once #148 has merged
+- [x] _(2026-12-12)_ Create branch `agent/client-cache-and-catching-up` from `main` once #148 has merged
 
 ### Phase 1: the outbox's own bugs
 
 Depends on Phase 0 only. Small; it settles the outbox before anything builds on it.
 
-- [ ] **A store error after the pool accepted an operation is recorded as a refusal.** In
+- [x] _(2026-12-12)_ **A store error after the pool accepted an operation is recorded as a refusal.** In
       `outbox.ts` `send()`, `drop` and the follow-up `enqueue` share the `try` with `deps.send`,
       so a store failure after landing undoes an operation the pool took. Only `deps.send` is
       the pool's answer. A failure after landing is reported, and the entry is settled as
       landed. Test: the store throws on `removeOperation` after a successful send, the
       optimistic change stands, and no refusal is recorded.
-- [ ] **A tag or archive undo restores a snapshot.** `outbox/kinds/tags.ts` and `archive.ts`
+- [x] _(2026-12-12)_ **A tag or archive undo restores a snapshot.** `outbox/kinds/tags.ts` and `archive.ts`
       write back `previous.tags` or `previous.archivedAt`. When two operations on one item are
       unsent and the first is refused, the second's change is wiped out. Each undo reverts only
       its own change, as `edit`'s already does. Tests: tag A then tag B with A refused, and B
       stays; tag, then archive, with the tag refused, and the archive stays.
-- [ ] Spec: `client.md` on what a refusal's undo reverts
-- [ ] Verify: `pnpm --filter @notemap/client test`, typecheck, lint
-- [ ] Commit
+- [x] _(2026-12-12)_ Spec: `client.md` on what a refusal's undo reverts
+- [x] _(2026-12-12)_ Verify: `pnpm --filter @notemap/client test`, typecheck, lint
+- [x] _(2026-12-12)_ Commit
 
 ### Phase 2: one rule for a read's answer
 

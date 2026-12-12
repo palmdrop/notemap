@@ -454,6 +454,12 @@ whose lease failed. A failure to record a refusal puts the entry back as the sto
 leased, and the refusal's undo is not run; another drain takes it up once the lease lapses. A drain
 that waited forever on a failed send would freeze its process, timers and all.
 
+**Only the pool's answer refuses** (2026-12-12). Once the pool has taken an operation, a store
+that then fails to let go of its entry, or to hold what the operation queues after it, is reported
+and is not a refusal: the operation is settled as landed and its answer drawn. An answer the client
+cannot draw is reported the same way, and the optimistic copy stands until the item is next read. The entry stays in
+the store with the bytes it names, and a later process that reads it back sends it again.
+
 **A request has a limit** (2026-09-17). The same pool that answers nothing is why: without one, a
 single request waits forever and the outbox never learns the pool is unreachable. `timeout` on the
 client's config is how long one request may take, defaulting to 30 seconds, and it counts from the
@@ -1150,7 +1156,10 @@ pool's answer:
   amendment, and where the pool recorded a revision the amendment is undone before the revision
   takes its place — otherwise the original would keep content it never carried.
 - On a **refusal** ([http-v1.md](http-v1.md#errors)) the client rolls the operation back and
-  surfaces the refusal. Core reports facts, not sentences; rendering the message is the client's.
+  surfaces the refusal. **The roll-back reverses that operation's own change and nothing else**
+  *(2026-12-12)*: a refused tag takes off its tag, a refused untag puts its tag back, and a refused
+  archive or unarchive puts back the archive state, each on the copy as it stands then. A second
+  operation on the same item, drawn after the refused one and still to send, stays drawn. Core reports facts, not sentences; rendering the message is the client's.
   A body the daemon could not read, `malformed-envelope`, is said by the first field its `issues`
   name — `name is empty` — whatever the request was *(2026-11-03; it said every one was a capture)*.
 - Operations against one item drain **in order**, so a `tag` never overtakes the `capture` that

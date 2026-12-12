@@ -18,11 +18,24 @@ export function unarchiving(
       { ...state, items: cached(state, [alive]) },
       operation.item,
     ),
-    undo: (current) =>
-      reconciled(
-        { ...current, items: cached(current, [previous]) },
+    // Only the archive goes back: what was drawn on the item since is not
+    // this undo's to discard.
+    undo: (current) => {
+      const held = current.items.get(operation.item);
+      const back =
+        held === undefined || held.archived !== undefined
+          ? (held ?? previous)
+          : {
+              ...held,
+              ...(previous.archived === undefined
+                ? {}
+                : { archived: previous.archived }),
+            };
+      return reconciled(
+        { ...current, items: cached(current, [back]) },
         operation.item,
-      ),
+      );
+    },
   };
 }
 

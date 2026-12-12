@@ -174,12 +174,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     });
   }
 
-  /**
-   * Out of the outbox, applying `then` in the same update: an entry that has
-   * landed leaves as its answer is drawn, so nothing reading the state between
-   * the two finds the item neither waiting nor settled. Its bytes are let go
-   * first, so that same update is the one that stops drawing them.
-   */
+  /** Its bytes are let go first, so the update that drops it stops drawing them. */
   async function drop(
     id: OperationId,
     then: (state: ClientState) => ClientState = (state) => state,
@@ -192,12 +187,58 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     await deps.store.removeOperation(id);
     if (held !== undefined) await deps.released(held.operation, id);
 
+    leave(id, then);
+  }
+
+  /**
+   * Out of the outbox, applying `then` in the same update: an entry that has
+   * landed leaves as its answer is drawn, so nothing reading the state between
+   * the two finds the item neither waiting nor settled.
+   */
+  function leave(
+    id: OperationId,
+    then: (state: ClientState) => ClientState,
+  ): void {
     deps.state.update((state) =>
       then({
         ...state,
         outbox: state.outbox.filter((entry) => entry.id !== id),
       }),
     );
+  }
+
+  /**
+   * The pool took it, so nothing after this point is a refusal. A store that
+   * cannot let go of the entry still holds the bytes it names, which are kept
+   * for whoever reads that entry back.
+   */
+  async function landedHere(
+    entry: PendingOperation,
+    landed: Landed,
+  ): Promise<void> {
+    const revert = undos.get(entry.id) ?? ((state: ClientState) => state);
+    // An answer the client cannot draw is still the pool taking it: the
+    // optimistic copy stands until something reads the item again.
+    const settled = (state: ClientState): ClientState => {
+      try {
+        return landed.settle(state, revert);
+      } catch (error) {
+        deps.report(error);
+        return state;
+      }
+    };
+
+    try {
+      await drop(entry.id, settled);
+    } catch (error) {
+      deps.report(error);
+      leave(entry.id, settled);
+    }
+
+    // After the settlement, so what they draw lands on the copy it left.
+    for (const next of landed.next) {
+      await enqueue(next).catch(deps.report);
+    }
   }
 
   async function enqueue(given: Operation): Promise<void> {
@@ -271,15 +312,9 @@ export function createOutbox(deps: OutboxDeps): Outbox {
 
     hold(leased);
 
+    let landed: Landed;
     try {
-      const landed = await deps.send(entry.operation);
-      const revert = undos.get(entry.id) ?? ((state: ClientState) => state);
-
-      // The emission that draws the pool's answer is the one that stops
-      // drawing bytes released with it.
-      await drop(entry.id, (state) => landed.settle(state, revert));
-      // After the settlement, so what they draw lands on the copy it left.
-      for (const next of landed.next) await enqueue(next);
+      landed = await deps.send(entry.operation);
     } catch (error) {
       /**
        * The failure is written before anything is undone, and if the write
@@ -324,7 +359,10 @@ export function createOutbox(deps: OutboxDeps): Outbox {
         if (undo !== undefined) deps.state.update(undo);
         undos.delete(entry.id);
       }
+      return;
     }
+
+    await landedHere(entry, landed);
   }
 
   /**
