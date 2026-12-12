@@ -64,7 +64,10 @@ one rule serve every read, including the reread after a refusal (see Unknowns).
    return from unreachable already takes (`readAfterReturn`). It does not page back through the
    log. _Re-decided 2026-12-12, option (a): that path reads again only a surface drawn from the
    cache, so it is forced for every drawn surface here, the pool's own answers included: the same
-   walk from an empty page._
+   walk from an empty page. Refined within that intent after the review's third pass (#17): a page
+   the pool answered is joined to its walked tail, as arriving at the queue does, so a deep surface
+   keeps its depth, marks and selection; the whole page kept beside a filtered one is read too
+   (#19)._
 3. **An entry another process sent is re-read when it leaves this outbox.** Its targets go through
    the read-back when it leaves through the outbox's re-read of the store or through `forget()`.
    What counts as unsent is not narrowed.

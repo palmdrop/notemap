@@ -6,7 +6,8 @@
 
 - 2026-12-12 — **A trigger tag's route is drawn once the tag itself is answered**, not once
   everything on the item has been sent, so a tag put on after it no longer holds back the window.
-  A queue the log missed more than a page of is read again, its rows keeping their place.
+  A queue the log missed more than a page of has its first page read again; every row walked keeps
+  its place, its mark and its selection.
   ([plan](../plans/client-cache-and-catching-up.md))
 
 - 2026-12-12 — **A note's markdown never loads an image.** An image is drawn as a link to its

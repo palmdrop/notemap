@@ -383,25 +383,38 @@ export async function readAfterReturn(
   /** Every surface drawn, the pool's own answers too, as after missing more than one read of the log holds. */
   all = false,
 ): Promise<void> {
-  await Promise.all(
-    SURFACES.map(async (surface) => {
-      const page = reading(state.get(), surface);
-      if (unpositioned(page) && page.failure === undefined) return;
+  async function again(surface: Surface, page: ListPage): Promise<void> {
+    if (unpositioned(page) && page.failure === undefined) return;
 
-      if (all || fromCache(page))
-        await walk(
-          state,
-          api,
-          surface,
-          emptyPage(page.order, page.filter, page.by),
-        );
-      else
-        state.update((current) => {
-          const held = answering(current, surface, page);
-          return held === undefined
-            ? current
-            : withReading(current, surface, recovered(held));
-        });
+    if (all || fromCache(page)) {
+      // A page the pool answered keeps what was walked below its fresh head.
+      await walk(
+        state,
+        api,
+        surface,
+        emptyPage(page.order, page.filter, page.by),
+        all && !fromCache(page),
+      );
+      return;
+    }
+    state.update((current) => {
+      const held = answering(current, surface, page);
+      return held === undefined
+        ? current
+        : withReading(current, surface, recovered(held));
+    });
+  }
+
+  await Promise.all(
+    SURFACES.flatMap((surface) => {
+      const current = state.get();
+      const page = reading(current, surface);
+      // The whole page kept beside a filtered one is gone back to as it stood.
+      const beside =
+        all && current.filtered[surface] !== undefined
+          ? [again(surface, current[surface])]
+          : [];
+      return [again(surface, page), ...beside];
     }),
   );
 }

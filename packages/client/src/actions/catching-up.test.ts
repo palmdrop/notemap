@@ -1017,3 +1017,140 @@ describe("a catch-up longer than one page", () => {
     stop();
   });
 });
+
+describe("a catch-up longer than one page, over a queue walked deep", () => {
+  const minute = (at: number) =>
+    `2026-08-17T${String(10 + Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}:00.000Z`;
+  const row = (at: number) =>
+    anItem(`row-${String(at).padStart(2, "0")}`, { createdAt: minute(at) });
+
+  /**
+   * A queue of `held()` rows read oldest first, 25 to a page, and a log whose
+   * second read misses the mark. `slow` holds a read of the page after the
+   * named row until released.
+   */
+  function deep(held: () => readonly Item[], slow?: string) {
+    let turns = 0;
+    let release = () => {};
+    const gate = new Promise<void>((done) => (release = done));
+    const newest = Array.from({ length: 25 }, (_, at) =>
+      anAction(`b${String(at)}`, "tagged", "elsewhere", { tag: "t" }),
+    );
+    const handler: Handler = async (request) => {
+      const route = routeOf(request);
+      if (route === "GET /v1/actions") {
+        turns += 1;
+        return json(
+          200,
+          turns === 1
+            ? { values: [anAction("a0", "captured")] }
+            : {
+                values: newest,
+                next: "/v1/actions?after=2026-09-08T10:00:00.000Z,b24",
+              },
+        );
+      }
+      if (route === "GET /v1/queue") {
+        const url = new URL(request.url);
+        const after = url.searchParams.get("after");
+        const tag = url.searchParams.getAll("tag");
+        if (slow !== undefined && after?.endsWith(`,${slow}`)) await gate;
+        const kept = held().filter((item) =>
+          tag.every((name) => item.tags?.some((one) => one.name === name)),
+        );
+        const from =
+          after === null
+            ? 0
+            : kept.findIndex((item) => after.endsWith(`,${item.id}`)) + 1;
+        const values = kept.slice(from, from + 25);
+        const last = values.at(-1);
+        return json(200, {
+          values,
+          ...(from + 25 < kept.length && last !== undefined
+            ? { next: `/v1/queue?after=${last.createdAt},${last.id}` }
+            : {}),
+        });
+      }
+      return json(200, { values: [] });
+    };
+    return { handler, release };
+  }
+
+  it("keeps the rows walked below the fresh first page", async () => {
+    vi.useFakeTimers();
+    let rows = Array.from({ length: 60 }, (_, at) => row(at));
+    const { handler } = deep(() => rows);
+    const { client } = clientOver(handler);
+    await client.enter("queue");
+    await client.loadQueue();
+    await client.loadQueue();
+    expect(read(client.queue).items).toHaveLength(60);
+
+    const stop = watch(client);
+    rows = rows.filter((item) => item.id !== "row-03");
+    await turn();
+
+    const after = ids(read(client.queue));
+    expect(after).toHaveLength(59);
+    expect(after).not.toContain("row-03");
+    expect(after.at(-1)).toBe("row-59");
+    stop();
+  });
+
+  it("leaves no gap where a page was still being read as the head was read again", async () => {
+    vi.useFakeTimers();
+    const rows = Array.from({ length: 60 }, (_, at) => row(at));
+    const { handler, release } = deep(() => rows, "row-49");
+    const { client } = clientOver(handler);
+    await client.enter("queue");
+    await client.loadQueue();
+    const third = client.loadQueue();
+    await quiet();
+
+    const stop = watch(client);
+    await turn();
+    release();
+    await third;
+    await quiet();
+
+    expect(ids(read(client.queue))).toEqual(rows.map((item) => item.id));
+    stop();
+  });
+
+  it("reads the whole feed kept beside a filtered one again", async () => {
+    vi.useFakeTimers();
+    const tagged = {
+      name: "idea",
+      by: { kind: "person" },
+      addedAt: minute(0),
+    } as const;
+    let rows = Array.from({ length: 30 }, (_, at) =>
+      at % 2 === 0 ? { ...row(at), tags: [tagged] } : row(at),
+    );
+    const { handler: queue } = deep(() => rows);
+    const { client } = clientOver(async (request) => {
+      if (routeOf(request) !== "GET /v1/feed") return queue(request);
+      const tag = new URL(request.url).searchParams.getAll("tag");
+      const kept = [...rows]
+        .reverse()
+        .filter((item) =>
+          tag.every((name) => item.tags?.some((one) => one.name === name)),
+        );
+      return json(200, {
+        values: kept.slice(0, 25),
+        next: "/v1/feed?after=x,y",
+      });
+    });
+    await client.enter("feed");
+    expect(ids(read(client.feed))).toContain("row-29");
+    await client.enter("feed", undefined, { tags: ["idea"] });
+
+    const stop = watch(client);
+    rows = rows.filter((item) => item.id !== "row-29");
+    await turn();
+    await client.enter("feed", undefined, {});
+
+    expect(ids(read(client.feed))).not.toContain("row-29");
+    stop();
+  });
+});
