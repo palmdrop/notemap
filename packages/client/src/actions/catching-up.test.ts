@@ -777,3 +777,75 @@ describe("what arrived from elsewhere", () => {
     stop();
   });
 });
+
+describe("an operation another process over the store sends", () => {
+  /**
+   * Two processes over one store and one pool. The first sends a tag the pool
+   * routes `one` by, and its request waits until released.
+   */
+  function sharing() {
+    const store = createMemoryStore();
+    let routed = false;
+    let release = () => {};
+    const gate = new Promise<void>((done) => (release = done));
+
+    const answering: Handler = async (request) => {
+      const route = routeOf(request);
+      if (route === "GET /v1/queue")
+        return json(200, {
+          values: routed ? [anItem("two")] : [anItem("one"), anItem("two")],
+        });
+      if (route === "POST /v1/items/one/tag") {
+        await gate;
+        routed = true;
+        return json(200, anItem("one", { routing: ROUTED }));
+      }
+      if (route === "GET /v1/items/one")
+        return json(200, anItem("one", { routing: ROUTED }));
+      if (route === "GET /v1/items") {
+        const asked = new URL(request.url).searchParams.getAll("id");
+        return json(200, {
+          values: asked.includes("one")
+            ? [anItem("one", { routing: ROUTED })]
+            : [],
+        });
+      }
+      return json(200, { values: [] });
+    };
+
+    const first = clientOver(answering, store);
+    const second = clientOver(answering, store);
+    return { first, second, release };
+  }
+
+  it("is read back when it leaves this outbox, so the row it processed leaves this queue", async () => {
+    const { first, second, release } = sharing();
+    await second.client.enter("queue");
+    expect(ids(read(second.client.queue))).toEqual(["one", "two"]);
+
+    await first.client.tag("one", "route/vault");
+    await vi.waitFor(() => {
+      expect(
+        first.transport.sent.some(
+          (one) => routeOf(one) === "POST /v1/items/one/tag",
+        ),
+      ).toBe(true);
+    });
+
+    // Read back from the store while the first process holds its lease.
+    await second.client.drain();
+    expect(read(second.client.outbox)).toHaveLength(1);
+
+    release();
+    await first.client.drain();
+    await second.client.drain();
+
+    expect(read(second.client.outbox)).toEqual([]);
+    expect(
+      second.transport.sent.some((one) =>
+        routeOf(one).startsWith("GET /v1/items"),
+      ),
+    ).toBe(true);
+    expect(ids(read(second.client.queue))).toEqual(["two"]);
+  });
+});

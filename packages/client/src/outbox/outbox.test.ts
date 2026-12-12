@@ -1060,6 +1060,37 @@ describe("two outboxes over one store", () => {
     expect(second.state.get().outbox).toEqual([]);
   });
 
+  it("reads back the item of one the other landed, once it leaves", async () => {
+    const first = await sending();
+
+    const second = another();
+    await second.outbox.drain();
+    expect(second.reread).toEqual([]);
+
+    first.answer({ item: ARCHIVED });
+    await first.draining;
+    await second.outbox.drain();
+
+    expect(second.reread).toEqual(["one"]);
+  });
+
+  it("reads back the item of its own that another process landed first", async () => {
+    const base = createMemoryStore();
+    const store: ClientStore = {
+      ...base,
+      leaseOperation: () => Promise.resolve(undefined),
+      readOutbox: () => Promise.resolve([]),
+    };
+    const { outbox, state, reread, sent } = engineOver([anItem("one")], store);
+
+    await outbox.enqueue(ARCHIVE);
+    await outbox.drain();
+
+    expect(sent).toEqual([]);
+    expect(state.get().outbox).toEqual([]);
+    expect(reread).toEqual(["one"]);
+  });
+
   it("takes up what the other enqueued and never sent", async () => {
     const first = another();
     await first.outbox.enqueue(ARCHIVE);

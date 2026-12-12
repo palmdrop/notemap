@@ -771,6 +771,9 @@ from its first read.
   this to enumerate. A reader that is told there was more is being told to go to the log, not handed
   a page to read out.
 - **A read that fails says nothing.** Silence is not an event; reachability is what a person reads.
+  **A read that answered and could not be applied is reported** *(2026-12-12)* through the client's
+  error report, and the shell is still told what happened: the mark has moved past it, so it would
+  otherwise be lost without a word.
 - **It is lazy.** A client nobody asks to watch never asks the pool anything on its own.
 - **It can be asked now** *(added 2026-10-01)*. `ask()` reads at once rather than on the tempo,
   and the tempo counts again from that read. It is for a shell that knows when something is due —
@@ -783,7 +786,9 @@ from its first read.
   own reports, and a client nobody watches has no watcher to make one. Not while this client
   is sending an operation on that item *(added 2026-12-11)*: the row is left to that operation's
   answer, which lands in the same change that takes the operation out of the outbox. An operation
-  waiting to be sent, or one another process over the same store is sending, does not hold the row.
+  waiting to be sent, or one another process over the same store is sending, does not hold the row;
+  an entry another process sent is read back when it leaves this outbox
+  ([the outbox](#the-outbox)), which takes the row off once the pool has processed it.
   Where the answer was made before the item was processed elsewhere, the row stays until the queue
   is next read.
 - **It applies a tag added or taken off** *(added 2026-09-28)* to the copy held of the item it
@@ -1109,6 +1114,13 @@ process landed it, and dropped without being sent; leased by another, and left a
 lease lapses, at which point the client drains again on its own; or enqueued by another process
 since, and taken up. This is what lets a client that is not the one the person typed into drain
 their capture.
+
+**What another process landed is read back when it leaves** *(2026-12-12)*. An entry this client
+did not land — gone from the store when a drain reads it back, or gone when its lease is asked for
+— leaves the outbox with an answer drawn only in the process that sent it. So the items it is
+about are read from the pool and the answer is a [read-back](#how-the-cache-is-written): a trigger
+tag another tab sent takes the row it filed off this tab's queue, rather than leaving it until the
+queue is next read. A read that fails leaves the cache as it stands.
 
 **An operation is held in state at once, and a drain waits for its write** (2026-09-17). Two
 things read the outbox in state: an enqueue, to find what it opposes, and a drain, to find what to

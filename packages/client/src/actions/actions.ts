@@ -13,6 +13,8 @@ export type ActionsDeps = {
   readonly api: Api;
   /** What the pool did, for the client to answer with before a shell hears it. */
   readonly applied?: (actions: readonly Action[]) => readonly ItemId[];
+  /** Where a failure of `applied` goes, the watcher having moved past what it was given. */
+  readonly report?: (error: unknown) => void;
 };
 
 const PAGE = 25;
@@ -63,6 +65,7 @@ export function createActions(deps: ActionsDeps): Actions {
       () => read({ order: "newest-first" }),
       gates,
       deps.applied,
+      deps.report,
     );
     return watcher;
   }

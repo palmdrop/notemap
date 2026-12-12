@@ -230,6 +230,7 @@ export function createClient(config: ClientConfig): Client {
   // would take, and a capture made elsewhere one nothing else would place.
   const actions = createActions({
     api,
+    report,
     applied: (since) => {
       const sending = outbox.sending();
       state.update((current) => caughtUp(current, since, sending));

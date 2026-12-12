@@ -38,8 +38,9 @@ export type OutboxDeps = {
   readonly store: ClientStore;
   readonly send: (operation: Operation) => Promise<Landed>;
   /**
-   * What a refusal is reported with where the operation came out of the store
-   * and has no reversal to run.
+   * The item read back from the pool: for a refusal where the operation came
+   * out of the store and has no reversal to run, and for an operation that
+   * left after landing somewhere other than here.
    */
   readonly reread: (item: ItemId) => Promise<void>;
   /**
@@ -152,6 +153,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
 
     const stored = new Map(held.map((entry) => [entry.id, entry]));
     const theirs = (id: OperationId) => restored.has(id) && !handedOver.has(id);
+    const gone: PendingOperation[] = [];
 
     deps.state.update((state) => {
       const kept = state.outbox.flatMap((entry) => {
@@ -161,6 +163,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
 
         undos.delete(entry.id);
         restored.delete(entry.id);
+        gone.push(entry);
         return [];
       });
       const added = held.filter((entry) => !seen.has(entry.id));
@@ -172,6 +175,22 @@ export function createOutbox(deps: OutboxDeps): Outbox {
 
       return { ...state, outbox: [...kept, ...added] };
     });
+
+    await readBackOf(gone);
+  }
+
+  /**
+   * What left without this process landing it: its answer was drawn somewhere
+   * else, so the pool is asked for it here. A read that fails leaves the cache
+   * as it stands, as an unreachable pool does.
+   */
+  async function readBackOf(gone: readonly PendingOperation[]): Promise<void> {
+    const targets = new Set(
+      gone.flatMap((entry) => targetsOf(entry.operation)),
+    );
+    for (const target of targets) {
+      await deps.reread(target).catch(() => undefined);
+    }
   }
 
   /** Its bytes are let go first, so the update that drops it stops drawing them. */
@@ -303,6 +322,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
       );
       if (theirs === undefined) {
         forget(entry.id);
+        await readBackOf([entry]);
       } else {
         restored.add(entry.id);
         hold(theirs);

@@ -142,22 +142,23 @@ Depends on Phase 1. Decision 1.
 
 Depends on Phase 2. Decisions 2 and 3.
 
-- [ ] **The watcher applies only the newest page.** In `actions/watching.ts` `since()`, `more` is
+- [ ] **The watcher applies only the newest page.** _Blocked 2026-12-12: `readAfterReturn` reads again only a surface drawn from the cache, and leaves an answered one as it stands, so the decision-2 path does not take the row off. The test was written and confirmed failing with the path wired in; decision 2 needs reopening._ In `actions/watching.ts` `since()`, `more` is
       computed and then dropped before `applied`. When it is true, the decision-2 path runs.
       Test: 30 actions since the mark, with the oldest processing a queued item, and the row
       leaves.
-- [ ] **The watcher swallows `applied()` errors after moving its mark.** Only `read()` sits in the
+- [x] _(2026-12-12)_ **The watcher swallows `applied()` errors after moving its mark.** Only `read()` sits in the
       `try`. An `applied` error goes to the client's `report`. Test: an `applied` that throws is
       reported.
-- [ ] **Another process's entry leaves the outbox and nothing rereads.** In `outbox.ts`, the
+- [x] _(2026-12-12)_ **Another process's entry leaves the outbox and nothing rereads.** In `outbox.ts`, the
       "theirs" branch of `reconciled()` and `forget()` hand their targets to the decision-1 read.
       Test: an entry restored from a shared store and leased by "another process" lands
       elsewhere and leaves through `reconciled()`, and the processed row leaves this queue.
       This is the case in review caught-up-leaves-unsent #1.
-- [ ] Spec: `client.md`, on catching up, on a page that does not reach the mark, and on entries
-      from another process
-- [ ] Verify: client tests, typecheck, lint, mutation as in Phase 2
-- [ ] Commit
+- [x] _(2026-12-12)_ Spec: `client.md`, on catching up, on a page that does not reach the mark, and on entries
+      from another process. The page that does not reach the mark is left as the spec has it,
+      with the task above.
+- [x] _(2026-12-12)_ Verify: client tests, typecheck, lint, mutation as in Phase 2
+- [x] _(2026-12-12)_ Commit
 
 ### Phase 4: a trigger tag waits for its own operation
 

@@ -28,6 +28,7 @@ function page(ids: readonly string[], more = false): ActionsPage {
 function over(
   answers: readonly ActionsPage[],
   applied?: (actions: readonly Action[]) => readonly string[],
+  report?: (error: unknown) => void,
 ) {
   let at = 0;
   const heard: ActionsSince[] = [];
@@ -39,6 +40,7 @@ function over(
     },
     { watched: true, answering: true, every: EVERY },
     applied,
+    report,
   );
 
   const listening = held.changes.subscribe((said) => heard.push(said));
@@ -72,12 +74,39 @@ describe("watching what the pool has done", () => {
     watcher.stop();
   });
 
+  it("reports a failure to apply the actions, and still tells what happened", async () => {
+    const reported: unknown[] = [];
+    const failure = new Error("the cache would not take it");
+    const watcher = over(
+      [page(["one"]), page(["two", "one"])],
+      () => {
+        throw failure;
+      },
+      (error) => reported.push(error),
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(EVERY);
+
+    expect(reported).toEqual([failure]);
+    expect(
+      watcher.heard.map((said) => said.actions.map((one) => one.id)),
+    ).toEqual([["two"]]);
+    expect(watcher.heard[0]?.arrived).toEqual([]);
+    watcher.stop();
+  });
+
   it("reports nothing arrived where nobody applies the actions", async () => {
-    const watcher = over([page(["one"]), page(["two", "one"])]);
+    const reported: unknown[] = [];
+    const watcher = over(
+      [page(["one"]), page(["two", "one"])],
+      undefined,
+      (error) => reported.push(error),
+    );
     await vi.advanceTimersByTimeAsync(0);
     await vi.advanceTimersByTimeAsync(EVERY);
 
     expect(watcher.heard[0]?.arrived).toEqual([]);
+    expect(reported).toEqual([]);
     watcher.stop();
   });
 
