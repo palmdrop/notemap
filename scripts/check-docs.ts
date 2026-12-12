@@ -9,10 +9,9 @@ export type Problem = {
 };
 
 /** Problems that predate this check and need a judgment it cannot make. Resolve one, then delete its line. */
-export const BASELINE: readonly {
-  readonly file: string;
-  readonly rule: string;
-}[] = [
+export type Known = { readonly file: string; readonly rule: string };
+
+export const BASELINE: readonly Known[] = [
   {
     file: "docs/reviews/capture-draft-2026-09-22.md",
     rule: "review-resolved-without-resolution",
@@ -27,6 +26,14 @@ export const BASELINE: readonly {
   },
   {
     file: "docs/reviews/held-row-and-a-fresh-queue-2026-09-08.md",
+    rule: "review-resolved-without-resolution",
+  },
+  {
+    file: "docs/reviews/job-subject-union-2026-08-14.md",
+    rule: "review-resolved-without-resolution",
+  },
+  {
+    file: "docs/reviews/shell-minor-changes-2026-09-15.md",
     rule: "review-resolved-without-resolution",
   },
   {
@@ -101,20 +108,46 @@ function findingNumbers(text: string): Set<string> {
   return numbers;
 }
 
+/** Every `## Resolution` section, joined, with comments stripped; none when there is no prose in them. */
 function resolutionOf(text: string): string | undefined {
-  const at = text.search(/^## Resolution\b/m);
-  if (at === -1) return undefined;
-  const rest = text.slice(at + 2);
-  const next = rest.search(/^## /m);
-  return next === -1 ? rest : rest.slice(0, next);
+  const sections: string[] = [];
+  for (const match of text.matchAll(/^## Resolution\b[^\n]*\n/gm)) {
+    const rest = text.slice(match.index + match[0].length);
+    const next = rest.search(/^## /m);
+    sections.push(next === -1 ? rest : rest.slice(0, next));
+  }
+  const body = prose(sections.join("\n")).trim();
+  return sections.length === 0 || body === "" ? undefined : body;
+}
+
+const NUMBER = String.raw`\d+[a-z]?`;
+const LIST = String.raw`${NUMBER}(?:\s*(?:,|and|&|–|-)\s*${NUMBER})*`;
+
+function expand(list: string, into: Set<string>): void {
+  if (/\d{4}/.test(list)) return;
+  const [head = "", ...tail] = list.split(/\s*(?:,|and|&)\s*/);
+  for (const part of [head, ...tail]) {
+    const range = part.match(/^(\d+)[a-z]?\s*[–-]\s*(\d+)[a-z]?$/);
+    if (range) {
+      const [from, to] = [Number(range[1]), Number(range[2])];
+      for (let n = from; n <= to && to - from < 100; n++) into.add(String(n));
+    } else {
+      into.add(part.trim());
+    }
+  }
 }
 
 function resolvedNumbers(resolution: string): Set<string> {
   const numbers = new Set<string>();
-  for (const match of prose(resolution).matchAll(
-    /^[ \t]*(?:[-*][ \t]+)?(?:\*\*)?(\d+[a-z]?)(?:\.|\*\*)/gm,
-  )) {
-    numbers.add(match[1]!);
+  const entry = new RegExp(
+    String.raw`^[ \t]*(?:[-*][ \t]+)?(?:\*\*)?(${LIST})(?:\.|:|\*\*)`,
+    "gm",
+  );
+  for (const match of resolution.matchAll(entry)) expand(match[1]!, numbers);
+
+  const prosy = /\((\d+[a-z]?)\)(?:\s*[–-]\s*\((\d+[a-z]?)\))?/g;
+  for (const match of resolution.matchAll(prosy)) {
+    expand(match[2] ? `${match[1]}–${match[2]}` : match[1]!, numbers);
   }
   return numbers;
 }
@@ -130,7 +163,7 @@ export function checkReview(file: string, text: string): Problem[] {
       file,
       rule: "review-resolved-without-resolution",
       message:
-        "Status says the findings are taken, and there is no `## Resolution` section",
+        "Status says the findings are taken, and there is no `## Resolution` section, or it holds only a comment",
     });
   }
 
@@ -230,7 +263,10 @@ function markdownIn(root: string, folder: string): string[] {
     .map((name) => `${folder}/${name}`);
 }
 
-export function checkDocs(root: string): Problem[] {
+export function checkDocs(
+  root: string,
+  baseline: readonly Known[] = BASELINE,
+): Problem[] {
   const read = (file: string) => readFileSync(join(root, file), "utf8");
   const problems: Problem[] = [];
 
@@ -252,12 +288,21 @@ export function checkDocs(root: string): Problem[] {
     problems.push(...checkLinks(file, read(file), existsSync, root));
   }
 
-  return problems.filter(
-    (problem) =>
-      !BASELINE.some(
-        (known) => known.file === problem.file && known.rule === problem.rule,
-      ),
-  );
+  const matches = (known: Known, problem: Problem) =>
+    known.file === problem.file && known.rule === problem.rule;
+  const stale = baseline
+    .filter((known) => !problems.some((problem) => matches(known, problem)))
+    .map((known) => ({
+      file: known.file,
+      rule: "baseline-stale",
+      message: `the baseline still lists ${known.rule}, which no longer fires; delete the entry`,
+    }));
+  return [
+    ...problems.filter(
+      (problem) => !baseline.some((known) => matches(known, problem)),
+    ),
+    ...stale,
+  ];
 }
 
 if (import.meta.main) {

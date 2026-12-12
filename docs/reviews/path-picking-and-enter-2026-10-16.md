@@ -1,7 +1,7 @@
 # Review: one place line everywhere, and `⏎` that never routes
 
 **Date**: 2026-10-16
-**Status**: Open
+**Status**: Resolved
 **Scope**: `git diff main...agent/path-picking-and-enter`: `apps/ui` (`PathLine`, `CandidateBrowser`, `TemplateForm`, `candidate-browsers.ts`, `Process` comments and tests), `docs/specs/shell.md`, ADR 31, `docs/todo.md`
 **Plan**: `docs/plans/path-picking-and-enter.md`
 **Spec**: `docs/specs/shell.md`
