@@ -917,7 +917,8 @@ until its own header is drawn.
 
 **Navigation is the drawer** on a phone, opened from the header's menu icon and coming in from the
 left over a veil: `queue`, `feed`, `log` and `settings`, each an icon and a word, the current one on
-the band, the queue with how much it holds. Under them, how much is waiting to send, and at its foot
+the band, the queue with how much it holds. Under them, how much has waited to send a second or
+more, as the status line counts it, and at its foot
 whether the pool answers — `online`, or `offline, last answered 12:31` in ink — and who this is.
 *(Amended 2026-11-19, by the developer, to see how it reads.)* **Under the surfaces, two squares**
 in the box grey: today's date (the month, and the day in a large figure) and how much was captured
@@ -1634,11 +1635,13 @@ by its answers alone, never by a file name it made. *(Amended 2026-12-10.)* **Th
 item as the shell holds it now**, so a tag put on it in its window — a second trigger tag, most
 often — is drawn on it and in its tag sheet; it was drawn from what the list last held, and a
 tag put on after it left showed only after a reload. **And the row is kept while its route is
-made**: from the moment a route by hand is asked for, or the moment what carried a trigger tag
-reaches the pool, however long the outbox took to send it, until the shell has named the route.
+made**: from the moment a route by hand is asked for, or a trigger tag is put on it or sent with
+it, however long the outbox takes to send it, until the shell has named the route.
 The pool takes the item off the queue first, and a row dropped meanwhile and drawn again shut
 whatever was open on it, its tag sheet among them, and a capture sent with a trigger tag was gone
-before its window began. A tag that fired nothing lets the row go. *(Amended 2026-12-11.)* **Only
+before its window began. A tag that fired nothing lets the row go. *(Amended 2026-12-11; held from
+the gesture rather than from the send since the same day: a tag put on after the trigger tag, still
+unsent as the trigger tag's answer took the row off, left the row unheld.)* **Only
 the queue's own work comes back**: once a row has left, its window closed and the row let go, the
 queue forgets it, so an item routed again later — from the feed, from its own page — is not drawn
 on the queue in its new window. A row still selected when its window closes is not let go, and a
@@ -3070,9 +3073,10 @@ not the notices — since cancelling needs the pool.
 **The right is what is true, counted in words, in a fixed order**, each only while it is true:
 
 - **`2 waiting`**, with the dot: the outbox operations this device has not sent, never a refusal.
-  It counts work **only once it has waited as long as the asking mark does** *(2026-10-01)*, as a
-  row's own mark does: a tag drains within a moment, and a count that came and went would say
-  nothing but move the line. Work restored from an earlier session has waited already.
+  It counts work **only once it has waited a second** *(2026-10-01; as long as the asking mark
+  does until 2026-12-11, which a send online could outlast)*: a tag drains within a moment, and a
+  count that came and went would say nothing but move the line. Work restored from an earlier
+  session has waited already. The drawer and the menu column count the same way.
 - **`Offline`**, last, in ink with a cloud struck out, while the pool does not answer. Offline is
   not a failure.
 

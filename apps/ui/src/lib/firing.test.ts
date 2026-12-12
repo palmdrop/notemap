@@ -38,7 +38,7 @@ function pending(item: string) {
   };
 }
 
-test("a capture's route is looked for once the capture has reached the pool, its row held from then", async () => {
+test("a capture's route is looked for once the capture has reached the pool, its row held from the start", async () => {
   let arrive = (): void => {};
   const arrived = new Promise<void>((done) => (arrive = done));
   pool(async (request) => {
@@ -69,8 +69,7 @@ test("a capture's route is looked for once the capture has reached the pool, its
   await vi.waitFor(() => {
     expect(asked()).toContain("POST /v1/captures");
   });
-  // Still the client's alone: the pool has not taken it off the queue.
-  expect(firings.awaited).toEqual([]);
+  expect(firings.awaited).toEqual([item.id]);
   expect(asked().filter((route) => route.endsWith("/routing"))).toEqual([]);
 
   arrive();

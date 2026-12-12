@@ -188,9 +188,11 @@ describe("tags from the log", () => {
   it("ignores a tag it says notemap added, notemap tagging nothing", () => {
     const state = holding(ONE, TWO, THREE);
 
-    const after = caughtUp(state, [
-      action("tagged", "two", "kind/quote", { kind: "notemap" }),
-    ]);
+    const after = caughtUp(
+      state,
+      [action("tagged", "two", "kind/quote", { kind: "notemap" })],
+      new Set(),
+    );
 
     expect(after.items.get("two")?.tags?.map((tag) => tag.name)).toEqual([
       "project/a",
@@ -212,7 +214,11 @@ describe("tags from the log", () => {
       ],
     };
 
-    const after = caughtUp(state, [action("tagged", "one", "kind/quote")]);
+    const after = caughtUp(
+      state,
+      [action("tagged", "one", "kind/quote")],
+      new Set(["one"]),
+    );
 
     expect(after.items.get("one")?.tags).toEqual([]);
     expect(after.filtered.queue?.ids).toEqual(["three"]);

@@ -176,15 +176,17 @@ const LOOKS = [0, 500, 1500] as const;
  * with one, and the log is read for when the window closes. Offline it waits
  * for the outbox to send; quiet where anything is missing — a tag that fired
  * nothing, or a pool that would not say. Nothing here writes, and the log
- * opens the same firing again regardless. From the send until the route is
- * named the item is awaited, so a list holding its row keeps it.
+ * opens the same firing again regardless. Until the route is named the item
+ * is awaited, so a list holding its row keeps it: the tag's answer can take
+ * the row off while another operation on the item is still to send.
  */
 export async function sayItFired(item: string, tag: string): Promise<void> {
   const template = triggeredBy(tag);
   if (template === undefined) return;
 
-  const release = await landed(item);
+  const release = firings.awaiting(item);
   try {
+    await landed(item);
     const fired = await firingOn(item, template);
     if (fired === undefined) return;
 
@@ -207,19 +209,16 @@ export async function sayItFired(item: string, tag: string): Promise<void> {
 }
 
 /**
- * Waits for what carried the tag to reach the pool, and holds the item from
- * then: a capture is not the pool's until its outbox drains, and its records
- * are asked for in vain before.
+ * Waits for what carried the tag to reach the pool: a capture is not the
+ * pool's until its outbox drains, and its records are asked for in vain before.
  */
-function landed(item: string): Promise<() => void> {
+function landed(item: string): Promise<void> {
   return new Promise((done) => {
     let finished = false;
     const watching = client.undrained.subscribe((held) => {
       if (finished || held.has(item)) return;
       finished = true;
-      // In the emission that takes the row off the queue: a microtask later,
-      // the list would already have been drawn without it.
-      done(firings.awaiting(item));
+      done();
       // Called back at once on subscribing, before `watching` is assigned.
       queueMicrotask(() => watching.unsubscribe());
     });

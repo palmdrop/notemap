@@ -38,7 +38,7 @@ let now = $state(Date.now());
 let ticking: ReturnType<typeof setInterval> | undefined;
 
 const closed = new SvelteSet<string>();
-/** By item, how many trigger tags sent for it are still being looked up. */
+/** By item, how many trigger tags put on it have not had their firing named. */
 const awaited = new SvelteMap<string, number>();
 /** By record, the looks still to come. */
 const looks = new SvelteMap<string, ReturnType<typeof setTimeout>[]>();
@@ -164,9 +164,9 @@ export const firings = {
   },
 
   /**
-   * What carried a trigger tag has reached the pool, and its firing is not
-   * named yet: the pool has taken the item off the queue. Holds until what it
-   * gives back is called.
+   * A trigger tag or a route is on its way for this item and its firing is
+   * not named yet: the pool may take the item off the queue first. Holds until
+   * what it gives back is called.
    */
   awaiting(item: string): () => void {
     awaited.set(item, (awaited.get(item) ?? 0) + 1);
@@ -180,7 +180,7 @@ export const firings = {
     };
   },
 
-  /** Items a trigger tag reached the pool for whose firing is still being looked up. */
+  /** Items with a trigger tag or a route on its way whose firing is not named yet. */
   get awaited(): readonly string[] {
     return [...awaited.keys()];
   },

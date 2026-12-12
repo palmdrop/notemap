@@ -29,6 +29,8 @@ export type Outbox = {
   ): Promise<void>;
   /** Which of these hydration read back, rather than this session enqueueing. */
   restored(ids: readonly OperationId[]): void;
+  /** The items an operation this process has sent is about, its answer not yet drawn. */
+  sending(): ReadonlySet<ItemId>;
 };
 
 export type OutboxDeps = {
@@ -416,6 +418,13 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     drain,
     dismiss: drop,
     recall,
+    sending: () =>
+      new Set(
+        deps.state
+          .get()
+          .outbox.filter((entry) => started.has(entry.id))
+          .flatMap((entry) => targetsOf(entry.operation)),
+      ),
     restored: (ids) => {
       for (const id of ids) {
         seen.add(id);

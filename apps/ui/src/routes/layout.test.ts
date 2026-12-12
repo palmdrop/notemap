@@ -5,6 +5,8 @@ import { expect, test, vi } from "vitest";
 import { json, routeOf } from "@notemap/client/testing";
 
 import { asked, client, pool } from "$testing/pool";
+import { viewport } from "$testing/dom";
+import { COUNTED_AFTER } from "$lib/waited.svelte";
 import Layout from "./+layout.svelte";
 
 vi.mock("$app/paths", () => ({
@@ -186,5 +188,27 @@ test("settings end where their rows do; a list keeps room under its last row", a
     expect((await sheet())?.className).not.toContain("pb-24");
   } finally {
     route.id = "/";
+  }
+});
+
+test("the menu counts work waiting to send only once it has waited, not as it drains", async () => {
+  viewport(1300);
+  vi.useFakeTimers();
+  try {
+    const transport = pool(() => json(200, { values: [] }));
+    render(Layout, { children });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(screen.getByText("the surface")).toBeDefined();
+
+    transport.unreachable(true);
+    await client.tag("one", "kind/quote");
+    await vi.advanceTimersByTimeAsync(COUNTED_AFTER - 100);
+    expect(screen.queryByText(/waiting to send/)).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(200);
+    expect(screen.getByText("1 waiting to send")).toBeDefined();
+  } finally {
+    vi.useRealTimers();
+    viewport(1024);
   }
 });
