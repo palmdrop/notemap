@@ -84,7 +84,7 @@ export const LEASE_MS = 60_000;
  * inside its lease, so a store that recovers clears it before another reader
  * of the store may take it up.
  */
-export const REMOVAL_RETRY_MS = 10_000;
+const REMOVAL_RETRY_MS = 10_000;
 
 function soonest(
   one: string | undefined,

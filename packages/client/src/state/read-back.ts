@@ -7,7 +7,7 @@ import { forget, settle, type ClientState } from "./state";
  * nor where the copy held is newer than the answer: either is something the
  * read did not see.
  */
-export function answerStands(
+function answerStands(
   state: ClientState,
   answer: Item,
   unsent: ReadonlySet<ItemId>,

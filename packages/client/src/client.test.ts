@@ -7,12 +7,7 @@ import { Refused, Unreachable } from "./errors";
 import type { PendingOperation } from "#outbox/operations";
 import { read, until } from "#testing/observing";
 import { anItem, asked, routeOf, stoppedClock } from "#testing/pool";
-import {
-  json,
-  mockTransport,
-  refusal,
-  type Handler,
-} from "#testing/transport";
+import { json, mockTransport, refusal, type Handler } from "#testing/transport";
 import type { Client, ListState } from "./types";
 
 const clock = stoppedClock();
