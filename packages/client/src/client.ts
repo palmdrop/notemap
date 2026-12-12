@@ -438,13 +438,15 @@ export function createClient(config: ClientConfig): Client {
     readBackOf([id], item === undefined ? [] : [item]);
   }
 
+  /** In as few requests as the pool allows, each read back as it answers. */
   async function rereadAll(ids: readonly ItemId[]): Promise<void> {
-    if (ids.length === 0) return;
-
-    const { values } = await answered(
-      api.GET("/v1/items", { params: { query: { id: [...ids] } } }),
-    );
-    readBackOf(ids, values);
+    for (let from = 0; from < ids.length; from += MOST_IDS) {
+      const asked = ids.slice(from, from + MOST_IDS);
+      const { values } = await answered(
+        api.GET("/v1/items", { params: { query: { id: [...asked] } } }),
+      );
+      readBackOf(asked, values);
+    }
   }
 
   /**
@@ -467,6 +469,7 @@ export function createClient(config: ClientConfig): Client {
     state,
     store,
     reread,
+    rereadAll,
     released: release,
     report,
     send: async (operation) => {

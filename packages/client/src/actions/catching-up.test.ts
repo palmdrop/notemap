@@ -849,3 +849,44 @@ describe("an operation another process over the store sends", () => {
     expect(ids(read(second.client.queue))).toEqual(["two"]);
   });
 });
+
+describe("a batch another process over the store sends", () => {
+  it("is read back in as few reads as the pool allows when it leaves", async () => {
+    const store = createMemoryStore();
+    const items = Array.from({ length: 150 }, (_, at) => `item-${String(at)}`);
+    let release = () => {};
+    const gate = new Promise<void>((done) => (release = done));
+    const answering: Handler = async (request) => {
+      const route = routeOf(request);
+      if (route === "POST /v1/batches") {
+        await gate;
+        const body = (await request.clone().json()) as { batch: string };
+        return json(200, { batch: body.batch, values: [] });
+      }
+      if (route === "GET /v1/items") {
+        const asked = new URL(request.url).searchParams.getAll("id");
+        return json(200, { values: asked.map((id) => anItem(id)) });
+      }
+      return json(200, { values: [] });
+    };
+    const first = clientOver(answering, store);
+    const second = clientOver(answering, store);
+
+    await first.client.batch(items, { kind: "archive" });
+    await vi.waitFor(() => {
+      expect(
+        first.transport.sent.some((one) => routeOf(one) === "POST /v1/batches"),
+      ).toBe(true);
+    });
+    await second.client.drain();
+    expect(read(second.client.outbox)).toHaveLength(1);
+
+    release();
+    await first.client.drain();
+    await second.client.drain();
+
+    expect(itemsAsked(second.transport.sent).map((ids) => ids.length)).toEqual([
+      100, 50,
+    ]);
+  });
+});

@@ -44,11 +44,12 @@ export type OutboxDeps = {
   readonly store: ClientStore;
   readonly send: (operation: Operation) => Promise<Landed>;
   /**
-   * The item read back from the pool: for a refusal where the operation came
-   * out of the store and has no reversal to run, and for an operation that
-   * left after landing somewhere other than here.
+   * The item read back from the pool, for a refusal where the operation came
+   * out of the store and has no reversal to run.
    */
   readonly reread: (item: ItemId) => Promise<void>;
+  /** The items read back from the pool, for operations that landed somewhere other than here. */
+  readonly rereadAll: (items: readonly ItemId[]) => Promise<void>;
   /**
    * An operation leaving the outbox for good — landed, or dismissed — its own
    * entry not yet out of it, so that entry claims nothing.
@@ -201,9 +202,8 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     const targets = new Set(
       gone.flatMap((entry) => targetsOf(entry.operation)),
     );
-    for (const target of targets) {
-      await deps.reread(target).catch(() => undefined);
-    }
+    if (targets.size === 0) return;
+    await deps.rereadAll([...targets]).catch(() => undefined);
   }
 
   /** Its bytes are let go first, so the update that drops it stops drawing them. */

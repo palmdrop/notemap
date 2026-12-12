@@ -42,6 +42,7 @@ function engineOver(
 ) {
   const sent: Operation[] = [];
   const reread: string[] = [];
+  const rereadAll: string[][] = [];
   const waiting: ((outcome: Outcome) => void)[] = [];
   const released: Operation[] = [];
   const reported: unknown[] = [];
@@ -74,6 +75,11 @@ function engineOver(
       reread.push(item);
       return Promise.resolve();
     },
+    rereadAll: (items) => {
+      rereadAll.push([...items]);
+      reread.push(...items);
+      return Promise.resolve();
+    },
     released: (operation) => {
       released.push(operation);
       return Promise.resolve();
@@ -101,7 +107,16 @@ function engineOver(
     for (const settle of waiting.splice(0)) settle(outcome);
   }
 
-  return { outbox, state, sent, reread, released, reported, answer };
+  return {
+    outbox,
+    state,
+    sent,
+    reread,
+    rereadAll,
+    released,
+    reported,
+    answer,
+  };
 }
 
 const ARCHIVE: Operation = { kind: "archive", item: "one" };
@@ -1257,6 +1272,23 @@ describe("two outboxes over one store", () => {
     await second.outbox.drain();
 
     expect(second.reread).toEqual(["one"]);
+  });
+
+  it("reads back the items of what the other landed in one read", async () => {
+    const first = another();
+    await first.outbox.enqueue(ARCHIVE);
+    await first.outbox.enqueue({ kind: "tag", item: "two", tag: "idea" });
+    const draining = first.outbox.drain();
+    await until(() => first.sent.length === 2);
+
+    const second = another();
+    await second.outbox.drain();
+
+    first.answer({ item: ARCHIVED });
+    await draining;
+    await second.outbox.drain();
+
+    expect(second.rereadAll).toEqual([["one", "two"]]);
   });
 
   it("reads back the item of its own that another process landed first", async () => {
