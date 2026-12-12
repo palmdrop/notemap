@@ -1154,3 +1154,166 @@ describe("a catch-up longer than one page, over a queue walked deep", () => {
     stop();
   });
 });
+
+describe("a page read on across a catch-up longer than one page", () => {
+  const minute = (at: number) =>
+    `2026-08-17T${String(10 + Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}:00.000Z`;
+  const row = (at: number, id = `row-${String(at).padStart(2, "0")}`) =>
+    anItem(id, { createdAt: minute(at), processedAt: minute(at) });
+
+  type Gates = Map<string, Promise<void>>;
+
+  /**
+   * A surface of `held()` rows, 25 to a page, ordered by `rank`. A read whose
+   * position ends in a key of `gates`, or the head under "head", waits for it.
+   * The log's second read misses the mark.
+   */
+  function gated(
+    route: "GET /v1/queue" | "GET /v1/feed",
+    held: () => readonly Item[],
+    gates: Gates,
+  ): Handler {
+    let turns = 0;
+    const newest = Array.from({ length: 25 }, (_, at) =>
+      anAction(`b${String(at)}`, "tagged", "elsewhere", { tag: "t" }),
+    );
+    return async (request) => {
+      const asked = routeOf(request);
+      if (asked === "GET /v1/actions") {
+        turns += 1;
+        return json(
+          200,
+          turns === 1
+            ? { values: [anAction("a0", "captured")] }
+            : {
+                values: newest,
+                next: "/v1/actions?after=2026-09-08T10:00:00.000Z,b24",
+              },
+        );
+      }
+      if (asked !== route) return json(200, { values: [] });
+      const after = new URL(request.url).searchParams.get("after");
+      const key = after === null ? "head" : after.slice(after.indexOf(",") + 1);
+      await gates.get(key);
+      const kept = held();
+      const from =
+        after === null
+          ? 0
+          : kept.findIndex((item) => after.endsWith(`,${item.id}`)) + 1;
+      const values = kept.slice(from, from + 25);
+      const last = values.at(-1);
+      return json(200, {
+        values,
+        ...(from + 25 < kept.length && last !== undefined
+          ? {
+              next: `${route.slice(4)}?after=${route === "GET /v1/feed" ? last.processedAt : last.createdAt},${last.id}`,
+            }
+          : {}),
+      });
+    };
+  }
+
+  function gate(gates: Gates, key: string): () => void {
+    let open = () => {};
+    gates.set(key, new Promise<void>((done) => (open = done)));
+    return () => {
+      gates.delete(key);
+      open();
+    };
+  }
+
+  it("keeps a row new on the first page when a page read before it lands after", async () => {
+    vi.useFakeTimers();
+    let rows = Array.from({ length: 60 }, (_, at) => row(at));
+    const gates: Gates = new Map();
+    const { client } = clientOver(gated("GET /v1/queue", () => rows, gates));
+    await client.enter("queue");
+    await client.loadQueue();
+    const third = gate(gates, "row-49");
+    const reading = client.loadQueue();
+    await quiet();
+
+    const fresh = {
+      ...row(2),
+      id: "row-02b",
+      createdAt: "2026-08-17T10:02:30.000Z",
+    };
+    rows = [...rows.slice(0, 3), fresh, ...rows.slice(3)];
+    const stop = watch(client);
+    await turn();
+    expect(ids(read(client.queue))).toContain("row-02b");
+
+    third();
+    await reading;
+    await quiet();
+
+    expect(ids(read(client.queue))).toEqual(rows.map((item) => item.id));
+    stop();
+  });
+
+  it("keeps a row the first page moved in its new place when a page read before it lands after", async () => {
+    vi.useFakeTimers();
+    let rows = Array.from({ length: 60 }, (_, at) => row(59 - at));
+    const gates: Gates = new Map();
+    const { client } = clientOver(gated("GET /v1/feed", () => rows, gates));
+    await client.enter("feed", "newest-first", {}, "processed");
+    await client.loadFeed();
+    const third = gate(gates, "row-10");
+    const reading = client.loadFeed();
+    await quiet();
+
+    const moved = { ...row(40), processedAt: "2026-08-17T12:00:00.000Z" };
+    rows = [moved, ...rows.filter((item) => item.id !== "row-40")];
+    const stop = watch(client);
+    await turn();
+    expect(ids(read(client.feed))[0]).toBe("row-40");
+
+    third();
+    await reading;
+    await quiet();
+
+    const after = ids(read(client.feed));
+    expect(after[0]).toBe("row-40");
+    expect(after.filter((id) => id === "row-40")).toHaveLength(1);
+    expect(after).toHaveLength(60);
+    stop();
+  });
+
+  it("drops nothing from a page read on after a late page lands, while the head is still being read", async () => {
+    vi.useFakeTimers();
+    let rows = Array.from({ length: 80 }, (_, at) => row(at));
+    const gates: Gates = new Map();
+    const { client } = clientOver(gated("GET /v1/queue", () => rows, gates));
+    await client.enter("queue");
+    await client.loadQueue();
+    const third = gate(gates, "row-49");
+    const reading = client.loadQueue();
+    await quiet();
+
+    const fresh = {
+      ...row(2),
+      id: "row-02b",
+      createdAt: "2026-08-17T10:02:30.000Z",
+    };
+    rows = [...rows.slice(0, 3), fresh, ...rows.slice(3)];
+    const head = gate(gates, "head");
+    const stop = watch(client);
+    await turn();
+
+    third();
+    await reading;
+    await quiet();
+    const fourth = gate(gates, "row-74");
+    const scrolled = client.loadQueue();
+    await quiet();
+
+    head();
+    await quiet();
+    fourth();
+    await scrolled;
+    await quiet();
+
+    expect(ids(read(client.queue))).toEqual(rows.map((item) => item.id));
+    stop();
+  });
+});

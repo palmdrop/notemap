@@ -197,9 +197,20 @@ async function walk(
       const held = answering(current, surface, page);
       if (held === undefined) return current;
 
+      // Still where this read went on from, the surface is extended as it
+      // stood before this answer, keeping what a fresh head brought in while
+      // it was out.
+      const was = answering(before, surface, page);
+      const from =
+        !rejoining &&
+        page.after !== undefined &&
+        was !== undefined &&
+        was.after === page.after
+          ? was
+          : stillHeld(page, held);
       // The pool says what is on the page, except where a copy is kept over
       // its answer: that is on the page only where the kept copy belongs.
-      const landed = extended(stillHeld(page, held), {
+      const landed = extended(from, {
         ...slice,
         values: slice.values.filter((item) => {
           const kept = items.get(item.id);

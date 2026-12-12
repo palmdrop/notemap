@@ -809,11 +809,15 @@ from its first read.
   drawn from the cache — is read again from its first page, and so is the whole page kept beside a
   filtered one, which lifting the filter goes back to. The log is not paged back through. A page the
   pool answered is joined to what was walked below its fresh head, as arriving at the queue joins
-  it: rows keep their place, the surface keeps its depth and its position, and a read of the next
-  page already on its way lands below it with nothing skipped. One drawn from the cache is replaced
-  by the first page, as after a return. **The cost is the walked tail**: a row below the first page
-  that an action older than the log's page changed stays as drawn until that part of the surface is
-  next read.
+  it: rows keep their place, the surface keeps its depth and its position. A read of the next page
+  that lands across it — one already on its way, or one asked for once that one landed and while
+  the head is still out — extends the surface as it stands when the read answers, so long as the
+  surface still stands at the position the read went on from: no row is skipped, and what the fresh
+  head brought in or moved stays as the head drew it. Where the surface has moved on from that
+  position since, the read extends the rows it was asked from, less those that left. One drawn from
+  the cache is replaced by the first page, as after a return. **The cost is the walked tail**: a row
+  below the first page that an action older than the log's page changed stays as drawn until that
+  part of the surface is next read.
 - **A read that fails says nothing.** Silence is not an event; reachability is what a person reads.
   **A read that answered and could not be applied is reported** *(2026-12-12)* through the client's
   error report, and the shell is still told what happened: the mark has moved past it, so it would
