@@ -248,10 +248,18 @@ export class Editing {
   #sent(
     id: ItemId,
     waiting: readonly string[],
-    operations: readonly (OperationId | undefined)[] = [],
+    /** Each tag's own operation, where each went alone rather than with an edit. */
+    operations?: readonly (OperationId | undefined)[],
   ): void {
     this.#close();
-    waiting.forEach((tag, at) => void sayItFired(id, tag, operations[at]));
+    waiting.forEach((tag, at) => {
+      if (operations === undefined) {
+        void sayItFired(id, tag);
+        return;
+      }
+      const operation = operations[at];
+      if (operation !== undefined) void sayItFired(id, tag, operation);
+    });
   }
 }
 

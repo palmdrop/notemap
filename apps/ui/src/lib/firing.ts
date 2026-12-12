@@ -157,6 +157,8 @@ export async function tagged(
   supplied?: Supplied,
 ): Promise<void> {
   const operation = await client.tag(item, tag, supplied);
+  // Cancelled out against an untag, or lost to one: nothing was sent to fire.
+  if (operation === undefined) return;
   await sayItFired(item, tag, operation);
 }
 
