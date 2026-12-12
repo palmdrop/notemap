@@ -1,7 +1,7 @@
 # Mobile-first rethink
 
 **Date**: 2026-10-30
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/shell.md`
 **Closed**: 2026-11-24 — its goal, the follow-up plans, was met by
 [phone-first-shell](phone-first-shell.md).
@@ -115,7 +115,7 @@ Depends on nothing.
       *Getting into the stage*) _(2026-10-30)_
 - [x] `artifact new notemap-mobile-rethink`, and record its path and URL. Both agents write into it
       _(2026-10-30 — `~/agent-artifacts/projects/notemap/2026-10-30-1356-notemap-mobile-rethink`)_
-- [ ] Commit
+- [x] Commit _(3e0ddc2b, which squashed the phase into #130)_
 
 **Verify**: with the saved session, a headless Chromium opens the queue at 390, not the sign-in
 page, and the artifact URL serves (empty is fine).
