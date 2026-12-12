@@ -17,7 +17,7 @@ import {
   isWhole,
   processed,
   rebuilt,
-  reconciled,
+  placed,
   resorted,
   sameFilter,
   processedLater,
@@ -345,7 +345,7 @@ describe("a page read by when items were processed", () => {
       };
     };
     const settled = (state: ClientState) =>
-      reconciled(
+      placed(
         { ...state, items: cached(state, [processedLater(TWO, minute(30))]) },
         TWO.id,
       ).feed.ids;

@@ -50,7 +50,7 @@ import {
   settle,
   settledDestination,
   settledTemplate,
-  withHeld,
+  withBlob,
   holding,
   type ClientState,
   type Surface,
@@ -92,7 +92,7 @@ function sameList(one: ListState, other: ListState): boolean {
  * a 5xx — the daemon is plainly there — and it is the only notice a client gets
  * that a credential lapsed, since nothing announces an expiry.
  */
-function watching(
+function reporting(
   transport: Transport,
   answered: (reached: boolean) => void,
   lapsed: () => void,
@@ -194,13 +194,14 @@ export function createClient(config: ClientConfig): Client {
   const utcOffsetNow =
     config.utcOffset ?? (() => -new Date().getTimezoneOffset());
   const report = config.onError ?? (() => undefined);
-  const held = writable<ClientState>(emptyState());
+  const unretained = writable<ClientState>(emptyState());
   // Every state change passes through here, so no path can forget retention.
   const state: Writable<ClientState> = {
-    get: () => held.get(),
-    set: (value) => held.set(retained(value)),
-    update: (change) => held.update((current) => retained(change(current))),
-    changes: held.changes,
+    get: () => unretained.get(),
+    set: (value) => unretained.set(retained(value)),
+    update: (change) =>
+      unretained.update((current) => retained(change(current))),
+    changes: unretained.changes,
   };
   const reach = reachability((quick) => askedHealth(quick), now);
 
@@ -209,7 +210,7 @@ export function createClient(config: ClientConfig): Client {
   let noticeLapsed = (): void => undefined;
   const closing = new AbortController();
   const api = createApi(
-    watching(transport, reach.answered, () => {
+    reporting(transport, reach.answered, () => {
       noticeLapsed();
     }),
     { signal: closing.signal, timeout },
@@ -232,7 +233,7 @@ export function createClient(config: ClientConfig): Client {
     api,
     report,
     applied: (since) => {
-      const sending = outbox.sending();
+      const sending = outbox.sendingHere();
       state.update((current) => caughtUp(current, since, sending));
       if (since.length > 0) counts.stale();
 
@@ -395,7 +396,7 @@ export function createClient(config: ClientConfig): Client {
   }
 
   function bytesOf(asset: AssetId): string {
-    return state.get().held.get(asset)?.url ?? transport.assetUrl(asset);
+    return state.get().blobs.get(asset)?.url ?? transport.assetUrl(asset);
   }
 
   const tags = createTags({
@@ -457,7 +458,7 @@ export function createClient(config: ClientConfig): Client {
   ) {
     const queued = state.get().outbox.filter((held) => held.id !== leaving);
     for (const asset of releasedBy(operation, queued)) {
-      state.update((current) => withHeld(current, asset, undefined));
+      state.update((current) => withBlob(current, asset, undefined));
       await store.removeBlob(asset).catch(report);
     }
   }
@@ -487,7 +488,7 @@ export function createClient(config: ClientConfig): Client {
    * A return inside a drain therefore rides it rather than starting another,
    * which would send the pair again at once and go on doing so.
    */
-  let sweeping = 0;
+  let refreshing = 0;
 
   /**
    * Classification that reached the pool changes what is in use, and the pool
@@ -496,8 +497,8 @@ export function createClient(config: ClientConfig): Client {
    * Failing that read leaves the last answer standing, which is what an
    * unreachable pool leaves anyway.
    */
-  async function sweep(): Promise<void> {
-    sweeping += 1;
+  async function drainAndRefresh(): Promise<void> {
+    refreshing += 1;
     try {
       const leased = await outbox.drain();
       if (leased !== undefined) drainWhenLapsed(leased);
@@ -512,7 +513,7 @@ export function createClient(config: ClientConfig): Client {
       classified = false;
       await tags.load().catch(() => undefined);
     } finally {
-      sweeping -= 1;
+      refreshing -= 1;
     }
   }
 
@@ -527,7 +528,7 @@ export function createClient(config: ClientConfig): Client {
     // One asked for after the close, as the opening drain can be, would lease
     // what the store holds from under the next client over it.
     if (closing.signal.aborted) return draining;
-    draining = draining.then(sweep, sweep);
+    draining = draining.then(drainAndRefresh, drainAndRefresh);
     return draining;
   }
 
@@ -571,7 +572,7 @@ export function createClient(config: ClientConfig): Client {
     .subscribe(() => {
       // The surfaces are read whichever drain this is: a read cannot start a
       // drain, so nothing here can loop.
-      void (sweeping === 0 ? drain() : draining)
+      void (refreshing === 0 ? drain() : draining)
         .then(() => readAfterReturn(state, api))
         .catch(report);
     });
@@ -733,7 +734,7 @@ export function createClient(config: ClientConfig): Client {
     /** What an edit starts from: the payload as it stands, with new words in it. */
     saying: (item, said) => saidAs(item.payload, said),
     attached: (payload, assets) => attached(payload, assets),
-    attachments: (item) => attachmentsIn(item, state.get().held, bytesOf),
+    attachments: (item) => attachmentsIn(item, state.get().blobs, bytesOf),
 
     // A fresh id per call, not per file: nothing here replays an attachment, so
     // two calls over one file are two assets, as two uploads have always been.
@@ -749,7 +750,7 @@ export function createClient(config: ClientConfig): Client {
 
         const url = await store.blobUrl(asset);
         state.update((current) =>
-          withHeld(current, asset, {
+          withBlob(current, asset, {
             mime: file.type,
             filename: file.name,
             bytes: file.size,
@@ -769,7 +770,7 @@ export function createClient(config: ClientConfig): Client {
           .outbox.some((held) => namedBy(held.operation).includes(asset));
         if (named) return;
 
-        state.update((current) => withHeld(current, asset, undefined));
+        state.update((current) => withBlob(current, asset, undefined));
         await store.removeBlob(asset);
       }),
 
@@ -792,7 +793,7 @@ export function createClient(config: ClientConfig): Client {
           state.update((current) => holding(current, item, records));
           counts.stale();
         }),
-      settled: (item) =>
+      rerouted: (item) =>
         after(async () => {
           await reread(item).catch(() => undefined);
           counts.stale();

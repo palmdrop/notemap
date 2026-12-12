@@ -31,7 +31,7 @@ export type Outbox = {
   /** Which of these hydration read back, rather than this session enqueueing. */
   restored(ids: readonly OperationId[]): void;
   /** The items an operation this process has sent is about, its answer not yet drawn. */
-  sending(): ReadonlySet<ItemId>;
+  sendingHere(): ReadonlySet<ItemId>;
 };
 
 export type OutboxDeps = {
@@ -143,7 +143,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
    * process and gone, or leased by one and left alone — and what another
    * process has enqueued since is taken up.
    */
-  async function reconciled(): Promise<void> {
+  async function fromStore(): Promise<void> {
     let held: readonly PendingOperation[];
     try {
       held = await deps.store.readOutbox();
@@ -343,7 +343,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
        * fails the entry goes back to what the store still holds, so memory and
        * store agree and the undo is still there for the next attempt.
        */
-      const settle = async (next: PendingOperation): Promise<void> => {
+      const recordFailure = async (next: PendingOperation): Promise<void> => {
         try {
           await record(next);
         } catch (writeError) {
@@ -356,7 +356,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
       // refused would be terminal, and a session that lapsed while the shell was
       // away would burn every capture waiting behind it.
       if (error instanceof Unreachable || error instanceof Unauthenticated) {
-        await settle({
+        await recordFailure({
           ...unleased(entry),
           state: "unreachable",
           failure: saidBy(error),
@@ -364,7 +364,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
         return;
       }
 
-      await settle({
+      await recordFailure({
         ...unleased(entry),
         state: "refused",
         failure: saidBy(error),
@@ -398,12 +398,12 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     const next = previous.then(work);
 
     for (const target of targets) chains.set(target, next);
-    const settled = () => {
+    const unchained = () => {
       for (const target of targets) {
         if (chains.get(target) === next) chains.delete(target);
       }
     };
-    void next.then(settled, settled);
+    void next.then(unchained, unchained);
   }
 
   /**
@@ -460,7 +460,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     // the store is handed over only once the store has been asked again, since
     // another process may have landed or leased it since.
     wave((entry) => !restored.has(entry.id));
-    await reconciled();
+    await fromStore();
 
     for (;;) {
       wave(() => true);
@@ -500,7 +500,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     drain,
     dismiss: drop,
     recall,
-    sending: () =>
+    sendingHere: () =>
       new Set(
         deps.state
           .get()

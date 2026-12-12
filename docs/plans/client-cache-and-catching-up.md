@@ -195,9 +195,9 @@ Depends on Phase 0 only.
 
 Depends on Phases 1–5, so the renames do not fight open work. Decision 5.
 
-- [ ] Each agreed rename, done mechanically across the monorepo, `apps/ui` included
-- [ ] CONTEXT.md updated where a new name is a domain word
-- [ ] Verify: `pnpm -r --no-sort --silent test`, typecheck, lint
+- [x] _(2026-12-12)_ Each agreed rename, done mechanically across the monorepo, `apps/ui` included
+- [x] _(2026-12-12)_ CONTEXT.md updated where a new name is a domain word
+- [x] _(2026-12-12)_ Verify: `pnpm -r --no-sort --silent test`, typecheck, lint
 - [ ] Commit, open the PR, review it with an Opus reviewer into `docs/reviews/`, resolve
 
 ---

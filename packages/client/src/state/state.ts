@@ -107,7 +107,7 @@ export type ClientState = {
    * promise — and it is the only thing that knows, for a capture the pool has
    * not answered yet.
    */
-  readonly held: ReadonlyMap<AssetId, HeldBlob>;
+  readonly blobs: ReadonlyMap<AssetId, HeldBlob>;
   /** By id, the batches this client made since it started. Never stored. */
   readonly batches: ReadonlyMap<string, Batch>;
   readonly pool?: PoolIdentity;
@@ -238,21 +238,21 @@ export function emptyState(): ClientState {
     destinations: [],
     templates: [],
     tags: [],
-    held: new Map(),
+    blobs: new Map(),
     batches: new Map(),
   };
 }
 
-export function withHeld(
+export function withBlob(
   state: ClientState,
   asset: AssetId,
   blob: HeldBlob | undefined,
 ): ClientState {
-  const held = new Map(state.held);
-  if (blob === undefined) held.delete(asset);
-  else held.set(asset, blob);
+  const blobs = new Map(state.blobs);
+  if (blob === undefined) blobs.delete(asset);
+  else blobs.set(asset, blob);
 
-  return { ...state, held };
+  return { ...state, blobs };
 }
 
 /** Each filtered page emptied, still read through its filter: the address still names it. */
@@ -459,7 +459,7 @@ export function leaving(
  * belongs on, and onto every one it does where the page reaches. A page that
  * already holds it keeps it where it was drawn.
  */
-export function reconciled(state: ClientState, id: ItemId): ClientState {
+export function placed(state: ClientState, id: ItemId): ClientState {
   const item = state.items.get(id);
   if (item === undefined) return state;
 
@@ -798,7 +798,7 @@ function reclassifiedBy(state: ClientState, action: Action): ClientState {
   }
   if (tags === undefined) return state;
 
-  return reconciled(
+  return placed(
     { ...state, items: cached(state, [{ ...item, tags: [...tags] }]) },
     item.id,
   );
@@ -960,7 +960,7 @@ export function holding(
   const held = { ...state, items: withRouting(state, id, summary) };
   if (summary !== undefined) return held;
 
-  return reconciled(held, id);
+  return placed(held, id);
 }
 
 /**
@@ -969,7 +969,7 @@ export function holding(
  * the newest arrival is at the head of one and past the end of the other.
  */
 export function arrived(state: ClientState, item: Item): ClientState {
-  return reconciled({ ...state, items: cached(state, [item]) }, item.id);
+  return placed({ ...state, items: cached(state, [item]) }, item.id);
 }
 
 /** The item it came from leaves the queue processed, not pointed at. */
@@ -1004,5 +1004,5 @@ export function revised(
  * was drawn in.
  */
 export function settle(state: ClientState, item: Item): ClientState {
-  return reconciled({ ...state, items: cached(state, [item]) }, item.id);
+  return placed({ ...state, items: cached(state, [item]) }, item.id);
 }

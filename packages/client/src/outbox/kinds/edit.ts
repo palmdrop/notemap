@@ -2,7 +2,7 @@ import { answered } from "#api/http";
 import type { Item, ItemId, SuppliedArguments, Tag } from "#api/types";
 import { uploaded } from "#assets/assets";
 import { unchanged, type Applied } from "#state/applied";
-import { cached, reconciled, revised, type ClientState } from "#state/state";
+import { cached, placed, revised, type ClientState } from "#state/state";
 import { replacing, type Handler, type Landed } from "../handler";
 import type { Operation } from "../operations";
 
@@ -41,7 +41,7 @@ export const edit: Handler<"edit"> = {
     };
 
     return {
-      state: reconciled(
+      state: placed(
         { ...state, items: cached(state, [amended]) },
         operation.item,
       ),
@@ -67,7 +67,7 @@ export const edit: Handler<"edit"> = {
               }),
         };
 
-        return reconciled(
+        return placed(
           { ...current, items: cached(current, [restored]) },
           operation.item,
         );

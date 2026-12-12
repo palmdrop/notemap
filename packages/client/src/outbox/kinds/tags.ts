@@ -1,7 +1,7 @@
 import { answered, type Api } from "#api/http";
 import type { Item, SuppliedArguments, Tag } from "#api/types";
 import { unchanged, type Applied } from "#state/applied";
-import { cached, reconciled, type ClientState } from "#state/state";
+import { cached, placed, type ClientState } from "#state/state";
 import { replacing, type Handler, type Settlement } from "../handler";
 import type { Operation } from "../operations";
 
@@ -26,12 +26,12 @@ function reclassified(
   const changed: Item = { ...previous, tags: [...tags(previous.tags ?? [])] };
 
   return {
-    state: reconciled({ ...state, items: cached(state, [changed]) }, item),
+    state: placed({ ...state, items: cached(state, [changed]) }, item),
     undo: (current) => {
       const held = current.items.get(item);
       return held === undefined
         ? current
-        : reconciled(
+        : placed(
             {
               ...current,
               items: cached(current, [

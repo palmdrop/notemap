@@ -360,7 +360,7 @@ export async function enter(
 }
 
 /** A failure the pool never made is over the moment the pool answers again. */
-function settled(page: ListPage): ListPage {
+function recovered(page: ListPage): ListPage {
   if (page.failure === undefined || page.failure.refused) return page;
 
   const { failure: _failure, ...rest } = page;
@@ -398,7 +398,7 @@ export async function readAfterReturn(
           const held = answering(current, surface, page);
           return held === undefined
             ? current
-            : withReading(current, surface, settled(held));
+            : withReading(current, surface, recovered(held));
         });
     }),
   );
