@@ -1,7 +1,7 @@
 # Review: the client's cache and catching up (PR #151)
 
 **Date**: 2026-12-12
-**Status**: Resolved
+**Status**: Open
 **Scope**: `packages/client/src/{client.ts,types.ts}`, `packages/client/src/state/{read-back,state,persist,hydrate}.ts`, `packages/client/src/outbox/{outbox.ts,kinds/*}`, `packages/client/src/surfaces/reads.ts`, `packages/client/src/actions/{actions,watching}.ts`, `packages/client/src/routing/routing.ts`, `apps/ui/src/lib/firing.ts`, `apps/ui/src/components/item/editing.svelte.ts`, tests beside them, `CONTEXT.md`, `docs/specs/{client,shell}.md`
 **Plan**: `docs/plans/client-cache-and-catching-up.md`
 **Spec**: `docs/specs/client.md`, `docs/specs/shell.md`
@@ -635,3 +635,98 @@ would do.
     never drew and holds no undo for, and that the read-back when it leaves this outbox corrects the
     copy. One refused in the other process stays in the outbox marked refused, so what it drew here
     stays until the item is next read.
+
+---
+
+## Final pass (2026-12-12)
+
+**Scope**: the commits after `31ac5a41`, `0d36be24..e7434cab`: #16's kept `Applied`, batch
+`redraw` and `outbox.drawnOver`; #17's rejoined re-read; #18's retry timing as far as it touches
+parked entries.
+
+### Overall
+
+#16 holds on every path a landing or a refusal goes through. Tag, untag, edit, archive and
+unarchive are redrawn by `apply`, and the `Applied` that replaces the kept one is computed over
+the answer, so any number of redraws leaves the newest. A batch's `parts` stay in step: each redraw
+replaces exactly the landed items' parts and keeps the rest. `drawnOver` treats a routing answer as
+it treats an outbox answer: same `waiting` set, same `drawings.has` guard. #17's rejoin keeps
+marks, selection, depth and order, cannot duplicate a row, and drops a head-window row the pool no
+longer names. Typecheck, lint, `pnpm -r --no-sort --silent test` and `pnpm test:stack` (23 files, 98
+tests) are green.
+
+There are two bugs, both narrow and both reproduced in scratch tests that were then removed. One
+undo path still uses the enqueue-time base (#21). A late page drops what the fresh head brought in
+(#22).
+
+### Bugs
+
+#### 21. An enqueue whose store write fails takes back the enqueue-time drawing, not the redrawn one
+
+`packages/client/src/outbox/outbox.ts:416-420`. `record` holds the entry in `state.outbox` before
+the write, so a landing about the same item during the write redraws it and replaces
+`drawings[id]`. If the write then fails, the catch applies `applied.undo`, the enqueue-time copy.
+This is #16 again on the one path that was not moved over.
+
+Reproduced. A tag is sending. An archive is enqueued and its write is held. The tag lands with the
+item archived elsewhere, and the archive is redrawn over it. The write fails, and the item ends
+**unarchived and back on the queue**, while the pool holds it archived. This needs a failing store
+write that overlaps a landing, which is rare. The spec's "takes the answer it was drawn over as what
+to go back to" is still false here. Fix: `deps.state.update(drawings.get(entry.id)?.undo ?? applied.undo)`.
+
+#### 22. A page in flight across the re-read drops the rows the fresh head brought in
+
+`packages/client/src/surfaces/reads.ts:202` (`extended(stillHeld(page, held), …)`). A `loadMore`
+extends the page as it stood when the load *started*. `stillHeld` only takes rows away from that
+snapshot. It never adds what landed since. When the rejoined head lands first, the late page puts
+back the snapshot's head: rows the pool now names in the first page are dropped, and rows it moved
+go back to their old place. The gap from #17 is closed, but the head the re-read fetched is lost.
+
+Reproduced. A 60-row queue, page 3 held, and a row arrives at position 3. After the head lands the
+row is drawn (51 rows). After page 3 lands it is gone (60 rows, no `row-02b`). It stays gone until
+the queue is next entered, because the watcher already moved its mark past the action.
+
+The reader scrolling during the re-read is safe: `whileReading` marks the page `loading`, so
+`loadMore` returns. But a page that was already in flight clears `loading` when it lands. A scroll
+after that starts another page from a snapshot taken before the head lands, and the same drop
+follows. `client.md`'s "a read of the next page already on its way lands below it with nothing
+skipped" is true of the gap only. Fix: where the held page is still at the position the load
+started from (`held.after === page.after`, which `rejoined` keeps), extend `held` rather than the
+snapshot.
+
+### Design
+
+None.
+
+### Minor
+
+None.
+
+### Non-issues
+
+- **#18 and parked entries.** The timer only runs while `unremoved` is non-empty, which means a
+  store that will not remove a landed entry. `retried()` can bring the next drain forward, but only
+  once per kept entry. After that the floor is ten seconds, and drains queue on `draining`, so a
+  slow send pushes the next one back rather than overlapping it. Ten parked entries offline for an
+  hour come to at most 360 drains, so at most 3,600 sends, each failing fast or capped at 30 s.
+  That is a steady retry, not a storm. If the store is refusing writes too, `leaseOperation` throws
+  before anything reaches the network, so no requests go out, but each parked entry is reported
+  every ten seconds.
+- **Batch redraw without `withBatch`.** Neither `settle` nor a routing answer touches
+  `state.batches`, so the record from the first drawing stands. The composed undo still ends in
+  `withoutBatch`.
+- **A batch part over an item no longer cached.** It becomes an identity undo, which replaces an
+  old part that would have resurrected the item through `unarchived`'s `previous` fallback. The new
+  part is the right one.
+- **The landed entry itself.** `leave` filters it out of `state.outbox` before `then` runs, so
+  `drawnOver` never redraws what is landing. A routing answer has no such entry, and an entry
+  sending about its items is redrawn, so its own landing reverts the redrawn copy.
+- **`rejoined` and rows the head moved.** A tail row the head now names is filtered out, so it is
+  never drawn twice. A row ranked inside the head window that the head no longer names is dropped.
+  A row re-ranked within the tail keeps its old place, which is the stated cost.
+
+---
+
+## Resolution (final pass)
+
+*Open.*
