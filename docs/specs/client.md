@@ -1538,7 +1538,12 @@ answer into the cache, and they follow different rules.
   such as a cancel of many. A refusal of one drawn again still takes back only its own change, and
   takes the answer it was drawn over as what to go back to, not the copy it was first drawn on: an
   archive refused after the item was archived elsewhere leaves it archived as the pool said. A batch
-  is drawn again only over the items that landed, the rest keeping what they had.
+  is drawn again only over the items that landed, the rest keeping what they had. What is still to
+  send includes what another process over the same store enqueued and this one read back, which
+  this process never drew itself and holds no undo for: a landing here is where it is first drawn.
+  When it leaves this outbox the items it is about are read back
+  ([the outbox](#the-outbox)), which corrects the copy. One the other process saw refused does not
+  leave — it stays, marked refused — so what it drew here stays until the item is next read.
 - **What a read answers is a read-back** ([CONTEXT.md](../../CONTEXT.md)). The pool answered a
   question this client asked, and the answer may predate something the read did not see. It
   replaces the held copy only where nothing like that is waiting: not for an item with an
