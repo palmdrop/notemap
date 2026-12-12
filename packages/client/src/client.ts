@@ -232,7 +232,9 @@ export function createClient(config: ClientConfig): Client {
   const actions = createActions({
     api,
     report,
-    applied: (since) => {
+    applied: (since, more) => {
+      // Older than the page, some of what happened is not in it to apply.
+      if (more) void readAfterReturn(state, api, true).catch(report);
       const sending = outbox.sendingHere();
       state.update((current) => caughtUp(current, since, sending));
       if (since.length > 0) counts.stale();

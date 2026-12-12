@@ -380,13 +380,15 @@ function recovered(page: ListPage): ListPage {
 export async function readAfterReturn(
   state: Writable<ClientState>,
   api: Api,
+  /** Every surface drawn, the pool's own answers too, as after missing more than one read of the log holds. */
+  all = false,
 ): Promise<void> {
   await Promise.all(
     SURFACES.map(async (surface) => {
       const page = reading(state.get(), surface);
       if (unpositioned(page) && page.failure === undefined) return;
 
-      if (fromCache(page))
+      if (all || fromCache(page))
         await walk(
           state,
           api,

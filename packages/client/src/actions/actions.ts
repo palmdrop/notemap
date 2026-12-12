@@ -12,7 +12,11 @@ import { watching, type Watching } from "./watching";
 export type ActionsDeps = {
   readonly api: Api;
   /** What the pool did, for the client to answer with before a shell hears it. */
-  readonly applied?: (actions: readonly Action[]) => readonly ItemId[];
+  /** `more` where the read did not reach the mark, so these are only the newest of what happened. */
+  readonly applied?: (
+    actions: readonly Action[],
+    more: boolean,
+  ) => readonly ItemId[];
   /** Where a failure of `applied` goes, the watcher having moved past what it was given. */
   readonly report?: (error: unknown) => void;
 };

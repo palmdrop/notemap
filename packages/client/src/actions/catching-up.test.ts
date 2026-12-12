@@ -950,3 +950,70 @@ describe("a read of many items another process left behind", () => {
     ).toEqual([]);
   });
 });
+
+describe("a catch-up longer than one page", () => {
+  it("reads the queue again, so a row an action older than the page processed leaves", async () => {
+    vi.useFakeTimers();
+    const newest = Array.from({ length: 25 }, (_, at) =>
+      anAction(`b${String(29 - at)}`, "tagged", "two", {
+        tag: `t${String(at)}`,
+      }),
+    );
+    let turns = 0;
+    let routed = false;
+    const { client, transport } = clientOver((request) => {
+      const route = routeOf(request);
+      if (route === "GET /v1/queue")
+        return json(200, {
+          values: routed ? [anItem("two")] : [anItem("one"), anItem("two")],
+        });
+      if (route === "GET /v1/actions") {
+        turns += 1;
+        if (turns === 1)
+          return json(200, { values: [anAction("a0", "captured")] });
+        routed = true;
+        return json(200, {
+          values: newest,
+          next: "/v1/actions?after=2026-09-08T10:00:00.000Z,b5",
+        });
+      }
+      return json(200, { values: [] });
+    });
+    await client.enter("queue");
+    expect(ids(read(client.queue))).toEqual(["one", "two"]);
+    const queueReads = () =>
+      transport.sent.filter((request) => routeOf(request) === "GET /v1/queue")
+        .length;
+    const before = queueReads();
+
+    const heard: ActionsSince[] = [];
+    const stop = watch(client, heard);
+    await turn();
+
+    expect(heard.at(-1)?.more).toBe(true);
+    expect(queueReads()).toBe(before + 1);
+    expect(ids(read(client.queue))).toEqual(["two"]);
+    stop();
+  });
+
+  it("reads nothing again where the read reached its mark", async () => {
+    vi.useFakeTimers();
+    const { client, transport } = clientOver(
+      pool(
+        anAction("a1", "tagged", "two", { tag: "idea" }),
+        anAction("a0", "captured"),
+      ),
+    );
+    await client.enter("queue");
+    const queueReads = () =>
+      transport.sent.filter((request) => routeOf(request) === "GET /v1/queue")
+        .length;
+    const before = queueReads();
+
+    const stop = watch(client);
+    await turn();
+
+    expect(queueReads()).toBe(before);
+    stop();
+  });
+});

@@ -2848,6 +2848,86 @@ test("a trigger tag's route is drawn on its row while a tag put on after it is s
   expect(dropped()).toBe(false);
 });
 
+test("a catch-up longer than one page reads the queue again, and the rows still on it keep their place", async () => {
+  let behind = false;
+  const baseline = {
+    id: "a0",
+    at: "2026-01-01T00:00:00.000Z",
+    kind: "captured",
+    subject: "one",
+    detail: {},
+  };
+  const newest = Array.from({ length: 25 }, (_, at) => ({
+    id: `b${String(at)}`,
+    at: new Date().toISOString(),
+    kind: "tagged",
+    subject: "three",
+    by: { kind: "person" },
+    detail: { tag: `t${String(at)}` },
+  }));
+  pool((request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/actions") {
+      return json(
+        200,
+        behind
+          ? {
+              values: newest,
+              next: "/v1/actions?after=2026-01-01T00:00:01.000Z,b24",
+            }
+          : { values: [baseline] },
+      );
+    }
+    if (route === "GET /v1/queue") {
+      return json(200, {
+        values: (behind ? ["one", "three"] : ["one", "two", "three"]).map(
+          (id) => anItem(id),
+        ),
+      });
+    }
+    return json(200, { values: [] });
+  });
+  const told: boolean[] = [];
+  const watching = client.actions.watch().subscribe((since) => {
+    told.push(since.more);
+  });
+
+  render(Listed);
+  await screen.findByText("three");
+  await vi.waitFor(() => {
+    expect(asked()).toContain("GET /v1/actions");
+  });
+  const rows = ["one", "three"].map((id) =>
+    document.querySelector(`[data-row="${id}"]`)!,
+  );
+  const dropped = rows.map((row) => watchDropped(row));
+  const queueReads = asked().filter(
+    (route) => route === "GET /v1/queue",
+  ).length;
+
+  behind = true;
+  client.actions.ask();
+  await vi.waitFor(() => {
+    expect(told).toEqual([true]);
+  });
+  await vi.waitFor(() => {
+    expect(document.querySelector('[data-row="two"]')).toBeNull();
+  });
+  await tick();
+
+  expect(asked().filter((route) => route === "GET /v1/queue").length).toBe(
+    queueReads + 1,
+  );
+  expect(
+    [...document.querySelectorAll("[data-row]")].map((row) =>
+      row.getAttribute("data-row"),
+    ),
+  ).toEqual(["one", "three"]);
+  expect(rows.map((row) => row.isConnected)).toEqual([true, true]);
+  expect(dropped.map((stop) => stop())).toEqual([false, false]);
+  watching.unsubscribe();
+});
+
 test("a row routed by hand, unselected, is the same row into its window", async () => {
   pool((request) =>
     routeOf(request) === "POST /v1/items/one/route"

@@ -800,6 +800,13 @@ from its first read.
   gets what one read holds and a mark that there is more, which is the log's to show rather than
   this to enumerate. A reader that is told there was more is being told to go to the log, not handed
   a page to read out.
+- **And reads every drawn surface again when there was more** *(2026-12-12)*. What happened before
+  the page is not in it to apply, so a row processed elsewhere would otherwise stay on the queue
+  until it is next read. Every surface something has read — the pool's own answers as well as one
+  drawn from the cache — is read again from its first page, by the walk a return from out of reach
+  takes for a cache-drawn one. The log is not paged back through. Rows the fresh page still holds
+  keep their place; a surface walked past its first page is cut back to it, its next page the
+  reader's to ask for.
 - **A read that fails says nothing.** Silence is not an event; reachability is what a person reads.
   **A read that answered and could not be applied is reported** *(2026-12-12)* through the client's
   error report, and the shell is still told what happened: the mark has moved past it, so it would

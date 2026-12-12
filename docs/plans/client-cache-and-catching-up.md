@@ -62,7 +62,9 @@ one rule serve every read, including the reread after a refusal (see Unknowns).
    answer. CONTEXT.md gains the term in Phase 2, and the code and spec use it.
 2. **A watcher whose read does not reach its mark reads the surfaces again**, through the path a
    return from unreachable already takes (`readAfterReturn`). It does not page back through the
-   log.
+   log. _Re-decided 2026-12-12, option (a): that path reads again only a surface drawn from the
+   cache, so it is forced for every drawn surface here, the pool's own answers included: the same
+   walk from an empty page._
 3. **An entry another process sent is re-read when it leaves this outbox.** Its targets go through
    the read-back when it leaves through the outbox's re-read of the store or through `forget()`.
    What counts as unsent is not narrowed.
@@ -142,7 +144,7 @@ Depends on Phase 1. Decision 1.
 
 Depends on Phase 2. Decisions 2 and 3.
 
-- [ ] **The watcher applies only the newest page.** _Blocked 2026-12-12: `readAfterReturn` reads again only a surface drawn from the cache, and leaves an answered one as it stands, so the decision-2 path does not take the row off. The test was written and confirmed failing with the path wired in; decision 2 needs reopening._ In `actions/watching.ts` `since()`, `more` is
+- [x] _(2026-12-12)_ **The watcher applies only the newest page.** In `actions/watching.ts` `since()`, `more` is
       computed and then dropped before `applied`. When it is true, the decision-2 path runs.
       Test: 30 actions since the mark, with the oldest processing a queued item, and the row
       leaves.
@@ -155,8 +157,7 @@ Depends on Phase 2. Decisions 2 and 3.
       elsewhere and leaves through `reconciled()`, and the processed row leaves this queue.
       This is the case in review caught-up-leaves-unsent #1.
 - [x] _(2026-12-12)_ Spec: `client.md`, on catching up, on a page that does not reach the mark, and on entries
-      from another process. The page that does not reach the mark is left as the spec has it,
-      with the task above.
+      from another process
 - [x] _(2026-12-12)_ Verify: client tests, typecheck, lint, mutation as in Phase 2
 - [x] _(2026-12-12)_ Commit
 
@@ -218,10 +219,10 @@ Depends on Phases 1–5, so the renames do not fight open work. Decision 5.
 - **Does reading the surfaces again on `more` flicker the queue?** `readAfterReturn` re-enters
   the first pages. If it visibly redraws, Phase 3 instead re-reads only the items the page
   named, through `rereadAll`, and accepts that actions older than one page are missed until
-  the next read. _Resolved 2026-12-12, the wrong way for decision 2: `readAfterReturn` reads again
-  only a surface drawn from the cache, and leaves an answered one as it stands, so the row the
-  test names never leaves. The fallback here does not reach it either. Phase 3's first task is
-  left open until decision 2 is reopened._
+  the next read. _Resolved 2026-12-12: `readAfterReturn` reads again only a surface drawn from the
+  cache, so decision 2 was re-decided to force it for every drawn surface. It does not flicker:
+  a UI test holds the rows still on the queue to the same elements in the same order. A surface
+  walked past its first page is cut back to it._
 - **Do other tests rely on the current unguarded writers?** Client and UI tests may assert
   that `item()` overwrites a pending copy. Each such test is read, not just updated: if it
   encodes intended behaviour, the decision is reopened. _Resolved 2026-12-12: none encoded intended
