@@ -1522,7 +1522,8 @@ answer into the cache, and they follow different rules.
   operation still to send, whose own answer settles it, and not where the held copy is newer than
   the answer. Newer is the pool's `modifiedAt`, so only the pool's stamps are compared: the copy a
   capture draws for itself is never newer than any answer, since it was never the pool's and the
-  device's clock may run ahead of the pool's. An answer that stands is settled onto the pages, as an operation's is. An item the
+  device's clock may run ahead of the pool's: it carries the epoch, `1970-01-01T00:00:00.000Z`, as
+  its `modifiedAt` until the pool's copy replaces it, and `capture` answers it so. An answer that stands is settled onto the pages, as an operation's is. An item the
   pool holds nothing for is forgotten, unless an operation still to send is about it.
 
 Every read of items is a read-back, whatever asked it: a surface's page, `item`, the watcher's

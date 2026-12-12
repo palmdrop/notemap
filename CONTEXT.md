@@ -95,7 +95,8 @@ unarchive) moves it back to the latest decision left. A reader's choice of key o
 the default and never on the queue. Carried on every item as `processedAt`, read by
 `by=processed`.
 _Avoid_: last touch, modified, updated, last activity. `modifiedAt` is the last change of any kind,
-a tag included, and orders nothing.
+a tag included, as the pool stamped it, and orders nothing. A client's own copy of a capture the
+pool has not answered carries the epoch there, never having been stamped.
 
 **Position**:
 The sort-key fields of the last row a paginated read handed out, named in domain terms. Each read

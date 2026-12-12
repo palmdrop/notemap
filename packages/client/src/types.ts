@@ -500,7 +500,12 @@ export interface Client {
    */
   hold(ids: readonly ItemId[]): Promise<readonly ItemId[]>;
 
-  /** Answers as soon as the operation is applied, not when the pool agrees. */
+  /**
+   * Answers as soon as the operation is applied, not when the pool agrees. The
+   * copy it answers carries the epoch as `modifiedAt` until the pool's own
+   * copy replaces it: it was never the pool's, so nothing it says outranks an
+   * answer.
+   */
   capture(input: CaptureInput): Promise<Item>;
   archive(item: ItemId, reason?: string): Promise<void>;
   unarchive(item: ItemId): Promise<void>;
