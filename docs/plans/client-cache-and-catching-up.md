@@ -1,9 +1,9 @@
 # The client's cache and catching up
 
 **Date**: 2026-12-12
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/client.md`, `docs/specs/shell.md`
-**Closed**:
+**Closed**: 2026-12-12
 
 ---
 
@@ -204,7 +204,7 @@ Depends on Phases 1–5, so the renames do not fight open work. Decision 5.
 - [x] _(2026-12-12)_ Each agreed rename, done mechanically across the monorepo, `apps/ui` included
 - [x] _(2026-12-12)_ CONTEXT.md updated where a new name is a domain word
 - [x] _(2026-12-12)_ Verify: `pnpm -r --no-sort --silent test`, typecheck, lint
-- [ ] Commit, open the PR, review it with an Opus reviewer into `docs/reviews/`, resolve
+- [x] _(2026-12-12)_ Commit, open the PR, review it with an Opus reviewer into `docs/reviews/`, resolve
 
 ---
 

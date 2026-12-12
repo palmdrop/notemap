@@ -8,7 +8,8 @@
   item keeps an unsent tag drawn and an item read as processed leaves the queue. Only the pool's
   answer refuses an operation, and a refusal takes back that operation's change alone. What another
   process landed is read back when it leaves the outbox, and the action watcher reports what it
-  read and could not apply. `tag` answers its operation's id and
+  read and could not apply, and reads every drawn surface again where its read missed its mark. An
+  answer that lands keeps what is still to send about its item drawn over it. `tag` answers its operation's id and
   `drained` waits for that one operation. A changed pool identity drops destinations, templates and
   tags, signing out of a cold client clears the pool settings it stored, and `close()` waits for
   the cache's queued writes. ([plan](../plans/client-cache-and-catching-up.md))

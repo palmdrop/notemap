@@ -1,7 +1,7 @@
 # Review: the client's cache and catching up (PR #151)
 
 **Date**: 2026-12-12
-**Status**: Open
+**Status**: Resolved
 **Scope**: `packages/client/src/{client.ts,types.ts}`, `packages/client/src/state/{read-back,state,persist,hydrate}.ts`, `packages/client/src/outbox/{outbox.ts,kinds/*}`, `packages/client/src/surfaces/reads.ts`, `packages/client/src/actions/{actions,watching}.ts`, `packages/client/src/routing/routing.ts`, `apps/ui/src/lib/firing.ts`, `apps/ui/src/components/item/editing.svelte.ts`, tests beside them, `CONTEXT.md`, `docs/specs/{client,shell}.md`
 **Plan**: `docs/plans/client-cache-and-catching-up.md`
 **Spec**: `docs/specs/client.md`, `docs/specs/shell.md`
@@ -372,4 +372,51 @@ the PR. Decide whether it belongs to this plan or a later one.
 
 ## Resolution (second pass)
 
-*Pending.*
+*2026-12-12.* Typecheck, lint, `pnpm -r --no-sort --silent test` and `pnpm test:stack` are green.
+Each new test was run against its fix reverted, and fails, except where noted.
+
+12. **Fixed.** While a landed entry the store kept is waiting, a drain answers a retry ten seconds
+    out (`REMOVAL_RETRY_MS`, well inside the 60 s lease), and the client drains then through
+    `drainWhenLapsed`, as it does for another process's lease. Retries that fail again are not
+    reported each time: the landing reports the failure, and the close reports an entry still
+    held. Test, on the fake clock: an edit whose store refuses removals for five seconds; with
+    nothing asked, the edit's entry is gone and its follow-up tag is sent within fifteen seconds,
+    inside the lease. `client.md` is narrowed. It now says a recovered store has the entry removed
+    before another process may take it up, provided this one lives ten seconds past the recovery
+    or closes, and that a reload before then may send it again.
+13. **Documented.** `client.md`, `capture` in `types.ts` and CONTEXT.md's `modifiedAt` gloss say
+    a capture's drawn copy carries the epoch until the pool's copy replaces it. The gloss now reads
+    "as the pool stamped it".
+14. **Fixed, all or nothing.** `rereadAll` asks every chunk at once and reads them back together
+    once all have answered. One that fails leaves the cache as it stands, which is what the spec
+    already said, so the spec needed only a clause saying how the chunks are asked. Test: 150
+    items, the second chunk failing, and none of the 100 the first chunk answered is applied. It
+    failed before with those 100 applied.
+15. **Fixed, as decided (option a).** A landing draws the pool's answer, then every operation about
+    its items still to send, again, in outbox order, by each kind's own apply (`outbox/redrawn.ts`).
+    `routing.landed` (a cancel of many) does the same. An archive's undo now recognises its own
+    archive by value, so one drawn again is still taken back on a refusal. Edit's undo already
+    matched by the operation's own payload object, which a redraw reuses. Read-backs are unchanged:
+    they never replace a copy with operations still to send, and the other-process path reads back
+    through them. Tests:
+    - a tag lands while an edit is unsent, and the words stay;
+    - an edit lands while a tag is unsent, and the tag stays;
+    - an archive lands while an unarchive is unsent, and the row is back on the queue;
+    - a tag redrawn over an archive's answer and then refused is taken off;
+    - an archive redrawn over a tag's answer and then refused is taken back (fails with the old
+      identity check);
+    - a cancel of many keeps an unsent tag;
+    - unit tests of `redrawn`, which bring its mutation score to 100%.
+
+    The rule is stated once in `client.md`, and the plan records it as decision 7.
+
+Also landed on this branch, as the developer decided: decision 2, option (a). A watcher read that
+misses its mark reads every drawn surface again from its first page, answered ones included.
+Tests:
+
+- the plan's 30-actions test;
+- a guard that a read reaching its mark reads nothing again;
+- a UI test that the rows still on the queue keep their elements and order, with none dropped and
+  re-added.
+
+A surface walked past its first page is cut back to it, as that walk does after a return.
