@@ -129,11 +129,11 @@ describe("opposing operations still in the outbox", () => {
     const { outbox, state, sent } = engineOver([anItem("one")]);
 
     clock.set("2026-08-17T12:00:01.000Z");
-    await outbox.enqueue(ARCHIVE);
+    expect(await outbox.enqueue(ARCHIVE)).toBe("op-1");
     expect(state.get().queue.ids).toEqual([]);
 
     clock.set("2026-08-17T12:00:02.000Z");
-    await outbox.enqueue(UNARCHIVE);
+    expect(await outbox.enqueue(UNARCHIVE)).toBeUndefined();
 
     expect(state.get().queue.ids).toEqual(["one"]);
     expect(state.get().outbox).toEqual([]);
@@ -149,7 +149,7 @@ describe("opposing operations still in the outbox", () => {
     await outbox.enqueue(ARCHIVE);
 
     clock.set("2026-08-17T12:00:01.000Z");
-    await outbox.enqueue(UNARCHIVE);
+    expect(await outbox.enqueue(UNARCHIVE)).toBeUndefined();
 
     expect(state.get().queue.ids).toEqual([]);
     expect(state.get().outbox).toHaveLength(1);

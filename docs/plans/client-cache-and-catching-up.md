@@ -164,14 +164,14 @@ Depends on Phase 2. Decisions 2 and 3.
 
 Depends on Phase 1. Decision 4. Independent of Phases 2–3.
 
-- [ ] The client method that resolves when one operation has landed or been refused (decision 4)
-- [ ] `firing.ts` `landed()` waits for the tag's own operation, taken at the gesture
-- [ ] Test, UI level: tag the item with a trigger tag, then another tag; the row is not dropped
+- [x] _(2026-12-12)_ The client method that resolves when one operation has landed or been refused (decision 4)
+- [x] _(2026-12-12)_ `firing.ts` `landed()` waits for the tag's own operation, taken at the gesture
+- [x] _(2026-12-12)_ Test, UI level: tag the item with a trigger tag, then another tag; the row is not dropped
       and redrawn (review caught-up-leaves-unsent #3)
-- [ ] Spec: `shell.md` where it describes a trigger tag's firing; `client.md` for the new
+- [x] _(2026-12-12)_ Spec: `shell.md` where it describes a trigger tag's firing; `client.md` for the new
       surface
-- [ ] Verify: `pnpm -r --no-sort --silent test`, typecheck, lint
-- [ ] Commit
+- [x] _(2026-12-12)_ Verify: `pnpm -r --no-sort --silent test`, typecheck, lint
+- [x] _(2026-12-12)_ Commit
 
 ### Phase 5: small client bugs
 

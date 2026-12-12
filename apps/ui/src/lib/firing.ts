@@ -1,6 +1,7 @@
 import {
   saidBy,
   type Action,
+  type OperationId,
   type RouteRequest,
   type RoutedRecord,
   type RoutingRecord,
@@ -155,8 +156,8 @@ export async function tagged(
   tag: string,
   supplied?: Supplied,
 ): Promise<void> {
-  await client.tag(item, tag, supplied);
-  await sayItFired(item, tag);
+  const operation = await client.tag(item, tag, supplied);
+  await sayItFired(item, tag, operation);
 }
 
 /**
@@ -179,14 +180,21 @@ const LOOKS = [0, 500, 1500] as const;
  * opens the same firing again regardless. Until the route is named the item
  * is awaited, so a list holding its row keeps it: the tag's answer can take
  * the row off while another operation on the item is still to send.
+ *
+ * `operation` is the tag's own, where the gesture made one; a tag carried by
+ * a capture or an edit has none of its own, and waits for the item instead.
  */
-export async function sayItFired(item: string, tag: string): Promise<void> {
+export async function sayItFired(
+  item: string,
+  tag: string,
+  operation?: OperationId,
+): Promise<void> {
   const template = triggeredBy(tag);
   if (template === undefined) return;
 
   const release = firings.awaiting(item);
   try {
-    await landed(item);
+    await (operation === undefined ? landed(item) : client.drained(operation));
     const fired = await firingOn(item, template);
     if (fired === undefined) return;
 

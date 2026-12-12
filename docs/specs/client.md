@@ -872,6 +872,13 @@ carries the same id, so the log groups what every attempt wrote.
   answered per record with the item it gave back, which the client takes as it is. Like `cancel`, it reaches the pool directly and is not queued. A batch still
   in the outbox has fired nothing, so it has nothing to call off until it drains.
 
+**One operation can be waited for** *(2026-12-12)*. `tag` answers the id of the operation it
+queued, or nothing where it cancelled out against, or lost to, an untag still to send, and
+`drained(operation)` answers once that operation has landed or been refused — whatever else on its
+item is still to send — and at once for an id the outbox does not hold. A shell that wants to know
+when its own gesture reached the pool waits on this, rather than on the item leaving `undrained`,
+which a later operation on the same item would hold back.
+
 **What is undrained is answered both ways** (2026-08-26). A shell draws two marks from the outbox
 and they answer different questions, so the client answers both: how many operations have not
 drained, for the one count in the chrome, and the set of items those operations are about, for the

@@ -14,7 +14,8 @@ import {
 import { applyOperation, opposes, targetsOf } from "./registry";
 
 export type Outbox = {
-  enqueue(operation: Operation): Promise<void>;
+  /** Answers the entry's id, or nothing where it cancelled out or lost to one it opposed. */
+  enqueue(operation: Operation): Promise<OperationId | undefined>;
   /** Answers when the soonest lease it left alone lapses, if it left one. */
   drain(): Promise<string | undefined>;
   dismiss(id: OperationId): Promise<void>;
@@ -260,7 +261,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     }
   }
 
-  async function enqueue(given: Operation): Promise<void> {
+  async function enqueue(given: Operation): Promise<OperationId | undefined> {
     // Its own copy, taken before anything is applied: the caller may change
     // what it handed over, and what cannot be copied is refused here rather
     // than by whichever store would have failed to hold it.
@@ -277,7 +278,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
 
     // The stamp the person's device made when they acted is the key, so an
     // operation they made earlier does not win by arriving later.
-    if (opposed.some((held) => held.at > at)) return;
+    if (opposed.some((held) => held.at > at)) return undefined;
 
     const applied = applyOperation(deps.state.get(), operation, at);
     deps.state.set(applied.state);
@@ -286,7 +287,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     // the pool is already right and there is nothing left to send.
     if (opposed.length > 0) {
       for (const held of opposed) await drop(held.id);
-      return;
+      return undefined;
     }
 
     const entry: PendingOperation = {
@@ -306,6 +307,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
       }
       throw error;
     }
+    return entry.id;
   }
 
   async function send(entry: PendingOperation): Promise<void> {

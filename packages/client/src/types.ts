@@ -504,8 +504,16 @@ export interface Client {
   capture(input: CaptureInput): Promise<Item>;
   archive(item: ItemId, reason?: string): Promise<void>;
   unarchive(item: ItemId): Promise<void>;
-  /** `supplied` is for the asked arguments of the template a trigger tag fires. */
-  tag(item: ItemId, tag: string, supplied?: SuppliedArguments): Promise<void>;
+  /**
+   * `supplied` is for the asked arguments of the template a trigger tag fires.
+   * Answers the operation's id, which `drained` takes, or nothing where the tag
+   * cancelled out against, or lost to, an untag still to send.
+   */
+  tag(
+    item: ItemId,
+    tag: string,
+    supplied?: SuppliedArguments,
+  ): Promise<OperationId | undefined>;
   untag(item: ItemId, tag: string): Promise<void>;
   /**
    * Takes back a `tag` of this item that has not been sent, as though it was
@@ -605,6 +613,11 @@ export interface Client {
    */
   probe(): Promise<void>;
   dismiss(operation: OperationId): Promise<void>;
+  /**
+   * Answers once this operation has landed or been refused, whatever else on
+   * its item is still to send; at once for one the outbox does not hold.
+   */
+  drained(operation: OperationId): Promise<void>;
 
   /**
    * Lets go of everything that runs without being asked — the probe, the

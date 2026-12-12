@@ -1256,3 +1256,68 @@ describe("a read-back", () => {
     await client.drain();
   });
 });
+
+describe("one operation drained", () => {
+  /** Tags of `one` answered at once, except `idea`, which waits until released. */
+  function poolHoldingIdea() {
+    let release = () => {};
+    const gate = new Promise<void>((done) => (release = done));
+    const { client, transport } = clientOver(async (request) => {
+      if (routeOf(request) !== "POST /v1/items/one/tag")
+        return json(200, { values: [] });
+      const { tag } = (await request.clone().json()) as { tag: string };
+      if (tag === "idea") await gate;
+      if (tag === "refused") return refusal(409, "template-unroutable");
+      return json(200, anItem("one"));
+    });
+    return { client, transport, release };
+  }
+
+  it("answers once its operation lands, while another on its item is still to send", async () => {
+    const { client, release } = poolHoldingIdea();
+
+    const first = await client.tag("one", "route/vault");
+    await client.tag("one", "idea");
+    expect(first).toBeDefined();
+
+    let done = false;
+    const waiting = client.drained(first!).then(() => (done = true));
+    await until(() => done);
+
+    expect(read(client.undrained).has("one")).toBe(true);
+    release();
+    await waiting;
+    await client.drain();
+  });
+
+  it("answers once its operation is refused", async () => {
+    const { client } = poolHoldingIdea();
+
+    const refused = await client.tag("one", "refused");
+    await client.drained(refused!);
+
+    expect(read(client.outbox)[0]?.state).toBe("refused");
+  });
+
+  it("does not answer while its operation is still to send", async () => {
+    const { client, transport, release } = poolHoldingIdea();
+
+    const idea = await client.tag("one", "idea");
+    let done = false;
+    void client.drained(idea!).then(() => (done = true));
+    await until(() =>
+      transport.sent.some((one) => routeOf(one) === "POST /v1/items/one/tag"),
+    );
+    await new Promise((settle) => setTimeout(settle, 0));
+
+    expect(done).toBe(false);
+    release();
+    await until(() => done);
+  });
+
+  it("answers at once for one the outbox does not hold", async () => {
+    const { client } = poolHoldingIdea();
+
+    await client.drained("never-queued");
+  });
+});

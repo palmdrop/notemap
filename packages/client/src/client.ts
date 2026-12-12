@@ -543,10 +543,13 @@ export function createClient(config: ClientConfig): Client {
     );
   }
 
-  async function mutate(operation: Parameters<typeof outbox.enqueue>[0]) {
+  async function mutate(
+    operation: Parameters<typeof outbox.enqueue>[0],
+  ): Promise<OperationId | undefined> {
     await ready;
-    await outbox.enqueue(operation);
+    const id = await outbox.enqueue(operation);
     void drain();
+    return id;
   }
 
   // A return, not an answer: the mark carries when it was last answered and so
@@ -678,9 +681,9 @@ export function createClient(config: ClientConfig): Client {
         kind: "archive",
         item,
         ...(reason === undefined ? {} : { reason }),
-      }),
+      }).then(() => {}),
 
-    unarchive: (item) => mutate({ kind: "unarchive", item }),
+    unarchive: (item) => mutate({ kind: "unarchive", item }).then(() => {}),
 
     tag: (item, tag, supplied) =>
       mutate({
@@ -689,7 +692,7 @@ export function createClient(config: ClientConfig): Client {
         tag,
         ...(supplied === undefined ? {} : { arguments: supplied }),
       }),
-    untag: (item, tag) => mutate({ kind: "untag", item, tag }),
+    untag: (item, tag) => mutate({ kind: "untag", item, tag }).then(() => {}),
     recall: (item, tag) =>
       after(() =>
         outbox.recall(
@@ -721,7 +724,7 @@ export function createClient(config: ClientConfig): Client {
         envelope: { source, sourceItemId: uuidv7(), payload },
         ...(tags.length === 0 ? {} : { tags }),
         ...(Object.keys(supplied).length === 0 ? {} : { arguments: supplied }),
-      }),
+      }).then(() => {}),
 
     /** What an edit starts from: the payload as it stands, with new words in it. */
     saying: (item, said) => saidAs(item.payload, said),
@@ -854,6 +857,25 @@ export function createClient(config: ClientConfig): Client {
 
     drain,
     dismiss: (operation) => after(() => outbox.dismiss(operation)),
+    drained: (operation) =>
+      after(
+        () =>
+          new Promise<void>((done) => {
+            const gone = (current: ClientState) =>
+              !current.outbox.some(
+                (entry) => entry.id === operation && entry.state !== "refused",
+              );
+            if (gone(state.get())) {
+              done();
+              return;
+            }
+            const watching = state.changes.subscribe((current) => {
+              if (!gone(current)) return;
+              done();
+              queueMicrotask(() => watching.unsubscribe());
+            });
+          }),
+      ),
     watched: (yes) => {
       reach.watched(yes);
       actions.watched(yes);
