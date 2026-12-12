@@ -1,7 +1,7 @@
 # Review: Audit phase 3, checks for the rules agents keep breaking
 
 **Date**: 2026-12-12
-**Status**: Open
+**Status**: Resolved
 **Scope**: PR #149, `agent/audit-2026-12-phase-3` against `origin/main`: `package.json`, `pnpm-lock.yaml`, `eslint.config.js`, `knip.json`, `.github/workflows/verify.yml`, `scripts/check-docs.ts`, `packages/core/package.json`, `AGENTS.md`, and the files knip touched
 **Plan**: `docs/plans/audit-2026-12.md` (Phase 3; on `agent/audit-2026-12`, PR #148)
 
@@ -229,7 +229,7 @@ lockfile change. That is fine for this PR, but the ignore will outlive the reaso
 7. **Fixed.** `scripts/check-docs.test.ts` on `node:test`, run by `pnpm test:scripts` from `pnpm check` and CI.
 8. **Fixed.** The core and client layering blocks are back as on `main`, so observable tests may import `Subject` again.
 9. **Fixed.** The rule reads: a comment that claims a count, a caller, or _only_, _always_ or _never_ is backed by a test or a type, or the claim comes out of the comment.
-10. **Won't fix here.** Left as it is; the developer decides it separately.
+10. **Fixed.** The developer decided to remove it: `@raycast/utils` and its knip ignore went in `f0e651ea`.
 
 ---
 
@@ -411,6 +411,11 @@ aliased folder, or the `package.json` → folders mapping.
 
 ## Resolution (second pass)
 
-<!--
-One numbered entry per finding, 11–18. Mark each: Fixed / Mitigated / Won't fix (reason).
--->
+11. **Fixed.** `eslint.config.js` resolves every path against `import.meta.dirname`. `eslint src/capture/attachments.ts` runs clean from `packages/client`, and `eslint src/lib/view.ts` from `apps/ui`.
+12. **Fixed.** The `**Kind**: design` line is out of the template and the three reviews, and `checkReview` exempts a review with no numbered findings instead. Only real headings count: a heading inside a fence or a comment does not. Fixtures cover the no-findings review, the fenced and commented headings, and a review with findings that stays checked.
+13. **Fixed.** The packages come from the workspaces' `imports` fields (`eslint-rules/aliases.js`, `workspaceAliases`). The UI's aliases come from `apps/ui/aliases.js`, which `vite.config.ts` also imports, plus `src/lib`. The rule checks `$lib` now: `import … from "../lib/view"` from `apps/ui/src/routes` fails. No relative import into `src/lib` existed outside it, so 0 files were converted. AGENTS.md's sentence is true as written.
+14. **Fixed.** Resolved fails where an entry is Still open, Unverified or Open. Partially addressed needs a Resolution and either such an entry or a finding with no entry. Open with every finding answered and none unsettled still fails. Fixtures cover each. Statuses followed the entries: `collapsed-routing-records`, `held-row-and-a-fresh-queue` and `installable-shell-pr-131` are Partially addressed, and `memos-relay` is Resolved (all ten entries are Fixed or Won't fix). `editing-and-classification` ("Deferred, planned") and `frecency-ordering` ("Mostly fixed") are Partially addressed for reasons the labels cannot show, so they are in the check-docs baseline.
+15. **Fixed.** Both plans are Done. `mobile-first-rethink`'s Phase 0 commit is `[x]`, citing `3e0ddc2b`. `asset-upload-and-images`' caveat is a plain bullet with its text kept. Its `Closed:` field was empty before the first change, so there was no date to put back.
+16. **Fixed.** `import()` and `typeof import()` (and `import("…").X`) are checked. A non-pattern value is checked as an exact path, a condition follows `import` then `default`, and anything else is skipped. `inside` uses `isAbsolute` instead of `startsWith(sep)`. RuleTester cases cover `import type`, a dynamic import, both type forms, a sibling folder sharing a prefix, a deep import inside the importer's own folder and an exact file; `eslint-rules/aliases.test.js` covers the value shapes and the workspace read. The Windows branch has no test: `RuleTester` runs on this platform's `path`. The `.d.ts` case from the same finding is unchanged.
+17. **Fixed.** `shell-minor-changes` #5 is split as `offline-attachment` #6 is. `job-subject-union` #5 is Fixed, per `gh pr view 9`, and its #4 cites `:259`.
+18. **Fixed.** Entry 10 above.
