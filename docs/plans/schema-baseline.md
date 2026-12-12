@@ -40,16 +40,20 @@ developer's machine: only its shape is shared, and no agent opens the database.
       away, and anything order-dependent is sorted. It reads no row; `--counts` adds row counts and
       nothing else. Self-contained, needing only Node 22.13 or later, and it opens the file
       read-only _(2026-12-12)_
-- [ ] **The developer** takes a consistent copy of the live pool with SQLite's online backup,
+- [x] **The developer** takes a consistent copy of the live pool with SQLite's online backup,
       which is safe while the daemon runs:
       `sqlite3 /var/lib/notemap/state/notemap.db ".backup /tmp/notemap-copy.db"`. Then the developer
       runs `node describe-schema.ts /tmp/notemap-copy.db --counts` on it, and shares only that
       output.
-- [ ] Its `user_version` must be 37, the length of `MIGRATIONS` on `main`. If it is lower, the
+- [x] Its `user_version` must be 37, the length of `MIGRATIONS` on `main`. If it is lower, the
       homelab is on an older release: upgrade it first, then take the copy again.
-- [ ] Compare it, counts aside, with the script's output for a fresh database migrated through
+- [x] Compare it, counts aside, with the script's output for a fresh database migrated through
       today's 37 migrations. The two must be identical. Any difference means the live pool is not
       the schema the code describes: stop and take it to the developer before anything else.
+
+Result, 2026-12-13: the live pool is at `user_version` 37, and its description, counts aside, is
+identical to a fresh pool's migrated through the 37 on `main` (`diff` exits 0). The baseline is
+written against that schema.
 
 ### Phase 2: the baseline
 
