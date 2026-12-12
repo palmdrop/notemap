@@ -124,7 +124,10 @@ export function createOutbox(deps: OutboxDeps): Outbox {
    * of the store would send it again, so its removal is tried again at every
    * drain, before anything else about its items is sent, and at the close.
    */
-  const unremoved = new Map<OperationId, Operation>();
+  const unremoved = new Map<
+    OperationId,
+    { readonly operation: Operation; readonly until?: string }
+  >();
   const removing = new Map<OperationId, Promise<boolean>>();
 
   function hold(entry: PendingOperation): void {
@@ -273,6 +276,8 @@ export function createOutbox(deps: OutboxDeps): Outbox {
   async function landedHere(
     entry: PendingOperation,
     landed: Landed,
+    /** When the lease taken as the send began lapses. */
+    until: string | undefined,
   ): Promise<void> {
     const revert =
       drawings.get(entry.id)?.undo ?? ((state: ClientState) => state);
@@ -294,7 +299,10 @@ export function createOutbox(deps: OutboxDeps): Outbox {
       await drop(entry.id, settled);
     } catch (error) {
       deps.report(error);
-      unremoved.set(entry.id, entry.operation);
+      unremoved.set(entry.id, {
+        operation: entry.operation,
+        ...(until === undefined ? {} : { until }),
+      });
       leave(entry.id, settled);
     }
 
@@ -327,12 +335,12 @@ export function createOutbox(deps: OutboxDeps): Outbox {
   /** Whether nothing that landed here is left in the store about `targets`, or about anything. */
   async function cleared(targets?: readonly ItemId[]): Promise<boolean> {
     const about = [...unremoved].filter(
-      ([, operation]) =>
+      ([, { operation }]) =>
         targets === undefined ||
         targetsOf(operation).some((target) => targets.includes(target)),
     );
     const outcomes = await Promise.all(
-      about.map(([id, operation]) => removed(id, operation)),
+      about.map(([id, { operation }]) => removed(id, operation)),
     );
     return outcomes.every(Boolean);
   }
@@ -340,7 +348,16 @@ export function createOutbox(deps: OutboxDeps): Outbox {
   /** When a removal the store refused is to be tried again, if one is waiting. */
   function retried(): string | undefined {
     if (unremoved.size === 0) return undefined;
-    return new Date(Date.parse(deps.now()) + REMOVAL_RETRY_MS).toISOString();
+    const now = Date.parse(deps.now());
+    let soonest = now + REMOVAL_RETRY_MS;
+    // A send can use most of its lease, so the last try before the lease
+    // lapses is counted from the lease, not from the landing.
+    for (const { until } of unremoved.values()) {
+      if (until === undefined) continue;
+      const last = Date.parse(until) - REMOVAL_RETRY_MS;
+      if (last > now && last < soonest) soonest = last;
+    }
+    return new Date(soonest).toISOString();
   }
 
   /**
@@ -481,7 +498,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
       return;
     }
 
-    await landedHere(entry, landed);
+    await landedHere(entry, landed, leased.until);
   }
 
   /**

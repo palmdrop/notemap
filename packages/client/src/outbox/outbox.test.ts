@@ -564,6 +564,32 @@ describe("a landed entry the store would not let go of", () => {
     expect(sent).toEqual([ARCHIVE]);
   });
 
+  it("is tried again before its lease lapses, counted from when the send began", async () => {
+    const { store } = stubborn();
+    const { outbox, answer } = engineOver([anItem("one")], store);
+
+    await outbox.enqueue(ARCHIVE);
+    const draining = outbox.drain();
+    await flush();
+    clock.set("2026-08-17T12:00:45.000Z");
+    answer({ item: ARCHIVED });
+
+    expect(await draining).toBe("2026-08-17T12:00:50.000Z");
+  });
+
+  it("is tried again ten seconds on where its lease is young", async () => {
+    const { store } = stubborn();
+    const { outbox, answer } = engineOver([anItem("one")], store);
+
+    await outbox.enqueue(ARCHIVE);
+    const draining = outbox.drain();
+    await flush();
+    clock.set("2026-08-17T12:00:05.000Z");
+    answer({ item: ARCHIVED });
+
+    expect(await draining).toBe("2026-08-17T12:00:15.000Z");
+  });
+
   it("holds back what follows it on its item until it is out of the store", async () => {
     const { base, store, state: disk } = stubborn();
     const { outbox, sent, answer } = engineOver([anItem("one")], store);
