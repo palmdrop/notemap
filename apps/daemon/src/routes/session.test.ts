@@ -14,6 +14,7 @@ import type { CookieOptions } from "../auth/sessions/config";
 import type { Auth } from "../auth/types";
 import { daemon, type Daemon } from "../testing/fixture";
 import type { AppEnv } from "../types";
+import { MAX_JSON_BODY_BYTES } from "../constants";
 import { CHEAP_HASHING } from "../testing/hashing";
 
 const NAME = "anton";
@@ -522,5 +523,25 @@ describe("guessing at the password", () => {
     }
 
     expect((await login(app)).status).toBe(200);
+  });
+});
+
+describe("a sign-in body over the cap", () => {
+  it("is refused 413 before it is read as a credential", async () => {
+    const { app } = await guarded();
+
+    const response = await app.request("/v1/session", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: NAME,
+        password: "x".repeat(MAX_JSON_BODY_BYTES),
+      }),
+    });
+
+    expect(response.status).toBe(413);
+    expect(await body(response)).toEqual({
+      error: { code: "body-too-large", max: MAX_JSON_BODY_BYTES },
+    });
   });
 });

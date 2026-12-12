@@ -43,13 +43,14 @@ export const BODY_STATUS = {
   "malformed-json": 400,
   "malformed-envelope": 400,
   "unsupported-media-type": 415,
+  "body-too-large": 413,
 } as const;
 
 /**
- * What the daemon itself refuses about an upload. `413` is the one status
- * outside the rule the rest of the table follows, and deliberately: a size
- * limit is a fact the transport layer already acts on, and hiding it inside a
- * `422` costs a client the chance to stop an upload early.
+ * What the daemon itself refuses about an upload. `413`, here and for a JSON
+ * body over its cap, is the one status outside the rule the rest of the table
+ * follows, and deliberately: a size limit is a fact the transport layer already
+ * acts on, and hiding it inside a `422` costs a client the chance to stop early.
  */
 export const UPLOAD_STATUS = {
   "missing-filename": 422,

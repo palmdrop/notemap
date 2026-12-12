@@ -108,7 +108,7 @@ describe("GET /v1/openapi.json", () => {
 
     expect(
       Object.keys(document.paths["/v1/captures"]?.post?.responses ?? {}).sort(),
-    ).toEqual(["200", "201", "400", "409", "415", "422"]);
+    ).toEqual(["200", "201", "400", "409", "413", "415", "422"]);
     expect(
       Object.keys(document.paths["/v1/feed"]?.get?.responses ?? {}).sort(),
     ).toEqual(["200", "422"]);
@@ -127,13 +127,13 @@ describe("GET /v1/openapi.json", () => {
       expect(
         Object.keys(document.paths[path]?.post?.responses ?? {}).sort(),
         path,
-      ).toEqual(["200", "400", "404", "409", "415"]);
+      ).toEqual(["200", "400", "404", "409", "413", "415"]);
     }
     expect(
       Object.keys(
         document.paths["/v1/items/{id}/mark-processed"]?.post?.responses ?? {},
       ).sort(),
-    ).toEqual(["200", "400", "404", "415"]);
+    ).toEqual(["200", "400", "404", "413", "415"]);
     expect(
       Object.keys(
         document.paths["/v1/items/{id}/routing"]?.get?.responses ?? {},

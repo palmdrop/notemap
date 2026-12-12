@@ -135,6 +135,23 @@ export interface paths {
                         };
                     };
                 };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
                 /** @description The body was not JSON. */
                 415: {
                     headers: {
@@ -389,6 +406,23 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "session-required";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -676,6 +710,23 @@ export interface paths {
                         };
                     };
                 };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
                 /** @description The body was not JSON. */
                 415: {
                     headers: {
@@ -869,6 +920,23 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "capture-id-conflict" | "source-item-changed" | "source-item-diverged" | "continues-not-head";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -1508,6 +1576,23 @@ export interface paths {
                         };
                     };
                 };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
                 /** @description The body was not JSON. */
                 415: {
                     headers: {
@@ -1621,6 +1706,23 @@ export interface paths {
                         };
                     };
                 };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
                 /** @description The body was not JSON. */
                 415: {
                     headers: {
@@ -1715,6 +1817,23 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "no-such-item" | "item-purged";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -1847,6 +1966,23 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "trigger-tag-held";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -2081,6 +2217,23 @@ export interface paths {
                         };
                     };
                 };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
                 /** @description The body was not JSON. */
                 415: {
                     headers: {
@@ -2188,6 +2341,23 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "no-such-item" | "item-purged";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -2367,6 +2537,23 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "malformed-json" | "malformed-envelope";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -2952,6 +3139,23 @@ export interface paths {
                         };
                     };
                 };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
                 /** @description The body was not JSON. */
                 415: {
                     headers: {
@@ -3250,6 +3454,23 @@ export interface paths {
                         };
                     };
                 };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
                 /** @description The body was not JSON. */
                 415: {
                     headers: {
@@ -3482,6 +3703,23 @@ export interface paths {
                         };
                     };
                 };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
                 /** @description The body was not JSON. */
                 415: {
                     headers: {
@@ -3671,6 +3909,23 @@ export interface paths {
                         };
                     };
                 };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
                 /** @description The body was not JSON. */
                 415: {
                     headers: {
@@ -3799,6 +4054,23 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "destination-retired" | "destination-unusable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -3972,6 +4244,23 @@ export interface paths {
                         };
                     };
                 };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
                 /** @description The body was not JSON. */
                 415: {
                     headers: {
@@ -4064,6 +4353,23 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "malformed-json" | "malformed-envelope";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -4846,6 +5152,23 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "unknown-pool-setting";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
                             } & {
                                 [key: string]: unknown;
                             };

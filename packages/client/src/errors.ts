@@ -105,6 +105,8 @@ const SAID: {
   "blob-missing": "the stored file is gone from this daemon's disk",
   "blob-reclaimed":
     "the file was cleared away as it arrived; it will be sent again",
+  "body-too-large": (facts) =>
+    `that is larger than this daemon reads in one request (${String(facts["max"])} bytes)`,
   "capability-undeclared": "that destination cannot do this",
   "capture-id-conflict": "that capture already exists, with different content",
   "delivery-in-flight":
