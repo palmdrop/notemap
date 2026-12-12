@@ -31,23 +31,25 @@ by migration) and [ADR 82](../adr/0082-the-stores-migrations-start-from-a-baseli
 
 ### Phase 1: prove what the live pool holds
 
-Depends on Phase 0. Nothing here changes code.
+Depends on Phase 0. Nothing here changes code. The live pool's contents never leave the
+developer's machine: only its shape is shared, and no agent opens the database.
 
-- [ ] **The developer** takes a copy of the live pool with SQLite's online backup, so it is
-      consistent while the daemon runs:
-      `sqlite3 /var/lib/notemap/state/notemap.db ".backup /tmp/notemap-copy.db"`
-      (inside the container, or against the volume's host path). The copy stays on the
-      developer's machine and is never committed.
-- [ ] Read its `PRAGMA user_version`. It must be 37, the length of `MIGRATIONS` on `main`. If it
-      is lower, the homelab is on an older release: upgrade it first, then take the copy again.
-- [ ] A schema-description script (kept in the PR, under `packages/adapters/store-sqlite/src/testing/`
-      or `scripts/`) that prints, for any database file:
-  - `sqlite_master` (type, name, tbl_name, normalised sql);
-  - each table's `table_info`, `index_list` and `index_xinfo`;
-  - `user_version`.
-- [ ] Run it on a fresh database migrated through today's 37 migrations, and on the copy. The two
-      must be identical. Any difference means the live pool is not the schema the code describes.
-      If so, stop and take it to the developer before anything else.
+- [x] `scripts/describe-schema.ts`: given a database, prints every table, index, trigger and view,
+      each table's columns (`table_xinfo`), indexes (`index_list`, `index_xinfo`), foreign keys and
+      `STRICT` flag, and `user_version`. Comments and whitespace inside a statement are normalised
+      away, and anything order-dependent is sorted. It reads no row; `--counts` adds row counts and
+      nothing else. Self-contained, needing only Node 22.13 or later, and it opens the file
+      read-only _(2026-12-12)_
+- [ ] **The developer** takes a consistent copy of the live pool with SQLite's online backup,
+      which is safe while the daemon runs:
+      `sqlite3 /var/lib/notemap/state/notemap.db ".backup /tmp/notemap-copy.db"`. Then the developer
+      runs `node describe-schema.ts /tmp/notemap-copy.db --counts` on it, and shares only that
+      output.
+- [ ] Its `user_version` must be 37, the length of `MIGRATIONS` on `main`. If it is lower, the
+      homelab is on an older release: upgrade it first, then take the copy again.
+- [ ] Compare it, counts aside, with the script's output for a fresh database migrated through
+      today's 37 migrations. The two must be identical. Any difference means the live pool is not
+      the schema the code describes: stop and take it to the developer before anything else.
 
 ### Phase 2: the baseline
 
@@ -71,6 +73,7 @@ Depends on Phase 1 showing no difference.
 - [ ] Delete migrations 1–37 and the upgrade-path tests in `migrations.test.ts` that start from an
       intermediate version. Keep every test of the current schema's behaviour (`schema.test.ts`
       and others).
+- [ ] The equivalence test reuses `describe()` from `scripts/describe-schema.ts`
 - [ ] Every new test must fail with its change reverted
 - [ ] Verify: `pnpm check` and `pnpm test:stack`
 - [ ] Commit
@@ -79,9 +82,10 @@ Depends on Phase 1 showing no difference.
 
 Depends on Phase 2.
 
-- [ ] Start the branch's daemon against a second copy of the live pool, plus a copy of its
-      `auth.db`, `assets/` and `pool-mirror/`. Use `agent stage` if it can be pointed at a given
-      volume, or run the daemon by hand on a scratch directory. Check:
+- [ ] **The developer** starts the branch's daemon against a second copy of the live pool, plus a
+      copy of its `auth.db`, `assets/` and `pool-mirror/`, from a command this plan's implementer
+      writes out, and shares the script's output from before and after. No agent opens the copy.
+      Check:
   - `user_version` is still 37;
   - the description script's output is unchanged;
   - item, action, asset and routing-record counts match the copy before the start;
@@ -101,8 +105,6 @@ Depends on Phase 2.
 - **Which release does the homelab run?** If it is older than the release that brought migration
   37, the developer upgrades it first. The baseline release must not be the one that carries a pool
   across migrations.
-- **Can `agent stage` take a given volume?** If not, Phase 3 runs the daemon by hand. The checks
-  are the same.
 - **Is `sqlite3` in the container image?** If not, the backup runs from the host against the volume
   path, or through a throwaway container that mounts the volume.
 
@@ -112,7 +114,8 @@ Depends on Phase 2.
 
 ALWAYS CREATE TESTS for the behavior implemented, unless appropriate tests already exist.
 
-The live pool's copy is used for checks and never committed. No test depends on it.
+The live pool's copy stays on the developer's machine. Only the script's output is shared, and no
+test depends on it.
 
 ---
 
