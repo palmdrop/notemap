@@ -11,7 +11,9 @@ import { followable } from "./link";
  * the source is escaped rather than passed through, and a link is kept only
  * where its address is one this shell would follow anyway: a `javascript:`
  * address in an `href` is script on this origin, and the words came from a
- * capture, a destination or a template — never from the shell.
+ * capture, a destination or a template — never from the shell. An image is
+ * never drawn: its address would be fetched by whoever opens the row, so it is
+ * a link to that address instead.
  */
 export function rendered(text: string): string {
   const holder = document.createElement("template");
@@ -19,6 +21,26 @@ export function rendered(text: string): string {
     extensions: [gfmAutolinkLiteral()],
     htmlExtensions: [gfmAutolinkLiteralHtml()],
   });
+
+  for (const image of holder.content.querySelectorAll("img")) {
+    const address = image.getAttribute("src") ?? "";
+    const words = image.getAttribute("alt") || address;
+
+    if (words === "") {
+      image.remove();
+      continue;
+    }
+
+    if (image.closest("a") !== null) {
+      image.replaceWith(words);
+      continue;
+    }
+
+    const link = document.createElement("a");
+    link.setAttribute("href", address);
+    link.textContent = words;
+    image.replaceWith(link);
+  }
 
   for (const link of holder.content.querySelectorAll("a[href]")) {
     const href = followable(link.getAttribute("href") ?? undefined);

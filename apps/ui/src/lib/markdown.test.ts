@@ -114,3 +114,54 @@ test("draws a task list item as a box, ticked where it is done", () => {
   expect(html.textContent).not.toContain("[");
   expect(html.textContent).toContain("call back");
 });
+
+test("draws an image as a link to its address, with its alt text as the words", () => {
+  const html = drawn("![a diagram](https://example.org/diagram.png)");
+
+  expect(html.querySelector("img")).toBeNull();
+  const link = html.querySelector("a");
+  expect(link?.textContent).toBe("a diagram");
+  expect(link?.getAttribute("href")).toBe("https://example.org/diagram.png");
+  expect(link?.getAttribute("rel")).toBe("noreferrer");
+});
+
+test("draws an image with no alt text as its address", () => {
+  const html = drawn("![](https://example.org/diagram.png)");
+
+  expect(html.querySelector("img")).toBeNull();
+  expect(html.querySelector("a")?.textContent).toBe(
+    "https://example.org/diagram.png",
+  );
+});
+
+test("draws an image at an address it would not follow with no href", () => {
+  const html = drawn("![click](javascript:alert(1)) ![](/local.png)");
+
+  expect(html.querySelector("img")).toBeNull();
+  const links = [...html.querySelectorAll("a")];
+  expect(links.map((a) => a.textContent)).toEqual(["click", "/local.png"]);
+  expect(links.some((a) => a.hasAttribute("href"))).toBe(false);
+});
+
+test("leaves nothing where an image has neither alt text nor an address", () => {
+  const html = drawn("before ![](javascript:alert(1)) after");
+
+  expect(html.querySelector("img")).toBeNull();
+  expect(html.querySelector("a")).toBeNull();
+});
+
+test("draws an image inside a link as its words, not a second link", () => {
+  const html = drawn(
+    "[![badge](https://example.org/b.svg)](https://example.org)",
+  );
+
+  expect(html.querySelector("img")).toBeNull();
+  expect(html.querySelectorAll("a")).toHaveLength(1);
+  expect(html.querySelector("a")?.textContent).toBe("badge");
+});
+
+test("lists an image's address among the links", () => {
+  expect(links("![x](https://example.org/x.png)")).toEqual([
+    "https://example.org/x.png",
+  ]);
+});
