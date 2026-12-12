@@ -106,13 +106,91 @@ describe("checkReview", () => {
     );
   });
 
-  it("leaves Partially addressed and Resolved with a Resolution alone", () => {
+  it("leaves Resolved alone where every entry answers", () => {
     assert.deepEqual(
-      rules(checkReview("r.md", review("Partially addressed", 1, "1. ok"))),
+      rules(
+        checkReview(
+          "r.md",
+          review(
+            "Resolved",
+            3,
+            "1. **Fixed.** a\n2. **Won't fix.** b\n3. **Mitigated.** c",
+          ),
+        ),
+      ),
       [],
     );
+  });
+
+  for (const label of ["Still open", "Unverified"]) {
+    it(`flags Resolved where an entry is ${label}`, () => {
+      assert.deepEqual(
+        rules(
+          checkReview(
+            "r.md",
+            review("Resolved", 2, `1. **Fixed.** a\n2. **${label}.** b`),
+          ),
+        ),
+        ["review-resolved-with-unsettled-entries"],
+      );
+    });
+
+    it(`leaves Partially addressed alone where an entry is ${label}`, () => {
+      assert.deepEqual(
+        rules(
+          checkReview(
+            "r.md",
+            review(
+              "Partially addressed",
+              2,
+              `1. **Fixed.** a\n2. **${label}.** b`,
+            ),
+          ),
+        ),
+        [],
+      );
+    });
+
+    it(`leaves Open alone where an entry is ${label}`, () => {
+      assert.deepEqual(
+        rules(
+          checkReview(
+            "r.md",
+            review("Open", 2, `1. **Fixed.** a\n2. **${label}.** b`),
+          ),
+        ),
+        [],
+      );
+    });
+  }
+
+  it("flags Partially addressed with no Resolution", () => {
     assert.deepEqual(
-      rules(checkReview("r.md", review("Resolved", 1, "1. ok"))),
+      rules(checkReview("r.md", review("Partially addressed", 2))),
+      ["review-partial-without-resolution"],
+    );
+  });
+
+  it("flags Partially addressed where every finding is answered", () => {
+    assert.deepEqual(
+      rules(
+        checkReview(
+          "r.md",
+          review("Partially addressed", 2, "1. **Fixed.** a\n2. **Fixed.** b"),
+        ),
+      ),
+      ["review-partial-fully-answered"],
+    );
+  });
+
+  it("leaves Partially addressed alone where a finding has no entry", () => {
+    assert.deepEqual(
+      rules(
+        checkReview(
+          "r.md",
+          review("Partially addressed", 3, "1. **Fixed.** a"),
+        ),
+      ),
       [],
     );
   });

@@ -1,7 +1,7 @@
 # Review: The installable shell (PR #131)
 
 **Date**: 2026-11-25
-**Status**: Resolved
+**Status**: Partially addressed
 **Scope**: `apps/ui/src/service-worker.ts`, `apps/ui/src/lib/worker/`, `apps/ui/src/lib/sharing/`, `apps/ui/src/routes/+layout.svelte`, `apps/ui/src/routes/capture/+page.svelte`, `apps/ui/src/components/primitives/controls/TagSet.svelte`, `apps/ui/static/manifest.webmanifest`, `docs/specs/shell.md`, `docs/specs/security.md`
 **Plan**: `docs/plans/installable-shell.md`
 **Spec**: `docs/specs/shell.md`, `docs/specs/security.md`

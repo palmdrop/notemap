@@ -223,7 +223,7 @@ Checked 2026-12-12 against this branch. The shell was rebuilt in `3e0ddc2b`, so 
 2. **Fixed.** `TagSet.svelte:135,505-512`: `at` starts `undefined`, and `Enter` with nothing marked closes the line (`done()`).
 3. **Unverified.** `Rail.svelte` and `Body.svelte` under `components/primitives/register/` carry no `border-t` or `border-transparent` any more; I did not trace whether a selected row still moves by a pixel in the new layout.
 4. **Unverified.** The read-only place and its `beside` fields were part of a `Process.svelte` that has been replaced by the route page in steps (`components/process/Process.svelte:40`). Not traced.
-5. **Fixed.** `lib/forecast.ts:97` exports `leafOf`. I did not check the second half (the name from a rewrite's content).
+5. **Fixed** for the first half: `lib/forecast.ts:97` exports `leafOf`. **Unverified** for the second (the name from a rewrite's content), which I did not check.
 6. **Fixed.** `lib/action-log.ts:270` reads `target === "user"` from the cancelled action's detail.
 7. **Fixed.** `docs/specs/shell.md` lists shipments as `- YYYY-MM-DD — **Title.**` items, and `**Last updated**` is 2026-12-09 (`:4`).
 8. **Fixed.** The "Absolute rather than in flow" comment is gone from `TagSet.svelte`.

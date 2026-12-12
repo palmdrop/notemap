@@ -1,7 +1,7 @@
 # Review: Collapsed routing records
 
 **Date**: 2026-10-22
-**Status**: Resolved — every finding taken in `474e8217` but 3, kept by the developer (the line and the head both name the destination); the pre-existing narrow overflow fixed with them
+**Status**: Partially addressed
 **Scope**: `agent/collapsed-routing-records` against `main` (34192f3c, b1ccd1c0, 6c3647a2) — `apps/ui/src/components/record/Block.svelte`, `apps/ui/src/components/item/Item.svelte`, `apps/ui/src/components/log/LogRow.svelte`, their tests, `docs/specs/shell.md`, `docs/todo.md`
 **Plan**: `docs/plans/collapsed-routing-records.md`
 **Spec**: `docs/specs/shell.md`

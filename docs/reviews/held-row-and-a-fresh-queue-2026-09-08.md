@@ -1,7 +1,7 @@
 # Review: The held row, and a queue that stays true
 
 **Date**: 2026-09-08
-**Status**: Resolved <!-- 1–7, 10, 11 fixed 2026-09-09; 9 withdrawn; 8 accepted -->
+**Status**: Partially addressed
 **Scope**: PR #51 — `apps/ui/src/components/queue/`, `apps/ui/src/lib/{lineage,routing}.ts`,
 `packages/client/src/{surfaces/reads,state/state,actions}.ts`
 **Plan**: `docs/plans/held-row-and-a-fresh-queue.md`

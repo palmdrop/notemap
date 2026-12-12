@@ -11,7 +11,16 @@ export type Problem = {
 /** Problems that predate this check and need a judgment it cannot make. Resolve one, then delete its line. */
 export type Known = { readonly file: string; readonly rule: string };
 
-export const BASELINE: readonly Known[] = [];
+export const BASELINE: readonly Known[] = [
+  {
+    file: "docs/reviews/editing-and-classification-2026-08-17.md",
+    rule: "review-partial-fully-answered",
+  },
+  {
+    file: "docs/reviews/frecency-ordering-2026-12-05.md",
+    rule: "review-partial-fully-answered",
+  },
+];
 
 const RESOLVED = /^(resolved|closed|reconciled|addressed)\b/i;
 
@@ -64,19 +73,28 @@ function expand(list: string, into: Set<string>): void {
   }
 }
 
-function resolvedNumbers(resolution: string): Set<string> {
-  const numbers = new Set<string>();
+const UNSETTLED = /^\W*(still open|unverified|open)\b/i;
+
+/** The finding numbers a Resolution answers, and those it labels Still open or Unverified. */
+function entriesOf(resolution: string): {
+  readonly answered: Set<string>;
+  readonly unsettled: Set<string>;
+} {
+  const answered = new Set<string>();
+  const unsettled = new Set<string>();
   const entry = new RegExp(
-    String.raw`^[ \t]*(?:[-*][ \t]+)?(?:\*\*)?(${LIST})(?:\.|:|\*\*)`,
+    String.raw`^[ \t]*(?:[-*][ \t]+)?(?:\*\*)?(${LIST})(?:\.|:|\*\*)(.*)$`,
     "gm",
   );
-  for (const match of resolution.matchAll(entry)) expand(match[1]!, numbers);
+  for (const match of resolution.matchAll(entry)) {
+    expand(match[1]!, UNSETTLED.test(match[2]!) ? unsettled : answered);
+  }
 
   const prosy = /\((\d+[a-z]?)\)(?:\s*[–-]\s*\((\d+[a-z]?)\))?/g;
   for (const match of resolution.matchAll(prosy)) {
-    expand(match[2] ? `${match[1]}–${match[2]}` : match[1]!, numbers);
+    expand(match[2] ? `${match[1]}–${match[2]}` : match[1]!, answered);
   }
-  return numbers;
+  return { answered, unsettled };
 }
 
 export function checkReview(file: string, text: string): Problem[] {
@@ -86,29 +104,55 @@ export function checkReview(file: string, text: string): Problem[] {
   if (findings.size === 0) return [];
   const resolution = resolutionOf(text);
   const problems: Problem[] = [];
+  const say = (rule: string, message: string) =>
+    problems.push({ file, rule, message });
 
-  if (RESOLVED.test(status) && resolution === undefined) {
-    problems.push({
-      file,
-      rule: "review-resolved-without-resolution",
-      message:
+  const { answered, unsettled } =
+    resolution === undefined
+      ? { answered: new Set<string>(), unsettled: new Set<string>() }
+      : entriesOf(resolution);
+
+  if (RESOLVED.test(status)) {
+    if (resolution === undefined) {
+      say(
+        "review-resolved-without-resolution",
         "Status says the findings are taken, and there is no `## Resolution` section, or it holds only a comment",
-    });
+      );
+    } else if (unsettled.size > 0) {
+      say(
+        "review-resolved-with-unsettled-entries",
+        `Status says Resolved, and the Resolution leaves ${[...unsettled].join(", ")} Still open or Unverified`,
+      );
+    }
   }
 
-  if (/^open\b/i.test(status) && resolution !== undefined) {
-    const answered = resolvedNumbers(resolution);
-    if (
-      findings.size > 0 &&
+  if (/^partially\b/i.test(status)) {
+    if (resolution === undefined) {
+      say(
+        "review-partial-without-resolution",
+        "Status says Partially addressed, and there is no `## Resolution` section, or it holds only a comment",
+      );
+    } else if (
+      unsettled.size === 0 &&
       [...findings].every((number) => answered.has(number))
     ) {
-      problems.push({
-        file,
-        rule: "review-open-but-fully-resolved",
-        message:
-          "the Resolution answers every finding, and Status still says Open",
-      });
+      say(
+        "review-partial-fully-answered",
+        "Status says Partially addressed, and every finding is answered with no entry Still open or Unverified",
+      );
     }
+  }
+
+  if (
+    /^open\b/i.test(status) &&
+    resolution !== undefined &&
+    unsettled.size === 0 &&
+    [...findings].every((number) => answered.has(number))
+  ) {
+    say(
+      "review-open-but-fully-resolved",
+      "the Resolution answers every finding, and Status still says Open",
+    );
   }
   return problems;
 }
