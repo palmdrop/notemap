@@ -38,7 +38,7 @@ export type ItemTagRow = AgentColumns & {
   readonly added_at: number;
 };
 
-type ItemAssetRow = {
+export type ItemAssetRow = {
   readonly item_id: string;
   readonly slot: string;
   readonly asset_id: string;

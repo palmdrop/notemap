@@ -1,7 +1,7 @@
 import type { Bytes, PoolTarget } from "../types";
 
 /** Enough of an `Item` to carry on with; the rest is the pool's business. */
-type Item = { readonly id: string };
+export type Item = { readonly id: string };
 
 export type CaptureAnswer =
   | { readonly kind: "captured"; readonly item: Item }

@@ -32,7 +32,7 @@ import {
   type LogConfig,
 } from "@notemap/log";
 
-type MirrorConfig = {
+export type MirrorConfig = {
   /** The `pool-mirror` directory. */
   readonly root: string;
   readonly pollIntervalMs: number;
@@ -40,14 +40,14 @@ type MirrorConfig = {
   readonly batch: number;
 };
 
-type AssetsConfig = {
+export type AssetsConfig = {
   /** The `assets` directory. Not optional: a pool that cannot store bytes cannot capture an image. */
   readonly root: string;
   /** Enforced against the stream, because `Content-Length` is a claim. */
   readonly maxUploadBytes: number;
 };
 
-type SweepConfig = {
+export type SweepConfig = {
   readonly intervalMs: number;
   readonly reclaimIntervalMs: number;
 };
@@ -67,7 +67,7 @@ export type Account = JsonObject & {
   readonly name: string;
 };
 
-type DaemonConfig = {
+export type DaemonConfig = {
   /** The SQLite file the pool lives in. */
   readonly pool: string;
   readonly auth: string;
@@ -98,7 +98,7 @@ type DaemonConfig = {
   readonly poolConfig: PoolConfig;
 };
 
-type DeliveryConfig = {
+export type DeliveryConfig = {
   readonly pollIntervalMs: number;
   readonly leaseForMs: Duration;
   readonly batch: number;

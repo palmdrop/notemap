@@ -29,7 +29,7 @@ export const PATH_FIELD = "x-notemap-path";
 
 const PATH_ROLES = [true, "folders", "leaf"] as const;
 
-type PathRole = (typeof PATH_ROLES)[number];
+export type PathRole = (typeof PATH_ROLES)[number];
 
 /** The field a destination can be asked what it could hold, drawn as a browse. */
 export const ASKABLE_FIELD = "x-notemap-candidates";

@@ -64,7 +64,7 @@ export type Field = {
 
 export type PathRole = true | "folders" | "leaf";
 
-type Condition = {
+export type Condition = {
   readonly field: string;
   readonly is: readonly unknown[];
 };

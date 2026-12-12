@@ -181,7 +181,7 @@ export type Harness = {
   readonly cleanup: () => Promise<void>;
 };
 
-type DestinationOverrides = {
+export type DestinationOverrides = {
   readonly id?: string;
   readonly name?: string;
   readonly kind?: string;

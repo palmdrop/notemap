@@ -13,7 +13,7 @@ const FORGET_MS = 15 * 60 * 1_000;
  */
 const ABANDONED_MS = 30_000;
 
-type Attempt =
+export type Attempt =
   | { readonly allowed: false; readonly wait: number }
   | { readonly allowed: true; readonly settle: (worked: boolean) => void };
 

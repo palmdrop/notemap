@@ -111,7 +111,7 @@ export type PageQuery =
     }
   | { readonly ok: false; readonly refusal: DaemonRefusal };
 
-type FilterQuery<F> =
+export type FilterQuery<F> =
   | { readonly ok: true; readonly filter: F }
   | { readonly ok: false; readonly refusal: DaemonRefusal };
 

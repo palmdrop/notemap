@@ -8,7 +8,7 @@ import type {
 import type { Deployment } from "./deployment";
 
 /** Where something is, and how much room is left where it lives. */
-type Root = {
+export type Root = {
   readonly path: string;
   /** Absent where the filesystem would not say. Never zero in its place. */
   readonly free?: number;

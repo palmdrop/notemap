@@ -36,7 +36,7 @@ export type Reading = {
   readonly split?: Split;
 };
 
-type Split = { readonly folders: string; readonly leaf?: string };
+export type Split = { readonly folders: string; readonly leaf?: string };
 
 export function readingOf(
   capability: Capability | undefined,
