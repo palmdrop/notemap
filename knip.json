@@ -10,7 +10,7 @@
       "ignoreDependencies": ["swagger-ui-dist"]
     },
     "apps/raycast-extension": {
-      "ignoreDependencies": ["react", "@raycast/utils"]
+      "ignoreDependencies": ["react"]
     },
     "packages/client": {
       "entry": ["src/lifecycle/a-process-that-captures.ts"]
