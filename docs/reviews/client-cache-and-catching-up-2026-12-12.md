@@ -1,7 +1,7 @@
 # Review: the client's cache and catching up (PR #151)
 
 **Date**: 2026-12-12
-**Status**: Open
+**Status**: Resolved
 **Scope**: `packages/client/src/{client.ts,types.ts}`, `packages/client/src/state/{read-back,state,persist,hydrate}.ts`, `packages/client/src/outbox/{outbox.ts,kinds/*}`, `packages/client/src/surfaces/reads.ts`, `packages/client/src/actions/{actions,watching}.ts`, `packages/client/src/routing/routing.ts`, `apps/ui/src/lib/firing.ts`, `apps/ui/src/components/item/editing.svelte.ts`, tests beside them, `CONTEXT.md`, `docs/specs/{client,shell}.md`
 **Plan**: `docs/plans/client-cache-and-catching-up.md`
 **Spec**: `docs/specs/client.md`, `docs/specs/shell.md`
@@ -195,4 +195,54 @@ reported", and the PR description lists it, but the dated entry does not.
   collide with nothing.
 - **`rebuilt()` keeps `batches`.** A batch may still be in the outbox, which ADR 23 keeps.
 - **The watcher's `more`** (decision 2) is open on purpose. Nothing else here depends on it.
+
+---
+
+## Resolution
+
+*2026-12-12.* Typecheck, lint, `pnpm -r --no-sort --silent test` and `pnpm test:stack` (23 files,
+98 tests) are green. Each new test was run against its fix reverted, and fails, except where noted.
+
+1. **Fixed.** An edit's undo restores the words it replaced only where its own words are still
+   drawn. The words of a refused edit are remembered as taken back, so a later edit refused after
+   it restores past them to the words the pool holds. Tests: a later edit's words stay drawn, and two
+   refused edits leave the pool's words (both fail without the fix). A later edit refused after an
+   earlier one landed keeps the landed words; it passes either way and is kept as a guard.
+2. **Fixed.** A refused archive's undo leaves the row off every page where the copy it leaves is
+   still processed. Test: discard while sending, undiscard, discard again, the first discard
+   refused; the row stays off the queue and archived.
+3. **Fixed, without an interface change.** A landed entry the store would not remove is kept in a
+   set of entries still to remove. The removal is tried again at every drain, and before anything
+   else about its items is sent; until it succeeds, what follows on the item waits for the next
+   drain, so an untag cannot overtake a tag that might be replayed. `close()` tries once more and
+   reports any entry still held. Its bytes are released only once it is gone. So while the store
+   works at any point before the process ends, the entry is never sent again by this process or by
+   one started after it. Where the store never recovers, another process over the store may take
+   it up once the lease lapses, and so may the next start; `client.md` says so and cites ADR 48.
+   Tests: removed at the next drain the store allows, and not resent; the untag behind it held back
+   until then; `clearLanded` reports, then removes; a client's close removes it.
+4. **Fixed.** An optimistic capture's `modifiedAt` is the epoch, before any instant the pool
+   stamps, so every pool answer stands against it. Nothing else reads it but retention, which
+   never evicts an unprocessed capture. Test: a device clock five minutes ahead of the pool. The
+   plan's unknown is corrected.
+5. **Fixed.** `tagged()` returns at once where `tag()` queued nothing, and the edit sheet's tag-only
+   save fires only for tags that made an operation. Capture and edit callers still pass no id and
+   wait for the item. Test: a trigger tag that cancelled out against an unsent untag asks for no
+   records and draws no older firing that is still in its window.
+6. **Fixed.** The other-process re-read is one `rereadAll` per drain, and `rereadAll` now asks a
+   hundred ids per request, as `hold` does. It is still awaited inside the drain: it is one request
+   now, and the tests rely on the read having landed when the drain answers. Tests: two items in one
+   read; a 150-item batch read as 100 and 50.
+7. **Documented.** `types.ts` and `client.md` say `drained` answers once the operation has left the
+   outbox (landed, cancelled out, recalled or dismissed) or been refused, and never while it stays.
+   `firing.ts` awaits it under `firings.awaiting(item)`. Out of reach, that holds the row until the
+   drain that sends the tag, where the queue draws the row anyway with its tag unsent. The web shell
+   never closes its client, so the hang the finding describes cannot happen there. `shell.md` says
+   so. Test: `drained` answers on a recall.
+8. **Fixed.** The duplicated clause is gone.
+9. **Fixed.** The comment says the filter skips the hydrated object itself, by identity.
+10. **Fixed.** **Hydration** states the exception: an operation given after `close()` reaches the
+    outbox, but not the cache it drew. Making `logout` on a closed client clear the store was not
+    done.
+11. **Fixed.** The Shipped entry names the watcher's error report.
 
