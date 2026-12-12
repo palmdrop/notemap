@@ -1,8 +1,14 @@
 # Spec: Core
 
 **Status**: Draft
-**Last updated**: 2026-12-12
+**Last updated**: 2026-12-13
 **Shipped**:
+
+- 2026-12-13 — **The pool's schema is built from one baseline at version 37**, in place of the 37
+  migrations that reached it, and is proven to build the identical schema. A pool already at 37
+  runs nothing on upgrade. One older than 37 is refused, and told to upgrade through v0.20.x first.
+  ([plan](../plans/schema-baseline.md),
+  [ADR 82](../adr/0082-the-stores-migrations-start-from-a-baseline-in-raw-sql.md))
 
 - 2026-12-12 — **A host running a batch of work releases the leases it had not started if the batch
   stops on a throw**, so none is later ended as vanished unattempted, and extends each lease to its
