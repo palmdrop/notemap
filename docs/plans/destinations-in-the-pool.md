@@ -123,7 +123,7 @@ Depends on phases 1 and 2. Independent of phase 5.
 - [x] A write is owed when a destination changes; the job's subject names a destination
       ([ADR 18](../adr/0018-a-jobs-subject-names-what-it-is-about.md))
 - [x] `mirror-fs` writes them under their own directory, atomically, as item records are
-- [ ] ~~Verify and repair reach destination records~~ — **not done, and not doable here**: neither
+- [-] ~~Verify and repair reach destination records~~ — **not done, and not doable here**: neither
       verify nor repair is built (`maintenance.verifyMirror` and `repairMirror` still throw
       `not implemented`, and [mirror.md](../specs/mirror.md) says so). Whoever builds them reaches
       destination records at the same time; nothing here stands in the way

@@ -325,7 +325,7 @@ Depends on phase 3 and W4, W6.
 - [x] The item's record row keeps `cancel` (exists). A delivered record offers `withdraw` and never
       `undo`.
 - [x] A refusal after the window is said per W4.
-- [ ] Optional, per W6 (b) — not taken (W6: (a) only): the feed filter's new state on the wire, in core and in the client's
+- [-] Optional, per W6 (b) — not taken (W6: (a) only): the feed filter's new state on the wire, in core and in the client's
       rule, and a band entry in the filter panel. http-v1.md, core.md, client.md.
 - [x] shell.md: the status line's route in flight (hand routes too, `undo` against `cancel`), the
       process surface after route, the row's routing line, the notice words.

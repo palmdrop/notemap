@@ -52,26 +52,6 @@ export const BASELINE: readonly Known[] = [
     file: "docs/reviews/raycast-capture-form-2026-10-20.md",
     rule: "review-resolved-without-resolution",
   },
-  {
-    file: "docs/plans/a-pool-holds-settings.md",
-    rule: "plan-done-with-open-tasks",
-  },
-  {
-    file: "docs/plans/asset-upload-and-images.md",
-    rule: "plan-done-with-open-tasks",
-  },
-  {
-    file: "docs/plans/destinations-in-the-pool.md",
-    rule: "plan-done-with-open-tasks",
-  },
-  {
-    file: "docs/plans/features-from-the-mobile-rethink.md",
-    rule: "plan-done-with-open-tasks",
-  },
-  {
-    file: "docs/plans/mobile-first-rethink.md",
-    rule: "plan-done-with-open-tasks",
-  },
 ];
 
 const RESOLVED = /^(resolved|closed|reconciled|addressed)\b/i;

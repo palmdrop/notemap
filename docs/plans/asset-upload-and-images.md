@@ -1,7 +1,7 @@
 # Asset upload and images
 
 **Date**: 2026-08-11
-**Status**: Done
+**Status**: In progress
 **Spec**: `docs/specs/core.md`, `docs/specs/http-v1.md`, `docs/specs/mirror.md`, `docs/specs/security.md`
 **Closed**:
 

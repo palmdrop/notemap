@@ -1,7 +1,7 @@
 # Mobile-first rethink
 
 **Date**: 2026-10-30
-**Status**: Done
+**Status**: In progress
 **Spec**: `docs/specs/shell.md`
 **Closed**: 2026-11-24 — its goal, the follow-up plans, was met by
 [phone-first-shell](phone-first-shell.md).
