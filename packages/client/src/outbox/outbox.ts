@@ -2,7 +2,7 @@ import type { ItemId } from "#api/types";
 import { saidBy, Unauthenticated, Unreachable } from "../errors";
 import type { Writable } from "../observable/observable";
 import type { ClientStore } from "#ports/store";
-import type { Undo } from "#state/applied";
+import type { Applied } from "#state/applied";
 import type { ClientState } from "#state/state";
 import type { Landed } from "./handler";
 import {
@@ -42,6 +42,11 @@ export type Outbox = {
    * of, reporting what it still cannot: for a process about to end.
    */
   clearLanded(): Promise<void>;
+  /**
+   * The answers the pool gave about `items` outside the outbox, with what is
+   * still to send about them drawn over again.
+   */
+  drawnOver(state: ClientState, items: readonly ItemId[]): ClientState;
 };
 
 export type OutboxDeps = {
@@ -101,7 +106,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
    * written to disk. An operation read back from a durable store therefore has
    * none, and a refusal of one is settled by re-reading the item instead.
    */
-  const undos = new Map<OperationId, Undo>();
+  const drawings = new Map<OperationId, Applied>();
   const chains = new Map<string, Promise<void>>();
   /** Handed over the moment a drain schedules one, so a second drain cannot re-send it. */
   const handedOver = new Set<OperationId>();
@@ -162,7 +167,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
    * or the store never held it.
    */
   function forget(id: OperationId): void {
-    undos.delete(id);
+    drawings.delete(id);
     restored.delete(id);
     deps.state.update((state) => ({
       ...state,
@@ -196,7 +201,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
         const now = stored.get(entry.id);
         if (now !== undefined) return [now];
 
-        undos.delete(entry.id);
+        drawings.delete(entry.id);
         restored.delete(entry.id);
         gone.push(entry);
         return [];
@@ -233,7 +238,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     then: (state: ClientState) => ClientState = (state) => state,
   ): Promise<void> {
     const held = deps.state.get().outbox.find((entry) => entry.id === id);
-    undos.delete(id);
+    drawings.delete(id);
     restored.delete(id);
 
     await stored(id);
@@ -269,12 +274,13 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     entry: PendingOperation,
     landed: Landed,
   ): Promise<void> {
-    const revert = undos.get(entry.id) ?? ((state: ClientState) => state);
+    const revert =
+      drawings.get(entry.id)?.undo ?? ((state: ClientState) => state);
     // An answer the client cannot draw is still the pool taking it: the
     // optimistic copy stands until something reads the item again.
     const settled = (state: ClientState): ClientState => {
       try {
-        return redrawn(
+        return drawnOver(
           landed.settle(state, revert),
           targetsOf(entry.operation),
         );
@@ -337,6 +343,21 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     return new Date(Date.parse(deps.now()) + REMOVAL_RETRY_MS).toISOString();
   }
 
+  /**
+   * What is still to send about `items` drawn again over an answer about them,
+   * each undo this process holds now taking that answer as its base.
+   */
+  function drawnOver(
+    state: ClientState,
+    items: readonly ItemId[],
+  ): ClientState {
+    const next = redrawn(state, items, (id) => drawings.get(id));
+    for (const [id, applied] of next.drawn) {
+      if (drawings.has(id)) drawings.set(id, applied);
+    }
+    return next.state;
+  }
+
   async function enqueue(given: Operation): Promise<OperationId | undefined> {
     // Its own copy, taken before anything is applied: the caller may change
     // what it handed over, and what cannot be copied is refused here rather
@@ -372,12 +393,12 @@ export function createOutbox(deps: OutboxDeps): Outbox {
       at,
       state: "pending",
     };
-    undos.set(entry.id, applied.undo);
+    drawings.set(entry.id, applied);
     try {
       await record(entry);
     } catch (error) {
       // Opposed during the write, it was settled by what opposed it.
-      if (undos.has(entry.id)) {
+      if (drawings.has(entry.id)) {
         deps.state.update(applied.undo);
         forget(entry.id);
       }
@@ -453,9 +474,9 @@ export function createOutbox(deps: OutboxDeps): Outbox {
           await deps.reread(target).catch(() => undefined);
         }
       } else {
-        const undo = undos.get(entry.id);
+        const undo = drawings.get(entry.id)?.undo;
         if (undo !== undefined) deps.state.update(undo);
-        undos.delete(entry.id);
+        drawings.delete(entry.id);
       }
       return;
     }
@@ -569,7 +590,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
 
     for (const entry of unsent) {
       if (handedOver.has(entry.id)) recalled.add(entry.id);
-      const undo = undos.get(entry.id);
+      const undo = drawings.get(entry.id)?.undo;
       if (undo !== undefined) deps.state.update(undo);
       await drop(entry.id);
       if (undo === undefined) await deps.reread(item).catch(() => undefined);
@@ -590,6 +611,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
           .outbox.filter((entry) => started.has(entry.id))
           .flatMap((entry) => targetsOf(entry.operation)),
       ),
+    drawnOver,
     async clearLanded() {
       await cleared();
       for (const id of unremoved.keys()) {

@@ -685,6 +685,68 @@ describe("an answer landing while more about its item is still to send", () => {
     await draining;
   });
 
+  const elsewhere = { archivedAt: "2026-08-17T11:59:00.000Z", reason: "other" };
+
+  it("leaves an archive refused after a redraw as the pool's answer said", async () => {
+    const { outbox, state, answer } = engineOver([anItem("one")]);
+
+    await outbox.enqueue(TAG);
+    await outbox.enqueue(ARCHIVE);
+    const draining = outbox.drain();
+    await flush();
+    answer({ item: anItem("one", { archived: elsewhere }) });
+    await flush();
+
+    answer({ error: new Refused("already-archived", "already archived") });
+    await draining;
+
+    expect(state.get().items.get("one")?.archived).toEqual(elsewhere);
+    expect(state.get().queue.ids).toEqual([]);
+  });
+
+  it("leaves an edit refused after a redraw with the words the pool's answer said", async () => {
+    const { outbox, state, answer } = engineOver([anItem("one")]);
+
+    await outbox.enqueue(TAG);
+    await outbox.enqueue(EDIT);
+    const draining = outbox.drain();
+    await flush();
+    answer({ item: anItem("one", { payload: words("elsewhere") }) });
+    await flush();
+    expect(wordsOf(state.get())).toBe("edited");
+
+    answer({ error: new Refused("no-such-item", "that item is not here") });
+    await draining;
+
+    expect(wordsOf(state.get())).toBe("elsewhere");
+  });
+
+  it("redraws a batch over the items that landed alone, and takes back each as it was", async () => {
+    const { outbox, state, answer } = engineOver([
+      anItem("one"),
+      anItem("two"),
+    ]);
+
+    await outbox.enqueue(TAG);
+    await outbox.enqueue({
+      kind: "batch",
+      batch: "b1",
+      items: ["one", "two"],
+      action: { kind: "archive" },
+    });
+    const draining = outbox.drain();
+    await flush();
+    answer({ item: anItem("one", { archived: elsewhere }) });
+    await flush();
+
+    answer({ error: new Refused("no-such-item", "that item is not here") });
+    await draining;
+
+    expect(state.get().items.get("one")?.archived).toEqual(elsewhere);
+    expect(state.get().items.get("two")?.archived).toBeUndefined();
+    expect(state.get().queue.ids).toEqual(["two"]);
+  });
+
   it("takes back an archive redrawn over a tag's answer where it is refused after", async () => {
     const { outbox, state, answer } = engineOver([anItem("one")]);
 

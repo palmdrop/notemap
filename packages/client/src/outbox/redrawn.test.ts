@@ -34,7 +34,7 @@ describe("an answer drawn over again", () => {
       action: { kind: "tag", tag: "idea" },
     });
 
-    expect(tagsOf(redrawn(state, ["one"]), "one")).toEqual(["idea"]);
+    expect(tagsOf(redrawn(state, ["one"]).state, "one")).toEqual(["idea"]);
   });
 
   it("leaves another item's copy as it is", () => {
@@ -44,7 +44,7 @@ describe("an answer drawn over again", () => {
       tag: "idea",
     });
 
-    expect(redrawn(state, ["one"]).items.get("two")).toBe(
+    expect(redrawn(state, ["one"]).state.items.get("two")).toBe(
       state.items.get("two"),
     );
   });
@@ -62,6 +62,6 @@ describe("an answer drawn over again", () => {
       },
     });
 
-    expect(redrawn(state, ["one"]).items.get("one")).toBe(answered);
+    expect(redrawn(state, ["one"]).state.items.get("one")).toBe(answered);
   });
 });
