@@ -2,7 +2,6 @@
 
 **Date**: YYYY-MM-DD
 **Status**: Open <!-- Open | Partially addressed | Resolved -->
-**Kind**: design <!-- optional: a free-form review with no numbered findings; the Resolution rules skip it -->
 **Scope**: `path/to/...`
 **Plan**: `docs/plans/....md` <!-- omit if no plan -->
 **Spec**: `docs/specs/....md` <!-- omit if no spec -->

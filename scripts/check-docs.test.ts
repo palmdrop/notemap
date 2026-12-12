@@ -32,13 +32,27 @@ describe("checkReview", () => {
     ]);
   });
 
-  it("skips a review of Kind design", () => {
-    const text = review("Resolved", 0).replace(
+  it("skips a review with no numbered findings", () => {
+    assert.deepEqual(rules(checkReview("r.md", review("Resolved", 0))), []);
+    assert.deepEqual(rules(checkReview("r.md", review("Open", 0, "ok"))), []);
+  });
+
+  it("does not count a heading inside a fence or a comment as a finding", () => {
+    const text = [
+      "# Review",
       "**Status**: Resolved",
-      "**Status**: Resolved\n**Kind**: design",
-    );
+      "```",
+      "### 1. Example",
+      "```",
+      "<!--",
+      "### 2. Example",
+      "-->",
+    ].join("\n");
     assert.deepEqual(rules(checkReview("r.md", text)), []);
-    assert.deepEqual(rules(checkReview("r.md", review("Resolved", 0))), [
+  });
+
+  it("keeps checking a review that has findings", () => {
+    assert.deepEqual(rules(checkReview("r.md", review("Resolved", 1))), [
       "review-resolved-without-resolution",
     ]);
   });

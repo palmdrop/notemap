@@ -2,7 +2,6 @@
 
 **Date**: 2026-11-09
 **Status**: Resolved. What was decided from it is in [DECISIONS.md](../design/mobile/DECISIONS.md), and the design in [docs/design/mobile/](../design/mobile/) follows it.
-**Kind**: design
 **Scope**: the design repo at d8a4c79
 **Plan**: [mobile-first-rethink](../plans/mobile-first-rethink.md)
 

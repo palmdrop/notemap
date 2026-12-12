@@ -81,9 +81,9 @@ function resolvedNumbers(resolution: string): Set<string> {
 
 export function checkReview(file: string, text: string): Problem[] {
   const status = statusOf(text);
-  if (status === undefined || /^\*\*Kind\*\*:[ \t]*design\b/m.test(text)) {
-    return [];
-  }
+  if (status === undefined) return [];
+  const findings = findingNumbers(text);
+  if (findings.size === 0) return [];
   const resolution = resolutionOf(text);
   const problems: Problem[] = [];
 
@@ -97,7 +97,6 @@ export function checkReview(file: string, text: string): Problem[] {
   }
 
   if (/^open\b/i.test(status) && resolution !== undefined) {
-    const findings = findingNumbers(text);
     const answered = resolvedNumbers(resolution);
     if (
       findings.size > 0 &&
