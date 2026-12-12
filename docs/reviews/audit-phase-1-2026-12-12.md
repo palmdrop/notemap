@@ -1,7 +1,7 @@
 # Review: Audit phase 1, four bugs
 
 **Date**: 2026-12-12
-**Status**: Open
+**Status**: Resolved
 **Scope**: `packages/client/src/outbox/`, `apps/daemon/src/utils/body.ts`, `apps/daemon/src/routes/`, `apps/ui/src/lib/markdown.ts`, `apps/daemon/src/work/runner.ts`, PR #148 against `main`
 **Plan**: `docs/plans/audit-2026-12.md` (Phase 1)
 **Spec**: `docs/specs/client.md`, `docs/specs/http-v1.md`, `docs/specs/shell.md`, `docs/specs/core.md`
@@ -206,3 +206,36 @@ saner.
   the cap by design, and the preview behaviour under test is unchanged.
 - **Shipped trail.** The plan is In progress, not Done. All four specs carry a dated 2026-12-12
   entry for their part.
+
+---
+
+## Resolution
+
+1. **Fixed.** A converted image's link carries `data-image`, and `links()` skips it, so an image
+   never reaches the daemon's unfurl or a preview card. Test: an image's address is left out of
+   `links()`. shell.md's Shipped line and rendering text say so and read correctly again.
+2. **Fixed.** A send that fails on a store call marks its items failed for the rest of the drain;
+   what is queued behind it on one waits for the next drain. Test: a tag behind a capture whose
+   lease fails is not sent, then is, in order. client.md no longer describes overtaking.
+3. **Fixed.** The runner test's fake keeps a lapsed lease with its holder until a later claim takes
+   it, as the sqlite store does, and its comment says that. The slow-first-attempt test is rebuilt
+   around a second claimer arriving during the second attempt. It fails without the extend. It is
+   on a fake pool, not the sqlite store: the behaviour under test is the runner's calls, and the
+   store's own lease rules are already tested in `store-sqlite`.
+4. **Fixed.** core.md (bullet and Shipped entry), the plan's Phase 1 line and the PR body now say
+   the extend guards against another claimer reclaiming a lease that lapsed in a long batch, and
+   that the release on a throw is the half one daemon reaches. The commits already pushed keep
+   their old subject lines: the branch has an open PR and is not rewritten.
+5. **Fixed.** core.md says "deliveries and mirror jobs alike"; mirror.md has a Shipped entry.
+6. **Fixed in code.** The failure record is written before the undo, and if that write fails the
+   entry goes back to what the store still holds, with its undo kept. client.md says so. Test:
+   after a failed refusal write, memory and store both hold the entry as `sending`, and the
+   optimistic change is not undone.
+7. **Tested.** Both guards: the `readOutbox`-throws path after a lost lease, and a `report` that
+   throws (which hangs the drain without `next.then(settled, settled)`).
+8. **Fixed.** The `body.ts` comment and http-v1.md say that a length claimed over the cap is refused
+   unread, and one with no length is read up to the cap and a chunk more.
+9. **Fixed.** The sentence reuses the shape of the other 413 paragraph.
+10. **Accepted, documented.** http-v1.md says an item over 1 MiB cannot be edited over HTTP. No code.
+11. **Fixed.** Inside a link an image adds its alt text only. If the link has no words, its own
+    address becomes them, and a link with no address either is removed. Tests for both.
