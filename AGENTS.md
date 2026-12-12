@@ -8,6 +8,8 @@ See `/docs` for further details.
 Design and process
 
 - Consult me before choosing a language, library, or making any other major decision.
+- Nothing stored is lost or reshaped without a migration that keeps it: there is a live pool. See
+  [What this project is](#what-this-project-is).
 - Design interfaces, architecture and module APIs together with me, unless told otherwise.
 - Say so and make the case when you see a better pattern, even where a doc states the opposite. Never quietly implement a shape you believe is wrong.
 - Push back when I write code or define interfaces that contradict a spec or ADR — then concede if I confirm that is the shape I want.
@@ -54,7 +56,22 @@ The rest of this file is the reasoning behind those rules.
 This is a learning project. Interface design, architecture and module apis should be designed in tandem with me, the developer, 
 unless otherwise instructed. Before choosing language, library or other major decisions, consult me. When I write code or define interfaces, push back if they contradict specs or ADRs, but ultimately concede if I confirm this is the shape I want. Update the docs accordingly.
 
-Notemap is a greenfield project. There are no live users. Features and API's may change without proper migrations. 
+Notemap has a live pool. One person runs it daily and relies on what it holds, so it is not
+greenfield any more ([ADR 81](docs/adr/0081-a-live-pool-changes-only-by-migration.md)). Nothing that
+is stored may break, be lost, or change shape without a migration that runs on its own at upgrade
+and keeps everything. This covers:
+
+- the pool and auth databases;
+- the blobs;
+- the mirror's format;
+- a client's store and its outbox;
+- `config.toml`;
+- notes a destination has already written.
+
+Never propose dropping, resetting or rebuilding from the mirror as a way to change one of them. A
+change that cannot keep everything goes to me first, with what it would lose. Code, specs and `/v1`
+between the shells in this repository still change freely, with every client updated in the same
+change.
 
 Privacy, data ownership, self-hostable, local-first, offline-friendly, are important keywords for the project.
 
