@@ -1,7 +1,7 @@
 # Review: the client's cache and catching up (PR #151)
 
 **Date**: 2026-12-12
-**Status**: Resolved
+**Status**: Open
 **Scope**: `packages/client/src/{client.ts,types.ts}`, `packages/client/src/state/{read-back,state,persist,hydrate}.ts`, `packages/client/src/outbox/{outbox.ts,kinds/*}`, `packages/client/src/surfaces/reads.ts`, `packages/client/src/actions/{actions,watching}.ts`, `packages/client/src/routing/routing.ts`, `apps/ui/src/lib/firing.ts`, `apps/ui/src/components/item/editing.svelte.ts`, tests beside them, `CONTEXT.md`, `docs/specs/{client,shell}.md`
 **Plan**: `docs/plans/client-cache-and-catching-up.md`
 **Spec**: `docs/specs/client.md`, `docs/specs/shell.md`
@@ -246,3 +246,130 @@ reported", and the PR description lists it, but the dated entry does not.
     done.
 11. **Fixed.** The Shipped entry names the watcher's error report.
 
+
+---
+
+## Second pass (2026-12-12)
+
+**Scope**: the commits after `0765544c`, `9ed2933c..6cc800e4`: the edit and archive undos, the
+landed entries the store kept, the optimistic capture's `modifiedAt`, `rereadAll`'s chunks, and
+`tagged()` with the edit sheet's tag-only save. The watcher's `more` (decision 2) stays open and
+was not reviewed.
+
+### Overall
+
+The undo fixes are right. Twelve orderings of two or three unsent operations were scratch-tested
+against them: edit/edit/edit refused in order, a recall between two refusals, edit and archive
+either way round, tag then edit, an edit carrying a tag, a later edit landing, a fresh edit after a
+refused one, and discard/undiscard/edit/discard with the first discard refused. All draw what the
+pool holds plus what is still to send. The test file was restored afterwards. The `modifiedAt`
+sentinel breaks no reader. The 100-id chunk matches the daemon. `tagged()` cannot return early
+after an operation was queued. Typecheck, lint, `pnpm -r --no-sort --silent test` and
+`pnpm test:stack` (23 files, 98 tests) are green.
+
+One problem: the landed-but-kept entry is retried only by a drain, and nothing schedules one. So
+the spec's guarantee about it is false (#12).
+
+### Bugs
+
+#### 12. A removal that failed is retried only when something else drains, so the spec's guarantee does not hold
+
+`packages/client/src/outbox/outbox.ts:263-268`, `:491`, `:515`; `docs/specs/client.md:471-477`.
+`landedHere` puts the entry in `unremoved`, and nothing else happens until the next `drain()`. In
+the web shell, a drain starts only on a mutation, a return of reach, the browser's `online` event
+or a lease of another process lapsing. The shell never closes its client, so `clearLanded` never
+runs there. The store meanwhile still holds the entry as `sending` under this process's 60 s
+lease. Three consequences:
+
+- Another tab over the same IndexedDB takes the entry up once the lease lapses and sends it again,
+  even if the store recovered seconds after the failure. All it takes is no gesture in this tab
+  for a minute.
+- A reload ends the process without a retry. The next page hydrates the entry and sends it again
+  once the lease lapses.
+- What waits behind it on the item, including an edit's follow-up tags queued by `landedHere`
+  itself, sits until an unrelated gesture drains. A tag-only save waiting on `drained(id)` holds
+  its row in `firings.awaiting` for that time.
+
+`client.md` says "while the store works at any point before the process ends, nothing sends the
+entry twice". That is true only where a drain happens to run while the store works, before the
+lease lapses. Reachability is low, since `removeOperation` has to fail. But this is the replay the
+mechanism exists to prevent, and in the multi-tab case nothing makes it unlikely once a failure
+has happened. Fix: when a removal fails, schedule a drain (or a bare `cleared()`) well inside
+`LEASE_MS`, as `drainWhenLapsed` does for a foreign lease. Or narrow the spec sentence to what
+the code keeps.
+
+### Design
+
+None.
+
+### Minor
+
+#### 13. The epoch on a drawn capture is visible and undocumented
+
+`packages/client/src/capture/envelope.ts:51`. `capture()` answers the optimistic item, and `item`,
+`held`, `feed` and `queue` hand it out, all with `modifiedAt: 1970-01-01T00:00:00.000Z`.
+`client.md:1520-1522` describes the effect ("never newer than any answer") but not the value.
+CONTEXT.md's gloss, "`modifiedAt` is the last change of any kind", reads as a fact about the item,
+and for a drawn capture it now says something false. No reader misbehaves (see Non-issues).
+Today's honest fix is one sentence in `client.md` and on `capture` in `types.ts`: a capture's
+drawn copy carries the epoch as `modifiedAt`, because it was never the pool's. A shell that one
+day shows "edited at" would otherwise print 1970.
+
+#### 14. `rereadAll` reads its chunks one after another and stops at the first failure
+
+`packages/client/src/client.ts:442-450`. The chunks are awaited in turn inside the drain, so 150
+departures cost two round trips before the drain answers. If chunk two fails, chunk three is never
+asked. Chunk one's answer is already applied. That is consistent: each chunk is a whole
+read-back. But `client.md:1163` says "a read that fails leaves the cache as it stands", which is
+now true only per chunk. Fix: `Promise.allSettled` over the chunks, or say so in the spec. The
+watcher's `applied` (`client.ts:249`) shares this path. Low stakes either way.
+
+#### 15. A landing settles over a later unsent operation's drawing (not in this pass's diff)
+
+`packages/client/src/outbox/handler.ts:24-26`, `state/state.ts:1006`. Found while scratch-testing
+#4: with a tag sending and an edit queued behind it, the tag's answer replaces the cached copy
+whole. The edit's words disappear until the edit lands (reproduced: `"first"` → `"one"`). The
+2026-12-12 sentence "a second operation … still to send, stays drawn" covers refusals only, and
+this is the same class landing instead. The window is usually one round trip, and longer when the
+later operation is held back: behind #12, or out of reach after the first landed. This predates
+the PR. Decide whether it belongs to this plan or a later one.
+
+### Non-issues
+
+- **Deadlock in the removal wait.** `cleared()` awaits store calls only, never a chain, and
+  `removing` collapses concurrent attempts into one. An entry turned away is in `attempted`, so the
+  drain's loop cannot spin.
+- **Starving other items.** `cleared(targets)` filters `unremoved` by target. An item with nothing
+  kept passes on `Promise.all([])`. A batch's entry holds back exactly the items it names.
+- **An entry restored from the store that another process also takes.** `seen` keeps it out of
+  `fromStore`. `removeOperation` is idempotent in all three stores (IndexedDB `delete`,
+  `rm --force`, the memory map). A second `release` removes blobs already gone. A replay whose
+  bytes were released skips the upload (`uploaded` continues on a missing file) because the pool
+  already holds the asset.
+- **`close()` ordering.** It aborts first, so no new drain starts. It waits for the queued drain,
+  which runs every chain to the end, then `clearLanded`, then the persister. `clearLanded` sends
+  nothing, and bytes go only after the removal succeeds. A follow-up held behind a kept entry stays
+  in the store for the next start. Nothing is lost or double-sent by this process. The cross-process
+  window is #12.
+- **Readers of `modifiedAt`.** In `packages/client` there are only `answerStands` and retention.
+  Nothing in `apps/ui`, `apps/cli`, `apps/raycast-extension` or `packages/capture` reads it: they
+  take only `.id` from `capture()`. Feed and queue keys are `createdAt`/`processedAt`. Persistence
+  writes whole items and hydration compares nothing. Retention never evicts an unsent capture,
+  because outbox targets are `drawn`. A landed capture whose answer could not be drawn sorts first
+  for eviction, and that costs only a re-read.
+- **100 ids.** `MAX_ITEMS_READ = 100` (`apps/daemon/src/constants.ts:20`) and http-v1.md "at most
+  100 ids, counted after duplicates" agree. The outbox passes a `Set`'s values. An empty list
+  sends no request, so the removed early return is not missed.
+- **The drawn state after #2's scenario.** A first discard refused `already-archived` means the
+  pool is archived. One refused `no-such-item` is forgotten at the next read. Either way the row,
+  drawn archived and off the queue, matches the pool.
+- **`tagged()` and the tag-only save.** `enqueue` answers `undefined` only on its two early returns
+  (lost to a newer opposite, cancelled out), and neither queues anything. Every other path records
+  and answers the id, or throws. The edit sheet's `operations` stay index-aligned with `waiting`.
+  A rewrite passes none, so it still waits for the item.
+
+---
+
+## Resolution (second pass)
+
+*Pending.*
