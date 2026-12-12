@@ -7,8 +7,9 @@ import { dirname, resolve } from "node:path";
 import aliasedCrossing from "./eslint-rules/aliased-crossing.js";
 
 const aliasedFolders = (pkg) => {
-  const { imports } = JSON.parse(readFileSync(`${pkg}/package.json`, "utf8"));
-  return Object.values(imports).map((target) => resolve(pkg, dirname(target)));
+  const dir = resolve(import.meta.dirname, pkg);
+  const { imports } = JSON.parse(readFileSync(`${dir}/package.json`, "utf8"));
+  return Object.values(imports).map((target) => resolve(dir, dirname(target)));
 };
 
 const ALIASED = {
@@ -17,7 +18,7 @@ const ALIASED = {
   "packages/core": aliasedFolders("packages/core"),
   "packages/relay": aliasedFolders("packages/relay"),
   "apps/ui": ["components", "testing"].map((name) =>
-    resolve("apps/ui/src", name),
+    resolve(import.meta.dirname, "apps/ui/src", name),
   ),
 };
 
