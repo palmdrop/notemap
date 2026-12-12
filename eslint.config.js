@@ -2,6 +2,23 @@ import js from "@eslint/js";
 import svelte from "eslint-plugin-svelte";
 import tseslint from "typescript-eslint";
 import prettier from "eslint-config-prettier";
+import { relative, resolve } from "node:path";
+import { ALIASES as UI_ALIASES } from "./apps/ui/aliases.js";
+import aliasedCrossing from "./eslint-rules/aliased-crossing.js";
+import { workspaceAliases } from "./eslint-rules/aliases.js";
+
+const UI = resolve(import.meta.dirname, "apps/ui");
+
+const ALIASED = [
+  ...workspaceAliases(import.meta.dirname),
+  {
+    dir: UI,
+    folders: [...Object.values(UI_ALIASES), "./src/lib"].map((folder) =>
+      resolve(UI, folder),
+    ),
+    files: [],
+  },
+];
 
 const FRAMEWORKS = {
   group: ["svelte", "svelte/*", "react", "react-dom", "vue"],
@@ -126,4 +143,13 @@ export default tseslint.config(
       "no-restricted-imports": ["error", { patterns: [FRAMEWORKS] }],
     },
   },
+  {
+    // A crossing of a top-level src/ folder goes through its alias where one
+    // exists, and stays relative where none does.
+    plugins: { local: { rules: { "aliased-crossing": aliasedCrossing } } },
+  },
+  ...ALIASED.map(({ dir, folders, files }) => ({
+    files: [`${relative(import.meta.dirname, dir)}/src/**/*.{ts,svelte}`],
+    rules: { "local/aliased-crossing": ["error", { folders, files }] },
+  })),
 );

@@ -55,7 +55,7 @@ export function withOrder(url: URL, order: Order): URL {
 }
 
 /** The feed's key on the address: named `processed`, absent for capture time. */
-export const KEY_PARAM = "by";
+const KEY_PARAM = "by";
 
 const KEY_KEY = "notemap:by:feed";
 

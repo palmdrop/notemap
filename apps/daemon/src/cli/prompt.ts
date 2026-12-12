@@ -10,7 +10,7 @@ export type Streams = {
   readonly output: NodeJS.WritableStream;
 };
 
-export const processStreams = (): Streams => ({
+const processStreams = (): Streams => ({
   input: process.stdin,
   output: process.stdout,
 });

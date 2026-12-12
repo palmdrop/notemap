@@ -53,7 +53,7 @@ const ENV = fileURLToPath(new URL("../../../../.env", import.meta.url));
  * Beside the daemon's own 4747, so a suite run never fights the daemon `pnpm
  * dev` left running. The shell wins over the `.env`, which wins over this.
  */
-export function port(): number {
+function port(): number {
   const set = process.env["NOTEMAP_TEST_PORT"];
   if (set !== undefined) return Number(set);
 

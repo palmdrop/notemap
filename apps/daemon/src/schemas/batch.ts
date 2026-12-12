@@ -59,7 +59,7 @@ const error = z.looseObject({ code: z.string() }).openapi({
   description: "The refusal, as the single route would have answered it.",
 });
 
-export const batchOutcomeSchema = z
+const batchOutcomeSchema = z
   .discriminatedUnion("outcome", [
     z.object({
       id: z.string(),

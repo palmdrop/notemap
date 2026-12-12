@@ -97,7 +97,7 @@ export function cancelBatch(batch: string): void {
  * A route this shell just made, drawn in flight at once: the log says the same
  * a poll later, and the window is shorter than that.
  */
-export function routedHere(record: RoutedRecord, reading?: Reading): void {
+function routedHere(record: RoutedRecord, reading?: Reading): void {
   const target = record.target;
   if (target.kind !== "destination") return;
 

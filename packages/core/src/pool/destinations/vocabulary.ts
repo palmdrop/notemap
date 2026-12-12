@@ -27,7 +27,7 @@ export const FOLDER_ARGUMENT = "folder";
  */
 export const PATH_FIELD = "x-notemap-path";
 
-export const PATH_ROLES = [true, "folders", "leaf"] as const;
+const PATH_ROLES = [true, "folders", "leaf"] as const;
 
 export type PathRole = (typeof PATH_ROLES)[number];
 

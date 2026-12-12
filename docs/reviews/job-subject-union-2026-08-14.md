@@ -199,7 +199,11 @@ code that depends on it can be read.
 
 ## Resolution
 
-<!--
-Add once findings are addressed, and flip **Status** above. One numbered entry per finding,
-mirroring its number. Mark each: Fixed / Mitigated / Won't fix (reason).
--->
+Checked 2026-12-12 against this branch.
+
+1. **Fixed.** `packages/adapters/store-sqlite/src/migrations.test.ts:25,72-75`: `BEFORE_SUBJECT_SPLIT = 6` pins the fixture to version 6.
+2. **Fixed.** `docs/plans/job-subject-union.md:122-125`: "every later variant costs another rebuild, since SQLite cannot widen a CHECK in place".
+3. **Fixed.** `packages/core/src/types/domain/work.ts:111-115`: the comment on `AbandonedWork.item` now says it outlives the subject, and no longer claims the store resolves it.
+4. **Fixed.** `tests/integration/src/work.test.ts:259` ("pages across work given up on in the same instant") abandons three jobs at one instant and pages across the tie.
+5. **Fixed.** PR #9's description has the section "One shape change, which 'no behaviour change' does not cover" (`gh pr view 9`), and `AbandonedPosition.subject` is in place (`packages/core/src/types/domain/position.ts:17`).
+6. **Fixed.** `packages/adapters/store-sqlite/src/migrations.ts` no longer carries "neither narrows nor widens".

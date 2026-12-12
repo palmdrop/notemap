@@ -2,14 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createMemoryStore } from "../adapters/memory-store";
 import { createClient } from "../client";
-import { read } from "../testing/observing";
-import { anItem, stoppedClock } from "../testing/pool";
-import {
-  json,
-  mockTransport,
-  refusal,
-  type Handler,
-} from "../testing/transport";
+import { read } from "#testing/observing";
+import { anItem, stoppedClock } from "#testing/pool";
+import { json, mockTransport, refusal, type Handler } from "#testing/transport";
 import { Unauthenticated } from "../errors";
 import type { Client } from "../types";
 import { WRONG_CREDENTIALS } from "./session";

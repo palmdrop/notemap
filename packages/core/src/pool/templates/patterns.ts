@@ -34,7 +34,7 @@ const DATE_FORMATS = [
 type DateFormat = (typeof DATE_FORMATS)[number];
 
 /** Said out loud where a refusal has to list what a person could have written. */
-export const PATTERN_FIELDS = [CAPTURED_AT, "item", "source"] as const;
+const PATTERN_FIELDS = [CAPTURED_AT, "item", "source"] as const;
 
 /**
  * Every pattern in every string, at every depth. Called when a template is

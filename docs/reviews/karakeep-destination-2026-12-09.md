@@ -314,3 +314,23 @@ Without the guard, a 256 MiB file costs about half a gigabyte to learn it was to
 - `pnpm test:stack` and mutation runs. Not run. The staging stack's URL never arrived.
 - Upload behaviour through a reverse proxy in front of Karakeep, for example nginx's default
   `client_max_body_size` of 1 MB. That applies to buffered and streamed uploads alike.
+
+---
+
+## Resolution
+
+Checked 2026-12-12 against this branch. Paths are under `packages/adapters/destination-karakeep/src/` unless they say otherwise. I read the code and tests; I did not re-run the live Karakeep checks.
+
+1. **Fixed.** `url.ts:15-35` (`keepableUrl`) sends the parser's form where it begins with its normalised form, and the normalised form with its fragment otherwise. ADR 79 has an amendment, "the lookup sees only what begins with its own form" (`docs/adr/0079-…md:86`).
+2. **Fixed.** `bookmarks.ts:164-182`: words are held only where a whole `---`-separated block equals them ("Words that are only part of a block are not held").
+3. **Fixed.** `testing/karakeep-server.ts:237` matches stored URLs by prefix (`each.url.startsWith(wanted)`), it sniffs content (`:85-96, :192`), and it refuses a body with no `Content-Length` (`:173`) and an oversize one (`:177-180`).
+4. **Fixed.** `api.ts:119` sends a stream body with `duplex: "half"`; the README says a file is "streamed, never held whole, with its length said up front".
+5. **Fixed.** `docs/research/karakeep-api.md:65` records the resave; ADR 79 is amended rather than edited; the README is corrected. I did not re-read `core.md` line by line for the same claim.
+6. **Fixed.** `api.ts:238-246` returns the sniffed `contentType`; `destination.ts:316-319` picks the asset type from it and names the file when Karakeep reads it as something a bookmark cannot hold.
+7. **Fixed.** `bookmarks.ts:108-130` (`merged`) makes one bookmark per normalised link, with each line's words as a block.
+8. **Fixed.** `packages/output-markdown/src/link.ts:64` splits on `/\r?\n/`.
+9. **Fixed.** `api.ts:391-413` reads `error.message` as issues and gives each as `path: message`.
+10. **Fixed.** `destination.ts:114` continues past a refused bookmark, and `:154` names every refused one ("N of M bookmarks did not go: …").
+11. **Fixed.** `link.ts:67-69` (`MARKDOWN`, `ANGLED`) take `[t](url)` and `<url>` as links; the Status line records the decision; the plan says ADR 80 is amended.
+12. **Fixed.** `api.test.ts`, `candidates.test.ts`, `locate.test.ts` and `url.test.ts` exist beside their modules.
+13. **Fixed.** `docs/plans/karakeep-destination.md:87,99` are `[x]`.

@@ -23,7 +23,7 @@ import type {
   Delivery,
   DeliveryOutcome,
 } from "#types/domain/routing";
-import { NotOffered } from "../pool/destinations/candidates";
+import { NotOffered } from "#pool/destinations/candidates";
 
 /**
  * A kind registry that fails on command. A real filesystem is never unreachable

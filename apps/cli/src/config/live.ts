@@ -13,7 +13,7 @@ import { asking, opened } from "./client";
 import { configured, pickerOf } from "./config";
 import { dataDirectory, type Place } from "./paths";
 
-export const here: Place = {
+const here: Place = {
   env: process.env,
   home: homedir(),
   platform: process.platform,

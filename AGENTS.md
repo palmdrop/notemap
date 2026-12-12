@@ -18,6 +18,8 @@ Code
 
 - Comments are the exception. Do not restate the code, do not explain rejected alternatives, do not point at discussions, ADRs or other docs.
 - Before writing one, two questions: would a reader ask _why_ here, and can the code itself answer it? Write the comment only if the answers are yes and no.
+- A comment that claims a count, a caller, or _only_, _always_ or _never_ is backed by a test or a type, or the claim comes out of the comment.
+- Reuse before adding: search for an existing helper or module before writing a new one.
 - Keep files small and grouped by concern, in folders. Tests live beside what they test.
 - Reach across a top-level `src/` folder through an alias, where one exists: `#folder/*` from
   the package's own `imports` field, `$folder` in the UI. Relative is for reaching within your
@@ -28,19 +30,22 @@ Git
 - Branch per plan, `agent/<plan-file-stem>`. Never commit to `main` directly.
 - Keep `origin` on HTTPS — `https://github.com/palmdrop/notemap.git`. Never change it to `git@github.com:`.
 - Never force-push a branch that has an open PR.
+- Rebase onto `main`, never merge it in: a branch carries no merge commits. Rebase before its PR
+  is opened, not after.
 - Use conventional commits. Specify part of the app, i.e "feat(client): a clear statement indicating what has changed".
 
 Verification
 
-- Run typecheck, tests and linters when you finish a feature or a larger test.
-- Run tests as `pnpm -r --no-sort --silent test`, which prints nothing at all; on a non-zero
-  exit, re-run the failing package without `--silent` to see why.
+- Run `pnpm check` when you finish a feature or a larger test: typecheck, lint, then the tests as
+  `pnpm -r --no-sort --silent test`, which prints nothing at all. On a non-zero exit, re-run the
+  failing package without `--silent` to see why.
 - You never see console output from passing tests: Vitest hides it in an agent session. To
   check for log noise, read the CI run's logs or run `env -u AI_AGENT -u CLAUDECODE pnpm test`.
 - `pnpm test:stack` is not part of finishing a feature. Run it after a change that crosses the
   layers — the HTTP surface, the host's wiring, the client's transport, the config file.
 - `pnpm --filter <package> mutation` is not part of finishing a feature either. Run it while
   designing or reworking the decisions a package makes, not after wiring something in.
+- A new test must fail with its fix reverted: revert the fix, watch the test fail, restore it.
 - Resolve every issue before you commit or state that you are done.
 - A branch can be staged with `agent stage <branch>`: the daemon built from it, with a destination
   of every kind behind it, seeded. See `.claude/stage/README.md`.
@@ -115,7 +120,9 @@ Aliases live in the `imports` field of the package's own `package.json`, and in
 `apps/ui/vite.config.ts` for the app ([ADR 0025](docs/adr/0025-cross-folder-aliases-live-in-the-imports-field.md)).
 A package names the folders it aliases and stops there; `apps/daemon` names none, and a crossing
 no alias covers stays relative. Add an entry where a folder is reached across often enough to
-earn one and convert its callers in the same change. Nothing checks any of this.
+earn one and convert its callers in the same change. Lint fails a relative import into an
+aliased folder from outside it, in the packages that have an `imports` field and in `apps/ui`.
+Nothing else here is checked.
 
 ## Git
 
@@ -125,11 +132,16 @@ earn one and convert its callers in the same change. Nothing checks any of this.
   session has an `ssh-agent`, so a push over SSH dies with `Permission denied (publickey)`.
 - Branch per plan, `agent/<plan-file-stem>`. Never commit to `main` directly.
 - Never force-push a branch that has an open PR.
+- **No merge commits.** GitHub refuses a push whose branch contains one, so a branch is brought up
+  to date by rebasing onto `main`. With no force-push once a PR is open, that rebase happens before
+  the PR opens and never after; a PR left behind `main` is fine, since CI runs on the PR merged
+  with `main`, and the squash merge does the rest.
 
 ## Verification
 
 When you are done implementing a feature, or making a larger test, run typecheck, tests and linters. 
-Resolve any issues before commiting or stating that you are done.
+Resolve any issues before commiting or stating that you are done. A test that still passes with its
+fix reverted checks nothing; most of the vacuous tests found in review were that.
 
 The full-stack suite is deliberately outside all of that. `pnpm -r test` skips it for want of a
 `test` script, and `pnpm test:stack` runs it: a daemon spawned per test, on a real port, driven by

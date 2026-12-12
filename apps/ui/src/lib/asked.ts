@@ -123,7 +123,7 @@ const DESCRIBING = 2_000;
  * anything. The schema says which fields are lists, so the destination is
  * described first, briefly: one that cannot answer leaves every field typed.
  */
-export async function askFor(tag: string): Promise<Ask | undefined> {
+async function askFor(tag: string): Promise<Ask | undefined> {
   const template = triggeredBy(tag);
   return template === undefined ? undefined : askForTemplate(template);
 }

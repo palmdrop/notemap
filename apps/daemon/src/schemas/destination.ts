@@ -40,7 +40,7 @@ export const destinationDescriptionSchema = z
   ])
   .openapi("DestinationDescription");
 
-export const candidateEntrySchema = z
+const candidateEntrySchema = z
   .object({
     label: z.string(),
     /** Absent where this is only somewhere to look further. */
@@ -114,7 +114,7 @@ export const destinationProbeSchema = z
   ])
   .openapi("DestinationProbe");
 
-export const rememberedPlaceSchema = z
+const rememberedPlaceSchema = z
   .object({
     /** What the field held. A string, since it is a place a person typed. */
     value: z.string(),
@@ -133,7 +133,7 @@ export const destinationRememberedSchema = z
   })
   .openapi("DestinationRemembered");
 
-export const destinationKindSchema = z
+const destinationKindSchema = z
   .object({
     name: z.string(),
     /** JSON Schema: the whole of what a client needs to build the settings form. */

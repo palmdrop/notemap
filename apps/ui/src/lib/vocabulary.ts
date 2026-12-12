@@ -57,7 +57,7 @@ const FOLDER_MODES: Readonly<Record<string, { word: string; line: string }>> = {
 };
 
 /** The argument a file destination names its place through. */
-export const PLACE_FIELD = "path";
+const PLACE_FIELD = "path";
 
 /**
  * A field's label as this shell draws it: one word for each argument a route
@@ -135,21 +135,4 @@ export function factsOf(decision: {
         ]),
     ...said,
   ];
-}
-
-/**
- * A fact read off a record, where only the schema's title is at hand: the
- * label and value as this shell draws them.
- */
-export function factWords(
-  label: string,
-  value: string,
-): { label: string; value: string } {
-  if (label === SHAPE_FIELD || label === "as") {
-    return { label: "shape", value: wordFor(SHAPE_FIELD, value) };
-  }
-  if (OWN_ARGUMENTS.includes(label) || label === "if missing") {
-    return { label: "if missing", value: wordFor("folder", value) };
-  }
-  return { label: spoken(label), value };
 }

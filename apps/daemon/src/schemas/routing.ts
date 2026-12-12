@@ -13,7 +13,7 @@ export const markProcessedRequestSchema = z
   .openapi("MarkProcessedRequest");
 
 /** Without the bytes, which are their own fetch and may be large. */
-export const outputSchema = z
+const outputSchema = z
   .object({
     content: z
       .object({

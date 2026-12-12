@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { anItem } from "../testing/pool";
+import { anItem } from "#testing/pool";
 import { attached, attachmentsIn } from "./attachments";
 
 const payload = {

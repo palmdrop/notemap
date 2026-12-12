@@ -1,3 +1,3 @@
-export { createStorage, type Storage, type StorageConfig } from "./storage";
+export { createStorage, type Storage } from "./storage";
 export { deploymentOf, type Deployment } from "./deployment";
-export type { Measurement, Root, StorageReport } from "./types";
+export type { StorageReport } from "./types";

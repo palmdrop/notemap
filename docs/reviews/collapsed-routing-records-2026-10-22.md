@@ -1,7 +1,7 @@
 # Review: Collapsed routing records
 
 **Date**: 2026-10-22
-**Status**: Resolved — every finding taken in `474e8217` but 3, kept by the developer (the line and the head both name the destination); the pre-existing narrow overflow fixed with them
+**Status**: Partially addressed
 **Scope**: `agent/collapsed-routing-records` against `main` (34192f3c, b1ccd1c0, 6c3647a2) — `apps/ui/src/components/record/Block.svelte`, `apps/ui/src/components/item/Item.svelte`, `apps/ui/src/components/log/LogRow.svelte`, their tests, `docs/specs/shell.md`, `docs/todo.md`
 **Plan**: `docs/plans/collapsed-routing-records.md`
 **Spec**: `docs/specs/shell.md`
@@ -94,3 +94,18 @@ This was already reported. Because the excerpt now gives way first at desktop wi
 - **Non-routing log rows overflow at 390px** (staging: "the whiteboard, before anyone rubb" cut at the edge with no ellipsis): `items-baseline` in the `max-narrow:flex-col` row keeps the span from stretching, so `truncate` has no width. The classes are unchanged from `main`, so the bug predates this branch. Worth its own entry.
 
 ---
+
+---
+
+## Resolution
+
+Checked 2026-12-12. The review's Status names `474e8217`, so its diff was read for each finding. `Block.svelte` and `Block.test.ts` were deleted in `3e0ddc2b` (the phone-first rebuild, #130), so where the code was Block's the evidence is that commit and not a line in the current tree.
+
+1. **Fixed.** `474e8217` gives the name/place group `max-narrow:grow max-narrow:basis-0` when there is a `lead`, as the review suggested.
+2. **Fixed.** `474e8217` attaches `following` only `{#if folds}` (`{@attach folds && following}`) and amends `docs/specs/shell.md` (15 lines in the same commit).
+3. **Won't fix.** The review's Status: "every finding taken … but 3, kept by the developer (the line and the head both name the destination)".
+4. **Unverified.** `474e8217` adds assertions that a log line offers no `cancel` (`log.test.ts`, `Block.test.ts`) and 28 lines to `Item.test.ts`. I could not tell from the diff whether the other three gaps (a `cancel` press on the folded line, a press on the `Says` link not toggling, more than one record folded) were taken. The test file is gone, so they cannot be checked in the tree.
+5. **Fixed.** `474e8217` gives the end group `max-w-full min-w-0` in `LogRow.svelte`, so the fact can shrink.
+6. **Fixed.** All four in `474e8217`: the `flow-root` comment now says why the box is its own, the second sentence of the excerpt comment is cut, the callers are gone from the docblock, and `{#if fact !== undefined}` is removed around `factLine`.
+7. **Fixed.** `docs/plans/collapsed-routing-records.md:12` reads "destination / place and what was done", with no `via`.
+8. **Fixed.** `474e8217` changes `Says.svelte` from `border-b border-ink` to `underline`; `apps/ui/src/components/log/Says.svelte:39` has no border rule now.

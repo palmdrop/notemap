@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type { DatabaseSync } from "node:sqlite";
 
 /** Long enough that no honest transaction reaches it, short of a pool wedged forever. */
-export const DEFAULT_WRITE_TIMEOUT_MS = 30_000;
+const DEFAULT_WRITE_TIMEOUT_MS = 30_000;
 
 /**
  * The single writer. Every write against the pool queues here and runs alone,

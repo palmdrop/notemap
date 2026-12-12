@@ -1,0 +1,279 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { describe, it } from "node:test";
+
+import {
+  checkAdrNumbers,
+  checkDocs,
+  checkLinks,
+  checkPlan,
+  checkReview,
+} from "./check-docs.ts";
+
+const rules = (problems: readonly { rule: string }[]) =>
+  problems.map((problem) => problem.rule);
+
+const review = (status: string, findings: number, resolution?: string) =>
+  [
+    "# Review",
+    `**Status**: ${status}`,
+    ...Array.from({ length: findings }, (_, i) => `### ${i + 1}. Finding`),
+    ...(resolution === undefined ? [] : ["## Resolution", resolution]),
+  ].join("\n");
+
+describe("checkReview", () => {
+  const OPEN_BUT_DONE = ["review-open-but-fully-resolved"];
+
+  it("flags Resolved with no Resolution", () => {
+    assert.deepEqual(rules(checkReview("r.md", review("Resolved", 2))), [
+      "review-resolved-without-resolution",
+    ]);
+  });
+
+  it("skips a review with no numbered findings", () => {
+    assert.deepEqual(rules(checkReview("r.md", review("Resolved", 0))), []);
+    assert.deepEqual(rules(checkReview("r.md", review("Open", 0, "ok"))), []);
+  });
+
+  it("does not count a heading inside a fence or a comment as a finding", () => {
+    const text = [
+      "# Review",
+      "**Status**: Resolved",
+      "```",
+      "### 1. Example",
+      "```",
+      "<!--",
+      "### 2. Example",
+      "-->",
+    ].join("\n");
+    assert.deepEqual(rules(checkReview("r.md", text)), []);
+  });
+
+  it("keeps checking a review that has findings", () => {
+    assert.deepEqual(rules(checkReview("r.md", review("Resolved", 1))), [
+      "review-resolved-without-resolution",
+    ]);
+  });
+
+  it("flags Resolved whose Resolution is only the template comment", () => {
+    const text = review("Resolved", 1, "<!--\n1. **Fixed.** x\n-->");
+    assert.deepEqual(rules(checkReview("r.md", text)), [
+      "review-resolved-without-resolution",
+    ]);
+  });
+
+  it("reads every Resolution heading", () => {
+    const text = `${review("Open", 2, "")}\n## Resolution\n1. Fixed.\n2. Fixed.`;
+    assert.deepEqual(rules(checkReview("r.md", text)), OPEN_BUT_DONE);
+  });
+
+  const covering: Record<string, string> = {
+    "numbered entries": "1. **Fixed.**\n2. **Fixed.**\n3. **Fixed.**",
+    "bold entries": "**1.** a\n**2.** b\n**3.** c",
+    "grouped entries": "**1, 2.** a\n**3.** b",
+    "ranged entries, en dash": "**1–3.** all",
+    "ranged entries, hyphen": "**1-3.** all",
+    "prose entries": "(1) a. (2) b. (3) c.",
+    "prose ranges": "(1) a. (2)–(3) fixed as suggested.",
+    "a list with and": "1 and 2. a\n**3.** b",
+  };
+  for (const [name, resolution] of Object.entries(covering)) {
+    it(`flags Open whose Resolution covers all findings by ${name}`, () => {
+      assert.deepEqual(
+        rules(checkReview("r.md", review("Open", 3, resolution))),
+        OPEN_BUT_DONE,
+      );
+    });
+  }
+
+  it("leaves Open alone while a finding is unanswered", () => {
+    assert.deepEqual(
+      rules(checkReview("r.md", review("Open", 3, "**1, 2.** a"))),
+      [],
+    );
+    assert.deepEqual(
+      rules(checkReview("r.md", review("Open", 4, "**1–3.** a"))),
+      [],
+    );
+  });
+
+  it("does not take a date for finding numbers", () => {
+    assert.deepEqual(
+      rules(checkReview("r.md", review("Open", 1, "**2026-09-01.**"))),
+      [],
+    );
+  });
+
+  it("leaves Resolved alone where every entry answers", () => {
+    assert.deepEqual(
+      rules(
+        checkReview(
+          "r.md",
+          review(
+            "Resolved",
+            3,
+            "1. **Fixed.** a\n2. **Won't fix.** b\n3. **Mitigated.** c",
+          ),
+        ),
+      ),
+      [],
+    );
+  });
+
+  for (const label of ["Still open", "Unverified"]) {
+    it(`flags Resolved where an entry is ${label}`, () => {
+      assert.deepEqual(
+        rules(
+          checkReview(
+            "r.md",
+            review("Resolved", 2, `1. **Fixed.** a\n2. **${label}.** b`),
+          ),
+        ),
+        ["review-resolved-with-unsettled-entries"],
+      );
+    });
+
+    it(`leaves Partially addressed alone where an entry is ${label}`, () => {
+      assert.deepEqual(
+        rules(
+          checkReview(
+            "r.md",
+            review(
+              "Partially addressed",
+              2,
+              `1. **Fixed.** a\n2. **${label}.** b`,
+            ),
+          ),
+        ),
+        [],
+      );
+    });
+
+    it(`leaves Open alone where an entry is ${label}`, () => {
+      assert.deepEqual(
+        rules(
+          checkReview(
+            "r.md",
+            review("Open", 2, `1. **Fixed.** a\n2. **${label}.** b`),
+          ),
+        ),
+        [],
+      );
+    });
+  }
+
+  it("flags Partially addressed with no Resolution", () => {
+    assert.deepEqual(
+      rules(checkReview("r.md", review("Partially addressed", 2))),
+      ["review-partial-without-resolution"],
+    );
+  });
+
+  it("flags Partially addressed where every finding is answered", () => {
+    assert.deepEqual(
+      rules(
+        checkReview(
+          "r.md",
+          review("Partially addressed", 2, "1. **Fixed.** a\n2. **Fixed.** b"),
+        ),
+      ),
+      ["review-partial-fully-answered"],
+    );
+  });
+
+  it("leaves Partially addressed alone where a finding has no entry", () => {
+    assert.deepEqual(
+      rules(
+        checkReview(
+          "r.md",
+          review("Partially addressed", 3, "1. **Fixed.** a"),
+        ),
+      ),
+      [],
+    );
+  });
+});
+
+describe("checkPlan", () => {
+  it("flags Done with an open task", () => {
+    assert.deepEqual(
+      rules(checkPlan("p.md", "**Status**: Done\n- [x] a\n- [ ] b")),
+      ["plan-done-with-open-tasks"],
+    );
+  });
+
+  it("ignores open tasks in fences and in plans not Done", () => {
+    assert.deepEqual(
+      rules(checkPlan("p.md", "**Status**: Done\n```\n- [ ] b\n```")),
+      [],
+    );
+    assert.deepEqual(
+      rules(checkPlan("p.md", "**Status**: In progress\n- [ ] b")),
+      [],
+    );
+  });
+});
+
+describe("checkAdrNumbers", () => {
+  it("flags files sharing a number", () => {
+    const found = checkAdrNumbers([
+      "docs/adr/0001-a.md",
+      "docs/adr/0001-b.md",
+      "docs/adr/0002-c.md",
+    ]);
+    assert.deepEqual(
+      found.map((problem) => problem.file),
+      ["docs/adr/0001-a.md", "docs/adr/0001-b.md"],
+    );
+  });
+});
+
+describe("checkLinks", () => {
+  const only = new Set([join("/r", "docs/plans/p.md")]);
+  const exists = (path: string) => only.has(path);
+
+  it("flags a relative link and a backticked path to a missing file", () => {
+    const text =
+      "[a](../plans/p.md) [b](../plans/no.md#h) `docs/plans/gone.md` `docs/plans/p.md`";
+    assert.equal(checkLinks("docs/specs/s.md", text, exists, "/r").length, 2);
+  });
+
+  it("leaves urls, anchors and placeholders alone", () => {
+    const text = "[a](https://x.y/z.md) [b](#h) `docs/plans/<name>.md`";
+    assert.deepEqual(checkLinks("docs/specs/s.md", text, exists, "/r"), []);
+  });
+});
+
+describe("checkDocs", () => {
+  const tree = (files: Record<string, string>) => {
+    const root = mkdtempSync(join(tmpdir(), "check-docs-"));
+    for (const [name, text] of Object.entries({
+      "docs/adr/0001-a.md": "",
+      "CONTEXT.md": "",
+      ...files,
+    })) {
+      mkdirSync(dirname(join(root, name)), { recursive: true });
+      writeFileSync(join(root, name), text);
+    }
+    return root;
+  };
+
+  it("hides a baselined problem and fails on a stale entry", () => {
+    const root = tree({ "docs/reviews/c.md": review("Resolved", 1) });
+    const known = {
+      file: "docs/reviews/c.md",
+      rule: "review-resolved-without-resolution",
+    };
+    assert.deepEqual(checkDocs(root, [known]), []);
+
+    const fixed = tree({ "docs/reviews/c.md": review("Resolved", 1, "1. ok") });
+    assert.deepEqual(rules(checkDocs(fixed, [known])), ["baseline-stale"]);
+  });
+
+  it("skips the template", () => {
+    const root = tree({ "docs/reviews/_template.md": review("Resolved", 1) });
+    assert.deepEqual(checkDocs(root, []), []);
+  });
+});

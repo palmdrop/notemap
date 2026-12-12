@@ -31,7 +31,7 @@ export type HostPaths = {
  * directory the daemon was started in, which is nobody's intent, so it is
  * resolved once here rather than left to the syscall.
  */
-export function rootPath(root: string, paths: HostPaths): string {
+function rootPath(root: string, paths: HostPaths): string {
   const expanded =
     root === "~" || root.startsWith(`~${sep}`) || root.startsWith("~/")
       ? `${paths.home}${root.slice(1)}`

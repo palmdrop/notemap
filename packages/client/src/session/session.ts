@@ -28,7 +28,7 @@ export type SessionState = {
 export const WRONG_CREDENTIALS = "wrong name or password";
 
 /** Nothing asked yet, and nothing assumed: not signed in, and not drawing a login either. */
-export const UNKNOWN: SessionState = {
+const UNKNOWN: SessionState = {
   required: false,
   signedIn: false,
   known: false,

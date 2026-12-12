@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import type { Polled } from "./relay.ts";
 
 /** The bundle a `--once` run in this suite executes. */
-export const RELAY_ARENA_MAIN = fileURLToPath(
+const RELAY_ARENA_MAIN = fileURLToPath(
   new URL("../../../../apps/relay-arena/dist/main.js", import.meta.url),
 );
 

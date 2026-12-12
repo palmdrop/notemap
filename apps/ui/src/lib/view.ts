@@ -4,7 +4,7 @@
  */
 export type View = "timeline" | "index";
 
-export const PARAM = "view";
+const PARAM = "view";
 
 const KEY = "notemap:view";
 

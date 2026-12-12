@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { createMemoryStore } from "./adapters/memory-store";
-import type { Item } from "./api/types";
+import type { Item } from "#api/types";
 import { createClient } from "./client";
-import type { ClientStore } from "./ports/store";
-import { read, until } from "./testing/observing";
-import { anItem, routeOf, stoppedClock } from "./testing/pool";
-import { json, mockTransport, type Handler } from "./testing/transport";
+import type { ClientStore } from "#ports/store";
+import { read, until } from "#testing/observing";
+import { anItem, routeOf, stoppedClock } from "#testing/pool";
+import { json, mockTransport, type Handler } from "#testing/transport";
 import type { Client, ListState } from "./types";
 import { PAGE } from "./surfaces/reads";
 

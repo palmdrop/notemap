@@ -12,10 +12,6 @@ export const DISCARD = "discard";
 
 export type ByHand = typeof MANUAL | typeof DISCARD;
 
-export function byHand(id: string): id is ByHand {
-  return id === MANUAL || id === DISCARD;
-}
-
 /** What a `where` entry needs to be taken, which is less than a destination is. */
 export type Takeable = {
   readonly id: string;
@@ -28,7 +24,7 @@ export type Takeable = {
  * whose summary already names them has been marked. The summary is on every
  * row; the records are not.
  */
-export function marked(item: Item): boolean {
+function marked(item: Item): boolean {
   return item.routing?.to.some((went) => went.kind === "user") === true;
 }
 

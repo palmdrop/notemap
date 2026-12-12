@@ -24,7 +24,7 @@ export function toMillis(value: Timestamp): number {
   return millis;
 }
 
-export function toTimestamp(millis: number): Timestamp {
+function toTimestamp(millis: number): Timestamp {
   return new Date(millis).toISOString() as Timestamp;
 }
 

@@ -1,7 +1,7 @@
 # Review: the memos relay, and the payload type collapse
 
 **Date**: 2026-09-08
-**Status**: Partially addressed <!-- Open | Partially addressed | Resolved -->
+**Status**: Resolved
 **Scope**: `agent/memos-relay-phase-5` against `main` — 7 commits, phases 1 to 5
 **Plan**: `docs/plans/memos-relay.md`
 **Spec**: `docs/specs/core.md`, `docs/specs/http-v1.md`, `docs/specs/client.md`, `docs/specs/shell.md`, `docs/standards.md`

@@ -38,8 +38,8 @@ import type {
   RoutingTemplateDraft,
   SuppliedArguments,
 } from "../domain/template";
-import type { ResolvedTemplate } from "../../pool/templates/apply";
-import type { RoutingTemplateReport } from "../../pool/templates/report";
+import type { ResolvedTemplate } from "#pool/templates/apply";
+import type { RoutingTemplateReport } from "#pool/templates/report";
 import type { Artifact, EnrichmentStatus } from "../domain/enrichment";
 import type {
   ArtifactId,

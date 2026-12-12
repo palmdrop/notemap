@@ -15,11 +15,11 @@ export const SLOP = 10;
  * browser asks before it declines to scroll a row that pans only up and down,
  * so every touch moves either the row or the list.
  */
-export const SIDEWAYS = 1;
+const SIDEWAYS = 1;
 /** Fast enough to be a flick, in px/ms: a deliberate one, not a scroll's drift. */
-export const FLICK_SPEED = 0.6;
+const FLICK_SPEED = 0.6;
 /** A flick goes at least this far, so a twitch is never one. */
-export const FLICK_TRAVEL = 30;
+const FLICK_TRAVEL = 30;
 /** How much of the end of a touch its speed is read from, in ms. */
 export const FLICK_WINDOW = 100;
 
@@ -64,7 +64,7 @@ export function flickOf(samples: readonly Sample[]): -1 | 0 | 1 {
 }
 
 /** How steeply `--ease-glide` sets out: the speed it starts at, over the average. */
-export const GLIDE_SLOPE = 4;
+const GLIDE_SLOPE = 4;
 export const GLIDE_SHORTEST = 120;
 export const GLIDE_LONGEST = 320;
 const GLIDE_UNHURRIED = 240;

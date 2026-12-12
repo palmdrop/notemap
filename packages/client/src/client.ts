@@ -3,13 +3,13 @@ import { v7 as uuidv7 } from "uuid";
 
 import { createActions } from "./actions/actions";
 import { createCounts } from "./counts/counts";
-import { createApi, answered } from "./api/http";
-import type { AssetId, Item, ItemId, PoolIdentity } from "./api/types";
-import { namedBy, releasedBy } from "./assets/assets";
-import { reclaim } from "./assets/reclaim";
-import { envelopeFor, optimisticItem } from "./capture/envelope";
-import { attached, attachmentsIn } from "./capture/attachments";
-import { saidAs, saidIn } from "./capture/says";
+import { createApi, answered } from "#api/http";
+import type { AssetId, Item, ItemId, PoolIdentity } from "#api/types";
+import { namedBy, releasedBy } from "#assets/assets";
+import { reclaim } from "#assets/reclaim";
+import { envelopeFor, optimisticItem } from "#capture/envelope";
+import { attached, attachmentsIn } from "#capture/attachments";
+import { saidAs, saidIn } from "#capture/says";
 import {
   PoolChanged,
   readRefusal,
@@ -22,17 +22,17 @@ import { createDestinations } from "./destinations/destinations";
 import { createPoolSettings } from "./settings/settings";
 import { createUnfurl } from "./unfurl/unfurl";
 import { createTemplates } from "./templates/templates";
-import { createOutbox, LEASE_MS } from "./outbox/outbox";
-import { sendOperation } from "./outbox/registry";
-import { classifies, type OperationId } from "./outbox/operations";
-import { editing, undrained, waiting } from "./outbox/undrained";
+import { createOutbox, LEASE_MS } from "#outbox/outbox";
+import { sendOperation } from "#outbox/registry";
+import { classifies, type OperationId } from "#outbox/operations";
+import { editing, undrained, waiting } from "#outbox/undrained";
 import { reachability } from "./pool/reachability";
-import type { Transport } from "./ports/transport";
+import type { Transport } from "#ports/transport";
 import { createRouting } from "./routing/routing";
-import { MAX_BATCH } from "./state/batches";
-import { hydrate } from "./state/hydrate";
-import { persist } from "./state/persist";
-import { retained } from "./state/retention";
+import { MAX_BATCH } from "#state/batches";
+import { hydrate } from "#state/hydrate";
+import { persist } from "#state/persist";
+import { retained } from "#state/retention";
 import {
   answerStands,
   cached,
@@ -55,7 +55,7 @@ import {
   holding,
   type ClientState,
   type Surface,
-} from "./state/state";
+} from "#state/state";
 import { createSessions } from "./session/session";
 import { createSources } from "./sources/sources";
 import { createStorage } from "./storage/storage";

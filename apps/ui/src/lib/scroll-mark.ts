@@ -10,7 +10,7 @@ export function readMark(surface: string): number {
   return Number.isFinite(at) ? at : 0;
 }
 
-export function writeMark(surface: string, at: number): void {
+function writeMark(surface: string, at: number): void {
   sessionStorage.setItem(`${KEY}:${surface}`, String(Math.round(at)));
 }
 

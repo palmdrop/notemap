@@ -11,10 +11,10 @@ import { withView, type View } from "./view";
 export type FilterKind = Exclude<keyof Filter, "words">;
 
 /** The words, as they were typed: the filter folds them, and the line shows them as written. */
-export const WORDS = "words";
+const WORDS = "words";
 
 /** Each kind's parameter, in the order the address names them. */
-export const PARAMS: Readonly<Record<FilterKind, string>> = {
+const PARAMS: Readonly<Record<FilterKind, string>> = {
   states: "state",
   destinations: "destination",
   sources: "source",

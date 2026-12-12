@@ -274,7 +274,7 @@ New package `packages/adapters/blob-fs`, following the conventions `mirror-fs` s
       out of the mirror is relative to
 - [x] The capture page: pick a file, upload it, capture referencing it, show the images in the feed.
       Full size — a thumbnail endpoint is deliberately not built
-- [ ] **Not verified**: the assumption D3 rests on — that `Content-Disposition` is a
+- **Not verified**: the assumption D3 rests on — that `Content-Disposition` is a
       navigation-level directive and a subresource `<img src>` renders an attachment-disposition
       response anyway. Nothing here can drive a browser. It is also **not load-bearing for this
       slice**: every raster image type is on the inline allowlist, so the capture page never

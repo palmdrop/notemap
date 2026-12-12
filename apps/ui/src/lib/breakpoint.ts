@@ -6,8 +6,8 @@ import { createSubscriber } from "svelte/reactivity";
  * script where a piece is a different component at each width, and not a
  * different look that a class could give it.
  */
-export const WIDE_PX = 900;
-export const FULL_PX = 1200;
+const WIDE_PX = 900;
+const FULL_PX = 1200;
 
 /**
  * The window's width as of its last resize. Reading `innerWidth` itself lays

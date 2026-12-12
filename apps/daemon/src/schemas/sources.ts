@@ -1,7 +1,7 @@
 import "@hono/zod-openapi";
 import { z } from "zod";
 
-export const sourceUseSchema = z
+const sourceUseSchema = z
   .object({
     id: z.string(),
     /** Items it captured, archived and revised alike. */

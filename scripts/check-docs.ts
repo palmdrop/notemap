@@ -1,0 +1,292 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export type Problem = {
+  readonly file: string;
+  readonly rule: string;
+  readonly message: string;
+};
+
+/** Problems that predate this check and need a judgment it cannot make. Resolve one, then delete its line. */
+export type Known = { readonly file: string; readonly rule: string };
+
+export const BASELINE: readonly Known[] = [
+  {
+    file: "docs/reviews/editing-and-classification-2026-08-17.md",
+    rule: "review-partial-fully-answered",
+  },
+  {
+    file: "docs/reviews/frecency-ordering-2026-12-05.md",
+    rule: "review-partial-fully-answered",
+  },
+];
+
+const RESOLVED = /^(resolved|closed|reconciled|addressed)\b/i;
+
+function statusOf(text: string): string | undefined {
+  const line = text.match(/^\*\*Status\*\*:[ \t]*(.*)$/m);
+  return line?.[1]?.replace(/<!--.*?-->/g, "").trim();
+}
+
+/** Strips fenced blocks and comments, where example headings and checkboxes are not the document's own. */
+function prose(text: string): string {
+  return text
+    .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "")
+    .replace(/<!--[\s\S]*?-->/g, "");
+}
+
+function findingNumbers(text: string): Set<string> {
+  const numbers = new Set<string>();
+  for (const match of prose(text).matchAll(/^###\s+(\d+[a-z]?)\./gm)) {
+    numbers.add(match[1]!);
+  }
+  return numbers;
+}
+
+/** Every `## Resolution` section, joined, with comments stripped; none when there is no prose in them. */
+function resolutionOf(text: string): string | undefined {
+  const sections: string[] = [];
+  for (const match of text.matchAll(/^## Resolution\b[^\n]*\n/gm)) {
+    const rest = text.slice(match.index + match[0].length);
+    const next = rest.search(/^## /m);
+    sections.push(next === -1 ? rest : rest.slice(0, next));
+  }
+  const body = prose(sections.join("\n")).trim();
+  return sections.length === 0 || body === "" ? undefined : body;
+}
+
+const NUMBER = String.raw`\d+[a-z]?`;
+const LIST = String.raw`${NUMBER}(?:\s*(?:,|and|&|–|-)\s*${NUMBER})*`;
+
+function expand(list: string, into: Set<string>): void {
+  if (/\d{4}/.test(list)) return;
+  const [head = "", ...tail] = list.split(/\s*(?:,|and|&)\s*/);
+  for (const part of [head, ...tail]) {
+    const range = part.match(/^(\d+)[a-z]?\s*[–-]\s*(\d+)[a-z]?$/);
+    if (range) {
+      const [from, to] = [Number(range[1]), Number(range[2])];
+      for (let n = from; n <= to && to - from < 100; n++) into.add(String(n));
+    } else {
+      into.add(part.trim());
+    }
+  }
+}
+
+const UNSETTLED = /^\W*(still open|unverified|open)\b/i;
+
+/** The finding numbers a Resolution answers, and those it labels Still open or Unverified. */
+function entriesOf(resolution: string): {
+  readonly answered: Set<string>;
+  readonly unsettled: Set<string>;
+} {
+  const answered = new Set<string>();
+  const unsettled = new Set<string>();
+  const entry = new RegExp(
+    String.raw`^[ \t]*(?:[-*][ \t]+)?(?:\*\*)?(${LIST})(?:\.|:|\*\*)(.*)$`,
+    "gm",
+  );
+  for (const match of resolution.matchAll(entry)) {
+    expand(match[1]!, UNSETTLED.test(match[2]!) ? unsettled : answered);
+  }
+
+  const prosy = /\((\d+[a-z]?)\)(?:\s*[–-]\s*\((\d+[a-z]?)\))?/g;
+  for (const match of resolution.matchAll(prosy)) {
+    expand(match[2] ? `${match[1]}–${match[2]}` : match[1]!, answered);
+  }
+  return { answered, unsettled };
+}
+
+export function checkReview(file: string, text: string): Problem[] {
+  const status = statusOf(text);
+  if (status === undefined) return [];
+  const findings = findingNumbers(text);
+  if (findings.size === 0) return [];
+  const resolution = resolutionOf(text);
+  const problems: Problem[] = [];
+  const say = (rule: string, message: string) =>
+    problems.push({ file, rule, message });
+
+  const { answered, unsettled } =
+    resolution === undefined
+      ? { answered: new Set<string>(), unsettled: new Set<string>() }
+      : entriesOf(resolution);
+
+  if (RESOLVED.test(status)) {
+    if (resolution === undefined) {
+      say(
+        "review-resolved-without-resolution",
+        "Status says the findings are taken, and there is no `## Resolution` section, or it holds only a comment",
+      );
+    } else if (unsettled.size > 0) {
+      say(
+        "review-resolved-with-unsettled-entries",
+        `Status says Resolved, and the Resolution leaves ${[...unsettled].join(", ")} Still open or Unverified`,
+      );
+    }
+  }
+
+  if (/^partially\b/i.test(status)) {
+    if (resolution === undefined) {
+      say(
+        "review-partial-without-resolution",
+        "Status says Partially addressed, and there is no `## Resolution` section, or it holds only a comment",
+      );
+    } else if (
+      unsettled.size === 0 &&
+      [...findings].every((number) => answered.has(number))
+    ) {
+      say(
+        "review-partial-fully-answered",
+        "Status says Partially addressed, and every finding is answered with no entry Still open or Unverified",
+      );
+    }
+  }
+
+  if (
+    /^open\b/i.test(status) &&
+    resolution !== undefined &&
+    unsettled.size === 0 &&
+    [...findings].every((number) => answered.has(number))
+  ) {
+    say(
+      "review-open-but-fully-resolved",
+      "the Resolution answers every finding, and Status still says Open",
+    );
+  }
+  return problems;
+}
+
+export function checkPlan(file: string, text: string): Problem[] {
+  const status = statusOf(text);
+  if (status === undefined || !/^done\b/i.test(status)) return [];
+  const open = prose(text).match(/^[ \t]*[-*] \[ \]/gm)?.length ?? 0;
+  if (open === 0) return [];
+  return [
+    {
+      file,
+      rule: "plan-done-with-open-tasks",
+      message: `Status is Done and ${open} task${open === 1 ? " is" : "s are"} still \`- [ ]\``,
+    },
+  ];
+}
+
+export function checkAdrNumbers(files: readonly string[]): Problem[] {
+  const byNumber = new Map<string, string[]>();
+  for (const file of files) {
+    const number = file
+      .split("/")
+      .at(-1)
+      ?.match(/^(\d+)-/)?.[1];
+    if (number === undefined) continue;
+    byNumber.set(number, [...(byNumber.get(number) ?? []), file]);
+  }
+  return [...byNumber]
+    .filter(([, shared]) => shared.length > 1)
+    .flatMap(([number, shared]) =>
+      shared.map((file) => ({
+        file,
+        rule: "adr-duplicate-number",
+        message: `ADR number ${number} is shared by ${shared.join(", ")}`,
+      })),
+    );
+}
+
+export function checkLinks(
+  file: string,
+  text: string,
+  exists: (path: string) => boolean,
+  root: string,
+): Problem[] {
+  const problems: Problem[] = [];
+  const body = prose(text);
+  for (const match of body.matchAll(
+    /`(docs\/(?:plans|adr|reviews|specs)\/[^`<>*\s]+?\.md)`/g,
+  )) {
+    if (!exists(resolve(root, match[1]!))) {
+      problems.push({
+        file,
+        rule: "spec-broken-link",
+        message: `names ${match[1]}, which does not exist`,
+      });
+    }
+  }
+  for (const match of body.matchAll(
+    /\]\((?!https?:|mailto:|#)([^)\s]+?\.md)(?:#[^)\s]*)?\)/g,
+  )) {
+    const target = resolve(root, dirname(file), decodeURIComponent(match[1]!));
+    if (!exists(target)) {
+      problems.push({
+        file,
+        rule: "spec-broken-link",
+        message: `links to ${match[1]}, which does not exist`,
+      });
+    }
+  }
+  return problems;
+}
+
+function markdownIn(root: string, folder: string): string[] {
+  const dir = join(root, folder);
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((name) => name.endsWith(".md") && !name.startsWith("_"))
+    .sort()
+    .map((name) => `${folder}/${name}`);
+}
+
+export function checkDocs(
+  root: string,
+  baseline: readonly Known[] = BASELINE,
+): Problem[] {
+  const read = (file: string) => readFileSync(join(root, file), "utf8");
+  const problems: Problem[] = [];
+
+  for (const file of markdownIn(root, "docs/reviews")) {
+    problems.push(...checkReview(file, read(file)));
+  }
+  for (const file of markdownIn(root, "docs/plans")) {
+    problems.push(...checkPlan(file, read(file)));
+  }
+  problems.push(
+    ...checkAdrNumbers(
+      readdirSync(join(root, "docs/adr"))
+        .filter((name) => name.endsWith(".md"))
+        .map((name) => `docs/adr/${name}`),
+    ),
+  );
+  const specs = [...markdownIn(root, "docs/specs"), "CONTEXT.md"];
+  for (const file of specs) {
+    problems.push(...checkLinks(file, read(file), existsSync, root));
+  }
+
+  const matches = (known: Known, problem: Problem) =>
+    known.file === problem.file && known.rule === problem.rule;
+  const stale = baseline
+    .filter((known) => !problems.some((problem) => matches(known, problem)))
+    .map((known) => ({
+      file: known.file,
+      rule: "baseline-stale",
+      message: `the baseline still lists ${known.rule}, which no longer fires; delete the entry`,
+    }));
+  return [
+    ...problems.filter(
+      (problem) => !baseline.some((known) => matches(known, problem)),
+    ),
+    ...stale,
+  ];
+}
+
+if (import.meta.main) {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const problems = checkDocs(root);
+  for (const { file, rule, message } of problems) {
+    console.error(`${relative(root, join(root, file))}: ${rule}: ${message}`);
+  }
+  if (problems.length > 0) {
+    console.error(
+      `check-docs: ${problems.length} problem${problems.length === 1 ? "" : "s"}`,
+    );
+    process.exit(1);
+  }
+}

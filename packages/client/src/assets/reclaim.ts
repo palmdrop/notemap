@@ -9,7 +9,7 @@ import { namedBy } from "./assets";
  * and about-to-be-named look alike — and two shells can share one store, so
  * that instant is reachable without a crash.
  */
-export const HELD_GRACE_MS = 10 * 60 * 1000;
+const HELD_GRACE_MS = 10 * 60 * 1000;
 
 /**
  * Lets go of every blob the store holds that no operation in the outbox names

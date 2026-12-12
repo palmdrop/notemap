@@ -184,7 +184,7 @@ const fileSchema = z.object({
  * `0.0.0.0` and `::` are not loopback: they are every interface, which is the
  * accidental exposure this tells apart from a daemon on someone's laptop.
  */
-export function isLoopback(host: string): boolean {
+function isLoopback(host: string): boolean {
   return host === "127.0.0.1" || host === "::1" || host === "localhost";
 }
 
@@ -256,16 +256,12 @@ export function defaultConfigPath(): string {
  * The backup unit: the database, the mirror and the assets are siblings under
  * one directory, so "back up notemap" names something real.
  */
-export function defaultDataRoot(): string {
+function defaultDataRoot(): string {
   return join(xdg("XDG_DATA_HOME", ".local/share"), "notemap");
 }
 
 export function defaultPoolPath(): string {
   return join(defaultDataRoot(), "state", "notemap.db");
-}
-
-export function defaultMirrorRoot(): string {
-  return join(defaultDataRoot(), "pool-mirror");
 }
 
 export function defaultAssetRoot(): string {

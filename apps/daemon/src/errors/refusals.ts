@@ -352,7 +352,7 @@ export const GIVEN_STATUS = {
   "given-undeclared": 422,
 } as const;
 
-export const ADDRESS_STATUS = {
+const ADDRESS_STATUS = {
   "unknown-route": 404,
   "method-not-allowed": 405,
 } as const;

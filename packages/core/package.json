@@ -8,6 +8,7 @@
     "./testing": "./src/testing/index.ts"
   },
   "imports": {
+    "#pool/*": "./src/pool/*.ts",
     "#types/*": "./src/types/*.ts",
     "#utils/*": "./src/utils/*.ts",
     "#testing/*": "./src/testing/*.ts"

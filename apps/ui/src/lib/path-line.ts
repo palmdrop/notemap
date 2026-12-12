@@ -106,7 +106,7 @@ export type Row = {
  * note against its contents empties the trail exactly where the context is
  * needed most.
  */
-export function filtered(path: TypedPath): number {
+function filtered(path: TypedPath): number {
   return path.complete.length;
 }
 

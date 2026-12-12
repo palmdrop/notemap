@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { Refused } from "../errors";
-import { json, mockTransport, refusal } from "../testing/transport";
+import { json, mockTransport, refusal } from "#testing/transport";
 import { createApi } from "#api/http";
 import { createTokens } from "./tokens";
 

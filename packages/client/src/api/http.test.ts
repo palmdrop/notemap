@@ -6,9 +6,9 @@ import { createFetchTransport } from "../adapters/fetch-transport";
 import { createMemoryStore } from "../adapters/memory-store";
 import { createClient } from "../client";
 import { Refused, Unauthenticated, Unreachable } from "../errors";
-import { read } from "../testing/observing";
-import { anItem } from "../testing/pool";
-import { mockTransport, json } from "../testing/transport";
+import { read } from "#testing/observing";
+import { anItem } from "#testing/pool";
+import { mockTransport, json } from "#testing/transport";
 import { acknowledged, answered, createApi } from "./http";
 
 const answering = (status: number, body?: unknown) =>

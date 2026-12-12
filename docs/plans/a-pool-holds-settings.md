@@ -208,7 +208,7 @@ Depends on phase 2.
       covers it.
 - [x] A change enqueues a mirror write the way a destination's does — the same job, the same one
       write path, no second route to the mirror.
-- [ ] Rebuild reads the pool-setting records back. A record naming a pool setting this code does
+- [-] Rebuild reads the pool-setting records back. A record naming a pool setting this code does
       not know is warned about and skipped, and the rebuild goes on. *Postponed 2026-09-24: rebuild
       does not exist yet. Carried in `docs/todo.md`, "Rebuild restores pool settings".*
 - [x] `docs/specs/mirror.md`: the fourth record kind, what its file holds, and what a rebuild is
@@ -220,7 +220,7 @@ Depends on phase 2.
       settings, since neither exists to reach anything and this adds a third thing nothing would
       notice the loss of. Named rather than silently added to the debt.
 - [x] Verify: `pnpm --filter @notemap/core test` green, property tests included.
-- [ ] A rebuild integration test that flips a pool setting, rebuilds, and reads it back.
+- [-] A rebuild integration test that flips a pool setting, rebuilds, and reads it back.
       *Postponed with the task above; the integration tests cover the write side only.*
 - [x] Commit `feat(mirror): a pool setting is a mirror record`.
 

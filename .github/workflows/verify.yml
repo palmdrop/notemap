@@ -35,8 +35,14 @@ jobs:
       - name: Run Format check
         run: pnpm format:check
 
+      - name: Run Knip
+        run: pnpm knip
+
       - name: Run test
         run: pnpm test
+
+      - name: Run script tests
+        run: pnpm test:scripts
 
   stack:
     runs-on: ubuntu-latest

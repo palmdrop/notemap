@@ -38,7 +38,7 @@ export const accountsSchema = z
   .object({ values: z.array(accountSchema) })
   .openapi("Accounts");
 
-export const accountKindSchema = z
+const accountKindSchema = z
   .object({
     name: z.string(),
     /** JSON Schema: the whole of what a client needs to build the account form, secret aside. */

@@ -285,3 +285,21 @@ bytes an asset points at and a `File` is one with a name on it.
 | 13 | Rename the store's blob methods | No. See above. |
 | 14 | The bytes are copied when attached | Added. A picker's `File` points at a file on disk and a capture may outlive it; a file that moved now fails in front of the person. |
 | 15 | An unreadable body was an eternal retry | Fixed with 6 — the bytes are read rather than streamed, which is what tells a body that cannot be produced from a socket that closed. |
+
+---
+
+## Resolution
+
+Checked 2026-12-12 against this branch, alongside the **Reconciled** table above (its numbers 1 to 11 are this review's findings). Paths are under `packages/client/src/` unless they say otherwise.
+
+1. **Fixed.** `client.ts:584-585`: a return inside a drain rides the running drain (`sweeping === 0 ? drain() : draining`) and `readAfterReturn` runs after it. `surfaces/return.test.ts:165` is the case where the drain is what finds the pool back.
+2. **Fixed.** `assets/assets.ts:18-26` (`releasedBy`): what an operation names less what any queued operation names. Called from `client.ts:472`.
+3. **Fixed.** `client.ts:462-475`: a failing `removeBlob` goes to `report` and is not thrown ("failing here would hand back a refusal for a capture the pool took").
+4. **Fixed.** By ordering, as the Reconciled table says: `release` drops the held URL (`client.ts:473`) before the settlement is applied. I read the ordering comment in `outbox/outbox.ts:279` and did not re-run it.
+5. **Fixed.** `assets/assets.test.ts:53-64` pins `releasedBy`, including "an edit's own bytes, which no capture ever named".
+6. **Fixed** for the headline: `assets/assets.ts` documents that a store which could not answer is a local hiccup, and `errors.ts:45` defines `Unreadable` for bytes it cannot produce. **Unverified** for the quieter half: `uploaded` still skips a missing blob with `continue`, and I did not establish whether that is intended.
+7. **Fixed.** `CONTEXT.md:195-197`: "To attach is the act of naming one on a capture, and a capture that carries one has an attachment … never the asset itself".
+8. **Won't fix.** Reconciled #8: "Not moved. It drives `createClient`, which is where `cache`, `editing` and `hydration` suites live". The test in `assets/assets.test.ts` for `releasedBy` does sit beside the module.
+9. **Fixed.** `CaptureRow.svelte` no longer exists; `apps/ui/src/components/capture/` holds `Capture.svelte` only.
+10. **Won't fix.** Reconciled #10: "Kept. No spec promised a synchronous clear".
+11. **Fixed.** `docs/specs/client.md:1290` records that a second client over one store leaks the first one's set.

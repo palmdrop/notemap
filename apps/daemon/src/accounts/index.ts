@@ -11,16 +11,8 @@ import { fieldsOf } from "./fields";
 import { secretOf } from "./secret";
 import type { Accounts, HeldAccount, KnownAccount } from "./types";
 
-export type {
-  AccountInput,
-  AccountKind,
-  AccountRefusal,
-  Accounts,
-  HeldAccount,
-  KnownAccount,
-} from "./types";
+export type { AccountRefusal, Accounts, KnownAccount } from "./types";
 export type { AccountKinds } from "./check";
-export { fieldsOf } from "./fields";
 
 type AccountsConfig = {
   readonly kinds: AccountKinds;

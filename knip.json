@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": ["docs/**"],
+  "ignoreExportsUsedInFile": { "type": true, "interface": true },
+  "workspaces": {
+    ".": { "entry": ["scripts/*.ts"] },
+    "apps/cli": { "entry": ["scripts/*.ts"] },
+    "apps/daemon": {
+      "entry": ["src/main.ts", "src/write-openapi.ts", "scripts/*.ts"],
+      "ignoreDependencies": ["swagger-ui-dist"]
+    },
+    "apps/raycast-extension": {
+      "ignoreDependencies": ["react"]
+    },
+    "packages/client": {
+      "entry": ["src/lifecycle/a-process-that-captures.ts"]
+    },
+    "tests/stage": { "entry": ["src/*/main.ts", "scripts/*.ts"] }
+  }
+}
