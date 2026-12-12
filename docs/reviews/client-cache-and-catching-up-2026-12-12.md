@@ -1,7 +1,7 @@
 # Review: the client's cache and catching up (PR #151)
 
 **Date**: 2026-12-12
-**Status**: Open
+**Status**: Resolved
 **Scope**: `packages/client/src/{client.ts,types.ts}`, `packages/client/src/state/{read-back,state,persist,hydrate}.ts`, `packages/client/src/outbox/{outbox.ts,kinds/*}`, `packages/client/src/surfaces/reads.ts`, `packages/client/src/actions/{actions,watching}.ts`, `packages/client/src/routing/routing.ts`, `apps/ui/src/lib/firing.ts`, `apps/ui/src/components/item/editing.svelte.ts`, tests beside them, `CONTEXT.md`, `docs/specs/{client,shell}.md`
 **Plan**: `docs/plans/client-cache-and-catching-up.md`
 **Spec**: `docs/specs/client.md`, `docs/specs/shell.md`
@@ -598,4 +598,40 @@ would do.
 
 ## Resolution (third pass)
 
-*Pending.*
+*2026-12-12.* Typecheck, lint, `pnpm -r --no-sort --silent test` and `pnpm test:stack` (23 files,
+98 tests) are green. Each new test was run against its fix reverted, and fails, except where noted.
+
+16. **Fixed.** The outbox keeps each entry's whole `Applied` and replaces it with the one a redraw's
+    `apply` returns, so a refusal goes back to the answer the operation was drawn over.
+    - **Batches:** a batch is drawn again over the landed items alone, through a kind-level
+      `redraw` that keeps the batch's undo for its other items. `Applied` carries the per-item
+      undos as `parts`.
+    - **Routing:** `routing.landed` goes through `outbox.drawnOver`.
+    - **Tests:** the reviewer's reproduction (a tag sending, an archive waiting behind it, the item
+      archived elsewhere, then the archive refused), which leaves the item archived as the pool
+      said; the same for an edit, which leaves the pool's words; and a batch refused after being
+      redrawn over one item, which leaves that item as the answer said and takes back the other.
+    - All three fail without the fix.
+17. **Fixed, as proposed.** `readAfterReturn(…, true)` walks a pool-answered page with `rejoining`,
+    so the fresh head is joined to the walked tail.
+    - **The gap was real:** without the rejoin, a `loadMore` for page 3 still in flight when the
+      head answered left rows 26–50 missing. With the rejoin it lands below the joined page.
+    - **Tests:** a client test where a 60-row queue keeps 59 rows after one is processed in the
+      head, with its last row still drawn; a client test where the in-flight `loadMore` leaves no
+      gap; and UI tests where a 60-row queue keeps every row, the marks past row 25, and the
+      selected row at index 45.
+    - **Spec:** `client.md` states the trade-off: a tail row changed by an action older than the
+      log's page stays until that part is next read. `shell.md`'s Shipped line is exact, and the
+      plan's decision 2 notes the refinement.
+18. **Fixed.** The drain answers the earlier of ten seconds on and ten seconds before the entry's
+    lease lapses, counted from when the send began. `client.md` now says a store recovering at
+    least ten seconds before the lease lapses is cleared in time, and that each retry, being a
+    drain, also re-sends parked unreachable entries. Test: a send that used 45 of its 60 s is
+    retried at 50 s. A young lease is retried at +10 s, and that test is a guard.
+19. **Fixed by covering it.** With a filter on, the re-read also walks the whole page kept beside
+    the filtered one. Test on the feed, which is gone back to as it stood: a row the missed actions
+    removed is gone once the filter is lifted.
+20. **Documented.** `client.md` says a landing draws what another process enqueued, which this one
+    never drew and holds no undo for, and that the read-back when it leaves this outbox corrects the
+    copy. One refused in the other process stays in the outbox marked refused, so what it drew here
+    stays until the item is next read.
