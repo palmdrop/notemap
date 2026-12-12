@@ -465,8 +465,20 @@ that waited forever on a failed send would freeze its process, timers and all.
 **Only the pool's answer refuses** (2026-12-12). Once the pool has taken an operation, a store
 that then fails to let go of its entry, or to hold what the operation queues after it, is reported
 and is not a refusal: the operation is settled as landed and its answer drawn. An answer the client
-cannot draw is reported the same way, and the optimistic copy stands until the item is next read. The entry stays in
-the store with the bytes it names, and a later process that reads it back sends it again.
+cannot draw is reported the same way, and the optimistic copy stands until the item is next read.
+
+**A landed entry the store kept is removed as soon as the store allows** (2026-12-12). This process
+never sends it again. Removing it is tried again at every drain, before anything else about its
+items is sent, which waits for the next drain while the store still refuses, so an untag never
+reaches the pool ahead of a tag that might yet be sent again. It is tried once more when the client
+is closed, and one the store still holds then is reported as held. Its bytes are let go of only once
+the entry is gone. So while the store works at any point before the process ends, nothing sends the
+entry twice. **Where it never does, a replay is possible**: another process over the same store takes
+the entry up once its lease lapses ([ADR 48](../adr/0048-an-operation-is-leased-for-sending.md)),
+and the next process to start over the store sends it as any entry it reads back. An operation is
+idempotent only under its own id, so a replay that arrives after the person did the opposite — an
+untag after the tag — undoes that, and a trigger tag replayed after its route was cancelled files
+the item again.
 
 **A request has a limit** (2026-09-17). The same pool that answers nothing is why: without one, a
 single request waits forever and the outbox never learns the pool is unreachable. `timeout` on the

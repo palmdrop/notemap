@@ -354,3 +354,34 @@ describe("the store a closed client follows", () => {
     expect((await store.readItems()).map((item) => item.id)).toEqual(["one"]);
   });
 });
+
+describe("an operation landed while the store would not let go of it", () => {
+  it("is out of the store once the close answers, so a restart does not send it again", async () => {
+    const base = createMemoryStore();
+    let failing = true;
+    const store: ClientStore = {
+      ...base,
+      removeOperation(id) {
+        if (failing) return Promise.reject(new Error("the disk is gone"));
+        return base.removeOperation(id);
+      },
+    };
+    const { client, reported } = clientOver(store, (request) =>
+      routeOf(request) === "POST /v1/items/one/archive"
+        ? json(200, anItem("one", { archived: { archivedAt: "now" } }))
+        : json(200, { values: [] }),
+    );
+
+    await client.probe();
+    await client.drain();
+    await client.archive("one");
+    await client.drain();
+    expect(await base.readOutbox()).toHaveLength(1);
+    expect(reported.length).toBeGreaterThan(0);
+
+    failing = false;
+    await client.close();
+
+    expect(await base.readOutbox()).toEqual([]);
+  });
+});

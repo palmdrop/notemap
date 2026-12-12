@@ -503,6 +503,99 @@ describe("a store that fails once the pool has taken an operation", () => {
   });
 });
 
+describe("a landed entry the store would not let go of", () => {
+  /** A store whose removals fail while `failing` holds, counting each one asked. */
+  function stubborn() {
+    const base = createMemoryStore();
+    const state = { failing: true, removals: 0 };
+    const store: ClientStore = {
+      ...base,
+      removeOperation(id) {
+        state.removals += 1;
+        if (state.failing) return Promise.reject(new Error("the disk is gone"));
+        return base.removeOperation(id);
+      },
+    };
+    return { base, store, state };
+  }
+
+  const TAG: Operation = { kind: "tag", item: "one", tag: "idea" };
+  const UNTAG: Operation = { kind: "untag", item: "one", tag: "idea" };
+
+  it("is removed at the next drain the store allows it, and never sent again", async () => {
+    const { base, store, state: disk } = stubborn();
+    const { outbox, sent, released, answer } = engineOver(
+      [anItem("one")],
+      store,
+    );
+
+    await outbox.enqueue(ARCHIVE);
+    const draining = outbox.drain();
+    await flush();
+    answer({ item: ARCHIVED });
+    await draining;
+    expect(await base.readOutbox()).toHaveLength(1);
+    expect(released).toEqual([]);
+
+    await outbox.drain();
+    expect(disk.removals).toBe(2);
+    expect(await base.readOutbox()).toHaveLength(1);
+
+    disk.failing = false;
+    await outbox.drain();
+
+    expect(await base.readOutbox()).toEqual([]);
+    expect(released).toEqual([ARCHIVE]);
+    expect(sent).toEqual([ARCHIVE]);
+  });
+
+  it("holds back what follows it on its item until it is out of the store", async () => {
+    const { base, store, state: disk } = stubborn();
+    const { outbox, sent, answer } = engineOver([anItem("one")], store);
+
+    await outbox.enqueue(TAG);
+    const first = outbox.drain();
+    await flush();
+    answer({ item: anItem("one") });
+    await first;
+
+    clock.set("2026-08-17T12:00:01.000Z");
+    await outbox.enqueue(UNTAG);
+    await outbox.drain();
+    expect(sent).toEqual([TAG]);
+
+    disk.failing = false;
+    const second = outbox.drain();
+    await until(() => sent.length === 2);
+    answer({ item: anItem("one") });
+    await second;
+
+    expect(sent).toEqual([TAG, UNTAG]);
+    expect(await base.readOutbox()).toEqual([]);
+  });
+
+  it("is removed when the outbox is let go of, or reported as still held", async () => {
+    const { base, store, state: disk } = stubborn();
+    const { outbox, reported, answer } = engineOver([anItem("one")], store);
+
+    await outbox.enqueue(ARCHIVE);
+    const draining = outbox.drain();
+    await flush();
+    answer({ item: ARCHIVED });
+    await draining;
+    reported.splice(0);
+
+    await outbox.clearLanded();
+    expect(String(reported.at(-1))).toContain("still holds it");
+
+    disk.failing = false;
+    reported.splice(0);
+    await outbox.clearLanded();
+    expect(reported).toEqual([]);
+    expect(await base.readOutbox()).toEqual([]);
+  });
+});
+
 describe("a refusal's undo", () => {
   const refused = () => new Refused("no-such-item", "that item is not here");
 

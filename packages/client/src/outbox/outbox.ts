@@ -32,6 +32,11 @@ export type Outbox = {
   restored(ids: readonly OperationId[]): void;
   /** The items an operation this process has sent is about, its answer not yet drawn. */
   sendingHere(): ReadonlySet<ItemId>;
+  /**
+   * Removes from the store what landed here and the store would not let go
+   * of, reporting what it still cannot: for a process about to end.
+   */
+  clearLanded(): Promise<void>;
 };
 
 export type OutboxDeps = {
@@ -87,6 +92,13 @@ export function createOutbox(deps: OutboxDeps): Outbox {
   const seen = new Set<OperationId>();
   /** The write of each entry still on its way to the store, so a drain can wait for it. */
   const writes = new Map<OperationId, Promise<void>>();
+  /**
+   * Landed here, and still in the store because removing it failed. Any reader
+   * of the store would send it again, so its removal is tried again at every
+   * drain, before anything else about its items is sent, and at the close.
+   */
+  const unremoved = new Map<OperationId, Operation>();
+  const removing = new Map<OperationId, Promise<boolean>>();
 
   function hold(entry: PendingOperation): void {
     seen.add(entry.id);
@@ -252,6 +264,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
       await drop(entry.id, settled);
     } catch (error) {
       deps.report(error);
+      unremoved.set(entry.id, entry.operation);
       leave(entry.id, settled);
     }
 
@@ -259,6 +272,38 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     for (const next of landed.next) {
       await enqueue(next).catch(deps.report);
     }
+  }
+
+  function removed(id: OperationId, operation: Operation): Promise<boolean> {
+    const already = removing.get(id);
+    if (already !== undefined) return already;
+
+    const attempt = (async () => {
+      try {
+        await deps.store.removeOperation(id);
+      } catch (error) {
+        deps.report(error);
+        return false;
+      }
+      unremoved.delete(id);
+      await deps.released(operation, id);
+      return true;
+    })().finally(() => removing.delete(id));
+    removing.set(id, attempt);
+    return attempt;
+  }
+
+  /** Whether nothing that landed here is left in the store about `targets`, or about anything. */
+  async function cleared(targets?: readonly ItemId[]): Promise<boolean> {
+    const about = [...unremoved].filter(
+      ([, operation]) =>
+        targets === undefined ||
+        targetsOf(operation).some((target) => targets.includes(target)),
+    );
+    const outcomes = await Promise.all(
+      about.map(([id, operation]) => removed(id, operation)),
+    );
+    return outcomes.every(Boolean);
   }
 
   async function enqueue(given: Operation): Promise<OperationId | undefined> {
@@ -441,6 +486,12 @@ export function createOutbox(deps: OutboxDeps): Outbox {
           try {
             if (recalled.has(entry.id)) return;
             if (targets.some((target) => failed.has(target))) return;
+            // Sent behind a landed entry still in the store, it could be
+            // overtaken by that entry sent again from there.
+            if (unremoved.size > 0 && !(await cleared(targets))) {
+              for (const target of targets) failed.add(target);
+              return;
+            }
             started.add(entry.id);
             await send(entry);
           } catch (error) {
@@ -461,6 +512,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     // another process may have landed or leased it since.
     wave((entry) => !restored.has(entry.id));
     await fromStore();
+    await cleared();
 
     for (;;) {
       wave(() => true);
@@ -507,6 +559,16 @@ export function createOutbox(deps: OutboxDeps): Outbox {
           .outbox.filter((entry) => started.has(entry.id))
           .flatMap((entry) => targetsOf(entry.operation)),
       ),
+    async clearLanded() {
+      await cleared();
+      for (const id of unremoved.keys()) {
+        deps.report(
+          new Error(
+            `operation ${id} reached the pool, but the store still holds it, so a later reader of the store may send it again`,
+          ),
+        );
+      }
+    },
     restored: (ids) => {
       for (const id of ids) {
         seen.add(id);

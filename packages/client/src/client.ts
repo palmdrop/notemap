@@ -894,7 +894,10 @@ export function createClient(config: ClientConfig): Client {
       onReturn.unsubscribe();
       onReach.unsubscribe();
       onSession.unsubscribe();
-      return draining.catch(() => undefined).then(() => persisting?.stop());
+      return draining
+        .catch(() => undefined)
+        .then(() => outbox.clearLanded())
+        .then(() => persisting?.stop());
     },
   };
 }
