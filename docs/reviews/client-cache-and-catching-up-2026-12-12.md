@@ -1,7 +1,7 @@
 # Review: the client's cache and catching up (PR #151)
 
 **Date**: 2026-12-12
-**Status**: Open
+**Status**: Resolved
 **Scope**: `packages/client/src/{client.ts,types.ts}`, `packages/client/src/state/{read-back,state,persist,hydrate}.ts`, `packages/client/src/outbox/{outbox.ts,kinds/*}`, `packages/client/src/surfaces/reads.ts`, `packages/client/src/actions/{actions,watching}.ts`, `packages/client/src/routing/routing.ts`, `apps/ui/src/lib/firing.ts`, `apps/ui/src/components/item/editing.svelte.ts`, tests beside them, `CONTEXT.md`, `docs/specs/{client,shell}.md`
 **Plan**: `docs/plans/client-cache-and-catching-up.md`
 **Spec**: `docs/specs/client.md`, `docs/specs/shell.md`
@@ -729,4 +729,25 @@ None.
 
 ## Resolution (final pass)
 
-*Open.*
+*2026-12-12.* Typecheck, lint, `pnpm -r --no-sort --silent test` and `pnpm test:stack` (23 files,
+98 tests) are green. Each new test was run against its fix reverted, and fails.
+
+21. **Fixed.** An enqueue whose write fails takes back the drawing the outbox holds for it, which a
+    landing during the write may have replaced, rather than the one made at enqueue. The test is the
+    reviewer's reproduction: a tag sending, an archive whose write is held, the tag landing with the
+    item archived elsewhere, then the write failing. The item stays archived as the pool said and
+    off the queue. `client.md`'s paragraph on an operation the store could not hold says so.
+22. **Fixed, as the review suggested, with one correction.** Where the surface still stands at the
+    position the read went on from, a read extends the page as it stood just before that answer,
+    not the snapshot taken when the read began. That base is taken before the answer's own
+    read-back, which places the answered rows by rank, so the rows are added once and in the order
+    the pool gave them. That ordering is what two existing tests in `reads.test.ts` caught on a
+    first attempt. A read from the start, or one the surface has moved on from, is unchanged.
+    `reads.ts`: 12 lines added, 1 removed. Tests:
+    - a row new on the first page survives a late page 3;
+    - a row the first page moved, on the feed read by processed, keeps its new place and is drawn
+      once;
+    - a scroll asked for after the late page landed, while the head is still out, drops nothing.
+
+    `client.md`'s "nothing skipped" sentence now says when the surface is extended as it stands and
+    when it is extended from the rows it was asked from.
