@@ -5,7 +5,8 @@
 **Shipped**:
 
 - 2026-12-12 — **A store that fails while an operation is sent no longer hangs the drain.** The
-  failure is reported, the entry is left for a later drain, and the drain returns.
+  failure is reported, the entry and what is queued behind it on its item are left for a later
+  drain, and the drain returns.
   ([plan](../plans/audit-2026-12.md))
 
 - 2026-12-05 — **The cached tags, destinations and templates hold the pool's frecency order**, and
@@ -447,9 +448,11 @@ as, but `close()` is the contract and the other is a tempo.
 
 **A drain always returns** (2026-12-12). A store call that throws while one operation is sent — the
 lease, the read after a lost lease, or the write that records a failure — is reported through the
-client's error report and ends that attempt only. The entry stays as it was, for the next drain,
-and the operations queued behind it still go. A drain that waited forever on a failed send would
-freeze its process, timers and all.
+client's error report and ends that attempt only. The entry is left for the next drain, and what
+is queued behind it on the same item waits for that drain too, so a tag never overtakes the capture
+whose lease failed. A failure to record a refusal puts the entry back as the store still holds it,
+leased, and the refusal's undo is not run; another drain takes it up once the lease lapses. A drain
+that waited forever on a failed send would freeze its process, timers and all.
 
 **A request has a limit** (2026-09-17). The same pool that answers nothing is why: without one, a
 single request waits forever and the outbox never learns the pool is unreachable. `timeout` on the
