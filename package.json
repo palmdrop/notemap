@@ -15,6 +15,7 @@
     "build": "pnpm --filter @notemap/ui build && pnpm --filter @notemap/daemon build",
     "typecheck": "tsc -p tsconfig.json && pnpm -r typecheck",
     "test": "pnpm -r --no-sort test",
+    "check": "pnpm typecheck && pnpm lint && pnpm -r --no-sort --silent test",
     "test:stack": "pnpm --filter @notemap/full-stack-tests test:stack",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
