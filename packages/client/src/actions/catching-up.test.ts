@@ -890,3 +890,63 @@ describe("a batch another process over the store sends", () => {
     ]);
   });
 });
+
+describe("a read of many items another process left behind", () => {
+  it("changes nothing where any part of it fails", async () => {
+    const store = createMemoryStore();
+    const items = Array.from({ length: 150 }, (_, at) => `item-${String(at)}`);
+    let release = () => {};
+    const gate = new Promise<void>((done) => (release = done));
+    let landed = false;
+    const answering: Handler = async (request) => {
+      const route = routeOf(request);
+      if (route === "POST /v1/batches") {
+        await gate;
+        landed = true;
+        const body = (await request.clone().json()) as { batch: string };
+        return json(200, { batch: body.batch, values: [] });
+      }
+      if (route === "GET /v1/items") {
+        const asked = new URL(request.url).searchParams.getAll("id");
+        if (landed && asked.includes("item-120"))
+          return json(500, { error: { code: "internal" } });
+        return json(200, {
+          values: asked.map((id) =>
+            anItem(
+              id,
+              landed
+                ? {
+                    modifiedAt: "2026-09-08T11:00:00.000Z",
+                    archived: { archivedAt: "2026-09-08T11:00:00.000Z" },
+                  }
+                : {},
+            ),
+          ),
+        });
+      }
+      return json(200, { values: [] });
+    };
+    const first = clientOver(answering, store);
+    const second = clientOver(answering, store);
+    await second.client.hold(items);
+
+    await first.client.batch(items, { kind: "archive" });
+    await vi.waitFor(() => {
+      expect(
+        first.transport.sent.some((one) => routeOf(one) === "POST /v1/batches"),
+      ).toBe(true);
+    });
+    await second.client.drain();
+
+    release();
+    await first.client.drain();
+    await second.client.drain();
+
+    expect(read(second.client.outbox)).toEqual([]);
+    expect(
+      items.filter(
+        (id) => read(second.client.held(id))?.archived !== undefined,
+      ),
+    ).toEqual([]);
+  });
+});

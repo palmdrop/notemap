@@ -438,15 +438,26 @@ export function createClient(config: ClientConfig): Client {
     readBackOf([id], item === undefined ? [] : [item]);
   }
 
-  /** In as few requests as the pool allows, each read back as it answers. */
+  /**
+   * In as few requests as the pool allows, read back together once every one
+   * has answered: one that fails leaves the cache as it stands.
+   */
   async function rereadAll(ids: readonly ItemId[]): Promise<void> {
+    const chunks: (readonly ItemId[])[] = [];
     for (let from = 0; from < ids.length; from += MOST_IDS) {
-      const asked = ids.slice(from, from + MOST_IDS);
-      const { values } = await answered(
-        api.GET("/v1/items", { params: { query: { id: [...asked] } } }),
-      );
-      readBackOf(asked, values);
+      chunks.push(ids.slice(from, from + MOST_IDS));
     }
+    const answers = await Promise.all(
+      chunks.map((asked) =>
+        answered(
+          api.GET("/v1/items", { params: { query: { id: [...asked] } } }),
+        ),
+      ),
+    );
+    readBackOf(
+      ids,
+      answers.flatMap((answer) => answer.values),
+    );
   }
 
   /**

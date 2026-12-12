@@ -1160,7 +1160,8 @@ their capture.
 did not land — gone from the store when a drain reads it back, or gone when its lease is asked for
 — leaves the outbox with an answer drawn only in the process that sent it. So the items it is
 about are read from the pool, every item a drain's departures name together in as few requests as
-the pool allows, a hundred ids to one ([http-v1.md](http-v1.md#items)), and the answer is a
+the pool allows, a hundred ids to one ([http-v1.md](http-v1.md#items)), asked at once and read back
+only once every one has answered, and the answer is a
 [read-back](#how-the-cache-is-written): a trigger
 tag another tab sent takes the row it filed off this tab's queue, rather than leaving it until the
 queue is next read. A read that fails leaves the cache as it stands.
