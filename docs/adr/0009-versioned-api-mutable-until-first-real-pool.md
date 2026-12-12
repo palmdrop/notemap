@@ -1,7 +1,7 @@
 # 9. The API is versioned from day one, and v1 is mutable until the first real pool
 
 **Date**: 2026-08-02
-**Status**: Accepted
+**Status**: Accepted. The freeze trigger has fired for stored data; see [ADR 81](0081-a-live-pool-changes-only-by-migration.md)
 
 ---
 

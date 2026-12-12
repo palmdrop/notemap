@@ -198,7 +198,8 @@ $EDITOR .env                        # NOTEMAP_VERSION=v0.2.0
 docker compose pull && docker compose up -d
 ```
 
-Rolling back is the same edit with the old value. Pin a release rather than leaving
+Rolling back is the same edit with the old value, unless the release you left migrated the pool:
+then restore the backup taken before it. Pin a release rather than leaving
 `NOTEMAP_VERSION=latest`: `latest` moves under you the next time one is cut, which is the wrong
 moment to discover what changed.
 
@@ -212,9 +213,10 @@ Which tags exist:
 The image tags carry the `v` the git tag does, so the version in `.env` is the release as it is
 written everywhere else.
 
-The volume is never touched by an upgrade. Notemap is greenfield and has no migrations: features and
-APIs may change without one ([AGENTS.md](../AGENTS.md#what-this-project-is)), so read what changed
-first, and take the backup below.
+An upgrade migrates what the volume holds as the daemon starts, and keeps everything: no release
+drops, resets or rebuilds stored data ([ADR 81](adr/0081-a-live-pool-changes-only-by-migration.md)).
+Take the backup below first anyway. A migration that ran cannot be undone by pinning the older
+image, since the older image refuses a database a newer one has written.
 
 ## The volume, and what to back up
 
