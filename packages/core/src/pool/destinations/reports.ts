@@ -25,7 +25,7 @@ export async function describe(
 }
 
 /** The one call that reaches the outside world, and so the one that can hang. */
-export async function report(
+async function report(
   ports: PoolPorts,
   destination: Destination,
   signal?: AbortSignal,

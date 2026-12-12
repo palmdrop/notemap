@@ -17,7 +17,7 @@ export type Config = {
 /** A file's text, or nothing where there is no file. */
 export type Reading = (path: string) => Promise<string | undefined>;
 
-export const reading: Reading = async (path) => {
+const reading: Reading = async (path) => {
   try {
     return await readFile(path, "utf8");
   } catch (error) {

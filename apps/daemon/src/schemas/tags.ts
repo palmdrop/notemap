@@ -13,7 +13,7 @@ export const tagRequestSchema = z
   })
   .openapi("TagRequest");
 
-export const tagUseSchema = z
+const tagUseSchema = z
   .object({
     name: z.string(),
     /** Items carrying it, archived and revised alike. */

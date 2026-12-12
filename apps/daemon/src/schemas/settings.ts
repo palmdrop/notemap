@@ -1,7 +1,7 @@
 import "@hono/zod-openapi";
 import { z } from "zod";
 
-export const poolSettingSchema = z
+const poolSettingSchema = z
   .object({
     name: z.string(),
     /** The only value type built so far. */

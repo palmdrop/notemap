@@ -13,7 +13,7 @@ const agent = z.union([
   z.object({ kind: z.literal("source"), source: z.string() }),
 ]);
 
-export const actionSchema = z
+const actionSchema = z
   .object({
     kind: z.enum(ACTION_KINDS),
     id: z.string(),

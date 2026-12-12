@@ -2,14 +2,14 @@ import type { WebdavCredential } from "./credentials";
 import { Refused, Unreachable } from "./errors";
 
 /** What a `GET` found, or `undefined` where there was nothing there. */
-export type Fetched =
+type Fetched =
   { readonly body: string; readonly etag: string | undefined } | undefined;
 
 /** Whether a conditional write went through, or lost to whoever wrote first. */
-export type Conditional = "written" | "condition-failed";
+type Conditional = "written" | "condition-failed";
 
 /** Anything a later attempt could find different is thrown as `Unreachable` instead. */
-export type Looked =
+type Looked =
   | {
       readonly kind: "there";
       readonly collection: boolean;
@@ -50,7 +50,7 @@ export type Dav = {
   list(path: string, signal?: AbortSignal): Promise<readonly Child[]>;
 };
 
-export type Body = string | AsyncIterable<Uint8Array>;
+type Body = string | AsyncIterable<Uint8Array>;
 
 /** A conditional request that failed its condition, which every caller reads differently. */
 const CONDITION_FAILED = 412;

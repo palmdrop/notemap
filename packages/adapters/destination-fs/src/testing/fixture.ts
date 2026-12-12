@@ -21,10 +21,10 @@ import type {
 } from "@notemap/core";
 
 export const TEXT = "text" as PayloadTypeName;
-export const SCRATCHPAD = "scratchpad" as SourceId;
-export const VAULT = "vault" as DestinationId;
+const SCRATCHPAD = "scratchpad" as SourceId;
+const VAULT = "vault" as DestinationId;
 
-export function at(value: string): Timestamp {
+function at(value: string): Timestamp {
   return value as Timestamp;
 }
 

@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 export const DEPLOYMENT_VARIABLE = "NOTEMAP_DEPLOYMENT";
 
 /** What a container somebody else built leaves behind. */
-export const CONTAINER_MARKER = "/.dockerenv";
+const CONTAINER_MARKER = "/.dockerenv";
 
 /** All a daemon can say about one it did not build itself. */
 const CONTAINER = "container";

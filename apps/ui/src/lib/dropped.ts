@@ -67,7 +67,7 @@ export function foldersOf(
 }
 
 /** As many files as attach without asking, so long as together they stay under `AT_ONCE_BYTES`. */
-export const AT_ONCE = 3;
+const AT_ONCE = 3;
 export const AT_ONCE_BYTES = 25_000_000;
 
 /** Whether arriving files are many or large enough to have come by accident. */

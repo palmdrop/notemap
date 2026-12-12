@@ -3,7 +3,7 @@ import { Refused, type Client, type Unfurl } from "@notemap/client";
 import { client } from "$lib/client";
 
 /** Refused for what the link is, which asking again will not change. */
-export function refusedLink(error: unknown): boolean {
+function refusedLink(error: unknown): boolean {
   return (
     error instanceof Refused &&
     (error.code === "address-refused" || error.code === "bad-url")

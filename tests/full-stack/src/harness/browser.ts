@@ -16,7 +16,7 @@ import {
  * and sends it back to the same daemon. What a browser would *refuse* is not
  * for this to decide, and a test that cares asserts on the header itself.
  */
-export function keepingCookies(url: string): Transport {
+function keepingCookies(url: string): Transport {
   const held = new Map<string, string>();
   const transport = createFetchTransport(url);
 

@@ -467,7 +467,7 @@ function said(rendered: Note): { dropped?: string } {
  * a reorganisation will not come back on its own, and every note filed into a
  * new one in the old place is a note nobody meant.
  */
-export async function requireFolder(
+async function requireFolder(
   wiring: Wiring,
   delivery: Delivery,
   path: Contained,
@@ -500,7 +500,7 @@ export async function requireFolder(
  * root itself is never among them: a vault that is not there is reported as
  * unreachable, on the same terms as an unmounted drive, rather than conjured.
  */
-export async function makeCollections(
+async function makeCollections(
   dav: Dav,
   path: Contained,
   signal?: AbortSignal,
@@ -511,7 +511,7 @@ export async function makeCollections(
 }
 
 /** A path inside the destination, or a refusal that names what was wrong with it. */
-export function locate(root: string, target: string): Contained {
+function locate(root: string, target: string): Contained {
   const contained = contain(root, target);
   if (contained.kind === "refused") throw new Refused(contained.detail);
   if (contained.path.relative === "") {

@@ -33,7 +33,7 @@ export async function lineSourceOf(
 }
 
 /** What the line's source last said for an item. */
-export function sourceWordOf(item: Item): Payload {
+function sourceWordOf(item: Item): Payload {
   return item.sourceWord ?? item.payload;
 }
 

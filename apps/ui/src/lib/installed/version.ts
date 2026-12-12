@@ -35,7 +35,7 @@ export function watchVersion(): () => void {
 }
 
 /** A reload loses what is only in memory: an open edit's changes, and attachments not captured. */
-export function losing(): boolean {
+function losing(): boolean {
   return unsaved() || heldFiles().length > 0;
 }
 

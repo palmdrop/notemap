@@ -82,7 +82,7 @@ const assetRefs = (): fc.Arbitrary<AssetRef[]> =>
     selector: (ref) => ref.slot,
   });
 
-export const asset = (): fc.Arbitrary<Asset> =>
+const asset = (): fc.Arbitrary<Asset> =>
   fc.record({
     id: branded(),
     filename: name(),
@@ -129,7 +129,7 @@ const payload = () =>
     assets: assetRefs(),
   });
 
-export const item = (): fc.Arbitrary<Item> =>
+const item = (): fc.Arbitrary<Item> =>
   fc.record(
     {
       id: branded(),
@@ -170,7 +170,7 @@ export const item = (): fc.Arbitrary<Item> =>
     },
   );
 
-export const artifact = (): fc.Arbitrary<Artifact> =>
+const artifact = (): fc.Arbitrary<Artifact> =>
   fc.record(
     {
       id: branded(),
@@ -195,7 +195,7 @@ export const artifact = (): fc.Arbitrary<Artifact> =>
     },
   );
 
-export const routingRecord = (): fc.Arbitrary<RoutingRecord> =>
+const routingRecord = (): fc.Arbitrary<RoutingRecord> =>
   fc.record(
     {
       id: branded(),

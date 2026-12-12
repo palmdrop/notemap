@@ -32,7 +32,7 @@ import {
   type LogConfig,
 } from "@notemap/log";
 
-export type MirrorConfig = {
+type MirrorConfig = {
   /** The `pool-mirror` directory. */
   readonly root: string;
   readonly pollIntervalMs: number;
@@ -40,14 +40,14 @@ export type MirrorConfig = {
   readonly batch: number;
 };
 
-export type AssetsConfig = {
+type AssetsConfig = {
   /** The `assets` directory. Not optional: a pool that cannot store bytes cannot capture an image. */
   readonly root: string;
   /** Enforced against the stream, because `Content-Length` is a claim. */
   readonly maxUploadBytes: number;
 };
 
-export type SweepConfig = {
+type SweepConfig = {
   readonly intervalMs: number;
   readonly reclaimIntervalMs: number;
 };
@@ -67,7 +67,7 @@ export type Account = JsonObject & {
   readonly name: string;
 };
 
-export type DaemonConfig = {
+type DaemonConfig = {
   /** The SQLite file the pool lives in. */
   readonly pool: string;
   readonly auth: string;
@@ -98,7 +98,7 @@ export type DaemonConfig = {
   readonly poolConfig: PoolConfig;
 };
 
-export type DeliveryConfig = {
+type DeliveryConfig = {
   readonly pollIntervalMs: number;
   readonly leaseForMs: Duration;
   readonly batch: number;
@@ -184,7 +184,7 @@ const fileSchema = z.object({
  * `0.0.0.0` and `::` are not loopback: they are every interface, which is the
  * accidental exposure this tells apart from a daemon on someone's laptop.
  */
-export function isLoopback(host: string): boolean {
+function isLoopback(host: string): boolean {
   return host === "127.0.0.1" || host === "::1" || host === "localhost";
 }
 
@@ -256,16 +256,12 @@ export function defaultConfigPath(): string {
  * The backup unit: the database, the mirror and the assets are siblings under
  * one directory, so "back up notemap" names something real.
  */
-export function defaultDataRoot(): string {
+function defaultDataRoot(): string {
   return join(xdg("XDG_DATA_HOME", ".local/share"), "notemap");
 }
 
 export function defaultPoolPath(): string {
   return join(defaultDataRoot(), "state", "notemap.db");
-}
-
-export function defaultMirrorRoot(): string {
-  return join(defaultDataRoot(), "pool-mirror");
 }
 
 export function defaultAssetRoot(): string {

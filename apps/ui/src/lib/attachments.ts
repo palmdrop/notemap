@@ -1,7 +1,7 @@
 import type { Attachment } from "@notemap/client";
 
 /** How many pictures an item draws before the rest are lines. */
-export const PICTURED = 2;
+const PICTURED = 2;
 
 export function isImage(attachment: Pick<Attachment, "mime">): boolean {
   return attachment.mime?.startsWith("image/") ?? false;
@@ -24,7 +24,7 @@ export function nameOf(attachment: Pick<Attachment, "filename">): string {
 }
 
 /** How much of a name's end is kept whole when it is cut, enough to hold its extension. */
-export const KEPT_END = 12;
+const KEPT_END = 12;
 
 /** A name as the part that may be cut and the end that never is. */
 export function endKept(name: string): {

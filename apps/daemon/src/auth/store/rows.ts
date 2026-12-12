@@ -38,7 +38,7 @@ export type AccountRow = {
 export type AccountListingRow = Omit<AccountRow, "secret">;
 
 /** Every table the migrations create, and the columns each row is read as. */
-export const TABLE_COLUMNS = {
+const TABLE_COLUMNS = {
   credential: ["id", "username", "password_hash", "changed_at"],
   sessions: ["id", "secret_hash", "created_at", "expires_at"],
   tokens: [
@@ -53,7 +53,6 @@ export const TABLE_COLUMNS = {
 } as const satisfies Record<string, readonly string[]>;
 
 export const CREDENTIAL_COLUMNS = TABLE_COLUMNS.credential.join(", ");
-export const SESSION_COLUMNS = TABLE_COLUMNS.sessions.join(", ");
 export const TOKEN_COLUMNS = TABLE_COLUMNS.tokens.join(", ");
 export const ACCOUNT_COLUMNS = TABLE_COLUMNS.accounts.join(", ");
 export const ACCOUNT_LISTING_COLUMNS = TABLE_COLUMNS.accounts

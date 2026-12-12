@@ -5,7 +5,7 @@ import type { NotFoundHandler } from "hono";
 import { PUBLIC_DIR } from "../paths";
 import { readCachedBytes } from "../utils/static-file";
 
-export const UI_DIR = join(PUBLIC_DIR, "ui");
+const UI_DIR = join(PUBLIC_DIR, "ui");
 
 const SHELL = join(UI_DIR, "index.html");
 

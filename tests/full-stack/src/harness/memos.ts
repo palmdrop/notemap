@@ -6,7 +6,7 @@ import { afterEach } from "vitest";
 /** What the fake insists on, so a relay that forgot its token is refused. */
 export const MEMOS_TOKEN = "a-memos-token";
 
-export type Attached = {
+type Attached = {
   readonly name: string;
   readonly filename: string;
   readonly type: string;

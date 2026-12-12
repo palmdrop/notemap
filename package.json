@@ -18,6 +18,7 @@
     "check": "pnpm typecheck && pnpm lint && pnpm -r --no-sort --silent test",
     "test:stack": "pnpm --filter @notemap/full-stack-tests test:stack",
     "lint": "eslint . && prettier --check .",
+    "knip": "knip",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -40,6 +41,7 @@
     "eslint": "^10.8.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-svelte": "^3.23.0",
+    "knip": "^6.55.0",
     "prettier": "^3.9.6",
     "prettier-plugin-svelte": "^4.1.1",
     "prettier-plugin-tailwindcss": "^0.8.1",

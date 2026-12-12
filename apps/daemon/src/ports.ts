@@ -62,7 +62,7 @@ export const systemClock: Clock = {
   now: () => new Date().toISOString() as Timestamp,
 };
 
-export const uuidV7Ids: IdGenerator = {
+const uuidV7Ids: IdGenerator = {
   next: <T extends MintableId>() => uuidv7() as T,
 };
 

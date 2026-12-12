@@ -19,7 +19,7 @@ import {
 } from "@notemap/core";
 
 export const TEXT = "text" as PayloadTypeName;
-export const SCRATCHPAD = "scratchpad" as SourceId;
+const SCRATCHPAD = "scratchpad" as SourceId;
 
 export function at(value: string): Timestamp {
   return value as Timestamp;
@@ -43,7 +43,7 @@ type ItemOverrides = {
   readonly tags?: readonly string[];
 };
 
-export function item(overrides: ItemOverrides = {}): Item {
+function item(overrides: ItemOverrides = {}): Item {
   const createdAt = at(overrides.createdAt ?? "2026-08-11T14:23:05.000Z");
   return {
     id: (overrides.id ?? "item-1") as ItemId,

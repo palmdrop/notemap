@@ -71,11 +71,6 @@ export const PREVIEW_NOT_TEXT =
 
 export const OUTPUT_UNREADABLE = "What was sent could not be read.";
 
-/** The destination of a decision made by hand, in the block's head. */
-export const BY_HAND = "by hand";
-
-export const NOT_YET_DELIVERED = "not yet delivered";
-
 /** A reservation cancelled before its delivery landed, in the log's block. */
 export const CALLED_OFF = "called off";
 

@@ -15,7 +15,7 @@ import type { Account } from "../config/load";
 export type HeldAccount = Account & { readonly secret: string };
 
 /** Where an account came from, and which one wins where both name the same kind and name. */
-export type AccountOrigin = "config" | "stored";
+type AccountOrigin = "config" | "stored";
 
 /** An account as anything but a delivery may see it: never with its secret. */
 export type KnownAccount = {
@@ -28,13 +28,13 @@ export type KnownAccount = {
   readonly changedAt?: Timestamp;
 };
 
-export type AccountKind = {
+type AccountKind = {
   readonly name: string;
   readonly accountSchema: JsonSchema;
 };
 
 /** A stored account as written. No secret keeps the one already held. */
-export type AccountInput = {
+type AccountInput = {
   readonly kind: string;
   readonly name: string;
   readonly fields: JsonObject;
@@ -55,7 +55,7 @@ export type AccountRefusal =
   | { readonly kind: "account-secret-missing" }
   | { readonly kind: "account-in-use"; readonly destinations: number };
 
-export type AccountResult<T> =
+type AccountResult<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly refusal: AccountRefusal };
 

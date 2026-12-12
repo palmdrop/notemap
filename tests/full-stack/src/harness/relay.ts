@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** The bundle a `--once` run in this suite executes. */
-export const RELAY_MAIN = fileURLToPath(
+const RELAY_MAIN = fileURLToPath(
   new URL("../../../../apps/relay-memos/dist/main.js", import.meta.url),
 );
 

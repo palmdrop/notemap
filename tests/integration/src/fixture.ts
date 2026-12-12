@@ -99,7 +99,7 @@ export const CONFIG: PoolConfig = {
 };
 
 /** A clock that stands still until a test moves it. */
-export function frozenClock(start = "2026-08-06T09:00:00.000Z"): Clock & {
+function frozenClock(start = "2026-08-06T09:00:00.000Z"): Clock & {
   set: (value: string) => void;
 } {
   let current = start;
@@ -116,9 +116,7 @@ export function frozenClock(start = "2026-08-06T09:00:00.000Z"): Clock & {
  * serves every id kind and the sequence is shared — which is why the tests read
  * ids off what they get back rather than predicting them.
  */
-export function countingIds(
-  prefix = "id",
-): IdGenerator & { issued: () => number } {
+function countingIds(prefix = "id"): IdGenerator & { issued: () => number } {
   let count = 0;
   return {
     next: <T extends MintableId>() => `${prefix}-${++count}` as T,
@@ -183,7 +181,7 @@ export type Harness = {
   readonly cleanup: () => Promise<void>;
 };
 
-export type DestinationOverrides = {
+type DestinationOverrides = {
   readonly id?: string;
   readonly name?: string;
   readonly kind?: string;
@@ -579,7 +577,7 @@ export function deliverWith(harnessed: Harness, destinations: Destinations) {
 }
 
 /** What the mirror would write for one item, which is most of what a test asks. */
-export function itemRecordFor(
+function itemRecordFor(
   pool: Pool,
   item: ItemId,
 ): Promise<MirrorRecord | undefined> {

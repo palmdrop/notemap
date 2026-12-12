@@ -75,7 +75,7 @@ function partOf(request: Request): Part | undefined {
 export const STALE = 24 * 60 * 60 * 1000;
 
 /** A file a share brought, and where it is kept until the draft lets go of it. */
-export type SharedFile = { readonly file: File; readonly at: string };
+type SharedFile = { readonly file: File; readonly at: string };
 
 export type Share = {
   readonly id: string;

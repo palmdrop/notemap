@@ -612,7 +612,7 @@ export function withIds(page: ListPage, ids: readonly ItemId[]): ListPage {
   return { ...page, ids };
 }
 
-export function without(ids: readonly ItemId[], id: ItemId): readonly ItemId[] {
+function without(ids: readonly ItemId[], id: ItemId): readonly ItemId[] {
   return ids.filter((held) => held !== id);
 }
 

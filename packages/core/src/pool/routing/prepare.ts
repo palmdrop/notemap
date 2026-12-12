@@ -45,7 +45,7 @@ export async function prepare(
 /**
  * Check and project, against an item the caller is already holding.
  */
-export async function prepareFor(
+async function prepareFor(
   config: PoolConfig,
   ports: PoolPorts,
   stored: Item,

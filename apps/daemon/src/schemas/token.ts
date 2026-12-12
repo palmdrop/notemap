@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { instant } from "./timestamp";
 
-export const tokenSchema = z
+const tokenSchema = z
   .object({
     id: z.string().openapi({ example: "gpeukvybsmmgwnec" }),
     name: z.string().openapi({ example: "laptop" }),

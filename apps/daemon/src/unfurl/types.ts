@@ -1,7 +1,7 @@
 import type { Readable } from "node:stream";
 
 /** What a link points at, as far as its page says. Every field but `url` and `reached` may be absent. */
-export type Unfurl = {
+type Unfurl = {
   /** As asked, so a caller can match the answer to the link it drew. */
   readonly url: string;
   /** False where nothing could be read: unreachable, timed out, or not a success. */

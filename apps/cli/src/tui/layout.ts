@@ -8,7 +8,7 @@ import {
 } from "@opentui/core";
 
 export const ACCENT = "cyan";
-export const QUIET = "gray";
+const QUIET = "gray";
 export const LABEL = 8;
 
 const HELP = [

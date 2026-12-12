@@ -26,7 +26,7 @@ import type {
 } from "../types";
 import { parsePosition } from "./positions";
 
-export function readPage(url: URL): PageQuery {
+function readPage(url: URL): PageQuery {
   const rawLimit = url.searchParams.get("limit");
   const rawAfter = url.searchParams.get("after");
 

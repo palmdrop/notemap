@@ -14,7 +14,7 @@ async function shares(): Promise<Holding | undefined> {
  * Lets go of the kept copy of every shared file the draft no longer holds:
  * one removed from the box, or sent with a capture.
  */
-export function releasing(open: () => Promise<Holding | undefined> = shares) {
+function releasing(open: () => Promise<Holding | undefined> = shares) {
   return (held: readonly File[]): void => {
     const gone = [...kept].filter(([file]) => !held.includes(file));
     if (gone.length === 0) return;
