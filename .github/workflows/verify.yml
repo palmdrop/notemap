@@ -41,6 +41,9 @@ jobs:
       - name: Run test
         run: pnpm test
 
+      - name: Run script tests
+        run: pnpm test:scripts
+
   stack:
     runs-on: ubuntu-latest
 
