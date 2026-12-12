@@ -18,7 +18,7 @@ Code
 
 - Comments are the exception. Do not restate the code, do not explain rejected alternatives, do not point at discussions, ADRs or other docs.
 - Before writing one, two questions: would a reader ask _why_ here, and can the code itself answer it? Write the comment only if the answers are yes and no.
-- A comment that says _only_, _always_ or _never_, or gives a count or names a caller, needs a test or a type that enforces it. Otherwise cut the word.
+- A comment that claims a count, a caller, or _only_, _always_ or _never_ is backed by a test or a type, or the claim comes out of the comment.
 - Reuse before adding: search for an existing helper or module before writing a new one.
 - Keep files small and grouped by concern, in folders. Tests live beside what they test.
 - Reach across a top-level `src/` folder through an alias, where one exists: `#folder/*` from
