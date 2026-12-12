@@ -3255,7 +3255,10 @@ can name the record, which it asks the pool for once what carried the tag has re
 or capture waiting in the outbox is not the pool's yet *(amended 2026-12-10)*. **What carried a tag
 put on by itself is that tag's own operation** *(2026-12-12)*, waited for by its id from the gesture
 on, so a second tag put on the item after it and still unsent does not hold back the route; a tag
-carried by a capture or an edit waits for the item to have nothing left to send. A tag that
+carried by a capture or an edit waits for the item to have nothing left to send. Out of reach, the
+wait lasts until the outbox drains, and the row is held all that while, which is where the queue
+draws it anyway with its tag still to send; the shell never closes its client, so nothing it waits
+on is left unanswered. A tag that
 cancelled out against an untag still to send, or lost to a newer one, sent nothing, and no route is
 looked for. It reads the item's log once for when its window closes; the log's own entry then opens the same route and adds nothing, and one that has already
 ended stays ended. This is the shell drawing what it just did; it is not the shell deciding what

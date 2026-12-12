@@ -614,8 +614,12 @@ export interface Client {
   probe(): Promise<void>;
   dismiss(operation: OperationId): Promise<void>;
   /**
-   * Answers once this operation has landed or been refused, whatever else on
-   * its item is still to send; at once for one the outbox does not hold.
+   * Answers once this operation has left the outbox — landed, cancelled out by
+   * an opposing one, recalled or dismissed — or been refused, whatever else on
+   * its item is still to send; at once for one the outbox does not hold. It
+   * never answers while the operation stays in the outbox: one parked while
+   * the pool is out of reach waits for the drain that sends it, and one still
+   * there when the client closes is never answered.
    */
   drained(operation: OperationId): Promise<void>;
 

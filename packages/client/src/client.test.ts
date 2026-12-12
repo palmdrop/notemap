@@ -1315,6 +1315,24 @@ describe("one operation drained", () => {
     await until(() => done);
   });
 
+  it("answers once its operation is recalled", async () => {
+    const { client, transport, release } = poolHoldingIdea();
+
+    await client.tag("one", "idea");
+    await until(() =>
+      transport.sent.some((one) => routeOf(one) === "POST /v1/items/one/tag"),
+    );
+    const behind = await client.tag("one", "route/vault");
+
+    let done = false;
+    const waiting = client.drained(behind!).then(() => (done = true));
+    const recalling = client.recall("one", "route/vault");
+    await until(() => done);
+
+    release();
+    await Promise.all([waiting, recalling]);
+  });
+
   it("answers at once for one the outbox does not hold", async () => {
     const { client } = poolHoldingIdea();
 

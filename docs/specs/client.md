@@ -900,8 +900,12 @@ carries the same id, so the log groups what every attempt wrote.
 
 **One operation can be waited for** *(2026-12-12)*. `tag` answers the id of the operation it
 queued, or nothing where it cancelled out against, or lost to, an untag still to send, and
-`drained(operation)` answers once that operation has landed or been refused — whatever else on its
-item is still to send — and at once for an id the outbox does not hold. A shell that wants to know
+`drained(operation)` answers once that operation has left the outbox — landed, cancelled out by an
+opposing one, recalled or dismissed — or been refused, whatever else on its item is still to send,
+and at once for an id the outbox does not hold. It never answers while the operation stays in the
+outbox: one parked while the pool is out of reach waits for the drain that sends it, and one still
+there when the client closes is never answered, so a caller that cannot wait that long does not
+await it. A shell that wants to know
 when its own gesture reached the pool waits on this, rather than on the item leaving `undrained`,
 which a later operation on the same item would hold back.
 
