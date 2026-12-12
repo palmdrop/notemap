@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { Destination } from "@notemap/core";
+import { captureEnvelopeSchema, toEnvelope } from "../schemas/envelope";
 
 import {
   captureMany,
@@ -786,16 +787,21 @@ describe("POST /v1/items/{id}/route/preview", () => {
     // Two bytes per character, so the megabyte cap lands mid-character unless
     // the read is decoded as a stream.
     const item = "0198f0c2-0000-7000-8000-0000000000aa";
-    const written = await send(host.app, "/v1/captures", {
-      ...envelope({ id: item }),
-      payload: {
-        type: "note",
-        content: { text: "é".repeat(700_000) },
-        metadata: {},
-        assets: [],
-      },
-    });
-    expect(written.status).toBe(201);
+    // Past the cap on a request body, so it is written to the pool directly.
+    const written = await host.pool.capture(
+      toEnvelope(
+        captureEnvelopeSchema.parse({
+          ...envelope({ id: item }),
+          payload: {
+            type: "note",
+            content: { text: "é".repeat(700_000) },
+            metadata: {},
+            assets: [],
+          },
+        }),
+      ),
+    );
+    expect(written.kind).toBe("ok");
 
     const shown = (await body(await preview(host, item))) as Preview;
 

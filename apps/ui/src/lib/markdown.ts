@@ -11,7 +11,9 @@ import { followable } from "./link";
  * the source is escaped rather than passed through, and a link is kept only
  * where its address is one this shell would follow anyway: a `javascript:`
  * address in an `href` is script on this origin, and the words came from a
- * capture, a destination or a template — never from the shell.
+ * capture, a destination or a template — never from the shell. An image is
+ * never drawn: its address would be fetched by whoever opens the row, so it is
+ * a link to that address instead.
  */
 export function rendered(text: string): string {
   const holder = document.createElement("template");
@@ -19,6 +21,39 @@ export function rendered(text: string): string {
     extensions: [gfmAutolinkLiteral()],
     htmlExtensions: [gfmAutolinkLiteralHtml()],
   });
+
+  const wrapping = new Set<Element>();
+  for (const image of holder.content.querySelectorAll("img")) {
+    const address = image.getAttribute("src") ?? "";
+    const alt = image.getAttribute("alt") ?? "";
+    const outer = image.closest("a");
+
+    if (outer !== null) {
+      wrapping.add(outer);
+      if (alt === "") image.remove();
+      else image.replaceWith(alt);
+      continue;
+    }
+
+    const words = alt || address;
+    if (words === "") {
+      image.remove();
+      continue;
+    }
+
+    const link = document.createElement("a");
+    link.setAttribute("href", address);
+    link.setAttribute("data-image", "");
+    link.textContent = words;
+    image.replaceWith(link);
+  }
+
+  for (const link of wrapping) {
+    if ((link.textContent ?? "").trim() !== "") continue;
+    const address = link.getAttribute("href") ?? "";
+    if (address === "") link.remove();
+    else link.textContent = address;
+  }
 
   for (const link of holder.content.querySelectorAll("a[href]")) {
     const href = followable(link.getAttribute("href") ?? undefined);
@@ -51,12 +86,16 @@ export function rendered(text: string): string {
   return holder.innerHTML;
 }
 
-/** Every address the rendered text would let a reader follow, each once, in the order written. */
+/**
+ * Every address the rendered text would let a reader follow, each once, in
+ * the order written. An image's is left out: it is for following, never for
+ * previewing, which would fetch it.
+ */
 export function links(text: string): string[] {
   const holder = document.createElement("template");
   holder.innerHTML = rendered(text);
-  const hrefs = [...holder.content.querySelectorAll("a[href]")].map(
-    (link) => link.getAttribute("href") ?? "",
-  );
+  const hrefs = [
+    ...holder.content.querySelectorAll("a[href]:not([data-image])"),
+  ].map((link) => link.getAttribute("href") ?? "");
   return [...new Set(hrefs)];
 }

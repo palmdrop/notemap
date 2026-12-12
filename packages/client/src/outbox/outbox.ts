@@ -281,17 +281,37 @@ export function createOutbox(deps: OutboxDeps): Outbox {
       // After the settlement, so what they draw lands on the copy it left.
       for (const next of landed.next) await enqueue(next);
     } catch (error) {
+      /**
+       * The failure is written before anything is undone, and if the write
+       * fails the entry goes back to what the store still holds, so memory and
+       * store agree and the undo is still there for the next attempt.
+       */
+      const settle = async (next: PendingOperation): Promise<void> => {
+        try {
+          await record(next);
+        } catch (writeError) {
+          hold(leased);
+          throw writeError;
+        }
+      };
+
       // A door that is shut parks the entry exactly as silence does. Marking it
       // refused would be terminal, and a session that lapsed while the shell was
       // away would burn every capture waiting behind it.
       if (error instanceof Unreachable || error instanceof Unauthenticated) {
-        await record({
+        await settle({
           ...unleased(entry),
           state: "unreachable",
           failure: saidBy(error),
         });
         return;
       }
+
+      await settle({
+        ...unleased(entry),
+        state: "refused",
+        failure: saidBy(error),
+      });
 
       if (restored.has(entry.id)) {
         // A failed re-read leaves the cache as it stands, which is what an
@@ -304,12 +324,6 @@ export function createOutbox(deps: OutboxDeps): Outbox {
         if (undo !== undefined) deps.state.update(undo);
         undos.delete(entry.id);
       }
-
-      await record({
-        ...unleased(entry),
-        state: "refused",
-        failure: saidBy(error),
-      });
     }
   }
 
@@ -324,11 +338,12 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     const next = previous.then(work);
 
     for (const target of targets) chains.set(target, next);
-    void next.then(() => {
+    const settled = () => {
       for (const target of targets) {
         if (chains.get(target) === next) chains.delete(target);
       }
-    });
+    };
+    void next.then(settled, settled);
   }
 
   /**
@@ -338,6 +353,8 @@ export function createOutbox(deps: OutboxDeps): Outbox {
    */
   async function drain(): Promise<string | undefined> {
     const attempted = new Set<OperationId>();
+    /** Items an operation's store call failed on: what follows it on one waits for the next drain. */
+    const failed = new Set<string>();
     let leased: string | undefined;
 
     function wave(eligible: (entry: PendingOperation) => boolean): void {
@@ -359,11 +376,16 @@ export function createOutbox(deps: OutboxDeps): Outbox {
 
         attempted.add(entry.id);
         handedOver.add(entry.id);
-        chain(targetsOf(entry.operation), async () => {
+        const targets = targetsOf(entry.operation);
+        chain(targets, async () => {
           try {
             if (recalled.has(entry.id)) return;
+            if (targets.some((target) => failed.has(target))) return;
             started.add(entry.id);
             await send(entry);
+          } catch (error) {
+            for (const target of targets) failed.add(target);
+            deps.report(error);
           } finally {
             handedOver.delete(entry.id);
             started.delete(entry.id);

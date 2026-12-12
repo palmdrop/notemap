@@ -1,8 +1,11 @@
 # Spec: The web shell
 
 **Status**: Implemented
-**Last updated**: 2026-12-09
+**Last updated**: 2026-12-12
 **Shipped**:
+
+- 2026-12-12 — **A note's markdown never loads an image.** An image is drawn as a link to its
+  address, and a link preview leaves it out, so opening a row no longer fetches from a third party. ([plan](../plans/audit-2026-12.md))
 
 - 2026-12-09 — **A Karakeep destination is drawn as one.** Its kind is named `karakeep` and drawn
   with the link icon, and withdrawing one of its records asks after the bookmark.
@@ -3947,8 +3950,13 @@ span is in the one face. Raw HTML in the source is escaped, never rendered — t
 capture, a destination or a template and are never the shell's own — and a link is kept only where
 its address is `http` or `https`, on the rule the record's pointer already follows: a
 `javascript:` address in an `href` is script on this origin, and the renderer's own list of safe
-protocols is longer than this shell's. An image in the source is drawn from wherever it points,
-which is what a person wrote. **A line break typed is a line break drawn** *(added 2026-09-15)*:
+protocols is longer than this shell's. **An image in the source is never drawn** *(2026-12-12)*:
+a picture fetched from wherever it points is a third party told that somebody opened the row, so
+it is a link to its address instead, on the same rule — its alt text as the words, or the address
+where there is none, and no `href` where the address is not `http` or `https`. An image inside a
+link is its words alone — its own address where that leaves none, and no link where it has no
+address either — and one with neither is left out. An image's address is not previewed with the
+links, so a link preview never fetches it. **A line break typed is a line break drawn** *(added 2026-09-15)*:
 CommonMark folds a soft break into the paragraph, so three short lines came out as one, which
 nobody who pressed `enter` three times meant. The break is kept, without a paragraph's space —
 `white-space: pre-line` on the paragraph — and a blank line still makes a paragraph.

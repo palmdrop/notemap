@@ -2,8 +2,11 @@
 
 **Status**: Draft — capture, feed, assets, the action log, the queue, the archive, classification,
 editing, destinations, routing to one, pool settings, unfurling, storage and health are settled; the rest is stub
-**Last updated**: 2026-12-09
+**Last updated**: 2026-12-12
 **Shipped**:
+
+- 2026-12-12 — **A JSON body over 1 MiB is refused `413 body-too-large`**, carrying `max`, on every
+  route that reads one, the unauthenticated sign-in included. ([plan](../plans/audit-2026-12.md))
 
 - 2026-12-09 — **`GET /v1/destination-kinds` answers a fourth kind, `karakeep`**, whose settings
   hold an account name and nothing else, and whose account carries a required `baseUrl`.
@@ -2053,9 +2056,9 @@ asset and no `Location`; an id naming something else is `409 asset-id-conflict`.
   claim. An oversized body is `413 asset-too-large` carrying `max`, and leaves no blob and no
   asset. The limit is daemon configuration: a cap is interface policy, and core is a primitive
   API ([core.md](core.md#constraints)).
-- `413` is the one status outside the rule below, and deliberately: a size limit is a transport
-  fact that clients and proxies already act on, and answering `422` would hide it from the layer
-  that could have stopped the upload early.
+- `413` — this and `body-too-large` — is the one status outside the rule below, and deliberately:
+  a size limit is a transport fact that clients and proxies already act on, and answering `422`
+  would hide it from the layer that could have stopped the upload early.
 - **This is the one `/v1` route whose body is not JSON**, and the media-type guard carves out that
   method and that path pattern rather than a prefix, so a route added under `/v1/assets` — or
   another bodied method on this same path — does not quietly inherit the exemption.
@@ -2308,6 +2311,7 @@ Every error, from core or from the daemon, is one shape:
 | `409` | `account-in-use` | `destinations` | daemon |
 | `409` | `unfurl-off` | `setting` | daemon |
 | `413` | `asset-too-large` | `max` | daemon |
+| `413` | `body-too-large` | `max` | daemon |
 | `415` | `unsupported-media-type` | `contentType` | daemon |
 | `422` | `limit-too-large` | `limit`, `max` | daemon |
 | `422` | `id-required` | — | daemon |
@@ -2374,9 +2378,20 @@ is when routing an item or saving a template, the request was understood and dec
 `/route/resolve` the template *is* the whole of what the request says — a body naming one and
 nothing else has no other subject for the refusal to be a fact inside.
 
-`413 asset-too-large` is the single deliberate exception, for the reason given above: a size
-limit is a fact the transport layer acts on, and hiding it inside `422` would cost a client the
-chance to stop an upload early.
+`413` — `asset-too-large` and `body-too-large` — is the single deliberate exception, for the
+reason given above: a size limit is a fact the transport layer acts on, and hiding it inside
+`422` would cost a client the chance to stop early.
+
+**A JSON body has a cap** (2026-12-12). Every route that reads one refuses a body over 1 MiB
+(1 048 576 bytes) as `413 body-too-large`, carrying `max`, including the sign-in a caller reaches
+before any credential. The size is counted against the stream as it arrives, as an upload's is,
+and a body over it is never parsed: one whose `Content-Length` claims more is refused unread, and
+one with no length is read up to the cap and a chunk more before the rest is abandoned. A capture
+is text and ids; what is large travels as an asset, which keeps its own limit.
+
+The cap holds for an edit too, which carries the item's whole text. An item over 1 MiB — one a
+relay captured in-process, past any request — cannot be edited over HTTP; nothing a person types
+reaches it.
 
 `payload-type-changed` is `422` by the rule unchanged: a request that was understood and declined,
 since the type an edit carries is the item's own and a different one is not an edit of it.
@@ -2510,6 +2525,8 @@ remains the interop surface; `/docs` is a convenience over it.
   and changes nothing.
 - Every `CaptureRefusal` kind maps to exactly one status in the table above, and its body
   carries the refusal's facts under `error` with `code` equal to its `kind`.
+- A JSON body over 1 MiB returns `413 body-too-large` carrying `max`, whether `Content-Length`
+  claims it or the stream proves it, and is not parsed; one of exactly 1 MiB is read.
 - A body that is not JSON returns `400 malformed-json`; a JSON body that is not an envelope
   returns `400 malformed-envelope` with `issues`.
 - A request with a body and no `application/json` content type returns `415`; `text/json` is

@@ -1,8 +1,14 @@
 # Spec: Core
 
 **Status**: Draft
-**Last updated**: 2026-12-09
+**Last updated**: 2026-12-12
 **Shipped**:
+
+- 2026-12-12 — **A host running a batch of work releases the leases it had not started if the batch
+  stops on a throw**, so none is later ended as vanished unattempted, and extends each lease to its
+  full length just before its attempt, which guards against another claimer on the same pool
+  reclaiming one that lapsed during a long batch. Delivery and mirror jobs alike.
+  ([plan](../plans/audit-2026-12.md))
 
 - 2026-12-09 — **A Karakeep is a destination.** A fourth kind, `karakeep`, whose destination is the
   account and whose list is an optional argument. Every line of a capture that is one link becomes
@@ -1208,6 +1214,12 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   place ([ADR 53](../adr/0053-a-reservation-nothing-has-tried-does-not-seal-a-capture.md)). So a
   host releases a delivery lease only where it has not asked for the delivery under it; one it has
   asked for is completed with an outcome, `unreachable` where it cannot say more.
+  A host running a batch of work — deliveries and mirror jobs alike — performs the jobs in turn
+  (2026-12-12). It releases the leases it has not reached when the batch stops on a throw, being
+  unused, which a single host can hit: left held, they lapse and its own next claim ends them as
+  vanished. It also extends each lease to its full length just before its own attempt, which
+  guards against another claimer on the same pool reclaiming a lease that lapsed while the batch
+  was still on the jobs ahead of it; a lapsed lease nobody has reclaimed is still its holder's.
 - **An edit arriving inside the window amends** (2026-11-01; until then an edit arriving during an
   inline attempt amended, a known limit). A reservation nothing has tried does not seal a capture
   (ADR 53), so the delivery carries the edited words when it runs.

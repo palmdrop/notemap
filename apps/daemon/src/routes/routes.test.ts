@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { MAX_JSON_BODY_BYTES } from "../constants";
 import {
   captureMany,
   CONFIG,
@@ -721,5 +722,69 @@ describe("paths that only look like routes", () => {
     const app = serving();
 
     expect((await app.request("/v1/openapi.json")).status).toBe(200);
+  });
+});
+
+describe("a JSON body over the cap", () => {
+  const send = (app: ReturnType<typeof serving>, text: string, extra = {}) =>
+    app.request("/v1/captures", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...extra },
+      body: text,
+    });
+
+  it("is refused 413 body-too-large, naming the cap, without being parsed", async () => {
+    const app = serving();
+
+    const response = await send(app, " ".repeat(MAX_JSON_BODY_BYTES + 1));
+
+    expect(response.status).toBe(413);
+    expect(await body(response)).toEqual({
+      error: { code: "body-too-large", max: MAX_JSON_BODY_BYTES },
+    });
+  });
+
+  it("is refused on what Content-Length claims, before any of it is read", async () => {
+    const app = serving();
+
+    const response = await send(app, "{}", {
+      "content-length": String(MAX_JSON_BODY_BYTES + 1),
+    });
+
+    expect(response.status).toBe(413);
+  });
+
+  it("is refused where the body is streamed with no length claimed", async () => {
+    const app = serving();
+    const chunk = new Uint8Array(MAX_JSON_BODY_BYTES / 2 + 1);
+    let sent = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (sent === 2) return controller.close();
+        sent += 1;
+        controller.enqueue(chunk);
+      },
+    });
+
+    const response = await app.request("/v1/captures", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: stream,
+      duplex: "half",
+    } as RequestInit);
+
+    expect(response.status).toBe(413);
+  });
+
+  it("accepts a capture whose body is exactly the cap", async () => {
+    const app = serving();
+    const bare = JSON.stringify(envelope({ text: "" }));
+    const text = "x".repeat(MAX_JSON_BODY_BYTES - bare.length);
+    const full = JSON.stringify(envelope({ text }));
+    expect(new TextEncoder().encode(full).byteLength).toBe(MAX_JSON_BODY_BYTES);
+
+    const response = await send(app, full);
+
+    expect(response.status).toBe(201);
   });
 });

@@ -46,6 +46,9 @@ export function defaultZone(): string {
 /** Generous enough for a phone photo or a long voice memo. */
 export const DEFAULT_MAX_UPLOAD_BYTES = 256 * 1024 * 1024;
 
+/** Far over any note or edit; the asset upload has its own limit. */
+export const MAX_JSON_BODY_BYTES = 1024 * 1024;
+
 export const SHUTDOWN_GRACE_MS = 2_000;
 
 /**

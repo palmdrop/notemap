@@ -340,6 +340,11 @@ export const loginRoute = createRoute({
       AUTH_STATUS,
     ),
     429: errorResponse("Too many attempts.", 429, AUTH_STATUS),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
+    ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
   },
 });
@@ -428,6 +433,11 @@ export const mintTokenRoute = createRoute({
       content: { [JSON_MEDIA_TYPE]: { schema: mintedTokenSchema } },
     },
     400: errorResponse("The body could not be read.", 400, BODY_STATUS),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
+    ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
     403: errorResponse(
       "Authenticated by an access token, which may not manage tokens.",
@@ -488,6 +498,11 @@ export const captureRoute = createRoute({
       "The identity exists and the content differs. Nothing was written.",
       409,
       CAPTURE_STATUS,
+    ),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
     ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
     422: errorResponse(
@@ -769,6 +784,11 @@ export const archiveRoute = createRoute({
     ),
     404: errorResponse("No item has that id.", 404, ARCHIVE_STATUS),
     409: errorResponse("The item is already archived.", 409, ARCHIVE_STATUS),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
+    ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
   },
 });
@@ -798,6 +818,11 @@ export const unarchiveRoute = createRoute({
     ),
     404: errorResponse("No item has that id.", 404, ARCHIVE_STATUS),
     409: errorResponse("The item is not archived.", 409, ARCHIVE_STATUS),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
+    ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
   },
 });
@@ -826,6 +851,11 @@ export const tagRoute = createRoute({
       BODY_STATUS,
     ),
     404: errorResponse("No item has that id.", 404, TAG_STATUS),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
+    ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
     422: errorResponse("The tag was declined.", 422, TAG_STATUS),
   },
@@ -859,6 +889,11 @@ export const untagRoute = createRoute({
       "The tag filed this item, and what it filed still stands.",
       409,
       UNTAG_STATUS,
+    ),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
     ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
     422: errorResponse("The tag was declined.", 422, UNTAG_STATUS),
@@ -895,6 +930,11 @@ export const editRoute = createRoute({
       409,
       EDIT_STATUS,
     ),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
+    ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
     422: errorResponse("The payload was declined.", 422, EDIT_STATUS),
   },
@@ -925,6 +965,11 @@ export const markProcessedRoute = createRoute({
       BODY_STATUS,
     ),
     404: errorResponse("No item has that id.", 404, ROUTING_STATUS),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
+    ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
   },
 });
@@ -1195,6 +1240,11 @@ export const createDestinationRoute = createRoute({
       400,
       BODY_STATUS,
     ),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
+    ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
     422: errorResponse(
       "The kind is not one this daemon has, or the settings do not satisfy it.",
@@ -1230,6 +1280,11 @@ export const updateDestinationRoute = createRoute({
       BODY_STATUS,
     ),
     404: errorResponse("No destination has that id.", 404, DESTINATION_STATUS),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
+    ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
     422: errorResponse(
       "The settings do not satisfy the kind's schema. Nothing was written.",
@@ -1343,6 +1398,11 @@ export const createTemplateRoute = createRoute({
       409,
       TEMPLATE_STATUS,
     ),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
+    ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
     422: errorResponse(
       "The destination, the trigger tag or a pattern was refused. Nothing was written.",
@@ -1380,6 +1440,11 @@ export const updateTemplateRoute = createRoute({
       "Another template already claims that trigger tag.",
       409,
       TEMPLATE_STATUS,
+    ),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
     ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
     422: errorResponse(
@@ -1481,6 +1546,11 @@ export const routeItemRoute = createRoute({
       409,
       DELIVERY_STATUS,
     ),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
+    ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
     422: errorResponse(
       "The destination, the capability, the payload type, the arguments or the values given for a template's asked ones were declined. Nothing was written.",
@@ -1534,6 +1604,11 @@ export const batchRoute = createRoute({
       400,
       BODY_STATUS,
     ),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
+    ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
     422: errorResponse("The batch names too many items.", 422, BATCH_STATUS),
   },
@@ -1559,6 +1634,11 @@ export const cancelManyRoute = createRoute({
     400: errorResponse(
       "The body could not be read as this request.",
       400,
+      BODY_STATUS,
+    ),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
       BODY_STATUS,
     ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
@@ -1667,6 +1747,11 @@ export const previewRouteRoute = createRoute({
       "The destination is retired, or the running code cannot make sense of it.",
       409,
       DELIVERY_STATUS,
+    ),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
     ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
     422: errorResponse(
@@ -1910,6 +1995,11 @@ export const putAccountRoute = createRoute({
       404,
       ACCOUNT_STATUS,
     ),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
+    ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
     422: errorResponse(
       "The fields do not satisfy the kind's `accountSchema`, or no secret is held or given.",
@@ -1987,6 +2077,11 @@ export const updatePoolSettingsRoute = createRoute({
       "The name is not one this daemon knows.",
       404,
       POOL_SETTING_STATUS,
+    ),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
     ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
     422: errorResponse(

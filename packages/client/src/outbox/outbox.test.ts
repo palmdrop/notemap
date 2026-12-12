@@ -34,11 +34,13 @@ const answering = (outcome: Outcome): Settlement =>
 function engineOver(
   items: readonly Item[],
   store: ClientStore = createMemoryStore(),
+  report: (error: unknown) => void = () => undefined,
 ) {
   const sent: Operation[] = [];
   const reread: string[] = [];
   const waiting: ((outcome: Outcome) => void)[] = [];
   const released: Operation[] = [];
+  const reported: unknown[] = [];
 
   const empty = emptyState();
   const state: Writable<ClientState> = writable({
@@ -72,7 +74,10 @@ function engineOver(
       released.push(operation);
       return Promise.resolve();
     },
-    report: () => undefined,
+    report: (error) => {
+      reported.push(error);
+      report(error);
+    },
     send: (operation) => {
       sent.push(operation);
       return new Promise<Landed>((resolve, reject) => {
@@ -89,7 +94,7 @@ function engineOver(
     for (const settle of waiting.splice(0)) settle(outcome);
   }
 
-  return { outbox, state, sent, reread, released, answer };
+  return { outbox, state, sent, reread, released, reported, answer };
 }
 
 const ARCHIVE: Operation = { kind: "archive", item: "one" };
@@ -289,6 +294,134 @@ describe("an operation the store could not hold", () => {
     expect(state.get().outbox.map((held) => held.operation.kind)).toEqual([
       "tag",
     ]);
+  });
+});
+
+describe("a store that fails while an operation is sent", () => {
+  it("settles the drain when leasing throws, reports it, and leaves the entry for the next drain", async () => {
+    const base = createMemoryStore();
+    let failing = true;
+    const store: ClientStore = {
+      ...base,
+      leaseOperation(id, now, until) {
+        if (failing) return Promise.reject(new Error("the disk is gone"));
+        return base.leaseOperation(id, now, until);
+      },
+    };
+    const { outbox, state, sent, reported, answer } = engineOver(
+      [anItem("one")],
+      store,
+    );
+
+    await outbox.enqueue(ARCHIVE);
+    await outbox.drain();
+
+    expect(reported).toHaveLength(1);
+    expect(sent).toEqual([]);
+    expect(state.get().outbox[0]?.state).toBe("pending");
+
+    failing = false;
+    const draining = outbox.drain();
+    await flush();
+    answer({ item: ARCHIVED });
+    await draining;
+
+    expect(sent).toEqual([ARCHIVE]);
+    expect(state.get().outbox).toEqual([]);
+  });
+
+  it("settles the drain when recording the refusal throws, leaving memory as the store has it", async () => {
+    const base = createMemoryStore();
+    let writes = 0;
+    const store: ClientStore = {
+      ...base,
+      writeOperation(entry) {
+        writes += 1;
+        if (writes > 1) return Promise.reject(new Error("the disk is gone"));
+        return base.writeOperation(entry);
+      },
+    };
+    const { outbox, state, reported, answer } = engineOver(
+      [anItem("one")],
+      store,
+    );
+
+    await outbox.enqueue(ARCHIVE);
+    const draining = outbox.drain();
+    await flush();
+    answer({ error: new Refused("no-such-item", "that item is not here") });
+    await draining;
+
+    expect(reported).toHaveLength(1);
+    expect(state.get().outbox[0]?.state).toBe("sending");
+    expect((await base.readOutbox())[0]?.state).toBe("sending");
+    expect(state.get().queue.ids).not.toContain("one");
+  });
+
+  it("settles the drain when reading the store back after a lost lease throws", async () => {
+    const base = createMemoryStore();
+    let reads = 0;
+    const store: ClientStore = {
+      ...base,
+      leaseOperation: () => Promise.resolve(undefined),
+      readOutbox() {
+        reads += 1;
+        if (reads > 1) return Promise.reject(new Error("the disk is gone"));
+        return base.readOutbox();
+      },
+    };
+    const { outbox, reported, sent } = engineOver([anItem("one")], store);
+
+    await outbox.enqueue(ARCHIVE);
+    await outbox.drain();
+
+    expect(reported).toHaveLength(1);
+    expect(sent).toEqual([]);
+  });
+
+  it("settles the drain even when the report itself throws", async () => {
+    const base = createMemoryStore();
+    const store: ClientStore = {
+      ...base,
+      leaseOperation: () => Promise.reject(new Error("the disk is gone")),
+    };
+    const { outbox } = engineOver([anItem("one")], store, () => {
+      throw new Error("the report threw");
+    });
+
+    await outbox.enqueue(ARCHIVE);
+    await outbox.drain();
+  });
+
+  it("does not send what is queued behind it on the same item, and sends it next drain", async () => {
+    const base = createMemoryStore();
+    let failing = true;
+    const store: ClientStore = {
+      ...base,
+      leaseOperation(id, now, until) {
+        if (failing && id === "op-1")
+          return Promise.reject(new Error("the disk is gone"));
+        return base.leaseOperation(id, now, until);
+      },
+    };
+    const TAG: Operation = { kind: "tag", item: "two", tag: "idea" };
+    const { outbox, sent, answer } = engineOver([anItem("one")], store);
+
+    await outbox.enqueue(CAPTURE);
+    await outbox.enqueue(TAG);
+    await outbox.drain();
+
+    expect(sent).toEqual([]);
+
+    failing = false;
+    const draining = outbox.drain();
+    await flush();
+    answer({ item: anItem("two") });
+    await flush();
+    answer({ item: anItem("two") });
+    await draining;
+
+    expect(sent).toEqual([CAPTURE, TAG]);
   });
 });
 
