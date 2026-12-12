@@ -2,6 +2,7 @@
 
 **Date**: 2026-10-30
 **Status**: Resolved. What was decided from it is in [DECISIONS.md](../design/mobile/DECISIONS.md), and the design in [docs/design/mobile/](../design/mobile/) follows it.
+**Kind**: design
 **Scope**: the web shell as of v0.15.0, every route at 390 and 1440
 **Plan**: [mobile-first-rethink](../plans/mobile-first-rethink.md)
 

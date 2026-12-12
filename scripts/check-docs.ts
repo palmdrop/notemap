@@ -45,18 +45,6 @@ export const BASELINE: readonly Known[] = [
     rule: "review-resolved-without-resolution",
   },
   {
-    file: "docs/reviews/mobile-design-review-2026-11-09.md",
-    rule: "review-resolved-without-resolution",
-  },
-  {
-    file: "docs/reviews/mobile-design-review-2026-11-13.md",
-    rule: "review-resolved-without-resolution",
-  },
-  {
-    file: "docs/reviews/mobile-rethink-audit-2026-10-30.md",
-    rule: "review-resolved-without-resolution",
-  },
-  {
     file: "docs/reviews/offline-attachment-2026-08-26.md",
     rule: "review-resolved-without-resolution",
   },
@@ -154,7 +142,9 @@ function resolvedNumbers(resolution: string): Set<string> {
 
 export function checkReview(file: string, text: string): Problem[] {
   const status = statusOf(text);
-  if (status === undefined) return [];
+  if (status === undefined || /^\*\*Kind\*\*:[ \t]*design\b/m.test(text)) {
+    return [];
+  }
   const resolution = resolutionOf(text);
   const problems: Problem[] = [];
 

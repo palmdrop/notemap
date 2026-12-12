@@ -32,6 +32,17 @@ describe("checkReview", () => {
     ]);
   });
 
+  it("skips a review of Kind design", () => {
+    const text = review("Resolved", 0).replace(
+      "**Status**: Resolved",
+      "**Status**: Resolved\n**Kind**: design",
+    );
+    assert.deepEqual(rules(checkReview("r.md", text)), []);
+    assert.deepEqual(rules(checkReview("r.md", review("Resolved", 0))), [
+      "review-resolved-without-resolution",
+    ]);
+  });
+
   it("flags Resolved whose Resolution is only the template comment", () => {
     const text = review("Resolved", 1, "<!--\n1. **Fixed.** x\n-->");
     assert.deepEqual(rules(checkReview("r.md", text)), [
