@@ -18,6 +18,8 @@ Code
 
 - Comments are the exception. Do not restate the code, do not explain rejected alternatives, do not point at discussions, ADRs or other docs.
 - Before writing one, two questions: would a reader ask _why_ here, and can the code itself answer it? Write the comment only if the answers are yes and no.
+- A comment that says _only_, _always_ or _never_, or gives a count or names a caller, needs a test or a type that enforces it. Otherwise cut the word.
+- Reuse before adding: search for an existing helper or module before writing a new one.
 - Keep files small and grouped by concern, in folders. Tests live beside what they test.
 - Reach across a top-level `src/` folder through an alias, where one exists: `#folder/*` from
   the package's own `imports` field, `$folder` in the UI. Relative is for reaching within your
@@ -41,6 +43,7 @@ Verification
   layers — the HTTP surface, the host's wiring, the client's transport, the config file.
 - `pnpm --filter <package> mutation` is not part of finishing a feature either. Run it while
   designing or reworking the decisions a package makes, not after wiring something in.
+- A new test must fail with its fix reverted: revert the fix, watch the test fail, restore it.
 - Resolve every issue before you commit or state that you are done.
 - A branch can be staged with `agent stage <branch>`: the daemon built from it, with a destination
   of every kind behind it, seeded. See `.claude/stage/README.md`.
@@ -130,7 +133,8 @@ that have an `imports` field and in `apps/ui`, outside tests. Nothing else here 
 ## Verification
 
 When you are done implementing a feature, or making a larger test, run typecheck, tests and linters. 
-Resolve any issues before commiting or stating that you are done.
+Resolve any issues before commiting or stating that you are done. A test that still passes with its
+fix reverted checks nothing; most of the vacuous tests found in review were that.
 
 The full-stack suite is deliberately outside all of that. `pnpm -r test` skips it for want of a
 `test` script, and `pnpm test:stack` runs it: a daemon spawned per test, on a real port, driven by
