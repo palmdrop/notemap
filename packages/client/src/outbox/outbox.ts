@@ -16,7 +16,11 @@ import { applyOperation, opposes, targetsOf } from "./registry";
 export type Outbox = {
   /** Answers the entry's id, or nothing where it cancelled out or lost to one it opposed. */
   enqueue(operation: Operation): Promise<OperationId | undefined>;
-  /** Answers when the soonest lease it left alone lapses, if it left one. */
+  /**
+   * Answers when to drain again, if anything is waiting on time: the soonest
+   * lease it left alone lapses, or a landed entry the store kept is to be
+   * removed again.
+   */
   drain(): Promise<string | undefined>;
   dismiss(id: OperationId): Promise<void>;
   /**
@@ -68,6 +72,22 @@ export type OutboxDeps = {
  * short enough that a capture whose process died mid-send is not stranded.
  */
 export const LEASE_MS = 60_000;
+
+/**
+ * How soon a landed entry the store would not remove is tried again: well
+ * inside its lease, so a store that recovers clears it before another reader
+ * of the store may take it up.
+ */
+export const REMOVAL_RETRY_MS = 10_000;
+
+function soonest(
+  one: string | undefined,
+  other: string | undefined,
+): string | undefined {
+  if (one === undefined) return other;
+  if (other === undefined) return one;
+  return one < other ? one : other;
+}
 
 function unleased(entry: PendingOperation): PendingOperation {
   const { until: _, ...rest } = entry;
@@ -281,8 +301,9 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     const attempt = (async () => {
       try {
         await deps.store.removeOperation(id);
-      } catch (error) {
-        deps.report(error);
+      } catch {
+        // The landing reported the failure, and the close reports one that
+        // never cleared: a retry on a timer would otherwise say it every time.
         return false;
       }
       unremoved.delete(id);
@@ -304,6 +325,12 @@ export function createOutbox(deps: OutboxDeps): Outbox {
       about.map(([id, operation]) => removed(id, operation)),
     );
     return outcomes.every(Boolean);
+  }
+
+  /** When a removal the store refused is to be tried again, if one is waiting. */
+  function retried(): string | undefined {
+    if (unremoved.size === 0) return undefined;
+    return new Date(Date.parse(deps.now()) + REMOVAL_RETRY_MS).toISOString();
   }
 
   async function enqueue(given: Operation): Promise<OperationId | undefined> {
@@ -516,7 +543,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
 
     for (;;) {
       wave(() => true);
-      if (chains.size === 0) return leased;
+      if (chains.size === 0) return soonest(leased, retried());
       await Promise.allSettled([...chains.values()]);
     }
   }

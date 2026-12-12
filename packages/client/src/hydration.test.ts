@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMemoryStore } from "./adapters/memory-store";
 import { saidBy } from "./errors";
@@ -356,6 +356,53 @@ describe("the store a closed client follows", () => {
 });
 
 describe("an operation landed while the store would not let go of it", () => {
+  it("is removed before its lease lapses once the store recovers, and what waits behind it is sent, with nothing asked", async () => {
+    vi.useFakeTimers();
+    try {
+      const base = createMemoryStore();
+      const recovers = Date.now() + 5_000;
+      const store: ClientStore = {
+        ...base,
+        removeOperation(id) {
+          if (Date.now() < recovers)
+            return Promise.reject(new Error("the disk is gone"));
+          return base.removeOperation(id);
+        },
+      };
+      const { client, transport } = clientOver(store, (request) => {
+        const route = routeOf(request);
+        if (route === "POST /v1/items/one/edit")
+          return json(200, { kind: "amended", item: anItem("one") });
+        if (route === "POST /v1/items/one/tag") return json(200, anItem("one"));
+        return json(200, { values: [] });
+      });
+      const tagged = () =>
+        transport.sent.filter(
+          (request) => routeOf(request) === "POST /v1/items/one/tag",
+        );
+
+      await client.hold(["one"]).catch(() => undefined);
+      await client.edit(
+        "one",
+        { type: "note", content: { text: "new" }, metadata: {}, assets: [] },
+        "web",
+        ["idea"],
+      );
+      for (let turn = 0; turn < 20; turn += 1)
+        await vi.advanceTimersByTimeAsync(0);
+
+      expect(await base.readOutbox()).toHaveLength(2);
+      expect(tagged()).toEqual([]);
+
+      await vi.advanceTimersByTimeAsync(15_000);
+
+      expect(await base.readOutbox()).toEqual([]);
+      expect(tagged()).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("is out of the store once the close answers, so a restart does not send it again", async () => {
     const base = createMemoryStore();
     let failing = true;

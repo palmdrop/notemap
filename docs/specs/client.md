@@ -469,14 +469,17 @@ and is not a refusal: the operation is settled as landed and its answer drawn. A
 cannot draw is reported the same way, and the optimistic copy stands until the item is next read.
 
 **A landed entry the store kept is removed as soon as the store allows** (2026-12-12). This process
-never sends it again. Removing it is tried again at every drain, before anything else about its
-items is sent, which waits for the next drain while the store still refuses, so an untag never
-reaches the pool ahead of a tag that might yet be sent again. It is tried once more when the client
-is closed, and one the store still holds then is reported as held. Its bytes are let go of only once
-the entry is gone. So while the store works at any point before the process ends, nothing sends the
-entry twice. **Where it never does, a replay is possible**: another process over the same store takes
+never sends it again. Removing it is tried again every ten seconds, well inside its minute's lease,
+with nothing asked of the client, and at every drain, before anything else about its items is sent.
+What follows it on its items waits until it is gone, so an untag never reaches the pool ahead of a
+tag that might yet be sent again. It is tried once more when the client is closed, and one the
+store still holds then is reported as held. Its bytes are let go of only once the entry is gone. So
+a store that recovers within the lease has the entry removed before any other process may take it
+up, provided this one lives ten seconds past the recovery or closes. **Otherwise a replay is
+possible**: another process over the same store takes
 the entry up once its lease lapses ([ADR 48](../adr/0048-an-operation-is-leased-for-sending.md)),
-and the next process to start over the store sends it as any entry it reads back. An operation is
+and a process that started over the store before the entry was removed — a reload, most often —
+sends it as any entry it reads back. An operation is
 idempotent only under its own id, so a replay that arrives after the person did the opposite — an
 untag after the tag — undoes that, and a trigger tag replayed after its route was cancelled files
 the item again.
