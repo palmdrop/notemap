@@ -38,6 +38,7 @@ function holding(
           { id: "lease", job: { id: "job", kind: "delivery" } } as Lease,
         ]);
       },
+      extend: () => Promise.resolve({ kind: "ok" }),
       complete: () => Promise.resolve({ ok: true }),
       release: () => Promise.resolve({ ok: true }),
       dueIn: (_: unknown, since?: Timestamp) => {
@@ -203,6 +204,134 @@ it("asks what came due since its last claim, read from the pool's clock", async 
   await runner.drain();
   await vi.advanceTimersByTimeAsync(0);
   expect(asked).toEqual(["2026-08-03T09:00:00.000Z"]);
+
+  await runner.stop();
+});
+
+type Leased = {
+  readonly lease: Lease;
+  expiresAt: number;
+};
+
+/**
+ * A queue handing out `count` jobs at once, each with a lease of `leaseFor`
+ * from the claim. A lease that has lapsed by the time it is completed is lost,
+ * which is what a delivery whose lease expired is ended as.
+ */
+function claiming(
+  count: number,
+  leaseFor: number,
+  lose: readonly string[] = [],
+) {
+  const held = new Map<string, Leased>();
+  let handed = false;
+  const released: string[] = [];
+  const completed: string[] = [];
+  const lost: string[] = [];
+
+  const pool = {
+    work: {
+      claim: () => {
+        if (handed) return Promise.resolve([]);
+        handed = true;
+        const leases = Array.from({ length: count }, (_, index) => {
+          const lease = {
+            id: `lease-${index}`,
+            job: { id: `job-${index}`, kind: "delivery" },
+          } as Lease;
+          if (!lose.includes(lease.id)) {
+            held.set(lease.id, { lease, expiresAt: Date.now() + leaseFor });
+          }
+          return lease;
+        });
+        return Promise.resolve(leases);
+      },
+      extend: (id: string, by: number) => {
+        const each = held.get(id);
+        if (each === undefined) return Promise.resolve({ kind: "refused" });
+        each.expiresAt = Date.now() + by;
+        return Promise.resolve({ kind: "ok", value: each.lease });
+      },
+      complete: (id: string) => {
+        if (Date.now() > (held.get(id)?.expiresAt ?? 0)) {
+          lost.push(id);
+          return Promise.resolve({ kind: "refused" });
+        }
+        completed.push(id);
+        return Promise.resolve({ kind: "ok" });
+      },
+      release: (id: string) => {
+        released.push(id);
+        return Promise.resolve({ kind: "ok" });
+      },
+      dueIn: () => Promise.resolve(undefined),
+    },
+  } as unknown as Pool;
+
+  return { pool, held, released, completed, lost };
+}
+
+const LEASE = 300_000;
+const NEAR_LEASE = 290_000;
+
+it("extends each lease to its full length before its attempt, so a slow first does not cost the second its lease", async () => {
+  const queue = claiming(2, LEASE);
+  const slow = () =>
+    new Promise<never>((resolve) =>
+      setTimeout(() => resolve({ kind: "succeeded" } as never), NEAR_LEASE),
+    );
+  const runner = startRunner(
+    queue.pool,
+    ["delivery"],
+    slow,
+    { pollIntervalMs: POLL, leaseForMs: LEASE, batch: 4 } as never,
+    CLOCK,
+  );
+
+  const drained = runner.drain();
+  await vi.advanceTimersByTimeAsync(NEAR_LEASE * 2 + 1_000);
+  await drained;
+
+  expect(queue.completed).toEqual(["lease-0", "lease-1"]);
+  expect(queue.lost).toEqual([]);
+
+  await runner.stop();
+});
+
+it("releases the leases it had not started when the batch stops on a throw", async () => {
+  const queue = claiming(3, LEASE);
+  const runner = startRunner(
+    queue.pool,
+    ["delivery"],
+    () => Promise.reject(new Error("the host fell over")),
+    { pollIntervalMs: POLL, leaseForMs: LEASE, batch: 4 } as never,
+    CLOCK,
+  );
+
+  await expect(runner.drain()).rejects.toThrow("the host fell over");
+
+  expect(queue.released).toEqual(["lease-1", "lease-2"]);
+
+  await runner.stop();
+});
+
+it("does not attempt a job whose lease was lost before its turn", async () => {
+  const queue = claiming(2, LEASE, ["lease-1"]);
+  const performed: string[] = [];
+  const runner = startRunner(
+    queue.pool,
+    ["delivery"],
+    (lease) => {
+      performed.push(lease.id);
+      return Promise.resolve({ kind: "succeeded" } as never);
+    },
+    { pollIntervalMs: POLL, leaseForMs: LEASE, batch: 4 } as never,
+    CLOCK,
+  );
+
+  await runner.drain();
+
+  expect(performed).toEqual(["lease-0"]);
 
   await runner.stop();
 });

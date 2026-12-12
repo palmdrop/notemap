@@ -49,6 +49,7 @@ function pool(
         completed.push(outcome);
         return Promise.resolve();
       },
+      extend: () => Promise.resolve({ kind: "ok" }),
       release: () => Promise.resolve(),
     },
   } as unknown as Pool;

@@ -69,15 +69,36 @@ export function startRunner(
 
       if (fresh.length === 0) return resolved;
 
-      for (const lease of fresh) {
-        attempted.add(lease.job.id);
-        const outcome = await perform(lease);
-        await pool.work.complete(lease.id, outcome);
-        resolved += 1;
-        log.debug(
-          { job: lease.job.id, kind: lease.job.kind, outcome: outcome.kind },
-          "job resolved",
-        );
+      // Claimed together, so each lease has been running since the claim: a
+      // slow attempt ahead would otherwise leave this one short of its length.
+      let started = 0;
+      try {
+        for (const lease of fresh) {
+          attempted.add(lease.job.id);
+
+          const extended = await pool.work.extend(lease.id, config.leaseForMs);
+          started += 1;
+          if (extended.kind === "refused") {
+            log.warn(
+              { job: lease.job.id, kind: lease.job.kind },
+              "a lease was lost before its job was attempted",
+            );
+            continue;
+          }
+
+          const outcome = await perform(lease);
+          await pool.work.complete(lease.id, outcome);
+          resolved += 1;
+          log.debug(
+            { job: lease.job.id, kind: lease.job.kind, outcome: outcome.kind },
+            "job resolved",
+          );
+        }
+      } catch (cause) {
+        for (const unstarted of fresh.slice(started)) {
+          await pool.work.release(unstarted.id).catch(() => undefined);
+        }
+        throw cause;
       }
     }
   }

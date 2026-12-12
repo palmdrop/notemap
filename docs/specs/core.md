@@ -1,8 +1,12 @@
 # Spec: Core
 
 **Status**: Draft
-**Last updated**: 2026-12-09
+**Last updated**: 2026-12-12
 **Shipped**:
+
+- 2026-12-12 — **A host claiming several deliveries extends each lease to its full length just
+  before its attempt**, and releases those it had not started if the batch stops early, so a slow
+  attempt ahead no longer costs a delivery its lease. ([plan](../plans/audit-2026-12.md))
 
 - 2026-12-09 — **A Karakeep is a destination.** A fourth kind, `karakeep`, whose destination is the
   account and whose list is an optional argument. Every line of a capture that is one link becomes
@@ -1208,6 +1212,9 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   place ([ADR 53](../adr/0053-a-reservation-nothing-has-tried-does-not-seal-a-capture.md)). So a
   host releases a delivery lease only where it has not asked for the delivery under it; one it has
   asked for is completed with an outcome, `unreachable` where it cannot say more.
+  A host that claims several in one batch performs them in turn, so each lease is extended to its
+  full length just before its own attempt (2026-12-12), rather than counted from the claim; the
+  ones it has not reached when the batch stops on a throw are released, being unused.
 - **An edit arriving inside the window amends** (2026-11-01; until then an edit arriving during an
   inline attempt amended, a known limit). A reservation nothing has tried does not seal a capture
   (ADR 53), so the delivery carries the edited words when it runs.
