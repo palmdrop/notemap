@@ -415,8 +415,11 @@ export function createOutbox(deps: OutboxDeps): Outbox {
       await record(entry);
     } catch (error) {
       // Opposed during the write, it was settled by what opposed it.
-      if (drawings.has(entry.id)) {
-        deps.state.update(applied.undo);
+      // Opposed during the write, it was settled by what opposed it. Drawn
+      // again over a landing during the write, it goes back to that answer.
+      const drawn = drawings.get(entry.id);
+      if (drawn !== undefined) {
+        deps.state.update(drawn.undo);
         forget(entry.id);
       }
       throw error;

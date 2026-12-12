@@ -730,6 +730,40 @@ describe("an answer landing while more about its item is still to send", () => {
     expect(state.get().queue.ids).toEqual([]);
   });
 
+  it("takes an archive whose write failed back to the answer it was drawn over meanwhile", async () => {
+    const base = createMemoryStore();
+    let writes = 0;
+    let fail = (): void => {};
+    const failing = new Promise<void>((done) => (fail = done));
+    const store: ClientStore = {
+      ...base,
+      async writeOperation(entry) {
+        writes += 1;
+        if (writes === 2) {
+          await failing;
+          throw new Error("the disk is gone");
+        }
+        return base.writeOperation(entry);
+      },
+    };
+    const { outbox, state, answer } = engineOver([anItem("one")], store);
+
+    await outbox.enqueue(TAG);
+    const draining = outbox.drain();
+    await flush();
+    const enqueuing = outbox.enqueue(ARCHIVE);
+    await flush();
+
+    answer({ item: anItem("one", { archived: elsewhere }) });
+    await flush();
+    fail();
+    await expect(enqueuing).rejects.toThrow("the disk is gone");
+    await draining;
+
+    expect(state.get().items.get("one")?.archived).toEqual(elsewhere);
+    expect(state.get().queue.ids).toEqual([]);
+  });
+
   it("leaves an edit refused after a redraw with the words the pool's answer said", async () => {
     const { outbox, state, answer } = engineOver([anItem("one")]);
 

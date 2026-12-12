@@ -1196,7 +1196,9 @@ cache untouched, rather than left to whichever store fails to hold it. A directo
 have written a proxy out as JSON without complaint.
 
 **An operation the store could not hold was never made** (2026-10-28). Where the write of a fresh
-entry fails, its effect on the cache is reversed, it leaves the outbox, and the mutation throws, so
+entry fails, its effect on the cache is reversed — back to the answer it was drawn over again, where
+an answer about its item landed during the write *(2026-12-12)* — it leaves the outbox, and the
+mutation throws, so
 the caller still holds what it was making and decides what to do with it — a capture's draft is
 kept, and the bytes it attached are the caller's to let go of. Nothing is sent: a drain that took
 it up during the write finds no lease to take and drops it. One an opposing enqueue cancelled during
