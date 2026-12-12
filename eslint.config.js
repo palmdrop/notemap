@@ -2,43 +2,29 @@ import js from "@eslint/js";
 import svelte from "eslint-plugin-svelte";
 import tseslint from "typescript-eslint";
 import prettier from "eslint-config-prettier";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import aliasedCrossing from "./eslint-rules/aliased-crossing.js";
+
+const aliasedFolders = (pkg) => {
+  const { imports } = JSON.parse(readFileSync(`${pkg}/package.json`, "utf8"));
+  return Object.values(imports).map((target) => resolve(pkg, dirname(target)));
+};
+
+const ALIASED = {
+  "apps/cli": aliasedFolders("apps/cli"),
+  "packages/client": aliasedFolders("packages/client"),
+  "packages/core": aliasedFolders("packages/core"),
+  "packages/relay": aliasedFolders("packages/relay"),
+  "apps/ui": ["components", "testing"].map((name) =>
+    resolve("apps/ui/src", name),
+  ),
+};
 
 const FRAMEWORKS = {
   group: ["svelte", "svelte/*", "react", "react-dom", "vue"],
   message:
     "the client imports no UI framework; the shell adapts its observables.",
-};
-
-const CORE_WORLD = {
-  group: [
-    "node:*",
-    "fs",
-    "fs/*",
-    "path",
-    "os",
-    "crypto",
-    "http",
-    "https",
-    "net",
-    "child_process",
-    "worker_threads",
-    "stream",
-    "stream/*",
-    "util",
-    "events",
-    "buffer",
-    "process",
-    "url",
-    "timers",
-    "timers/*",
-  ],
-  message: "core takes no runtime dependency; reach the world through a port.",
-};
-
-const DEEP = {
-  group: ["../../*"],
-  message:
-    "reach across a top-level src/ folder through its alias (#folder/*, $folder in the UI); relative is for your own folder.",
 };
 
 const SUBJECTS = {
@@ -104,7 +90,39 @@ export default tseslint.config(
     // outside world through ports only.
     files: ["packages/core/**/*.ts"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [CORE_WORLD, DEEP] }],
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "node:*",
+                "fs",
+                "fs/*",
+                "path",
+                "os",
+                "crypto",
+                "http",
+                "https",
+                "net",
+                "child_process",
+                "worker_threads",
+                "stream",
+                "stream/*",
+                "util",
+                "events",
+                "buffer",
+                "process",
+                "url",
+                "timers",
+                "timers/*",
+              ],
+              message:
+                "core takes no runtime dependency; reach the world through a port.",
+            },
+          ],
+        },
+      ],
     },
   },
   {
@@ -116,47 +134,23 @@ export default tseslint.config(
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: [FRAMEWORKS, DEEP], paths: [SUBJECTS] },
+        { patterns: [FRAMEWORKS], paths: [SUBJECTS] },
       ],
     },
   },
   {
     files: ["packages/client/src/observable/*.ts"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [FRAMEWORKS, DEEP] }],
+      "no-restricted-imports": ["error", { patterns: [FRAMEWORKS] }],
     },
   },
   {
-    files: [
-      "apps/cli/src/**/*.ts",
-      "packages/relay/src/**/*.ts",
-      "apps/ui/src/**/*.{ts,svelte}",
-    ],
-    rules: { "no-restricted-imports": ["error", { patterns: [DEEP] }] },
+    // A crossing of a top-level src/ folder goes through its alias where one
+    // exists, and stays relative where none does.
+    plugins: { local: { rules: { "aliased-crossing": aliasedCrossing } } },
   },
-  {
-    // Reads the repo's package.json, which sits outside `src/`.
-    files: ["apps/cli/src/main.ts"],
-    rules: { "no-restricted-imports": "off" },
-  },
-  {
-    // A test reaches fixtures outside `src/`, and crossings no alias covers.
-    files: ["**/*.test.ts"],
-    rules: { "no-restricted-imports": "off" },
-  },
-  {
-    files: ["packages/core/**/*.test.ts"],
-    rules: {
-      "no-restricted-imports": ["error", { patterns: [CORE_WORLD] }],
-    },
-  },
-  {
-    files: ["packages/client/**/*.test.ts"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        { patterns: [FRAMEWORKS], paths: [SUBJECTS] },
-      ],
-    },
-  },
+  ...Object.entries(ALIASED).map(([pkg, folders]) => ({
+    files: [`${pkg}/src/**/*.{ts,svelte}`],
+    rules: { "local/aliased-crossing": ["error", { folders }] },
+  })),
 );

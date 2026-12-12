@@ -47,21 +47,21 @@ import type {
   Token,
   UpdateDestinationRequest,
   UpdateRoutingTemplateRequest,
-} from "./api/types";
+} from "#api/types";
 import type { Observable } from "rxjs";
 
-import type { Attachment } from "./capture/attachments";
+import type { Attachment } from "#capture/attachments";
 import type { Refused } from "./errors";
 
 import type { SessionState } from "./session/session";
-import type { Batch } from "./state/batches";
-import type { Filter, FilterNamed, Surface } from "./state/state";
+import type { Batch } from "#state/batches";
+import type { Filter, FilterNamed, Surface } from "#state/state";
 
 import type { ActionsSince } from "./actions/watching";
-import type { OperationId, PendingOperation } from "./outbox/operations";
+import type { OperationId, PendingOperation } from "#outbox/operations";
 import type { Reach } from "./pool/reachability";
-import type { ClientStore } from "./ports/store";
-import type { Transport } from "./ports/transport";
+import type { ClientStore } from "#ports/store";
+import type { Transport } from "#ports/transport";
 
 /**
  * Which end of a surface a reader starts from. Oldest first is why the queue is

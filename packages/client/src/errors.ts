@@ -1,4 +1,4 @@
-import type { RefusalCode } from "./api/types";
+import type { RefusalCode } from "#api/types";
 
 type Facts = Record<string, unknown>;
 

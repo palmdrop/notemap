@@ -118,8 +118,9 @@ Aliases live in the `imports` field of the package's own `package.json`, and in
 `apps/ui/vite.config.ts` for the app ([ADR 0025](docs/adr/0025-cross-folder-aliases-live-in-the-imports-field.md)).
 A package names the folders it aliases and stops there; `apps/daemon` names none, and a crossing
 no alias covers stays relative. Add an entry where a folder is reached across often enough to
-earn one and convert its callers in the same change. Lint fails a `../../` import in the packages
-that have an `imports` field and in `apps/ui`, outside tests. Nothing else here is checked.
+earn one and convert its callers in the same change. Lint fails a relative import into an
+aliased folder from outside it, in the packages that have an `imports` field and in `apps/ui`.
+Nothing else here is checked.
 
 ## Git
 

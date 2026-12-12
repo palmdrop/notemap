@@ -1,18 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import type { Item } from "./api/types";
+import type { Item } from "#api/types";
 import { createMemoryStore } from "./adapters/memory-store";
 import { createClient } from "./client";
 import { Refused, Unreachable } from "./errors";
-import type { PendingOperation } from "./outbox/operations";
-import { read } from "./testing/observing";
-import { anItem, asked, routeOf, stoppedClock } from "./testing/pool";
-import {
-  json,
-  mockTransport,
-  refusal,
-  type Handler,
-} from "./testing/transport";
+import type { PendingOperation } from "#outbox/operations";
+import { read } from "#testing/observing";
+import { anItem, asked, routeOf, stoppedClock } from "#testing/pool";
+import { json, mockTransport, refusal, type Handler } from "#testing/transport";
 import type { Client, ListState } from "./types";
 
 const clock = stoppedClock();

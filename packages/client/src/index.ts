@@ -1,7 +1,7 @@
-export * from "./api/types";
+export * from "#api/types";
 /** Where an item's words live, for a surface that has to write some without editing the item. */
-export { saidAs, saidIn, saidOf } from "./capture/says";
-export type { Attachment } from "./capture/attachments";
+export { saidAs, saidIn, saidOf } from "#capture/says";
+export type { Attachment } from "#capture/attachments";
 export * from "./client";
 export * from "./errors";
 export type { SessionState, Signed } from "./session/session";
@@ -20,11 +20,11 @@ export {
   rank,
   unprocessed,
   WHOLE,
-} from "./state/state";
-export type { Filter, FilterNamed, FilterState } from "./state/state";
-export type { Surface } from "./state/state";
-export type { Batch } from "./state/batches";
-export { MAX_BATCH } from "./state/batches";
+} from "#state/state";
+export type { Filter, FilterNamed, FilterState } from "#state/state";
+export type { Surface } from "#state/state";
+export type { Batch } from "#state/batches";
+export { MAX_BATCH } from "#state/batches";
 export { PAGE } from "./surfaces/reads";
 
 export type {
@@ -33,9 +33,9 @@ export type {
   OperationKind,
   OperationState,
   PendingOperation,
-} from "./outbox/operations";
+} from "#outbox/operations";
 
 export type { ActionsSince } from "./actions/watching";
 export type { Reach } from "./pool/reachability";
-export type { ClientStore } from "./ports/store";
-export type { Transport } from "./ports/transport";
+export type { ClientStore } from "#ports/store";
+export type { Transport } from "#ports/transport";
