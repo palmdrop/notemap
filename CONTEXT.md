@@ -682,7 +682,8 @@ _Avoid_: selection, focus, active row
 **Hydration**:
 Reading a client's own store back into memory when it starts, before anything is allowed to touch
 what was read. Pending operations are not re-applied: what they changed was written to the store
-along with them.
+along with them — except for an operation given to a client after it was closed, which reaches the
+store's outbox while the cache it drew does not, so it is drawn once it lands.
 _Avoid_: rehydration, restore, boot, warm-up, sync
 
 **Cache**:

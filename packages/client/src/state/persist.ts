@@ -117,10 +117,11 @@ function whole<T>(
     .pipe(
       map(read),
       distinctUntilChanged(),
-      // Only the first value is compared with what was hydrated, and by value:
-      // a subscription that arrived a tick late would otherwise drop the first
-      // real write, and a later value equal to the hydrated one, such as
-      // nothing at all after a sign-out, is still a change to write.
+      // Skips the first value only where it is the very object hydration read,
+      // which is already in the store. Counting emissions instead would drop
+      // the first real write of a subscription that arrived a tick late, and a
+      // later value that happens to equal the hydrated one, such as nothing at
+      // all after a sign-out, is still a change to write.
       filter((value, at) => at > 0 || value !== held),
     )
     .subscribe((value) => {
