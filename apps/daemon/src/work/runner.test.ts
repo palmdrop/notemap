@@ -215,8 +215,8 @@ type Leased = {
 
 /**
  * A queue handing out `count` jobs at once, each with a lease of `leaseFor`
- * from the claim. A lease that has lapsed by the time it is completed is lost,
- * which is what a delivery whose lease expired is ended as.
+ * from the claim. As in the store, a lapsed lease stays its holder's until a
+ * later claim takes it; a lease taken is lost to extend and to complete.
  */
 function claiming(
   count: number,
@@ -232,19 +232,27 @@ function claiming(
   const pool = {
     work: {
       claim: () => {
-        if (handed) return Promise.resolve([]);
-        handed = true;
-        const leases = Array.from({ length: count }, (_, index) => {
-          const lease = {
-            id: `lease-${index}`,
-            job: { id: `job-${index}`, kind: "delivery" },
-          } as Lease;
-          if (!lose.includes(lease.id)) {
-            held.set(lease.id, { lease, expiresAt: Date.now() + leaseFor });
-          }
-          return lease;
-        });
-        return Promise.resolve(leases);
+        if (!handed) {
+          handed = true;
+          return Promise.resolve(
+            Array.from({ length: count }, (_, index) => {
+              const lease = {
+                id: `lease-${index}`,
+                job: { id: `job-${index}`, kind: "delivery" },
+              } as Lease;
+              if (!lose.includes(lease.id)) {
+                held.set(lease.id, { lease, expiresAt: Date.now() + leaseFor });
+              }
+              return lease;
+            }),
+          );
+        }
+
+        const taken = [...held.values()].filter(
+          (each) => each.expiresAt < Date.now(),
+        );
+        for (const each of taken) held.delete(each.lease.id);
+        return Promise.resolve(taken.map((each) => each.lease));
       },
       extend: (id: string, by: number) => {
         const each = held.get(id);
@@ -253,7 +261,7 @@ function claiming(
         return Promise.resolve({ kind: "ok", value: each.lease });
       },
       complete: (id: string) => {
-        if (Date.now() > (held.get(id)?.expiresAt ?? 0)) {
+        if (!held.delete(id)) {
           lost.push(id);
           return Promise.resolve({ kind: "refused" });
         }
@@ -261,6 +269,7 @@ function claiming(
         return Promise.resolve({ kind: "ok" });
       },
       release: (id: string) => {
+        held.delete(id);
         released.push(id);
         return Promise.resolve({ kind: "ok" });
       },
@@ -272,13 +281,16 @@ function claiming(
 }
 
 const LEASE = 300_000;
-const NEAR_LEASE = 290_000;
 
-it("extends each lease to its full length before its attempt, so a slow first does not cost the second its lease", async () => {
+it("extends a lease just before its attempt, so a second claimer arriving during it does not take the job", async () => {
   const queue = claiming(2, LEASE);
+  const attempts = [LEASE + 1_000, LEASE];
   const slow = () =>
     new Promise<never>((resolve) =>
-      setTimeout(() => resolve({ kind: "succeeded" } as never), NEAR_LEASE),
+      setTimeout(
+        () => resolve({ kind: "succeeded" } as never),
+        attempts.shift(),
+      ),
     );
   const runner = startRunner(
     queue.pool,
@@ -289,9 +301,13 @@ it("extends each lease to its full length before its attempt, so a slow first do
   );
 
   const drained = runner.drain();
-  await vi.advanceTimersByTimeAsync(NEAR_LEASE * 2 + 1_000);
+  // Another process claiming from the pool part-way through the second attempt.
+  await vi.advanceTimersByTimeAsync(LEASE + 50_000);
+  const taken = await queue.pool.work.claim({} as never);
+  await vi.advanceTimersByTimeAsync(LEASE);
   await drained;
 
+  expect(taken).toEqual([]);
   expect(queue.completed).toEqual(["lease-0", "lease-1"]);
   expect(queue.lost).toEqual([]);
 

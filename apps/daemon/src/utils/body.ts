@@ -15,7 +15,8 @@ export type ReadText =
 
 /**
  * The size is counted as the bytes arrive: `Content-Length` is a claim, and a
- * chunked body makes none. A body over the cap is abandoned unread.
+ * chunked body makes none. A length claimed over the cap is refused unread;
+ * without one, the cap plus one chunk is read before the rest is abandoned.
  */
 export async function readText(context: Context): Promise<ReadText> {
   const refusal: DaemonRefusal = {
