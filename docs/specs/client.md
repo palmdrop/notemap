@@ -4,6 +4,14 @@
 **Last updated**: 2026-12-12
 **Shipped**:
 
+- 2026-12-12 — **Every read of items writes the cache under one rule, the read-back**, so opening an
+  item keeps an unsent tag drawn and an item read as processed leaves the queue. Only the pool's
+  answer refuses an operation, and a refusal takes back that operation's change alone. What another
+  process landed is read back when it leaves the outbox. `tag` answers its operation's id and
+  `drained` waits for that one operation. A changed pool identity drops destinations, templates and
+  tags, signing out of a cold client clears the pool settings it stored, and `close()` waits for
+  the cache's queued writes. ([plan](../plans/client-cache-and-catching-up.md))
+
 - 2026-12-12 — **A store that fails while an operation is sent no longer hangs the drain.** The
   failure is reported, the entry and what is queued behind it on its item are left for a later
   drain, and the drain returns.

@@ -1,7 +1,7 @@
 # The client's cache and catching up
 
 **Date**: 2026-12-12
-**Status**: Todo
+**Status**: In progress
 **Spec**: `docs/specs/client.md`, `docs/specs/shell.md`
 **Closed**:
 
@@ -207,17 +207,26 @@ Depends on Phases 1–5, so the renames do not fight open work. Decision 5.
 - **Can the reread after a refusal go through `answerStands`?** It should, since an optimistic
   change leaves `modifiedAt` alone and a refused entry is not unsent. If a kind turns out to
   move `modifiedAt` optimistically (the edit kind is the one to check), the refusal path keeps
-  an unguarded settle and the plan says why.
+  an unguarded settle and the plan says why. _Resolved 2026-12-12: yes. Only an optimistic capture
+  sets `modifiedAt`, to its capture time, which is what the pool answers it with._
 - **Is `walk`'s item half separable from its page half?** `surfaces/reads.ts:186-213`
   interleaves the two. If separating them costs more than it removes, `walk` keeps its own
-  loop over the shared predicate, and the other four paths still converge.
+  loop over the shared predicate, and the other four paths still converge. _Resolved 2026-12-12:
+  separable. `walk` reads back the page's items first, then builds the page from what stood._
 - **Does reading the surfaces again on `more` flicker the queue?** `readAfterReturn` re-enters
   the first pages. If it visibly redraws, Phase 3 instead re-reads only the items the page
   named, through `rereadAll`, and accepts that actions older than one page are missed until
-  the next read.
+  the next read. _Resolved 2026-12-12, the wrong way for decision 2: `readAfterReturn` reads again
+  only a surface drawn from the cache, and leaves an answered one as it stands, so the row the
+  test names never leaves. The fallback here does not reach it either. Phase 3's first task is
+  left open until decision 2 is reopened._
 - **Do other tests rely on the current unguarded writers?** Client and UI tests may assert
   that `item()` overwrites a pending copy. Each such test is read, not just updated: if it
-  encodes intended behaviour, the decision is reopened.
+  encodes intended behaviour, the decision is reopened. _Resolved 2026-12-12: none encoded intended
+  behaviour. Seven tests passed only on fixtures a pool could not answer: an item read answered
+  with a routing record or an empty list, an empty feed beside a queue of two, a newest-first feed
+  served oldest-first, and an item in a route's window answered with no routing. The fixtures were
+  corrected._
 
 ---
 
