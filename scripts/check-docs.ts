@@ -11,48 +11,7 @@ export type Problem = {
 /** Problems that predate this check and need a judgment it cannot make. Resolve one, then delete its line. */
 export type Known = { readonly file: string; readonly rule: string };
 
-export const BASELINE: readonly Known[] = [
-  {
-    file: "docs/reviews/capture-draft-2026-09-22.md",
-    rule: "review-resolved-without-resolution",
-  },
-  {
-    file: "docs/reviews/collapsed-routing-records-2026-10-22.md",
-    rule: "review-resolved-without-resolution",
-  },
-  {
-    file: "docs/reviews/feed-jump-and-field-hints-2026-11-12.md",
-    rule: "review-resolved-without-resolution",
-  },
-  {
-    file: "docs/reviews/held-row-and-a-fresh-queue-2026-09-08.md",
-    rule: "review-resolved-without-resolution",
-  },
-  {
-    file: "docs/reviews/job-subject-union-2026-08-14.md",
-    rule: "review-resolved-without-resolution",
-  },
-  {
-    file: "docs/reviews/shell-minor-changes-2026-09-15.md",
-    rule: "review-resolved-without-resolution",
-  },
-  {
-    file: "docs/reviews/karakeep-destination-2026-12-09.md",
-    rule: "review-resolved-without-resolution",
-  },
-  {
-    file: "docs/reviews/loading-and-motion-2026-09-25.md",
-    rule: "review-resolved-without-resolution",
-  },
-  {
-    file: "docs/reviews/offline-attachment-2026-08-26.md",
-    rule: "review-resolved-without-resolution",
-  },
-  {
-    file: "docs/reviews/raycast-capture-form-2026-10-20.md",
-    rule: "review-resolved-without-resolution",
-  },
-];
+export const BASELINE: readonly Known[] = [];
 
 const RESOLVED = /^(resolved|closed|reconciled|addressed)\b/i;
 
