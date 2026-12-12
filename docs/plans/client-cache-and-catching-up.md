@@ -208,7 +208,9 @@ Depends on Phases 1–5, so the renames do not fight open work. Decision 5.
   change leaves `modifiedAt` alone and a refused entry is not unsent. If a kind turns out to
   move `modifiedAt` optimistically (the edit kind is the one to check), the refusal path keeps
   an unguarded settle and the plan says why. _Resolved 2026-12-12: yes. Only an optimistic capture
-  sets `modifiedAt`, to its capture time, which is what the pool answers it with._
+  sets `modifiedAt`. It was stamped with its capture time, which the pool does not answer it with:
+  the pool stamps `modifiedAt` on its own clock. An optimistic capture is now stamped before any
+  instant the pool can stamp, so every answer stands against it (review #4)._
 - **Is `walk`'s item half separable from its page half?** `surfaces/reads.ts:186-213`
   interleaves the two. If separating them costs more than it removes, `walk` keeps its own
   loop over the shared predicate, and the other four paths still converge. _Resolved 2026-12-12:

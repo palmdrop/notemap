@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Item, ItemId } from "#api/types";
 import { anItem } from "#testing/pool";
+import { envelopeFor, optimisticItem } from "#capture/envelope";
 import { readBack } from "./read-back";
 import { cached, emptyState, withIds, type ClientState } from "./state";
 
@@ -101,6 +102,21 @@ describe("a read-back", () => {
 
     expect(next.items.has(ONE)).toBe(false);
     expect(next.queue.ids).toEqual(["two"]);
+  });
+
+  it("takes the pool's answer over a capture's own copy on a device whose clock runs ahead", () => {
+    const envelope = envelopeFor(
+      { channel: "web", text: "ahead" },
+      ONE,
+      "2026-08-17T12:05:00.000Z",
+      0,
+    );
+    const state = queueOf(optimisticItem(envelope));
+    const answer = anItem(ONE, { modifiedAt: "2026-08-17T12:00:01.000Z" });
+
+    const next = readBack(state, [ONE], [answer], NONE);
+
+    expect(next.items.get(ONE)).toBe(answer);
   });
 
   it("touches nothing it was not asked about", () => {

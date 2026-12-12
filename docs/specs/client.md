@@ -1510,7 +1510,9 @@ answer into the cache, and they follow different rules.
   question this client asked, and the answer may predate something the read did not see. It
   replaces the held copy only where nothing like that is waiting: not for an item with an
   operation still to send, whose own answer settles it, and not where the held copy is newer than
-  the answer. An answer that stands is settled onto the pages, as an operation's is. An item the
+  the answer. Newer is the pool's `modifiedAt`, so only the pool's stamps are compared: the copy a
+  capture draws for itself is never newer than any answer, since it was never the pool's and the
+  device's clock may run ahead of the pool's. An answer that stands is settled onto the pages, as an operation's is. An item the
   pool holds nothing for is forgotten, unless an operation still to send is about it.
 
 Every read of items is a read-back, whatever asked it: a surface's page, `item`, the watcher's
