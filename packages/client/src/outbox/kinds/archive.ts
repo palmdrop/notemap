@@ -7,6 +7,7 @@ import {
   resorted,
   sameFilter,
   processedLater,
+  unprocessed,
   withIds,
   type ClientState,
 } from "#state/state";
@@ -65,10 +66,18 @@ export function archiving(
   const wasFiltered = filtered?.ids.indexOf(operation.item) ?? -1;
 
   const restored = (current: ClientState): ClientState => {
+    const undone = unarchived(current, previous, archived);
+    // Still processed by something drawn since, a later archive among them.
+    if (!unprocessed(undone)) {
+      return resorted(
+        { ...current, items: cached(current, [undone]) },
+        operation.item,
+      );
+    }
     const held = current.filtered.queue;
     const back = {
       ...current,
-      items: cached(current, [unarchived(current, previous, archived)]),
+      items: cached(current, [undone]),
       queue: withIds(
         current.queue,
         replaced(current.queue.ids, operation.item, was),

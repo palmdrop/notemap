@@ -506,6 +506,72 @@ describe("a store that fails once the pool has taken an operation", () => {
 describe("a refusal's undo", () => {
   const refused = () => new Refused("no-such-item", "that item is not here");
 
+  const editTo = (text: string): Operation => ({
+    kind: "edit",
+    item: "one",
+    envelope: {
+      source: "web",
+      sourceItemId: text,
+      payload: { type: "note", content: { text }, metadata: {}, assets: [] },
+    },
+  });
+  const wordsOf = (state: ClientState) =>
+    state.items.get("one")?.payload.content["text"];
+
+  it("of an edit leaves a later edit's words drawn", async () => {
+    const { outbox, state, answer } = engineOver([anItem("one")]);
+
+    await outbox.enqueue(editTo("first"));
+    await outbox.enqueue(editTo("second"));
+    const draining = outbox.drain();
+    await flush();
+    answer({ error: refused() });
+    await flush();
+
+    expect(wordsOf(state.get())).toBe("second");
+
+    answer({ item: anItem("one") });
+    await draining;
+  });
+
+  it("of two edits leaves the words the pool holds", async () => {
+    const { outbox, state, answer } = engineOver([anItem("one")]);
+
+    await outbox.enqueue(editTo("first"));
+    await outbox.enqueue(editTo("second"));
+    const draining = outbox.drain();
+    await flush();
+    answer({ error: refused() });
+    await flush();
+    answer({ error: refused() });
+    await draining;
+
+    expect(wordsOf(state.get())).toBe("one");
+  });
+
+  it("of a later edit leaves the words an earlier one landed", async () => {
+    const { outbox, state, answer } = engineOver([anItem("one")]);
+    const landed = anItem("one", {
+      payload: {
+        type: "note",
+        content: { text: "first" },
+        metadata: {},
+        assets: [],
+      },
+    });
+
+    await outbox.enqueue(editTo("first"));
+    await outbox.enqueue(editTo("second"));
+    const draining = outbox.drain();
+    await flush();
+    answer({ item: landed });
+    await flush();
+    answer({ error: refused() });
+    await draining;
+
+    expect(wordsOf(state.get())).toBe("first");
+  });
+
   it("takes back its own tag and leaves a later one standing", async () => {
     const { outbox, state, answer } = engineOver([anItem("one")]);
 
@@ -597,6 +663,32 @@ describe("a refusal's undo", () => {
 
     answer({ item: anItem("one") });
     await draining;
+  });
+
+  it("of an archive leaves the row off the queue where it was archived again since", async () => {
+    const { outbox, state, sent, answer } = engineOver([anItem("one")]);
+
+    await outbox.enqueue(ARCHIVE);
+    const draining = outbox.drain();
+    await flush();
+    expect(sent).toEqual([ARCHIVE]);
+
+    // Undiscarded while the discard is on its way, so the two cannot cancel;
+    // discarded again, which cancels the undiscard and draws its own archive.
+    clock.set("2026-08-17T12:00:01.000Z");
+    await outbox.enqueue(UNARCHIVE);
+    expect(state.get().queue.ids).toEqual(["one"]);
+    clock.set("2026-08-17T12:00:02.000Z");
+    await outbox.enqueue(ARCHIVE);
+    expect(state.get().outbox.map((entry) => entry.operation.kind)).toEqual([
+      "archive",
+    ]);
+
+    answer({ error: refused() });
+    await draining;
+
+    expect(state.get().items.get("one")?.archived).toBeDefined();
+    expect(state.get().queue.ids).toEqual([]);
   });
 
   it("of an unarchive leaves a tag made after it standing", async () => {

@@ -1192,9 +1192,12 @@ pool's answer:
   takes its place — otherwise the original would keep content it never carried.
 - On a **refusal** ([http-v1.md](http-v1.md#errors)) the client rolls the operation back and
   surfaces the refusal. **The roll-back reverses that operation's own change and nothing else**
-  *(2026-12-12)*: a refused tag takes off its tag, a refused untag puts its tag back, and a refused
-  archive or unarchive puts back the archive state, each on the copy as it stands then. A second
-  operation on the same item, drawn after the refused one and still to send, stays drawn. Core reports facts, not sentences; rendering the message is the client's.
+  *(2026-12-12)*: a refused tag takes off its tag, a refused untag puts its tag back, a refused
+  archive or unarchive puts back the archive state, and a refused edit puts back the words it
+  replaced, each on the copy as it stands then. A second operation on the same item, drawn after
+  the refused one and still to send, stays drawn: a later edit's words stay, and a row archived
+  again since stays off the queue. Two refused edits leave the words the pool holds, not the
+  first refused edit's. Core reports facts, not sentences; rendering the message is the client's.
   A body the daemon could not read, `malformed-envelope`, is said by the first field its `issues`
   name — `name is empty` — whatever the request was *(2026-11-03; it said every one was a capture)*.
 - Operations against one item drain **in order**, so a `tag` never overtakes the `capture` that
