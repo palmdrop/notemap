@@ -30,6 +30,8 @@ Git
 - Branch per plan, `agent/<plan-file-stem>`. Never commit to `main` directly.
 - Keep `origin` on HTTPS — `https://github.com/palmdrop/notemap.git`. Never change it to `git@github.com:`.
 - Never force-push a branch that has an open PR.
+- Rebase onto `main`, never merge it in: a branch carries no merge commits. Rebase before its PR
+  is opened, not after.
 - Use conventional commits. Specify part of the app, i.e "feat(client): a clear statement indicating what has changed".
 
 Verification
@@ -130,6 +132,10 @@ Nothing else here is checked.
   session has an `ssh-agent`, so a push over SSH dies with `Permission denied (publickey)`.
 - Branch per plan, `agent/<plan-file-stem>`. Never commit to `main` directly.
 - Never force-push a branch that has an open PR.
+- **No merge commits.** GitHub refuses a push whose branch contains one, so a branch is brought up
+  to date by rebasing onto `main`. With no force-push once a PR is open, that rebase happens before
+  the PR opens and never after; a PR left behind `main` is fine, since CI runs on the PR merged
+  with `main`, and the squash merge does the rest.
 
 ## Verification
 
