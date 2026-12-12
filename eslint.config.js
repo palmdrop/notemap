@@ -16,6 +16,20 @@ const SUBJECTS = {
     "a subject can be ended; keep it inside observable/ and pass an Observable.",
 };
 
+const LONG_FILES = [
+  "apps/cli/src/tui/box.ts",
+  "apps/daemon/src/routes/definitions.ts",
+  "apps/ui/src/components/primitives/controls/TagSet.svelte",
+  "apps/ui/src/components/process/decision.svelte.ts",
+  "apps/ui/src/components/queue/Queue.svelte",
+  "apps/ui/src/components/routing/CandidateBrowser.svelte",
+  "packages/adapters/destination-fs/src/destination.ts",
+  "packages/adapters/store-sqlite/src/pool-store.ts",
+  "packages/client/src/client.ts",
+  "packages/client/src/state/state.ts",
+  "packages/client/src/types.ts",
+];
+
 export default tseslint.config(
   // Everything generated, none of it ours to lint: the daemon's esbuild bundle
   // and what its build copies into `public/`, the app's vite output and
@@ -65,6 +79,23 @@ export default tseslint.config(
       // origin root — two of its links leave SvelteKit for the daemon entirely.
       "svelte/no-navigation-without-resolve": "off",
     },
+  },
+  {
+    // Counted as `wc -l` counts, so the number here is the one a terminal shows.
+    files: ["**/*.ts", "**/*.svelte"],
+    ignores: ["**/*.test.ts", "**/testing/**", "tests/**", "**/migrations.ts"],
+    rules: {
+      "max-lines": [
+        "error",
+        { max: 600, skipBlankLines: false, skipComments: false },
+      ],
+    },
+  },
+  {
+    // Each is a file to split. Delete its line when it is under the limit;
+    // never add one.
+    files: LONG_FILES,
+    rules: { "max-lines": "off" },
   },
   {
     // Core carries @types/node for runtime types such as AbortSignal, so the
