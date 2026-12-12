@@ -6,6 +6,8 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 
+import { ALIASES } from "./aliases.js";
+
 /** The workspace root, so one `.env` answers for every package that wants it. */
 const envDir = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -25,10 +27,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       tailwindcss(),
       sveltekit({
-        alias: {
-          $components: "./src/components",
-          $testing: "./src/testing",
-        },
+        alias: ALIASES,
         compilerOptions: {
           // Force runes mode for the project, except for libraries. Can be removed in svelte 6.
           runes: ({ filename }) =>
