@@ -86,6 +86,11 @@ The action watcher keeps `watching`.
 
 6. **A changed pool identity drops destinations, templates and tags too**, as `client.md` and
    ADR 23 say. `rebuilt()` follows the spec, and the spec does not change.
+7. **An answer that lands draws what is still to send over it** *(decided 2026-12-12, option (a),
+   from the review's finding 15)*. Where an operation lands while others on the same item are
+   still to send, the cache draws the pool's answer with their optimistic changes applied again on
+   top, in outbox order, by each kind's own apply. A read-back still never replaces a copy with
+   operations still to send.
 
 ---
 

@@ -11,6 +11,7 @@ import {
   type OperationId,
   type PendingOperation,
 } from "./operations";
+import { redrawn } from "./redrawn";
 import { applyOperation, opposes, targetsOf } from "./registry";
 
 export type Outbox = {
@@ -273,7 +274,10 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     // optimistic copy stands until something reads the item again.
     const settled = (state: ClientState): ClientState => {
       try {
-        return landed.settle(state, revert);
+        return redrawn(
+          landed.settle(state, revert),
+          targetsOf(entry.operation),
+        );
       } catch (error) {
         deps.report(error);
         return state;

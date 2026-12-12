@@ -1215,8 +1215,9 @@ exactly when it is needed.
 **Draining and reconciliation.** An operation is applied optimistically, then confirmed against the
 pool's answer:
 
-- On success the client replaces its optimistic state with what the pool returned. The pool is
-  authoritative; the optimistic copy was a guess held only until the truth arrived. **A guess the
+- On success the client replaces its optimistic state with what the pool returned, and draws what
+  is still to send about the item over it again ([how the cache is written](#how-the-cache-is-written)).
+  The pool is authoritative; the optimistic copy was a guess held only until the truth arrived. **A guess the
   pool answered differently is reversed first** (added 2026-08-17): an `edit` is drawn as an
   amendment, and where the pool recorded a revision the amendment is undone before the revision
   takes its place — otherwise the original would keep content it never carried.
@@ -1523,7 +1524,11 @@ answer into the cache, and they follow different rules.
 
 - **An operation's own answer is settled.** The pool replied to something this client sent, so
   the answer replaces the optimistic copy and the item goes onto every page it belongs on and off
-  every page it does not ([draining and reconciliation](#the-outbox)).
+  every page it does not ([draining and reconciliation](#the-outbox)). **Every operation about the
+  item still to send is then drawn over the answer again** *(2026-12-12)*, in the order they were
+  made, each as it was drawn when made: the answer predates them, and an edit queued behind a tag
+  keeps its words when the tag lands. The same holds for a routing answer that hands back items,
+  such as a cancel of many. A refusal of one drawn again still takes back only its own change.
 - **What a read answers is a read-back** ([CONTEXT.md](../../CONTEXT.md)). The pool answered a
   question this client asked, and the answer may predate something the read did not see. It
   replaces the held copy only where nothing like that is waiting: not for an item with an

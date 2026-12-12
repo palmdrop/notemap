@@ -1339,3 +1339,38 @@ describe("one operation drained", () => {
     await client.drained("never-queued");
   });
 });
+
+describe("routing answers landing over what is still to send", () => {
+  it("keeps an unsent tag drawn over the items a cancel gave back", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((done) => (release = done));
+    const { client, transport } = clientOver(async (request) => {
+      const route = routeOf(request);
+      if (route === "GET /v1/queue")
+        return json(200, { values: [anItem("one")] });
+      if (route === "POST /v1/items/one/tag") {
+        await gate;
+        return json(200, anItem("one"));
+      }
+      if (route === "POST /v1/routing/cancel")
+        return json(200, {
+          values: [{ record: "r1", outcome: "cancelled", item: anItem("one") }],
+        });
+      return json(200, { values: [] });
+    });
+    await client.loadQueue();
+
+    await client.tag("one", "reading");
+    await until(() =>
+      transport.sent.some((one) => routeOf(one) === "POST /v1/items/one/tag"),
+    );
+    await client.routing.cancelMany(["r1"]);
+
+    expect(read(client.held("one"))?.tags?.map((tag) => tag.name)).toEqual([
+      "reading",
+    ]);
+
+    release();
+    await client.drain();
+  });
+});

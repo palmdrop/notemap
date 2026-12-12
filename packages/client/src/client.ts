@@ -25,6 +25,7 @@ import { createTemplates } from "./templates/templates";
 import { createOutbox, LEASE_MS } from "#outbox/outbox";
 import { sendOperation } from "#outbox/registry";
 import { classifies, type OperationId } from "#outbox/operations";
+import { redrawn } from "#outbox/redrawn";
 import { editing, undrained, waiting } from "#outbox/undrained";
 import { reachability } from "./pool/reachability";
 import type { Transport } from "#ports/transport";
@@ -816,7 +817,12 @@ export function createClient(config: ClientConfig): Client {
         }),
       landed: (items) =>
         after(() => {
-          state.update((current) => items.reduce(settle, current));
+          state.update((current) =>
+            redrawn(
+              items.reduce(settle, current),
+              items.map((item) => item.id),
+            ),
+          );
           counts.stale();
         }),
       reread: async (item) => {

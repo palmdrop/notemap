@@ -34,7 +34,12 @@ function unarchived(current: ClientState, previous: Item, drawn: Item): Item {
   if (held === undefined) return previous;
 
   const { archived, ...rest } = held;
-  const kept = archived === drawn.archived ? previous.archived : archived;
+  // By value: drawn again over a later answer, it is an equal copy.
+  const ours =
+    archived !== undefined &&
+    archived.archivedAt === drawn.archived?.archivedAt &&
+    archived.reason === drawn.archived.reason;
+  const kept = ours ? previous.archived : archived;
   return {
     ...rest,
     ...(kept === undefined ? {} : { archived: kept }),
