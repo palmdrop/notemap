@@ -227,7 +227,9 @@ describe("checkSpec", () => {
 
   it("ignores one in a fence, and the word in a sentence", () => {
     assert.deepEqual(
-      rules(checkSpec("s.md", "```\n**Shipped**:\n```\nWhat shipped is history.")),
+      rules(
+        checkSpec("s.md", "```\n**Shipped**:\n```\nWhat shipped is history."),
+      ),
       [],
     );
   });
