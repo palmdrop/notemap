@@ -1,9 +1,9 @@
 # The store's migrations start from a baseline
 
 **Date**: 2026-12-12
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/core.md`
-**Closed**:
+**Closed**: 2026-12-13
 
 ---
 
@@ -86,21 +86,21 @@ Depends on Phase 1 showing no difference.
 - [x] Verify: `pnpm check` and `pnpm test:stack` _(2026-12-13)_
 - [x] Commit _(2026-12-13)_
 
-### Phase 3: upgrade a copy of the live pool
+### Phase 3: upgrade the live pool
 
 Depends on Phase 2.
 
-- [ ] **The developer** starts the branch's daemon against a second copy of the live pool, plus a
-      copy of its `auth.db`, `assets/` and `pool-mirror/`, from a command this plan's implementer
-      writes out, and shares the script's output from before and after. No agent opens the copy.
-      Check:
-  - `user_version` is still 37;
-  - the description script's output is unchanged;
-  - item, action, asset and routing-record counts match the copy before the start;
-  - the feed and the queue read the same first pages as the live daemon;
-  - a capture, a tag and a delivery to a filesystem destination all work.
-- [ ] Record the counts, before and after, in the PR
-- [ ] Commit, open the PR, review it with an Opus reviewer into `docs/reviews/`, resolve
+- [-] Upgrade a copy of the live pool on a scratch volume with no route out, and compare its
+      description and counts before and after _(dropped 2026-12-13 by the developer: what it would
+      prove was already proven. The live schema matched the old 37 in Phase 1, the baseline is
+      tested to describe identically to them, and a pool at 37 is tested to run nothing on open,
+      by the file's hash. What was left, whether the new daemon starts on real data, a backup and
+      a rollback cover. Nothing migrates, so the previous image still opens the pool.)_
+- [x] **The developer** backed up the whole volume with the daemon stopped, then started an image
+      built from this branch on the live pool. It opened the pool with no refusal and no errors in
+      the logs. Tagging, routing, the queue and the feed all worked as before _(2026-12-13)_
+- [x] Commit, open the PR, review it with an Opus reviewer into `docs/reviews/`, resolve
+      _(2026-12-13, #152)_
 
 ---
 
