@@ -48,3 +48,6 @@ run anywhere real is ever edited; a new statement goes in a new migration.
 
 `src/testing/schema-v37.txt` is the description `scripts/describe-schema.ts` gives of a pool
 migrated through the 37 the baseline replaced, and the baseline is tested to describe identically.
+It was generated from `e79f4dc4`'s migrations, and that commit is the only valid source for
+regenerating it, should `describe()`'s output change. Never regenerate it from `BASELINE`: the test
+would then compare the baseline with itself.
