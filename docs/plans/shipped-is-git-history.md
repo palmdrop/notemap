@@ -26,7 +26,7 @@ not rewritten; git history keeps it.
 
 ### Phase 0: branch and plan
 
-- [x] Create branch `agent/changelog-from-git` _(2026-12-13)_
+- [x] Create branch `agent/shipped-is-git-history` _(2026-12-13)_
 - [x] Commit this plan _(2026-12-13)_
 
 ### Phase 1: the specs lose their Shipped lists
