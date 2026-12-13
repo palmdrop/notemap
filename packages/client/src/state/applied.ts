@@ -1,3 +1,4 @@
+import type { ItemId } from "#api/types";
 import type { ClientState } from "./state";
 
 export type Undo = (state: ClientState) => ClientState;
@@ -10,6 +11,8 @@ export type Undo = (state: ClientState) => ClientState;
 export type Applied = {
   readonly state: ClientState;
   readonly undo: Undo;
+  /** By item, for an operation about several: what takes back each one's own drawing. */
+  readonly parts?: ReadonlyMap<ItemId, Undo>;
 };
 
 export function unchanged(state: ClientState): Applied {

@@ -1,4 +1,4 @@
-import type { Item, ItemId } from "@notemap/client";
+import type { Item, ItemId, OperationId } from "@notemap/client";
 import { saidBy } from "@notemap/client";
 
 import type { Supplied } from "$lib/asked";
@@ -159,8 +159,10 @@ export class Editing {
       // Read before anything is attached: an edit that says nothing new sends
       // its waiting tags and names no asset, so there is nothing to hold.
       if (!this.#rewritten) {
-        for (const tag of waiting) await client.tag(id, tag, given[tag]);
-        this.#sent(id, waiting);
+        const operations: (OperationId | undefined)[] = [];
+        for (const tag of waiting)
+          operations.push(await client.tag(id, tag, given[tag]));
+        this.#sent(id, waiting, operations);
         return true;
       }
 
@@ -243,9 +245,21 @@ export class Editing {
     for (const asset of fresh) await client.detach(asset).catch(() => {});
   }
 
-  #sent(id: ItemId, waiting: readonly string[]): void {
+  #sent(
+    id: ItemId,
+    waiting: readonly string[],
+    /** Each tag's own operation, where each went alone rather than with an edit. */
+    operations?: readonly (OperationId | undefined)[],
+  ): void {
     this.#close();
-    for (const tag of waiting) void sayItFired(id, tag);
+    waiting.forEach((tag, at) => {
+      if (operations === undefined) {
+        void sayItFired(id, tag);
+        return;
+      }
+      const operation = operations[at];
+      if (operation !== undefined) void sayItFired(id, tag, operation);
+    });
   }
 }
 

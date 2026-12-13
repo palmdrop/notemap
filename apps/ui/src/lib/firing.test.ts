@@ -1,9 +1,9 @@
 import { afterEach, expect, test, vi } from "vitest";
 
-import { anItem, json, routeOf } from "@notemap/client/testing";
+import { anItem, json, read, routeOf } from "@notemap/client/testing";
 
 import { asked, client, pool } from "$testing/pool";
-import { sayItFired } from "./firing";
+import { sayItFired, tagged } from "./firing";
 import { firings } from "./firings.svelte";
 
 const RESEARCH = {
@@ -156,6 +156,30 @@ test("a trigger tag that fired nothing lets its item go", async () => {
   await vi.advanceTimersByTimeAsync(5_000);
   await saying;
 
+  expect(firings.open).toEqual([]);
+  expect(firings.awaited).toEqual([]);
+});
+
+test("a trigger tag that cancelled out against an untag waits for nothing and draws no older route", async () => {
+  const transport = pool((request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/templates") return json(200, { values: [RESEARCH] });
+    if (route === "GET /v1/items/one/routing")
+      return json(200, { values: [pending("one")] });
+    return json(200, { values: [] });
+  });
+  await client.templates.load();
+  transport.unreachable(true);
+  await client.probe();
+  await client.drain();
+
+  await client.untag("one", "route/research");
+  await client.drain();
+  transport.unreachable(false);
+  await tagged("one", "route/research");
+
+  expect(read(client.outbox)).toEqual([]);
+  expect(asked().filter((route) => route.endsWith("/routing"))).toEqual([]);
   expect(firings.open).toEqual([]);
   expect(firings.awaited).toEqual([]);
 });

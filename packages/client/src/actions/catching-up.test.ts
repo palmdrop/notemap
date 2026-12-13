@@ -536,6 +536,7 @@ describe("what arrived from elsewhere", () => {
           anAction("a1", "captured", "filed"),
           anAction("a0", "captured"),
         ],
+        feed: { values: [anItem("two"), anItem("one")] },
         items: { filed: fresh("filed", { routing: ROUTED }) },
       }),
     );
@@ -546,7 +547,7 @@ describe("what arrived from elsewhere", () => {
     await turn();
 
     expect(ids(read(client.queue))).toEqual(["one", "two"]);
-    expect(ids(read(client.feed))).toEqual(["filed"]);
+    expect(ids(read(client.feed))).toEqual(["filed", "two", "one"]);
     stop();
   });
 
@@ -773,6 +774,546 @@ describe("what arrived from elsewhere", () => {
     await turn();
 
     expect(ids(read(client.feed))).toEqual(["one", "two"]);
+    stop();
+  });
+});
+
+describe("an operation another process over the store sends", () => {
+  /**
+   * Two processes over one store and one pool. The first sends a tag the pool
+   * routes `one` by, and its request waits until released.
+   */
+  function sharing() {
+    const store = createMemoryStore();
+    let routed = false;
+    let release = () => {};
+    const gate = new Promise<void>((done) => (release = done));
+
+    const answering: Handler = async (request) => {
+      const route = routeOf(request);
+      if (route === "GET /v1/queue")
+        return json(200, {
+          values: routed ? [anItem("two")] : [anItem("one"), anItem("two")],
+        });
+      if (route === "POST /v1/items/one/tag") {
+        await gate;
+        routed = true;
+        return json(200, anItem("one", { routing: ROUTED }));
+      }
+      if (route === "GET /v1/items/one")
+        return json(200, anItem("one", { routing: ROUTED }));
+      if (route === "GET /v1/items") {
+        const asked = new URL(request.url).searchParams.getAll("id");
+        return json(200, {
+          values: asked.includes("one")
+            ? [anItem("one", { routing: ROUTED })]
+            : [],
+        });
+      }
+      return json(200, { values: [] });
+    };
+
+    const first = clientOver(answering, store);
+    const second = clientOver(answering, store);
+    return { first, second, release };
+  }
+
+  it("is read back when it leaves this outbox, so the row it processed leaves this queue", async () => {
+    const { first, second, release } = sharing();
+    await second.client.enter("queue");
+    expect(ids(read(second.client.queue))).toEqual(["one", "two"]);
+
+    await first.client.tag("one", "route/vault");
+    await vi.waitFor(() => {
+      expect(
+        first.transport.sent.some(
+          (one) => routeOf(one) === "POST /v1/items/one/tag",
+        ),
+      ).toBe(true);
+    });
+
+    // Read back from the store while the first process holds its lease.
+    await second.client.drain();
+    expect(read(second.client.outbox)).toHaveLength(1);
+
+    release();
+    await first.client.drain();
+    await second.client.drain();
+
+    expect(read(second.client.outbox)).toEqual([]);
+    expect(
+      second.transport.sent.some((one) =>
+        routeOf(one).startsWith("GET /v1/items"),
+      ),
+    ).toBe(true);
+    expect(ids(read(second.client.queue))).toEqual(["two"]);
+  });
+});
+
+describe("a batch another process over the store sends", () => {
+  it("is read back in as few reads as the pool allows when it leaves", async () => {
+    const store = createMemoryStore();
+    const items = Array.from({ length: 150 }, (_, at) => `item-${String(at)}`);
+    let release = () => {};
+    const gate = new Promise<void>((done) => (release = done));
+    const answering: Handler = async (request) => {
+      const route = routeOf(request);
+      if (route === "POST /v1/batches") {
+        await gate;
+        const body = (await request.clone().json()) as { batch: string };
+        return json(200, { batch: body.batch, values: [] });
+      }
+      if (route === "GET /v1/items") {
+        const asked = new URL(request.url).searchParams.getAll("id");
+        return json(200, { values: asked.map((id) => anItem(id)) });
+      }
+      return json(200, { values: [] });
+    };
+    const first = clientOver(answering, store);
+    const second = clientOver(answering, store);
+
+    await first.client.batch(items, { kind: "archive" });
+    await vi.waitFor(() => {
+      expect(
+        first.transport.sent.some((one) => routeOf(one) === "POST /v1/batches"),
+      ).toBe(true);
+    });
+    await second.client.drain();
+    expect(read(second.client.outbox)).toHaveLength(1);
+
+    release();
+    await first.client.drain();
+    await second.client.drain();
+
+    expect(itemsAsked(second.transport.sent).map((ids) => ids.length)).toEqual([
+      100, 50,
+    ]);
+  });
+});
+
+describe("a read of many items another process left behind", () => {
+  it("changes nothing where any part of it fails", async () => {
+    const store = createMemoryStore();
+    const items = Array.from({ length: 150 }, (_, at) => `item-${String(at)}`);
+    let release = () => {};
+    const gate = new Promise<void>((done) => (release = done));
+    let landed = false;
+    const answering: Handler = async (request) => {
+      const route = routeOf(request);
+      if (route === "POST /v1/batches") {
+        await gate;
+        landed = true;
+        const body = (await request.clone().json()) as { batch: string };
+        return json(200, { batch: body.batch, values: [] });
+      }
+      if (route === "GET /v1/items") {
+        const asked = new URL(request.url).searchParams.getAll("id");
+        if (landed && asked.includes("item-120"))
+          return json(500, { error: { code: "internal" } });
+        return json(200, {
+          values: asked.map((id) =>
+            anItem(
+              id,
+              landed
+                ? {
+                    modifiedAt: "2026-09-08T11:00:00.000Z",
+                    archived: { archivedAt: "2026-09-08T11:00:00.000Z" },
+                  }
+                : {},
+            ),
+          ),
+        });
+      }
+      return json(200, { values: [] });
+    };
+    const first = clientOver(answering, store);
+    const second = clientOver(answering, store);
+    await second.client.hold(items);
+
+    await first.client.batch(items, { kind: "archive" });
+    await vi.waitFor(() => {
+      expect(
+        first.transport.sent.some((one) => routeOf(one) === "POST /v1/batches"),
+      ).toBe(true);
+    });
+    await second.client.drain();
+
+    release();
+    await first.client.drain();
+    await second.client.drain();
+
+    expect(read(second.client.outbox)).toEqual([]);
+    expect(
+      items.filter(
+        (id) => read(second.client.held(id))?.archived !== undefined,
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("a catch-up longer than one page", () => {
+  it("reads the queue again, so a row an action older than the page processed leaves", async () => {
+    vi.useFakeTimers();
+    const newest = Array.from({ length: 25 }, (_, at) =>
+      anAction(`b${String(29 - at)}`, "tagged", "two", {
+        tag: `t${String(at)}`,
+      }),
+    );
+    let turns = 0;
+    let routed = false;
+    const { client, transport } = clientOver((request) => {
+      const route = routeOf(request);
+      if (route === "GET /v1/queue")
+        return json(200, {
+          values: routed ? [anItem("two")] : [anItem("one"), anItem("two")],
+        });
+      if (route === "GET /v1/actions") {
+        turns += 1;
+        if (turns === 1)
+          return json(200, { values: [anAction("a0", "captured")] });
+        routed = true;
+        return json(200, {
+          values: newest,
+          next: "/v1/actions?after=2026-09-08T10:00:00.000Z,b5",
+        });
+      }
+      return json(200, { values: [] });
+    });
+    await client.enter("queue");
+    expect(ids(read(client.queue))).toEqual(["one", "two"]);
+    const queueReads = () =>
+      transport.sent.filter((request) => routeOf(request) === "GET /v1/queue")
+        .length;
+    const before = queueReads();
+
+    const heard: ActionsSince[] = [];
+    const stop = watch(client, heard);
+    await turn();
+
+    expect(heard.at(-1)?.more).toBe(true);
+    expect(queueReads()).toBe(before + 1);
+    expect(ids(read(client.queue))).toEqual(["two"]);
+    stop();
+  });
+
+  it("reads nothing again where the read reached its mark", async () => {
+    vi.useFakeTimers();
+    const { client, transport } = clientOver(
+      pool(
+        anAction("a1", "tagged", "two", { tag: "idea" }),
+        anAction("a0", "captured"),
+      ),
+    );
+    await client.enter("queue");
+    const queueReads = () =>
+      transport.sent.filter((request) => routeOf(request) === "GET /v1/queue")
+        .length;
+    const before = queueReads();
+
+    const stop = watch(client);
+    await turn();
+
+    expect(queueReads()).toBe(before);
+    stop();
+  });
+});
+
+describe("a catch-up longer than one page, over a queue walked deep", () => {
+  const minute = (at: number) =>
+    `2026-08-17T${String(10 + Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}:00.000Z`;
+  const row = (at: number) =>
+    anItem(`row-${String(at).padStart(2, "0")}`, { createdAt: minute(at) });
+
+  /**
+   * A queue of `held()` rows read oldest first, 25 to a page, and a log whose
+   * second read misses the mark. `slow` holds a read of the page after the
+   * named row until released.
+   */
+  function deep(held: () => readonly Item[], slow?: string) {
+    let turns = 0;
+    let release = () => {};
+    const gate = new Promise<void>((done) => (release = done));
+    const newest = Array.from({ length: 25 }, (_, at) =>
+      anAction(`b${String(at)}`, "tagged", "elsewhere", { tag: "t" }),
+    );
+    const handler: Handler = async (request) => {
+      const route = routeOf(request);
+      if (route === "GET /v1/actions") {
+        turns += 1;
+        return json(
+          200,
+          turns === 1
+            ? { values: [anAction("a0", "captured")] }
+            : {
+                values: newest,
+                next: "/v1/actions?after=2026-09-08T10:00:00.000Z,b24",
+              },
+        );
+      }
+      if (route === "GET /v1/queue") {
+        const url = new URL(request.url);
+        const after = url.searchParams.get("after");
+        const tag = url.searchParams.getAll("tag");
+        if (slow !== undefined && after?.endsWith(`,${slow}`)) await gate;
+        const kept = held().filter((item) =>
+          tag.every((name) => item.tags?.some((one) => one.name === name)),
+        );
+        const from =
+          after === null
+            ? 0
+            : kept.findIndex((item) => after.endsWith(`,${item.id}`)) + 1;
+        const values = kept.slice(from, from + 25);
+        const last = values.at(-1);
+        return json(200, {
+          values,
+          ...(from + 25 < kept.length && last !== undefined
+            ? { next: `/v1/queue?after=${last.createdAt},${last.id}` }
+            : {}),
+        });
+      }
+      return json(200, { values: [] });
+    };
+    return { handler, release };
+  }
+
+  it("keeps the rows walked below the fresh first page", async () => {
+    vi.useFakeTimers();
+    let rows = Array.from({ length: 60 }, (_, at) => row(at));
+    const { handler } = deep(() => rows);
+    const { client } = clientOver(handler);
+    await client.enter("queue");
+    await client.loadQueue();
+    await client.loadQueue();
+    expect(read(client.queue).items).toHaveLength(60);
+
+    const stop = watch(client);
+    rows = rows.filter((item) => item.id !== "row-03");
+    await turn();
+
+    const after = ids(read(client.queue));
+    expect(after).toHaveLength(59);
+    expect(after).not.toContain("row-03");
+    expect(after.at(-1)).toBe("row-59");
+    stop();
+  });
+
+  it("leaves no gap where a page was still being read as the head was read again", async () => {
+    vi.useFakeTimers();
+    const rows = Array.from({ length: 60 }, (_, at) => row(at));
+    const { handler, release } = deep(() => rows, "row-49");
+    const { client } = clientOver(handler);
+    await client.enter("queue");
+    await client.loadQueue();
+    const third = client.loadQueue();
+    await quiet();
+
+    const stop = watch(client);
+    await turn();
+    release();
+    await third;
+    await quiet();
+
+    expect(ids(read(client.queue))).toEqual(rows.map((item) => item.id));
+    stop();
+  });
+
+  it("reads the whole feed kept beside a filtered one again", async () => {
+    vi.useFakeTimers();
+    const tagged = {
+      name: "idea",
+      by: { kind: "person" },
+      addedAt: minute(0),
+    } as const;
+    let rows = Array.from({ length: 30 }, (_, at) =>
+      at % 2 === 0 ? { ...row(at), tags: [tagged] } : row(at),
+    );
+    const { handler: queue } = deep(() => rows);
+    const { client } = clientOver(async (request) => {
+      if (routeOf(request) !== "GET /v1/feed") return queue(request);
+      const tag = new URL(request.url).searchParams.getAll("tag");
+      const kept = [...rows]
+        .reverse()
+        .filter((item) =>
+          tag.every((name) => item.tags?.some((one) => one.name === name)),
+        );
+      return json(200, {
+        values: kept.slice(0, 25),
+        next: "/v1/feed?after=x,y",
+      });
+    });
+    await client.enter("feed");
+    expect(ids(read(client.feed))).toContain("row-29");
+    await client.enter("feed", undefined, { tags: ["idea"] });
+
+    const stop = watch(client);
+    rows = rows.filter((item) => item.id !== "row-29");
+    await turn();
+    await client.enter("feed", undefined, {});
+
+    expect(ids(read(client.feed))).not.toContain("row-29");
+    stop();
+  });
+});
+
+describe("a page read on across a catch-up longer than one page", () => {
+  const minute = (at: number) =>
+    `2026-08-17T${String(10 + Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}:00.000Z`;
+  const row = (at: number, id = `row-${String(at).padStart(2, "0")}`) =>
+    anItem(id, { createdAt: minute(at), processedAt: minute(at) });
+
+  type Gates = Map<string, Promise<void>>;
+
+  /**
+   * A surface of `held()` rows, 25 to a page, ordered by `rank`. A read whose
+   * position ends in a key of `gates`, or the head under "head", waits for it.
+   * The log's second read misses the mark.
+   */
+  function gated(
+    route: "GET /v1/queue" | "GET /v1/feed",
+    held: () => readonly Item[],
+    gates: Gates,
+  ): Handler {
+    let turns = 0;
+    const newest = Array.from({ length: 25 }, (_, at) =>
+      anAction(`b${String(at)}`, "tagged", "elsewhere", { tag: "t" }),
+    );
+    return async (request) => {
+      const asked = routeOf(request);
+      if (asked === "GET /v1/actions") {
+        turns += 1;
+        return json(
+          200,
+          turns === 1
+            ? { values: [anAction("a0", "captured")] }
+            : {
+                values: newest,
+                next: "/v1/actions?after=2026-09-08T10:00:00.000Z,b24",
+              },
+        );
+      }
+      if (asked !== route) return json(200, { values: [] });
+      const after = new URL(request.url).searchParams.get("after");
+      const key = after === null ? "head" : after.slice(after.indexOf(",") + 1);
+      await gates.get(key);
+      const kept = held();
+      const from =
+        after === null
+          ? 0
+          : kept.findIndex((item) => after.endsWith(`,${item.id}`)) + 1;
+      const values = kept.slice(from, from + 25);
+      const last = values.at(-1);
+      return json(200, {
+        values,
+        ...(from + 25 < kept.length && last !== undefined
+          ? {
+              next: `${route.slice(4)}?after=${route === "GET /v1/feed" ? last.processedAt : last.createdAt},${last.id}`,
+            }
+          : {}),
+      });
+    };
+  }
+
+  function gate(gates: Gates, key: string): () => void {
+    let open = () => {};
+    gates.set(key, new Promise<void>((done) => (open = done)));
+    return () => {
+      gates.delete(key);
+      open();
+    };
+  }
+
+  it("keeps a row new on the first page when a page read before it lands after", async () => {
+    vi.useFakeTimers();
+    let rows = Array.from({ length: 60 }, (_, at) => row(at));
+    const gates: Gates = new Map();
+    const { client } = clientOver(gated("GET /v1/queue", () => rows, gates));
+    await client.enter("queue");
+    await client.loadQueue();
+    const third = gate(gates, "row-49");
+    const reading = client.loadQueue();
+    await quiet();
+
+    const fresh = {
+      ...row(2),
+      id: "row-02b",
+      createdAt: "2026-08-17T10:02:30.000Z",
+    };
+    rows = [...rows.slice(0, 3), fresh, ...rows.slice(3)];
+    const stop = watch(client);
+    await turn();
+    expect(ids(read(client.queue))).toContain("row-02b");
+
+    third();
+    await reading;
+    await quiet();
+
+    expect(ids(read(client.queue))).toEqual(rows.map((item) => item.id));
+    stop();
+  });
+
+  it("keeps a row the first page moved in its new place when a page read before it lands after", async () => {
+    vi.useFakeTimers();
+    let rows = Array.from({ length: 60 }, (_, at) => row(59 - at));
+    const gates: Gates = new Map();
+    const { client } = clientOver(gated("GET /v1/feed", () => rows, gates));
+    await client.enter("feed", "newest-first", {}, "processed");
+    await client.loadFeed();
+    const third = gate(gates, "row-10");
+    const reading = client.loadFeed();
+    await quiet();
+
+    const moved = { ...row(40), processedAt: "2026-08-17T12:00:00.000Z" };
+    rows = [moved, ...rows.filter((item) => item.id !== "row-40")];
+    const stop = watch(client);
+    await turn();
+    expect(ids(read(client.feed))[0]).toBe("row-40");
+
+    third();
+    await reading;
+    await quiet();
+
+    const after = ids(read(client.feed));
+    expect(after[0]).toBe("row-40");
+    expect(after.filter((id) => id === "row-40")).toHaveLength(1);
+    expect(after).toHaveLength(60);
+    stop();
+  });
+
+  it("drops nothing from a page read on after a late page lands, while the head is still being read", async () => {
+    vi.useFakeTimers();
+    let rows = Array.from({ length: 80 }, (_, at) => row(at));
+    const gates: Gates = new Map();
+    const { client } = clientOver(gated("GET /v1/queue", () => rows, gates));
+    await client.enter("queue");
+    await client.loadQueue();
+    const third = gate(gates, "row-49");
+    const reading = client.loadQueue();
+    await quiet();
+
+    const fresh = {
+      ...row(2),
+      id: "row-02b",
+      createdAt: "2026-08-17T10:02:30.000Z",
+    };
+    rows = [...rows.slice(0, 3), fresh, ...rows.slice(3)];
+    const head = gate(gates, "head");
+    const stop = watch(client);
+    await turn();
+
+    third();
+    await reading;
+    await quiet();
+    const fourth = gate(gates, "row-74");
+    const scrolled = client.loadQueue();
+    await quiet();
+
+    head();
+    await quiet();
+    fourth();
+    await scrolled;
+    await quiet();
+
+    expect(ids(read(client.queue))).toEqual(rows.map((item) => item.id));
     stop();
   });
 });

@@ -48,7 +48,8 @@ export function watching(
    * however many shells are listening — and not at all while nobody is, the
    * watcher being built by the first `watch()`.
    */
-  applied?: (actions: readonly Action[]) => readonly ItemId[],
+  applied?: (actions: readonly Action[], more: boolean) => readonly ItemId[],
+  report: (error: unknown) => void = () => undefined,
 ): Watching {
   const every = gates.every ?? STEADY;
 
@@ -91,6 +92,19 @@ export function watching(
       : { actions: values.slice(0, at).reverse(), more: false };
   }
 
+  /** The mark has moved past these, so a failure to apply them is said rather than retried. */
+  function appliedOf(
+    actions: readonly Action[],
+    more: boolean,
+  ): readonly ItemId[] {
+    try {
+      return applied?.(actions, more) ?? [];
+    } catch (error) {
+      report(error);
+      return [];
+    }
+  }
+
   async function ask(): Promise<void> {
     if (stopped || asking) return;
 
@@ -105,8 +119,10 @@ export function watching(
       mark = positionOf(newest);
 
       if (said !== undefined && said.actions.length > 0) {
-        const arrived = applied?.(said.actions) ?? [];
-        reported.next({ ...said, arrived });
+        reported.next({
+          ...said,
+          arrived: appliedOf(said.actions, said.more),
+        });
       }
     } catch {
       // A pool that did not answer says nothing rather than something wrong.

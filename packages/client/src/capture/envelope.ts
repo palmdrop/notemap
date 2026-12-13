@@ -43,6 +43,13 @@ export function envelopeFor(
   };
 }
 
+/**
+ * Before any instant the pool stamps. The copy drawn for a capture was never
+ * the pool's, and its device's clock may run ahead of the pool's, so every
+ * answer the pool gives for it must stand against it.
+ */
+const NEVER_ANSWERED = "1970-01-01T00:00:00.000Z";
+
 export function optimisticItem(envelope: CaptureEnvelope): Item {
   return {
     id: envelope.id,
@@ -58,7 +65,7 @@ export function optimisticItem(envelope: CaptureEnvelope): Item {
     ...(envelope.utcOffset === undefined
       ? {}
       : { utcOffset: envelope.utcOffset }),
-    modifiedAt: envelope.capturedAt,
+    modifiedAt: NEVER_ANSWERED,
     processedAt: envelope.capturedAt,
     revisedInto: [],
   };

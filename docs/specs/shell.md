@@ -4,6 +4,12 @@
 **Last updated**: 2026-12-12
 **Shipped**:
 
+- 2026-12-12 — **A trigger tag's route is drawn once the tag itself is answered**, not once
+  everything on the item has been sent, so a tag put on after it no longer holds back the window.
+  A queue the log missed more than a page of has its first page read again; every row walked keeps
+  its place, its mark and its selection.
+  ([plan](../plans/client-cache-and-catching-up.md))
+
 - 2026-12-12 — **A note's markdown never loads an image.** An image is drawn as a link to its
   address, and a link preview leaves it out, so opening a row no longer fetches from a third party. ([plan](../plans/audit-2026-12.md))
 
@@ -1639,7 +1645,9 @@ item as the shell holds it now**, so a tag put on it in its window — a second 
 often — is drawn on it and in its tag sheet; it was drawn from what the list last held, and a
 tag put on after it left showed only after a reload. **And the row is kept while its route is
 made**: from the moment a route by hand is asked for, or a trigger tag is put on it or sent with
-it, however long the outbox takes to send it, until the shell has named the route.
+it, however long the outbox takes to send it, until the shell has named the route — which it
+does once the trigger tag itself has been answered, whatever else on the item is still to send
+*(2026-12-12)*.
 The pool takes the item off the queue first, and a row dropped meanwhile and drawn again shut
 whatever was open on it, its tag sheet among them, and a capture sent with a trigger tag was gone
 before its window began. A tag that fired nothing lets the row go. *(Amended 2026-12-11; held from
@@ -3246,8 +3254,15 @@ line. But the log is polled on the reachability probe's own tempo, which is **lo
 a fired template waits out** — so a line that only ever waited for it would offer the cancel with
 most of the window already spent. So the shell that did the tagging draws the route as soon as it
 can name the record, which it asks the pool for once what carried the tag has reached it — a tag
-or capture waiting in the outbox is not the pool's yet *(amended 2026-12-10)* — and reads the
-item's log once for when its window closes; the log's own entry then opens the same route and adds nothing, and one that has already
+or capture waiting in the outbox is not the pool's yet *(amended 2026-12-10)*. **What carried a tag
+put on by itself is that tag's own operation** *(2026-12-12)*, waited for by its id from the gesture
+on, so a second tag put on the item after it and still unsent does not hold back the route; a tag
+carried by a capture or an edit waits for the item to have nothing left to send. Out of reach, the
+wait lasts until the outbox drains, and the row is held all that while, which is where the queue
+draws it anyway with its tag still to send; the shell never closes its client, so nothing it waits
+on is left unanswered. A tag that
+cancelled out against an untag still to send, or lost to a newer one, sent nothing, and no route is
+looked for. It reads the item's log once for when its window closes; the log's own entry then opens the same route and adds nothing, and one that has already
 ended stays ended. This is the shell drawing what it just did; it is not the shell deciding what
 happened, and nothing here writes.
 

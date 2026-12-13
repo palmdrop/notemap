@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ItemId, RoutingRecord } from "#api/types";
 import { anItem } from "#testing/pool";
+import { withBatch } from "./batches";
 import {
   arrived,
   belongs,
@@ -15,7 +16,8 @@ import {
   heard,
   isWhole,
   processed,
-  reconciled,
+  rebuilt,
+  placed,
   resorted,
   sameFilter,
   processedLater,
@@ -343,7 +345,7 @@ describe("a page read by when items were processed", () => {
       };
     };
     const settled = (state: ClientState) =>
-      reconciled(
+      placed(
         { ...state, items: cached(state, [processedLater(TWO, minute(30))]) },
         TWO.id,
       ).feed.ids;
@@ -393,5 +395,17 @@ describe("a page read by when items were processed", () => {
     expect(
       heard(filteredByProcessed, [action], new Set(), new Set()).read,
     ).toEqual(["one"]);
+  });
+});
+
+describe("a pool rebuilt", () => {
+  it("keeps the batches made here, one of which may still be in the outbox", () => {
+    const state = withBatch(emptyState(), {
+      id: "b1",
+      action: { kind: "archive" },
+      items: [ITEM],
+    });
+
+    expect(rebuilt(state, "the-pool-that-is").batches.has("b1")).toBe(true);
   });
 });

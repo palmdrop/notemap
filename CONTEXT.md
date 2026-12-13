@@ -95,7 +95,8 @@ unarchive) moves it back to the latest decision left. A reader's choice of key o
 the default and never on the queue. Carried on every item as `processedAt`, read by
 `by=processed`.
 _Avoid_: last touch, modified, updated, last activity. `modifiedAt` is the last change of any kind,
-a tag included, and orders nothing.
+a tag included, as the pool stamped it, and orders nothing. A client's own copy of a capture the
+pool has not answered carries the epoch there, never having been stamped.
 
 **Position**:
 The sort-key fields of the last row a paginated read handed out, named in domain terms. Each read
@@ -682,7 +683,8 @@ _Avoid_: selection, focus, active row
 **Hydration**:
 Reading a client's own store back into memory when it starts, before anything is allowed to touch
 what was read. Pending operations are not re-applied: what they changed was written to the store
-along with them.
+along with them — except for an operation given to a client after it was closed, which reaches the
+store's outbox while the cache it drew does not, so it is drawn once it lands.
 _Avoid_: rehydration, restore, boot, warm-up, sync
 
 **Cache**:
@@ -691,6 +693,14 @@ copy, never an authority: everything in it can be re-read, so it is dropped with
 it describes a pool that is no longer there. What the client can see is unprocessed is its working
 set and is kept whatever its size; the rest is history and is capped.
 _Avoid_: local store, offline copy, snapshot, mirror
+
+**Read-back**:
+What the pool answered to a read, which replaces the cached copy only where nothing the read did not
+see is waiting: not for an item with an operation still to send, nor where the copy held is newer
+than the answer. An answer that stands is put on every page it belongs on, and an item the pool
+holds nothing for is forgotten. Not an operation's own answer, which replaces the optimistic copy
+outright.
+_Avoid_: refresh, sync, re-fetch, reconcile
 
 **Outbox**:
 A client's ordered set of pending mutations, held locally and drained to the pool — at once when

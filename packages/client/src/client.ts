@@ -31,15 +31,14 @@ import type { Transport } from "#ports/transport";
 import { createRouting } from "./routing/routing";
 import { MAX_BATCH } from "#state/batches";
 import { hydrate } from "#state/hydrate";
-import { persist } from "#state/persist";
+import { persist, type Persisting } from "#state/persist";
 import { retained } from "#state/retention";
+import { readBack } from "#state/read-back";
 import {
-  answerStands,
   cached,
   caughtUp,
   drawnFrom,
   emptyState,
-  forget,
   forgotten,
   fromCache,
   processed,
@@ -51,7 +50,7 @@ import {
   settle,
   settledDestination,
   settledTemplate,
-  withHeld,
+  withBlob,
   holding,
   type ClientState,
   type Surface,
@@ -93,7 +92,7 @@ function sameList(one: ListState, other: ListState): boolean {
  * a 5xx — the daemon is plainly there — and it is the only notice a client gets
  * that a credential lapsed, since nothing announces an expiry.
  */
-function watching(
+function reporting(
   transport: Transport,
   answered: (reached: boolean) => void,
   lapsed: () => void,
@@ -195,13 +194,14 @@ export function createClient(config: ClientConfig): Client {
   const utcOffsetNow =
     config.utcOffset ?? (() => -new Date().getTimezoneOffset());
   const report = config.onError ?? (() => undefined);
-  const held = writable<ClientState>(emptyState());
+  const unretained = writable<ClientState>(emptyState());
   // Every state change passes through here, so no path can forget retention.
   const state: Writable<ClientState> = {
-    get: () => held.get(),
-    set: (value) => held.set(retained(value)),
-    update: (change) => held.update((current) => retained(change(current))),
-    changes: held.changes,
+    get: () => unretained.get(),
+    set: (value) => unretained.set(retained(value)),
+    update: (change) =>
+      unretained.update((current) => retained(change(current))),
+    changes: unretained.changes,
   };
   const reach = reachability((quick) => askedHealth(quick), now);
 
@@ -210,7 +210,7 @@ export function createClient(config: ClientConfig): Client {
   let noticeLapsed = (): void => undefined;
   const closing = new AbortController();
   const api = createApi(
-    watching(transport, reach.answered, () => {
+    reporting(transport, reach.answered, () => {
       noticeLapsed();
     }),
     { signal: closing.signal, timeout },
@@ -231,8 +231,11 @@ export function createClient(config: ClientConfig): Client {
   // would take, and a capture made elsewhere one nothing else would place.
   const actions = createActions({
     api,
-    applied: (since) => {
-      const sending = outbox.sending();
+    report,
+    applied: (since, more) => {
+      // Older than the page, some of what happened is not in it to apply.
+      if (more) void readAfterReturn(state, api, true).catch(report);
+      const sending = outbox.sendingHere();
       state.update((current) => caughtUp(current, since, sending));
       if (since.length > 0) counts.stale();
 
@@ -331,6 +334,7 @@ export function createClient(config: ClientConfig): Client {
    * leaves a cold client rather than a dead one, which is why this cannot be
    * allowed to reject: a rejected `ready` is a client where nothing works.
    */
+  let persisting: Persisting | undefined;
   const ready = hydrate(state, store, report)
     .catch((error: unknown) => {
       report(error);
@@ -338,7 +342,10 @@ export function createClient(config: ClientConfig): Client {
     })
     .then((hydrated) => {
       outbox.restored(hydrated.outbox.map((held) => held.id));
-      persist(state, store, hydrated, report);
+      // Closed while the store was read, there is nothing to follow.
+      if (!closing.signal.aborted) {
+        persisting = persist(state, store, hydrated, report);
+      }
       // Not waited on: a client whose store cannot be walked is a client, and
       // nothing a caller does next depends on the bytes being gone.
       void reclaim(store, hydrated.outbox, Date.parse(now())).catch(report);
@@ -391,7 +398,7 @@ export function createClient(config: ClientConfig): Client {
   }
 
   function bytesOf(asset: AssetId): string {
-    return state.get().held.get(asset)?.url ?? transport.assetUrl(asset);
+    return state.get().blobs.get(asset)?.url ?? transport.assetUrl(asset);
   }
 
   const tags = createTags({
@@ -421,42 +428,38 @@ export function createClient(config: ClientConfig): Client {
     }
   }
 
-  /**
-   * What the pool holds for an item, over whatever was drawn for it. An item
-   * the pool does not have is forgotten: the operation that drew it was refused
-   * and nothing will ever claim it.
-   */
-  async function reread(id: ItemId): Promise<void> {
-    const item = await fetched(id);
+  /** The read-back of `ids`, against what is still to send as it lands. */
+  function readBackOf(ids: readonly ItemId[], answered: readonly Item[]): void {
     state.update((current) =>
-      item === undefined ? forget(current, id) : settle(current, item),
+      readBack(current, ids, answered, undrained(current.outbox)),
     );
   }
 
+  async function reread(id: ItemId): Promise<void> {
+    const item = await fetched(id);
+    readBackOf([id], item === undefined ? [] : [item]);
+  }
+
   /**
-   * `reread` for several items in one request, settled only where nothing has
-   * moved on while it was out: an operation queued since keeps its optimistic
-   * copy, and one that landed since keeps the newer answer it brought.
+   * In as few requests as the pool allows, read back together once every one
+   * has answered: one that fails leaves the cache as it stands.
    */
   async function rereadAll(ids: readonly ItemId[]): Promise<void> {
-    if (ids.length === 0) return;
-
-    const { values } = await answered(
-      api.GET("/v1/items", { params: { query: { id: [...ids] } } }),
+    const chunks: (readonly ItemId[])[] = [];
+    for (let from = 0; from < ids.length; from += MOST_IDS) {
+      chunks.push(ids.slice(from, from + MOST_IDS));
+    }
+    const answers = await Promise.all(
+      chunks.map((asked) =>
+        answered(
+          api.GET("/v1/items", { params: { query: { id: [...asked] } } }),
+        ),
+      ),
     );
-    const fresh = new Map(values.map((item) => [item.id, item]));
-
-    state.update((current) => {
-      const unsent = undrained(current.outbox);
-      let next = current;
-      for (const id of ids) {
-        if (unsent.has(id)) continue;
-        const item = fresh.get(id);
-        if (item === undefined) next = forget(next, id);
-        else if (answerStands(next, item, unsent)) next = settle(next, item);
-      }
-      return next;
-    });
+    readBackOf(
+      ids,
+      answers.flatMap((answer) => answer.values),
+    );
   }
 
   /**
@@ -470,7 +473,7 @@ export function createClient(config: ClientConfig): Client {
   ) {
     const queued = state.get().outbox.filter((held) => held.id !== leaving);
     for (const asset of releasedBy(operation, queued)) {
-      state.update((current) => withHeld(current, asset, undefined));
+      state.update((current) => withBlob(current, asset, undefined));
       await store.removeBlob(asset).catch(report);
     }
   }
@@ -479,6 +482,7 @@ export function createClient(config: ClientConfig): Client {
     state,
     store,
     reread,
+    rereadAll,
     released: release,
     report,
     send: async (operation) => {
@@ -500,7 +504,7 @@ export function createClient(config: ClientConfig): Client {
    * A return inside a drain therefore rides it rather than starting another,
    * which would send the pair again at once and go on doing so.
    */
-  let sweeping = 0;
+  let refreshing = 0;
 
   /**
    * Classification that reached the pool changes what is in use, and the pool
@@ -509,8 +513,8 @@ export function createClient(config: ClientConfig): Client {
    * Failing that read leaves the last answer standing, which is what an
    * unreachable pool leaves anyway.
    */
-  async function sweep(): Promise<void> {
-    sweeping += 1;
+  async function drainAndRefresh(): Promise<void> {
+    refreshing += 1;
     try {
       const leased = await outbox.drain();
       if (leased !== undefined) drainWhenLapsed(leased);
@@ -525,7 +529,7 @@ export function createClient(config: ClientConfig): Client {
       classified = false;
       await tags.load().catch(() => undefined);
     } finally {
-      sweeping -= 1;
+      refreshing -= 1;
     }
   }
 
@@ -540,7 +544,7 @@ export function createClient(config: ClientConfig): Client {
     // One asked for after the close, as the opening drain can be, would lease
     // what the store holds from under the next client over it.
     if (closing.signal.aborted) return draining;
-    draining = draining.then(sweep, sweep);
+    draining = draining.then(drainAndRefresh, drainAndRefresh);
     return draining;
   }
 
@@ -560,10 +564,13 @@ export function createClient(config: ClientConfig): Client {
     );
   }
 
-  async function mutate(operation: Parameters<typeof outbox.enqueue>[0]) {
+  async function mutate(
+    operation: Parameters<typeof outbox.enqueue>[0],
+  ): Promise<OperationId | undefined> {
     await ready;
-    await outbox.enqueue(operation);
+    const id = await outbox.enqueue(operation);
     void drain();
+    return id;
   }
 
   // A return, not an answer: the mark carries when it was last answered and so
@@ -581,7 +588,7 @@ export function createClient(config: ClientConfig): Client {
     .subscribe(() => {
       // The surfaces are read whichever drain this is: a read cannot start a
       // drain, so nothing here can loop.
-      void (sweeping === 0 ? drain() : draining)
+      void (refreshing === 0 ? drain() : draining)
         .then(() => readAfterReturn(state, api))
         .catch(report);
     });
@@ -636,12 +643,9 @@ export function createClient(config: ClientConfig): Client {
       after(async () => {
         try {
           const item = await fetched(id);
-          if (item !== undefined) {
-            state.update((current) => ({
-              ...current,
-              items: cached(current, [item]),
-            }));
-          }
+          // The pool's copy is what was asked for, even where the cache keeps
+          // its own over it.
+          readBackOf([id], item === undefined ? [] : [item]);
           return { fromCache: false, ...(item === undefined ? {} : { item }) };
         } catch (error) {
           // The cached copy is kept rather than dropped: nothing the pool
@@ -698,9 +702,9 @@ export function createClient(config: ClientConfig): Client {
         kind: "archive",
         item,
         ...(reason === undefined ? {} : { reason }),
-      }),
+      }).then(() => {}),
 
-    unarchive: (item) => mutate({ kind: "unarchive", item }),
+    unarchive: (item) => mutate({ kind: "unarchive", item }).then(() => {}),
 
     tag: (item, tag, supplied) =>
       mutate({
@@ -709,7 +713,7 @@ export function createClient(config: ClientConfig): Client {
         tag,
         ...(supplied === undefined ? {} : { arguments: supplied }),
       }),
-    untag: (item, tag) => mutate({ kind: "untag", item, tag }),
+    untag: (item, tag) => mutate({ kind: "untag", item, tag }).then(() => {}),
     recall: (item, tag) =>
       after(() =>
         outbox.recall(
@@ -741,12 +745,12 @@ export function createClient(config: ClientConfig): Client {
         envelope: { source, sourceItemId: uuidv7(), payload },
         ...(tags.length === 0 ? {} : { tags }),
         ...(Object.keys(supplied).length === 0 ? {} : { arguments: supplied }),
-      }),
+      }).then(() => {}),
 
     /** What an edit starts from: the payload as it stands, with new words in it. */
     saying: (item, said) => saidAs(item.payload, said),
     attached: (payload, assets) => attached(payload, assets),
-    attachments: (item) => attachmentsIn(item, state.get().held, bytesOf),
+    attachments: (item) => attachmentsIn(item, state.get().blobs, bytesOf),
 
     // A fresh id per call, not per file: nothing here replays an attachment, so
     // two calls over one file are two assets, as two uploads have always been.
@@ -762,7 +766,7 @@ export function createClient(config: ClientConfig): Client {
 
         const url = await store.blobUrl(asset);
         state.update((current) =>
-          withHeld(current, asset, {
+          withBlob(current, asset, {
             mime: file.type,
             filename: file.name,
             bytes: file.size,
@@ -782,7 +786,7 @@ export function createClient(config: ClientConfig): Client {
           .outbox.some((held) => namedBy(held.operation).includes(asset));
         if (named) return;
 
-        state.update((current) => withHeld(current, asset, undefined));
+        state.update((current) => withBlob(current, asset, undefined));
         await store.removeBlob(asset);
       }),
 
@@ -805,25 +809,27 @@ export function createClient(config: ClientConfig): Client {
           state.update((current) => holding(current, item, records));
           counts.stale();
         }),
-      settled: (item) =>
+      rerouted: (item) =>
         after(async () => {
           await reread(item).catch(() => undefined);
           counts.stale();
         }),
       landed: (items) =>
         after(() => {
-          state.update((current) => items.reduce(settle, current));
+          state.update((current) =>
+            outbox.drawnOver(
+              items.reduce(settle, current),
+              items.map((item) => item.id),
+            ),
+          );
           counts.stale();
         }),
       reread: async (item) => {
-        const held = await fetched(item).catch(() => undefined);
-        if (held === undefined) return;
-        await after(() =>
-          state.update((current) => ({
-            ...current,
-            items: cached(current, [held]),
-          })),
-        );
+        const held = await fetched(item).catch(() => null);
+        if (held === null) return;
+        await after(() => {
+          readBackOf([item], held === undefined ? [] : [held]);
+        });
       },
     }),
 
@@ -877,6 +883,25 @@ export function createClient(config: ClientConfig): Client {
 
     drain,
     dismiss: (operation) => after(() => outbox.dismiss(operation)),
+    drained: (operation) =>
+      after(
+        () =>
+          new Promise<void>((done) => {
+            const gone = (current: ClientState) =>
+              !current.outbox.some(
+                (entry) => entry.id === operation && entry.state !== "refused",
+              );
+            if (gone(state.get())) {
+              done();
+              return;
+            }
+            const watching = state.changes.subscribe((current) => {
+              if (!gone(current)) return;
+              done();
+              queueMicrotask(() => watching.unsubscribe());
+            });
+          }),
+      ),
     watched: (yes) => {
       reach.watched(yes);
       actions.watched(yes);
@@ -890,7 +915,10 @@ export function createClient(config: ClientConfig): Client {
       onReturn.unsubscribe();
       onReach.unsubscribe();
       onSession.unsubscribe();
-      return draining.catch(() => undefined);
+      return draining
+        .catch(() => undefined)
+        .then(() => outbox.clearLanded())
+        .then(() => persisting?.stop());
     },
   };
 }

@@ -500,12 +500,25 @@ export interface Client {
    */
   hold(ids: readonly ItemId[]): Promise<readonly ItemId[]>;
 
-  /** Answers as soon as the operation is applied, not when the pool agrees. */
+  /**
+   * Answers as soon as the operation is applied, not when the pool agrees. The
+   * copy it answers carries the epoch as `modifiedAt` until the pool's own
+   * copy replaces it: it was never the pool's, so nothing it says outranks an
+   * answer.
+   */
   capture(input: CaptureInput): Promise<Item>;
   archive(item: ItemId, reason?: string): Promise<void>;
   unarchive(item: ItemId): Promise<void>;
-  /** `supplied` is for the asked arguments of the template a trigger tag fires. */
-  tag(item: ItemId, tag: string, supplied?: SuppliedArguments): Promise<void>;
+  /**
+   * `supplied` is for the asked arguments of the template a trigger tag fires.
+   * Answers the operation's id, which `drained` takes, or nothing where the tag
+   * cancelled out against, or lost to, an untag still to send.
+   */
+  tag(
+    item: ItemId,
+    tag: string,
+    supplied?: SuppliedArguments,
+  ): Promise<OperationId | undefined>;
   untag(item: ItemId, tag: string): Promise<void>;
   /**
    * Takes back a `tag` of this item that has not been sent, as though it was
@@ -605,6 +618,15 @@ export interface Client {
    */
   probe(): Promise<void>;
   dismiss(operation: OperationId): Promise<void>;
+  /**
+   * Answers once this operation has left the outbox — landed, cancelled out by
+   * an opposing one, recalled or dismissed — or been refused, whatever else on
+   * its item is still to send; at once for one the outbox does not hold. It
+   * never answers while the operation stays in the outbox: one parked while
+   * the pool is out of reach waits for the drain that sends it, and one still
+   * there when the client closes is never answered.
+   */
+  drained(operation: OperationId): Promise<void>;
 
   /**
    * Lets go of everything that runs without being asked — the probe, the
@@ -620,10 +642,13 @@ export interface Client {
    * it moves on awaits this first, or leaves the operation leased until the
    * lease lapses.
    *
-   * This does not undo. A closed client sends nothing further — what it is
-   * given is written and then waits — so a client is built for a piece of work
-   * and closed when that work ends, not held across one that may close it
-   * before it is used.
+   * The answer also waits for every change to the cache already made to reach
+   * the store, and after it the cache is no longer followed into the store.
+   *
+   * This does not undo. A closed client sends nothing further — an operation it
+   * is given is written to the outbox and then waits — so a client is built for
+   * a piece of work and closed when that work ends, not held across one that
+   * may close it before it is used.
    */
   close(): Promise<void>;
 }

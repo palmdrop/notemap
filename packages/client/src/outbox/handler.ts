@@ -45,6 +45,18 @@ export type Handler<K extends OperationKind> = {
     operation: Of<K>,
     at: string,
   ) => Applied;
+  /**
+   * Drawn again over an answer about `items` alone, for a kind whose `apply`
+   * reaches further. `drawn` is what was drawn before, whose undo for the rest
+   * still stands. Absent, the kind is drawn again whole by `apply`.
+   */
+  readonly redraw?: (
+    state: ClientState,
+    operation: Of<K>,
+    at: string,
+    items: readonly ItemId[],
+    drawn?: Applied,
+  ) => Applied;
   readonly send?: (
     sending: Sending,
     operation: Of<K>,

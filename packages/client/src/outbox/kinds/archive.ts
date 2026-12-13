@@ -7,6 +7,7 @@ import {
   resorted,
   sameFilter,
   processedLater,
+  unprocessed,
   withIds,
   type ClientState,
 } from "#state/state";
@@ -22,6 +23,31 @@ function replaced(
 
   const where = Math.min(at, ids.length);
   return [...ids.slice(0, where), id, ...ids.slice(where)];
+}
+
+/**
+ * The archive taken back off the copy held now, and nothing else: what was
+ * drawn on the item since it was archived is not this undo's to discard.
+ */
+function unarchived(current: ClientState, previous: Item, drawn: Item): Item {
+  const held = current.items.get(previous.id);
+  if (held === undefined) return previous;
+
+  const { archived, ...rest } = held;
+  // By value: drawn again over a later answer, it is an equal copy.
+  const ours =
+    archived !== undefined &&
+    archived.archivedAt === drawn.archived?.archivedAt &&
+    archived.reason === drawn.archived.reason;
+  const kept = ours ? previous.archived : archived;
+  return {
+    ...rest,
+    ...(kept === undefined ? {} : { archived: kept }),
+    processedAt:
+      held.processedAt === drawn.processedAt
+        ? previous.processedAt
+        : held.processedAt,
+  };
 }
 
 export function archiving(
@@ -45,10 +71,18 @@ export function archiving(
   const wasFiltered = filtered?.ids.indexOf(operation.item) ?? -1;
 
   const restored = (current: ClientState): ClientState => {
+    const undone = unarchived(current, previous, archived);
+    // Still processed by something drawn since, a later archive among them.
+    if (!unprocessed(undone)) {
+      return resorted(
+        { ...current, items: cached(current, [undone]) },
+        operation.item,
+      );
+    }
     const held = current.filtered.queue;
     const back = {
       ...current,
-      items: cached(current, [previous]),
+      items: cached(current, [undone]),
       queue: withIds(
         current.queue,
         replaced(current.queue.ids, operation.item, was),

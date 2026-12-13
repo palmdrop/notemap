@@ -2,7 +2,7 @@ import type { ItemId } from "#api/types";
 import { saidBy, Unauthenticated, Unreachable } from "../errors";
 import type { Writable } from "../observable/observable";
 import type { ClientStore } from "#ports/store";
-import type { Undo } from "#state/applied";
+import type { Applied } from "#state/applied";
 import type { ClientState } from "#state/state";
 import type { Landed } from "./handler";
 import {
@@ -11,11 +11,17 @@ import {
   type OperationId,
   type PendingOperation,
 } from "./operations";
+import { redrawn } from "./redrawn";
 import { applyOperation, opposes, targetsOf } from "./registry";
 
 export type Outbox = {
-  enqueue(operation: Operation): Promise<void>;
-  /** Answers when the soonest lease it left alone lapses, if it left one. */
+  /** Answers the entry's id, or nothing where it cancelled out or lost to one it opposed. */
+  enqueue(operation: Operation): Promise<OperationId | undefined>;
+  /**
+   * Answers when to drain again, if anything is waiting on time: the soonest
+   * lease it left alone lapses, or a landed entry the store kept is to be
+   * removed again.
+   */
   drain(): Promise<string | undefined>;
   dismiss(id: OperationId): Promise<void>;
   /**
@@ -30,7 +36,17 @@ export type Outbox = {
   /** Which of these hydration read back, rather than this session enqueueing. */
   restored(ids: readonly OperationId[]): void;
   /** The items an operation this process has sent is about, its answer not yet drawn. */
-  sending(): ReadonlySet<ItemId>;
+  sendingHere(): ReadonlySet<ItemId>;
+  /**
+   * Removes from the store what landed here and the store would not let go
+   * of, reporting what it still cannot: for a process about to end.
+   */
+  clearLanded(): Promise<void>;
+  /**
+   * The answers the pool gave about `items` outside the outbox, with what is
+   * still to send about them drawn over again.
+   */
+  drawnOver(state: ClientState, items: readonly ItemId[]): ClientState;
 };
 
 export type OutboxDeps = {
@@ -38,10 +54,12 @@ export type OutboxDeps = {
   readonly store: ClientStore;
   readonly send: (operation: Operation) => Promise<Landed>;
   /**
-   * What a refusal is reported with where the operation came out of the store
-   * and has no reversal to run.
+   * The item read back from the pool, for a refusal where the operation came
+   * out of the store and has no reversal to run.
    */
   readonly reread: (item: ItemId) => Promise<void>;
+  /** The items read back from the pool, for operations that landed somewhere other than here. */
+  readonly rereadAll: (items: readonly ItemId[]) => Promise<void>;
   /**
    * An operation leaving the outbox for good — landed, or dismissed — its own
    * entry not yet out of it, so that entry claims nothing.
@@ -61,6 +79,22 @@ export type OutboxDeps = {
  */
 export const LEASE_MS = 60_000;
 
+/**
+ * How soon a landed entry the store would not remove is tried again: well
+ * inside its lease, so a store that recovers clears it before another reader
+ * of the store may take it up.
+ */
+const REMOVAL_RETRY_MS = 10_000;
+
+function soonest(
+  one: string | undefined,
+  other: string | undefined,
+): string | undefined {
+  if (one === undefined) return other;
+  if (other === undefined) return one;
+  return one < other ? one : other;
+}
+
 function unleased(entry: PendingOperation): PendingOperation {
   const { until: _, ...rest } = entry;
   return rest;
@@ -72,7 +106,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
    * written to disk. An operation read back from a durable store therefore has
    * none, and a refusal of one is settled by re-reading the item instead.
    */
-  const undos = new Map<OperationId, Undo>();
+  const drawings = new Map<OperationId, Applied>();
   const chains = new Map<string, Promise<void>>();
   /** Handed over the moment a drain schedules one, so a second drain cannot re-send it. */
   const handedOver = new Set<OperationId>();
@@ -85,6 +119,16 @@ export function createOutbox(deps: OutboxDeps): Outbox {
   const seen = new Set<OperationId>();
   /** The write of each entry still on its way to the store, so a drain can wait for it. */
   const writes = new Map<OperationId, Promise<void>>();
+  /**
+   * Landed here, and still in the store because removing it failed. Any reader
+   * of the store would send it again, so its removal is tried again at every
+   * drain, before anything else about its items is sent, and at the close.
+   */
+  const unremoved = new Map<
+    OperationId,
+    { readonly operation: Operation; readonly until?: string }
+  >();
+  const removing = new Map<OperationId, Promise<boolean>>();
 
   function hold(entry: PendingOperation): void {
     seen.add(entry.id);
@@ -126,7 +170,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
    * or the store never held it.
    */
   function forget(id: OperationId): void {
-    undos.delete(id);
+    drawings.delete(id);
     restored.delete(id);
     deps.state.update((state) => ({
       ...state,
@@ -141,7 +185,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
    * process and gone, or leased by one and left alone — and what another
    * process has enqueued since is taken up.
    */
-  async function reconciled(): Promise<void> {
+  async function fromStore(): Promise<void> {
     let held: readonly PendingOperation[];
     try {
       held = await deps.store.readOutbox();
@@ -152,6 +196,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
 
     const stored = new Map(held.map((entry) => [entry.id, entry]));
     const theirs = (id: OperationId) => restored.has(id) && !handedOver.has(id);
+    const gone: PendingOperation[] = [];
 
     deps.state.update((state) => {
       const kept = state.outbox.flatMap((entry) => {
@@ -159,8 +204,9 @@ export function createOutbox(deps: OutboxDeps): Outbox {
         const now = stored.get(entry.id);
         if (now !== undefined) return [now];
 
-        undos.delete(entry.id);
+        drawings.delete(entry.id);
         restored.delete(entry.id);
+        gone.push(entry);
         return [];
       });
       const added = held.filter((entry) => !seen.has(entry.id));
@@ -172,26 +218,48 @@ export function createOutbox(deps: OutboxDeps): Outbox {
 
       return { ...state, outbox: [...kept, ...added] };
     });
+
+    await readBackOf(gone);
   }
 
   /**
-   * Out of the outbox, applying `then` in the same update: an entry that has
-   * landed leaves as its answer is drawn, so nothing reading the state between
-   * the two finds the item neither waiting nor settled. Its bytes are let go
-   * first, so that same update is the one that stops drawing them.
+   * What left without this process landing it: its answer was drawn somewhere
+   * else, so the pool is asked for it here. A read that fails leaves the cache
+   * as it stands, as an unreachable pool does.
    */
+  async function readBackOf(gone: readonly PendingOperation[]): Promise<void> {
+    const targets = new Set(
+      gone.flatMap((entry) => targetsOf(entry.operation)),
+    );
+    if (targets.size === 0) return;
+    await deps.rereadAll([...targets]).catch(() => undefined);
+  }
+
+  /** Its bytes are let go first, so the update that drops it stops drawing them. */
   async function drop(
     id: OperationId,
     then: (state: ClientState) => ClientState = (state) => state,
   ): Promise<void> {
     const held = deps.state.get().outbox.find((entry) => entry.id === id);
-    undos.delete(id);
+    drawings.delete(id);
     restored.delete(id);
 
     await stored(id);
     await deps.store.removeOperation(id);
     if (held !== undefined) await deps.released(held.operation, id);
 
+    leave(id, then);
+  }
+
+  /**
+   * Out of the outbox, applying `then` in the same update: an entry that has
+   * landed leaves as its answer is drawn, so nothing reading the state between
+   * the two finds the item neither waiting nor settled.
+   */
+  function leave(
+    id: OperationId,
+    then: (state: ClientState) => ClientState,
+  ): void {
     deps.state.update((state) =>
       then({
         ...state,
@@ -200,7 +268,114 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     );
   }
 
-  async function enqueue(given: Operation): Promise<void> {
+  /**
+   * The pool took it, so nothing after this point is a refusal. A store that
+   * cannot let go of the entry still holds the bytes it names, which are kept
+   * for whoever reads that entry back.
+   */
+  async function landedHere(
+    entry: PendingOperation,
+    landed: Landed,
+    /** When the lease taken as the send began lapses. */
+    until: string | undefined,
+  ): Promise<void> {
+    const revert =
+      drawings.get(entry.id)?.undo ?? ((state: ClientState) => state);
+    // An answer the client cannot draw is still the pool taking it: the
+    // optimistic copy stands until something reads the item again.
+    const settled = (state: ClientState): ClientState => {
+      try {
+        return drawnOver(
+          landed.settle(state, revert),
+          targetsOf(entry.operation),
+        );
+      } catch (error) {
+        deps.report(error);
+        return state;
+      }
+    };
+
+    try {
+      await drop(entry.id, settled);
+    } catch (error) {
+      deps.report(error);
+      unremoved.set(entry.id, {
+        operation: entry.operation,
+        ...(until === undefined ? {} : { until }),
+      });
+      leave(entry.id, settled);
+    }
+
+    // After the settlement, so what they draw lands on the copy it left.
+    for (const next of landed.next) {
+      await enqueue(next).catch(deps.report);
+    }
+  }
+
+  function removed(id: OperationId, operation: Operation): Promise<boolean> {
+    const already = removing.get(id);
+    if (already !== undefined) return already;
+
+    const attempt = (async () => {
+      try {
+        await deps.store.removeOperation(id);
+      } catch {
+        // The landing reported the failure, and the close reports one that
+        // never cleared: a retry on a timer would otherwise say it every time.
+        return false;
+      }
+      unremoved.delete(id);
+      await deps.released(operation, id);
+      return true;
+    })().finally(() => removing.delete(id));
+    removing.set(id, attempt);
+    return attempt;
+  }
+
+  /** Whether nothing that landed here is left in the store about `targets`, or about anything. */
+  async function cleared(targets?: readonly ItemId[]): Promise<boolean> {
+    const about = [...unremoved].filter(
+      ([, { operation }]) =>
+        targets === undefined ||
+        targetsOf(operation).some((target) => targets.includes(target)),
+    );
+    const outcomes = await Promise.all(
+      about.map(([id, { operation }]) => removed(id, operation)),
+    );
+    return outcomes.every(Boolean);
+  }
+
+  /** When a removal the store refused is to be tried again, if one is waiting. */
+  function retried(): string | undefined {
+    if (unremoved.size === 0) return undefined;
+    const now = Date.parse(deps.now());
+    let soonest = now + REMOVAL_RETRY_MS;
+    // A send can use most of its lease, so the last try before the lease
+    // lapses is counted from the lease, not from the landing.
+    for (const { until } of unremoved.values()) {
+      if (until === undefined) continue;
+      const last = Date.parse(until) - REMOVAL_RETRY_MS;
+      if (last > now && last < soonest) soonest = last;
+    }
+    return new Date(soonest).toISOString();
+  }
+
+  /**
+   * What is still to send about `items` drawn again over an answer about them,
+   * each undo this process holds now taking that answer as its base.
+   */
+  function drawnOver(
+    state: ClientState,
+    items: readonly ItemId[],
+  ): ClientState {
+    const next = redrawn(state, items, (id) => drawings.get(id));
+    for (const [id, applied] of next.drawn) {
+      if (drawings.has(id)) drawings.set(id, applied);
+    }
+    return next.state;
+  }
+
+  async function enqueue(given: Operation): Promise<OperationId | undefined> {
     // Its own copy, taken before anything is applied: the caller may change
     // what it handed over, and what cannot be copied is refused here rather
     // than by whichever store would have failed to hold it.
@@ -217,7 +392,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
 
     // The stamp the person's device made when they acted is the key, so an
     // operation they made earlier does not win by arriving later.
-    if (opposed.some((held) => held.at > at)) return;
+    if (opposed.some((held) => held.at > at)) return undefined;
 
     const applied = applyOperation(deps.state.get(), operation, at);
     deps.state.set(applied.state);
@@ -226,7 +401,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     // the pool is already right and there is nothing left to send.
     if (opposed.length > 0) {
       for (const held of opposed) await drop(held.id);
-      return;
+      return undefined;
     }
 
     const entry: PendingOperation = {
@@ -235,17 +410,20 @@ export function createOutbox(deps: OutboxDeps): Outbox {
       at,
       state: "pending",
     };
-    undos.set(entry.id, applied.undo);
+    drawings.set(entry.id, applied);
     try {
       await record(entry);
     } catch (error) {
-      // Opposed during the write, it was settled by what opposed it.
-      if (undos.has(entry.id)) {
-        deps.state.update(applied.undo);
+      // Opposed during the write, it was settled by what opposed it. Drawn
+      // again over a landing during the write, it goes back to that answer.
+      const drawn = drawings.get(entry.id);
+      if (drawn !== undefined) {
+        deps.state.update(drawn.undo);
         forget(entry.id);
       }
       throw error;
     }
+    return entry.id;
   }
 
   async function send(entry: PendingOperation): Promise<void> {
@@ -262,6 +440,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
       );
       if (theirs === undefined) {
         forget(entry.id);
+        await readBackOf([entry]);
       } else {
         restored.add(entry.id);
         hold(theirs);
@@ -271,22 +450,16 @@ export function createOutbox(deps: OutboxDeps): Outbox {
 
     hold(leased);
 
+    let landed: Landed;
     try {
-      const landed = await deps.send(entry.operation);
-      const revert = undos.get(entry.id) ?? ((state: ClientState) => state);
-
-      // The emission that draws the pool's answer is the one that stops
-      // drawing bytes released with it.
-      await drop(entry.id, (state) => landed.settle(state, revert));
-      // After the settlement, so what they draw lands on the copy it left.
-      for (const next of landed.next) await enqueue(next);
+      landed = await deps.send(entry.operation);
     } catch (error) {
       /**
        * The failure is written before anything is undone, and if the write
        * fails the entry goes back to what the store still holds, so memory and
        * store agree and the undo is still there for the next attempt.
        */
-      const settle = async (next: PendingOperation): Promise<void> => {
+      const recordFailure = async (next: PendingOperation): Promise<void> => {
         try {
           await record(next);
         } catch (writeError) {
@@ -299,7 +472,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
       // refused would be terminal, and a session that lapsed while the shell was
       // away would burn every capture waiting behind it.
       if (error instanceof Unreachable || error instanceof Unauthenticated) {
-        await settle({
+        await recordFailure({
           ...unleased(entry),
           state: "unreachable",
           failure: saidBy(error),
@@ -307,7 +480,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
         return;
       }
 
-      await settle({
+      await recordFailure({
         ...unleased(entry),
         state: "refused",
         failure: saidBy(error),
@@ -320,11 +493,14 @@ export function createOutbox(deps: OutboxDeps): Outbox {
           await deps.reread(target).catch(() => undefined);
         }
       } else {
-        const undo = undos.get(entry.id);
+        const undo = drawings.get(entry.id)?.undo;
         if (undo !== undefined) deps.state.update(undo);
-        undos.delete(entry.id);
+        drawings.delete(entry.id);
       }
+      return;
     }
+
+    await landedHere(entry, landed, leased.until);
   }
 
   /**
@@ -338,12 +514,12 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     const next = previous.then(work);
 
     for (const target of targets) chains.set(target, next);
-    const settled = () => {
+    const unchained = () => {
       for (const target of targets) {
         if (chains.get(target) === next) chains.delete(target);
       }
     };
-    void next.then(settled, settled);
+    void next.then(unchained, unchained);
   }
 
   /**
@@ -381,6 +557,12 @@ export function createOutbox(deps: OutboxDeps): Outbox {
           try {
             if (recalled.has(entry.id)) return;
             if (targets.some((target) => failed.has(target))) return;
+            // Sent behind a landed entry still in the store, it could be
+            // overtaken by that entry sent again from there.
+            if (unremoved.size > 0 && !(await cleared(targets))) {
+              for (const target of targets) failed.add(target);
+              return;
+            }
             started.add(entry.id);
             await send(entry);
           } catch (error) {
@@ -400,11 +582,12 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     // the store is handed over only once the store has been asked again, since
     // another process may have landed or leased it since.
     wave((entry) => !restored.has(entry.id));
-    await reconciled();
+    await fromStore();
+    await cleared();
 
     for (;;) {
       wave(() => true);
-      if (chains.size === 0) return leased;
+      if (chains.size === 0) return soonest(leased, retried());
       await Promise.allSettled([...chains.values()]);
     }
   }
@@ -426,7 +609,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
 
     for (const entry of unsent) {
       if (handedOver.has(entry.id)) recalled.add(entry.id);
-      const undo = undos.get(entry.id);
+      const undo = drawings.get(entry.id)?.undo;
       if (undo !== undefined) deps.state.update(undo);
       await drop(entry.id);
       if (undo === undefined) await deps.reread(item).catch(() => undefined);
@@ -440,13 +623,24 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     drain,
     dismiss: drop,
     recall,
-    sending: () =>
+    sendingHere: () =>
       new Set(
         deps.state
           .get()
           .outbox.filter((entry) => started.has(entry.id))
           .flatMap((entry) => targetsOf(entry.operation)),
       ),
+    drawnOver,
+    async clearLanded() {
+      await cleared();
+      for (const id of unremoved.keys()) {
+        deps.report(
+          new Error(
+            `operation ${id} reached the pool, but the store still holds it, so a later reader of the store may send it again`,
+          ),
+        );
+      }
+    },
     restored: (ids) => {
       for (const id of ids) {
         seen.add(id);

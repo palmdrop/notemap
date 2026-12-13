@@ -58,6 +58,20 @@ export function opposes(one: Operation, other: Operation): boolean {
   return handler.conflicts?.(one, other) ?? true;
 }
 
+/** Drawn again over an answer about `items`, with an undo that takes that answer as its base. */
+export function redrawOperation(
+  state: ClientState,
+  operation: Operation,
+  at: string,
+  items: readonly ItemId[],
+  drawn?: Applied,
+): Applied {
+  const redraw = handlerFor(operation).redraw;
+  return redraw === undefined
+    ? applyOperation(state, operation, at)
+    : redraw(state, operation, at, items, drawn);
+}
+
 export function applyOperation(
   state: ClientState,
   operation: Operation,

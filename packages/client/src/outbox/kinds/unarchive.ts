@@ -1,7 +1,7 @@
 import { answered } from "#api/http";
 import { unchanged, type Applied } from "#state/applied";
 import type { ItemId } from "#api/types";
-import { cached, reconciled, type ClientState } from "#state/state";
+import { cached, placed, type ClientState } from "#state/state";
 import { replacing, type Handler } from "../handler";
 
 export function unarchiving(
@@ -14,15 +14,25 @@ export function unarchiving(
   const { archived: _archived, ...alive } = previous;
 
   return {
-    state: reconciled(
-      { ...state, items: cached(state, [alive]) },
-      operation.item,
-    ),
-    undo: (current) =>
-      reconciled(
-        { ...current, items: cached(current, [previous]) },
+    state: placed({ ...state, items: cached(state, [alive]) }, operation.item),
+    // Only the archive goes back: what was drawn on the item since is not
+    // this undo's to discard.
+    undo: (current) => {
+      const held = current.items.get(operation.item);
+      const back =
+        held === undefined || held.archived !== undefined
+          ? (held ?? previous)
+          : {
+              ...held,
+              ...(previous.archived === undefined
+                ? {}
+                : { archived: previous.archived }),
+            };
+      return placed(
+        { ...current, items: cached(current, [back]) },
         operation.item,
-      ),
+      );
+    },
   };
 }
 

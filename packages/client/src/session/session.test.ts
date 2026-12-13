@@ -201,6 +201,31 @@ describe("signing out", () => {
     expect(await read(client.outbox)).toHaveLength(1);
   });
 
+  it("leaves no pool settings in the store of a client that started cold", async () => {
+    const store = createMemoryStore();
+    const transport = mockTransport((request) => {
+      const asked = route(request);
+      if (asked === "GET /v1/settings")
+        return json(200, { values: [{ name: "unfurl", value: false }] });
+      if (asked === "DELETE /v1/session")
+        return new Response(null, { status: 204 });
+      return json(200, {});
+    });
+    const client = createClient({ transport, store, now: clock.now });
+    built.push(client);
+
+    await client.settings.load();
+    await vi.waitFor(async () => {
+      expect(await store.readPoolSettings()).toBeDefined();
+    });
+
+    await client.logout();
+    await client.close();
+    await new Promise((settle) => setTimeout(settle, 0));
+
+    expect(await store.readPoolSettings()).toBeUndefined();
+  });
+
   it("forgets even where the daemon would not answer the request", async () => {
     const { client, transport } = clientOver((request) => {
       if (route(request) === "GET /v1/queue") {

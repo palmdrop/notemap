@@ -2422,6 +2422,7 @@ test("a route in its window keeps its row, counting down with Cancel", async () 
       cancelled.push(route);
       return json(200, {});
     }
+    if (route === "GET /v1/items/one") return json(200, anItem("one"));
     return json(200, { values: [] });
   });
 
@@ -2766,6 +2767,307 @@ test("a row a trigger tag files stays while a tag put on it after is still to se
   await Promise.all([saying, after]);
 });
 
+test("a trigger tag's route is drawn on its row while a tag put on after it is still to send", async () => {
+  let answer = (): void => {};
+  const answered = new Promise<void>((done) => (answer = done));
+  const at = new Date().toISOString();
+  pool(async (request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/templates") {
+      return json(200, {
+        values: [
+          {
+            id: "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a90",
+            name: "Research",
+            destination: "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a77",
+            capability: "create",
+            arguments: {},
+            folder: "create",
+            triggerTag: "route/research",
+            fired: { records: 0 },
+          },
+        ],
+      });
+    }
+    if (route === "POST /v1/items/one/tag") {
+      const { tag } = (await request.clone().json()) as { tag: string };
+      if (tag === "idea") {
+        await answered;
+        return filedBy(["route/research", "idea"]);
+      }
+      return filedBy(["route/research"]);
+    }
+    if (route === "GET /v1/items/one/routing") {
+      return json(200, {
+        values: [
+          {
+            id: "r1",
+            item: "one",
+            at,
+            state: "pending",
+            applied: {
+              template: "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a90",
+              firedByTag: true,
+            },
+            target: {
+              kind: "destination",
+              destination: "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a77",
+              capability: "create",
+              arguments: {},
+            },
+          },
+        ],
+      });
+    }
+    return queued("one", "two")(request);
+  });
+  await client.templates.load();
+
+  render(Listed);
+  await screen.findByText("one");
+  const row = document.querySelector('[data-row="one"]')!;
+  const dropped = watchDropped(row);
+
+  const saying = tagged("one", "route/research");
+  const after = tagged("one", "idea");
+  const draining = client.drain();
+
+  await vi.waitFor(() => {
+    expect(firings.open.map((firing) => firing.record)).toEqual(["r1"]);
+  });
+  expect(read(client.undrained).has("one")).toBe(true);
+  await tick();
+  expect(document.querySelector('[data-row="one"]')).toBe(row);
+  expect(dropped()).toBe(false);
+
+  answer();
+  await draining;
+  await Promise.all([saying, after]);
+  await tick();
+  expect(document.querySelector('[data-row="one"]')).toBe(row);
+  expect(dropped()).toBe(false);
+});
+
+test("a catch-up longer than one page reads the queue again, and the rows still on it keep their place", async () => {
+  let behind = false;
+  const baseline = {
+    id: "a0",
+    at: "2026-01-01T00:00:00.000Z",
+    kind: "captured",
+    subject: "one",
+    detail: {},
+  };
+  const newest = Array.from({ length: 25 }, (_, at) => ({
+    id: `b${String(at)}`,
+    at: new Date().toISOString(),
+    kind: "tagged",
+    subject: "three",
+    by: { kind: "person" },
+    detail: { tag: `t${String(at)}` },
+  }));
+  pool((request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/actions") {
+      return json(
+        200,
+        behind
+          ? {
+              values: newest,
+              next: "/v1/actions?after=2026-01-01T00:00:01.000Z,b24",
+            }
+          : { values: [baseline] },
+      );
+    }
+    if (route === "GET /v1/queue") {
+      return json(200, {
+        values: (behind ? ["one", "three"] : ["one", "two", "three"]).map(
+          (id) => anItem(id),
+        ),
+      });
+    }
+    return json(200, { values: [] });
+  });
+  const told: boolean[] = [];
+  const watching = client.actions.watch().subscribe((since) => {
+    told.push(since.more);
+  });
+
+  render(Listed);
+  await screen.findByText("three");
+  await vi.waitFor(() => {
+    expect(asked()).toContain("GET /v1/actions");
+  });
+  const rows = ["one", "three"].map((id) =>
+    document.querySelector(`[data-row="${id}"]`)!,
+  );
+  const dropped = rows.map((row) => watchDropped(row));
+  const queueReads = asked().filter(
+    (route) => route === "GET /v1/queue",
+  ).length;
+
+  behind = true;
+  client.actions.ask();
+  await vi.waitFor(() => {
+    expect(told).toEqual([true]);
+  });
+  await vi.waitFor(() => {
+    expect(document.querySelector('[data-row="two"]')).toBeNull();
+  });
+  await tick();
+
+  expect(asked().filter((route) => route === "GET /v1/queue").length).toBe(
+    queueReads + 1,
+  );
+  expect(
+    [...document.querySelectorAll("[data-row]")].map((row) =>
+      row.getAttribute("data-row"),
+    ),
+  ).toEqual(["one", "three"]);
+  expect(rows.map((row) => row.isConnected)).toEqual([true, true]);
+  expect(dropped.map((stop) => stop())).toEqual([false, false]);
+  watching.unsubscribe();
+});
+
+/**
+ * A queue of sixty rows read 25 to a page, and a log that, once `behind`, answers
+ * a page that does not reach the watcher's mark.
+ */
+function deepQueue() {
+  const at = (n: number) =>
+    `2026-08-17T10:${String(n).padStart(2, "0")}:00.000Z`;
+  const rows = Array.from({ length: 60 }, (_, n) =>
+    anItem(`row-${String(n).padStart(2, "0")}`, { createdAt: at(n) }),
+  );
+  const log = { behind: false };
+  pool((request) => {
+    const url = new URL(request.url);
+    const route = routeOf(request);
+    if (route === "GET /v1/actions") {
+      return json(
+        200,
+        log.behind
+          ? {
+              values: Array.from({ length: 25 }, (_, n) => ({
+                id: `b${String(n)}`,
+                at: new Date().toISOString(),
+                kind: "tagged",
+                subject: "elsewhere",
+                by: { kind: "person" },
+                detail: { tag: "t" },
+              })),
+              next: "/v1/actions?after=2026-01-01T00:00:01.000Z,b24",
+            }
+          : {
+              values: [
+                {
+                  id: "a0",
+                  at: "2026-01-01T00:00:00.000Z",
+                  kind: "captured",
+                  subject: "row-00",
+                  detail: {},
+                },
+              ],
+            },
+      );
+    }
+    if (route === "GET /v1/queue") {
+      const after = url.searchParams.get("after");
+      const from =
+        after === null
+          ? 0
+          : rows.findIndex((row) => after.endsWith(`,${row.id}`)) + 1;
+      const values = rows.slice(from, from + 25);
+      const last = values.at(-1);
+      return json(200, {
+        values,
+        ...(from + 25 < rows.length && last !== undefined
+          ? { next: `/v1/queue?after=${last.createdAt},${last.id}` }
+          : {}),
+      });
+    }
+    return json(200, { values: [] });
+  });
+  return log;
+}
+
+const drawnRows = () =>
+  [...document.querySelectorAll("[data-row]")].map((row) =>
+    row.getAttribute("data-row"),
+  );
+
+/** Renders the queue walked to its end, the watcher's mark taken. */
+async function walkedDeep() {
+  const log = deepQueue();
+  const told: boolean[] = [];
+  const watching = client.actions.watch().subscribe((since) => {
+    told.push(since.more);
+  });
+  render(Listed);
+  await screen.findByText("row-00");
+  await client.loadQueue();
+  await client.loadQueue();
+  await screen.findByText("row-59");
+  await vi.waitFor(() => {
+    expect(asked()).toContain("GET /v1/actions");
+  });
+
+  async function missed(): Promise<void> {
+    const reads = asked().filter((route) => route === "GET /v1/queue").length;
+    log.behind = true;
+    client.actions.ask();
+    await vi.waitFor(() => {
+      expect(told).toEqual([true]);
+    });
+    await vi.waitFor(() => {
+      expect(asked().filter((route) => route === "GET /v1/queue").length).toBe(
+        reads + 1,
+      );
+    });
+    await vi.waitFor(() => {
+      expect(read(client.queue).loading).toBe(false);
+    });
+    await tick();
+  }
+
+  return { missed, stop: () => watching.unsubscribe() };
+}
+
+test("a catch-up longer than one page keeps a queue walked deep, and the rows marked past its first page", async () => {
+  const { missed, stop } = await walkedDeep();
+  await fireEvent.click(stampOf("row-40"), { metaKey: true });
+  await fireEvent.click(stampOf("row-55"), { metaKey: true });
+  const before = drawnRows();
+  expect(before).toHaveLength(60);
+
+  await missed();
+
+  expect(drawnRows()).toEqual(before);
+  expect(
+    [...document.querySelectorAll("[data-marked]")].map((row) =>
+      row.closest("[data-row]")?.getAttribute("data-row"),
+    ),
+  ).toEqual(["row-40", "row-55"]);
+  stop();
+});
+
+test("a catch-up longer than one page keeps the selected row where it stood", async () => {
+  const { missed, stop } = await walkedDeep();
+  await fireEvent.click(stampOf("row-45"));
+  const rail = () =>
+    document
+      .querySelector("[data-rail][data-selected]")
+      ?.closest("[data-row]")
+      ?.getAttribute("data-row");
+  expect(rail()).toBe("row-45");
+
+  await missed();
+
+  expect(drawnRows()).toHaveLength(60);
+  expect(drawnRows().indexOf("row-45")).toBe(45);
+  expect(rail()).toBe("row-45");
+  stop();
+});
+
 test("a row routed by hand, unselected, is the same row into its window", async () => {
   pool((request) =>
     routeOf(request) === "POST /v1/items/one/route"
@@ -2926,7 +3228,17 @@ test("an item read for a route whose window has passed is not drawn when routed 
     const route = routeOf(request);
     if (route === "GET /v1/items/one") {
       await reading;
-      return json(200, anItem("one"));
+      return json(
+        200,
+        anItem("one", {
+          routing: {
+            records: 1,
+            pending: 1,
+            to: [{ kind: "destination", destination: "vault" }],
+            templates: [],
+          },
+        }),
+      );
     }
     if (route === "GET /v1/queue") {
       return json(200, { values: [anItem("two")] });

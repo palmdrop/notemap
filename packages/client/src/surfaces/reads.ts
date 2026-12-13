@@ -5,10 +5,9 @@ import { MAX_WORDS } from "@notemap/text";
 
 import { readRefusal, saidBy, Unreachable } from "../errors";
 import type { Writable } from "../observable/observable";
+import { readBack } from "#state/read-back";
 import {
-  answerStands,
   belongs,
-  cached,
   emptyPage,
   filterFor,
   filterOf,
@@ -183,18 +182,35 @@ async function walk(
 
   try {
     const slice = await read(api, surface, page);
-    state.update((current) => {
-      const unsent = undrained(current.outbox);
-      const standing = slice.values.filter((item) =>
-        answerStands(current, item, unsent),
+    state.update((before) => {
+      const unsent = undrained(before.outbox);
+      const current = readBack(
+        before,
+        slice.values.map((item) => item.id),
+        slice.values,
+        unsent,
       );
-      const items = cached(current, standing);
+      const { items } = current;
+      const standing = slice.values.filter(
+        (item) => items.get(item.id) === item,
+      );
       const held = answering(current, surface, page);
-      if (held === undefined) return { ...current, items };
+      if (held === undefined) return current;
 
+      // Still where this read went on from, the surface is extended as it
+      // stood before this answer, keeping what a fresh head brought in while
+      // it was out.
+      const was = answering(before, surface, page);
+      const from =
+        !rejoining &&
+        page.after !== undefined &&
+        was !== undefined &&
+        was.after === page.after
+          ? was
+          : stillHeld(page, held);
       // The pool says what is on the page, except where a copy is kept over
       // its answer: that is on the page only where the kept copy belongs.
-      const landed = extended(stillHeld(page, held), {
+      const landed = extended(from, {
         ...slice,
         values: slice.values.filter((item) => {
           const kept = items.get(item.id);
@@ -206,7 +222,7 @@ async function walk(
       });
 
       return withReading(
-        { ...current, items },
+        current,
         surface,
         withUnsent(
           surface,
@@ -355,7 +371,7 @@ export async function enter(
 }
 
 /** A failure the pool never made is over the moment the pool answers again. */
-function settled(page: ListPage): ListPage {
+function recovered(page: ListPage): ListPage {
   if (page.failure === undefined || page.failure.refused) return page;
 
   const { failure: _failure, ...rest } = page;
@@ -375,26 +391,41 @@ function settled(page: ListPage): ListPage {
 export async function readAfterReturn(
   state: Writable<ClientState>,
   api: Api,
+  /** Every surface drawn, the pool's own answers too, as after missing more than one read of the log holds. */
+  all = false,
 ): Promise<void> {
-  await Promise.all(
-    SURFACES.map(async (surface) => {
-      const page = reading(state.get(), surface);
-      if (unpositioned(page) && page.failure === undefined) return;
+  async function again(surface: Surface, page: ListPage): Promise<void> {
+    if (unpositioned(page) && page.failure === undefined) return;
 
-      if (fromCache(page))
-        await walk(
-          state,
-          api,
-          surface,
-          emptyPage(page.order, page.filter, page.by),
-        );
-      else
-        state.update((current) => {
-          const held = answering(current, surface, page);
-          return held === undefined
-            ? current
-            : withReading(current, surface, settled(held));
-        });
+    if (all || fromCache(page)) {
+      // A page the pool answered keeps what was walked below its fresh head.
+      await walk(
+        state,
+        api,
+        surface,
+        emptyPage(page.order, page.filter, page.by),
+        all && !fromCache(page),
+      );
+      return;
+    }
+    state.update((current) => {
+      const held = answering(current, surface, page);
+      return held === undefined
+        ? current
+        : withReading(current, surface, recovered(held));
+    });
+  }
+
+  await Promise.all(
+    SURFACES.flatMap((surface) => {
+      const current = state.get();
+      const page = reading(current, surface);
+      // The whole page kept beside a filtered one is gone back to as it stood.
+      const beside =
+        all && current.filtered[surface] !== undefined
+          ? [again(surface, current[surface])]
+          : [];
+      return [again(surface, page), ...beside];
     }),
   );
 }

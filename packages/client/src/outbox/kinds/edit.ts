@@ -2,7 +2,7 @@ import { answered } from "#api/http";
 import type { Item, ItemId, SuppliedArguments, Tag } from "#api/types";
 import { uploaded } from "#assets/assets";
 import { unchanged, type Applied } from "#state/applied";
-import { cached, reconciled, revised, type ClientState } from "#state/state";
+import { cached, placed, revised, type ClientState } from "#state/state";
 import { replacing, type Handler, type Landed } from "../handler";
 import type { Operation } from "../operations";
 
@@ -17,6 +17,25 @@ function tagging(
       ? { kind: "tag", item, tag }
       : { kind: "tag", item, tag, arguments: values };
   });
+}
+
+type Words = Pick<Item, "payload" | "contentUpdatedAt">;
+
+/**
+ * By the words an edit drew, what they replaced, once the edit is taken back.
+ * An edit drawn over another holds the other's words as what it replaced, and
+ * those may since have been refused: they are followed back to words that were
+ * not, so two refusals leave what the pool holds rather than what it refused.
+ */
+const takenBack = new WeakMap<Item["payload"], Words>();
+
+function standing(words: Words): Words {
+  let current = words;
+  for (;;) {
+    const before = takenBack.get(current.payload);
+    if (before === undefined) return current;
+    current = before;
+  }
 }
 
 export const edit: Handler<"edit"> = {
@@ -41,23 +60,39 @@ export const edit: Handler<"edit"> = {
     };
 
     return {
-      state: reconciled(
+      state: placed(
         { ...state, items: cached(state, [amended]) },
         operation.item,
       ),
       // Only what this wrote goes back: a settlement reverts long after the
       // apply, and a tag drawn since is not this guess's to discard.
       undo: (current) => {
-        const held = current.items.get(operation.item);
-        if (held === undefined) return current;
-
-        const { contentUpdatedAt: _drawn, ...rest } = held;
-        const restored: Item = {
-          ...rest,
+        takenBack.set(amended.payload, {
           payload: previous.payload,
           ...(previous.contentUpdatedAt === undefined
             ? {}
             : { contentUpdatedAt: previous.contentUpdatedAt }),
+        });
+        const held = current.items.get(operation.item);
+        if (held === undefined) return current;
+
+        // Words drawn over these since are a later edit's, still to send.
+        const ours = held.payload === amended.payload;
+        const { contentUpdatedAt: drawn, ...rest } = held;
+        const words: Words = ours
+          ? standing({
+              payload: previous.payload,
+              ...(previous.contentUpdatedAt === undefined
+                ? {}
+                : { contentUpdatedAt: previous.contentUpdatedAt }),
+            })
+          : {
+              payload: held.payload,
+              ...(drawn === undefined ? {} : { contentUpdatedAt: drawn }),
+            };
+        const restored: Item = {
+          ...rest,
+          ...words,
           ...(added.length === 0
             ? {}
             : {
@@ -67,7 +102,7 @@ export const edit: Handler<"edit"> = {
               }),
         };
 
-        return reconciled(
+        return placed(
           { ...current, items: cached(current, [restored]) },
           operation.item,
         );

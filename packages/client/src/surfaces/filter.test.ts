@@ -191,11 +191,15 @@ describe("a surface read through a filter", () => {
       const url = new URL(request.url);
       const filter = url.searchParams.getAll("tag");
       const after = url.searchParams.get("after");
-      const kept = many.filter((item) =>
-        filter.every((name) => item.tags?.some((held) => held.name === name)),
-      );
+      const kept = many
+        .filter((item) =>
+          filter.every((name) => item.tags?.some((held) => held.name === name)),
+        )
+        .reverse();
       const from =
-        after === null ? 0 : kept.findIndex((item) => item.id === after) + 1;
+        after === null
+          ? 0
+          : kept.findIndex((item) => after.endsWith(`,${item.id}`)) + 1;
       const values = kept.slice(from, from + 25);
       const last = values.at(-1);
       return json(200, {

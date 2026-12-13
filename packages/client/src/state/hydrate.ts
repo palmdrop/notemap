@@ -68,7 +68,7 @@ export async function hydrate(
 
   const hydrated: ClientState = {
     ...emptyState(),
-    held: await read("blobs", new Map<AssetId, HeldBlob>(), () =>
+    blobs: await read("blobs", new Map<AssetId, HeldBlob>(), () =>
       heldBy(store, outbox),
     ),
     items: new Map<ItemId, Item>(items.map((item) => [item.id, item])),

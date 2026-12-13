@@ -1,19 +1,38 @@
 import {
-  catchError,
-  concatMap,
   distinctUntilChanged,
-  EMPTY,
   filter,
-  from,
   map,
   pairwise,
   startWith,
+  type Subscription,
 } from "rxjs";
 
 import type { Item, ItemId } from "#api/types";
 import type { Writable } from "../observable/observable";
 import type { ClientStore } from "#ports/store";
 import type { ClientState } from "./state";
+
+export type Persisting = {
+  /** Stops following the cache, and answers once every write already queued has reached the store. */
+  stop(): Promise<void>;
+};
+
+/**
+ * Each collection's writes one after another, so a durable adapter sees them
+ * in the order they happened. The store follows the cache, so a write that
+ * fails is reported and dropped rather than stopping the ones after it.
+ */
+function inOrder(report: (error: unknown) => void) {
+  let tail: Promise<void> = Promise.resolve();
+  return {
+    add(write: () => Promise<void>): void {
+      tail = tail.then(write).catch(report);
+    },
+    done: () => tail,
+  };
+}
+
+type Queue = ReturnType<typeof inOrder>;
 
 /**
  * Follows the cache into the store as it changes, rather than making every path
@@ -25,45 +44,63 @@ export function persist(
   store: ClientStore,
   hydrated: ClientState,
   report: (error: unknown) => void,
-): void {
-  persistItems(state, store, hydrated, report);
-  whole(
-    state,
-    (current) => current.tags,
-    (tags) => store.writeTags(tags),
-    hydrated,
-    report,
+): Persisting {
+  const queues: Queue[] = [];
+  const following: Subscription[] = [];
+
+  function queued(): Queue {
+    const queue = inOrder(report);
+    queues.push(queue);
+    return queue;
+  }
+
+  following.push(persistItems(state, store, hydrated, queued()));
+  following.push(
+    whole(
+      state,
+      (current) => current.tags,
+      (tags) => store.writeTags(tags),
+      hydrated,
+      queued(),
+    ),
+    whole(
+      state,
+      (current) => current.destinations,
+      (destinations) => store.writeDestinations(destinations),
+      hydrated,
+      queued(),
+    ),
+    whole(
+      state,
+      (current) => current.templates,
+      (templates) => store.writeTemplates(templates),
+      hydrated,
+      queued(),
+    ),
+    whole(
+      state,
+      (current) => current.poolSettings,
+      (poolSettings) => store.writePoolSettings(poolSettings),
+      hydrated,
+      queued(),
+    ),
+    whole(
+      state,
+      (current) => current.pool,
+      async (pool) => {
+        if (pool !== undefined) await store.writePoolIdentity(pool);
+      },
+      hydrated,
+      queued(),
+    ),
   );
-  whole(
-    state,
-    (current) => current.destinations,
-    (destinations) => store.writeDestinations(destinations),
-    hydrated,
-    report,
-  );
-  whole(
-    state,
-    (current) => current.templates,
-    (templates) => store.writeTemplates(templates),
-    hydrated,
-    report,
-  );
-  whole(
-    state,
-    (current) => current.poolSettings,
-    (poolSettings) => store.writePoolSettings(poolSettings),
-    hydrated,
-    report,
-  );
-  whole(
-    state,
-    (current) => current.pool,
-    async (pool) => {
-      if (pool !== undefined) await store.writePoolIdentity(pool);
+
+  return {
+    async stop() {
+      for (const subscription of following) subscription.unsubscribe();
+      await Promise.all(queues.map((queue) => queue.done()));
     },
-    hydrated,
-    report,
-  );
+  };
 }
 
 /** A read cache is replaced whole, so there is nothing to diff. */
@@ -72,29 +109,33 @@ function whole<T>(
   read: (current: ClientState) => T,
   write: (value: T) => Promise<void>,
   hydrated: ClientState,
-  report: (error: unknown) => void,
-): void {
+  queue: Queue,
+): Subscription {
   const held = read(hydrated);
 
-  state.changes
+  return state.changes
     .pipe(
       map(read),
       distinctUntilChanged(),
-      // Held by value rather than by counting emissions: a subscription that
-      // arrived a tick late would otherwise drop the first real write instead.
-      filter((value) => value !== held),
-      concatMap((value) => followed(write(value), report)),
+      // Skips the first value only where it is the very object hydration read,
+      // which is already in the store. Counting emissions instead would drop
+      // the first real write of a subscription that arrived a tick late, and a
+      // later value that happens to equal the hydrated one, such as nothing at
+      // all after a sign-out, is still a change to write.
+      filter((value, at) => at > 0 || value !== held),
     )
-    .subscribe();
+    .subscribe((value) => {
+      queue.add(() => write(value));
+    });
 }
 
 function persistItems(
   state: Writable<ClientState>,
   store: ClientStore,
   hydrated: ClientState,
-  report: (error: unknown) => void,
-): void {
-  state.changes
+  queue: Queue,
+): Subscription {
+  return state.changes
     .pipe(
       map((current) => current.items),
       distinctUntilChanged(),
@@ -102,25 +143,10 @@ function persistItems(
       // hydration reaches it.
       startWith(hydrated.items),
       pairwise(),
-      concatMap(([before, after]) =>
-        followed(write(store, before, after), report),
-      ),
     )
-    .subscribe();
-}
-
-/**
- * `concatMap` is what keeps a durable adapter seeing the writes in the order
- * they happened. The store follows the cache, so a write that fails is
- * reported and dropped rather than stopping the ones after it.
- */
-function followed(written: Promise<void>, report: (error: unknown) => void) {
-  return from(written).pipe(
-    catchError((error: unknown) => {
-      report(error);
-      return EMPTY;
-    }),
-  );
+    .subscribe(([before, after]) => {
+      queue.add(() => write(store, before, after));
+    });
 }
 
 async function write(

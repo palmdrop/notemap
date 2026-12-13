@@ -371,6 +371,53 @@ describe("a pool that is not the one we cached", () => {
     expect(await store.readPoolIdentity()).toBe("the-pool-that-is");
   });
 
+  it("drops the destinations, templates and tags it holds for the old one", async () => {
+    const store = createMemoryStore();
+    await store.writePoolIdentity("the-pool-that-was");
+    await store.writeDestinations([
+      {
+        id: "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a77",
+        name: "Vault",
+        kind: "filesystem",
+        settings: { root: "~/notes" },
+        retired: false,
+      },
+    ]);
+    await store.writeTemplates([
+      {
+        id: "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a90",
+        name: "Research",
+        destination: "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a77",
+        capability: "create",
+        arguments: {},
+        folder: "create",
+        triggerTag: "route/research",
+        fired: { records: 0 },
+      },
+    ]);
+    await store.writeTags([{ name: "idea", items: 1, unprocessed: 1 }]);
+
+    const transport = mockTransport(() => json(200, { values: [] }));
+    transport.pool = "the-pool-that-is";
+    const reported: unknown[] = [];
+    const client = createClient({
+      transport,
+      store,
+      onError: (error) => reported.push(error),
+    });
+    await until(() => reported.length > 0);
+
+    expect(reported[0]).toBeInstanceOf(PoolChanged);
+    expect(client.destinations.held).toEqual([]);
+    expect(client.templates.held).toEqual([]);
+    expect(read(client.tags.inUse)).toEqual([]);
+
+    await until(async () => (await store.readTags()).length === 0);
+    expect(await store.readDestinations()).toEqual([]);
+    expect(await store.readTemplates()).toEqual([]);
+    client.close();
+  });
+
   it("takes the identity of a pool it has never cached without dropping anything", async () => {
     const store = createMemoryStore();
     await store.writeItems([anItem("one")]);

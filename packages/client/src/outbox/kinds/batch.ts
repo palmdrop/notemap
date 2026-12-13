@@ -38,6 +38,41 @@ function each(
 }
 
 /**
+ * `items` drawn as each one's own operation would be, each one's undo kept
+ * beside those already held for the rest.
+ */
+function drawnOn(
+  state: ClientState,
+  operation: Batched,
+  at: string,
+  items: readonly ItemId[],
+  held: ReadonlyMap<ItemId, Undo>,
+): Applied {
+  const one = each(operation, at);
+  const parts = new Map(held);
+  let current = state;
+
+  for (const item of items) {
+    const applied = one(current, item);
+    current = applied.state;
+    parts.set(item, applied.undo);
+  }
+
+  return {
+    state: current,
+    parts,
+    undo: (later) =>
+      withoutBatch(
+        operation.items.reduceRight(
+          (now, item) => parts.get(item)?.(now) ?? now,
+          later,
+        ),
+        operation.batch,
+      ),
+  };
+}
+
+/**
  * Drawn as each item's own operation would be. What the pool answers
  * replaces all of it at once: every guess is taken back and every item the
  * pool returned is put in its place, so an item it refused is left as it was.
@@ -46,28 +81,27 @@ export const batch: Handler<"batch"> = {
   targets: (operation) => operation.items,
 
   apply(state, operation, at) {
-    const one = each(operation, at);
-    const undos: Undo[] = [];
-    let current = withBatch(state, {
-      id: operation.batch,
-      action: operation.action,
-      items: operation.items,
-    });
+    return drawnOn(
+      withBatch(state, {
+        id: operation.batch,
+        action: operation.action,
+        items: operation.items,
+      }),
+      operation,
+      at,
+      operation.items,
+      new Map(),
+    );
+  },
 
-    for (const item of operation.items) {
-      const applied = one(current, item);
-      current = applied.state;
-      undos.push(applied.undo);
-    }
-
-    return {
-      state: current,
-      undo: (later) =>
-        withoutBatch(
-          undos.reduceRight((held, undo) => undo(held), later),
-          operation.batch,
-        ),
-    };
+  redraw(state, operation, at, items, drawn) {
+    return drawnOn(
+      state,
+      operation,
+      at,
+      operation.items.filter((item) => items.includes(item)),
+      drawn?.parts ?? new Map(),
+    );
   },
 
   async send({ api }, operation) {
