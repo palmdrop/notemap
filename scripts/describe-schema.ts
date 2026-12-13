@@ -7,8 +7,8 @@ import { DatabaseSync } from "node:sqlite";
  * holds. `--counts` adds how many rows each table has, and nothing more.
  *
  * Two databases with the same output have the same schema. Comments and
- * whitespace inside a statement are left out, so a schema written differently
- * but built the same compares equal. Anything that depends on the order objects
+ * whitespace inside a statement are left out, outside its quoted literals, so a
+ * schema written differently but built the same compares equal. Anything that depends on the order objects
  * were created in is sorted for the same reason.
  *
  *   node scripts/describe-schema.ts <database> [--counts]
@@ -92,13 +92,36 @@ export function describe(database: DatabaseSync, counts = false): string {
   return `${lines.join("\n")}\n`;
 }
 
+/** Every character of a quoted literal or identifier is part of what it says. */
 function normalised(sql: string): string {
-  return sql
-    .replace(/--[^\n]*/g, "")
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/\s+/g, " ")
-    .replace(/\s*([(),;])\s*/g, "$1")
-    .trim();
+  const parts: string[] = [];
+  let code = "";
+  let at = 0;
+  while (at < sql.length) {
+    const char = sql[at] ?? "";
+    if (sql.startsWith("--", at)) {
+      const end = sql.indexOf("\n", at);
+      at = end === -1 ? sql.length : end;
+    } else if (sql.startsWith("/*", at)) {
+      const end = sql.indexOf("*/", at + 2);
+      at = end === -1 ? sql.length : end + 2;
+    } else if (char === "'" || char === '"') {
+      const end = sql.indexOf(char, at + 1);
+      const close = end === -1 ? sql.length : end + 1;
+      parts.push(collapsed(code), sql.slice(at, close));
+      code = "";
+      at = close;
+    } else {
+      code += char;
+      at += 1;
+    }
+  }
+  parts.push(collapsed(code));
+  return parts.join("").trim();
+}
+
+function collapsed(code: string): string {
+  return code.replace(/\s+/g, " ").replace(/\s*([(),;])\s*/g, "$1");
 }
 
 function fields(row: Row, names: readonly string[]): string {
