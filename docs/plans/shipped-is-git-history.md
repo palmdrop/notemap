@@ -45,10 +45,12 @@ Depends on Phase 0.
 
 Depends on nothing.
 
-- [ ] `release.ts`, after the push, runs `gh release create <tag> --generate-notes`. GitHub lists
+- [x] `release.ts`, after the push, runs `gh release create <tag> --generate-notes`. GitHub lists
       the PRs merged since the previous tag by title, which is the squash subject. If it fails,
-      the tag is already out, so nothing is unwound: the script prints the command to re-run
-- [ ] Verify: `pnpm check`. The release itself is verified by the next real one
+      the tag is already out, so nothing is unwound: the script prints the command to re-run. It checks `gh auth status` before it bumps
+      anything _(2026-12-13)_
+- [x] Verify: `pnpm check`. The release itself is verified by the next real one. GitHub's notes for v0.20.0 to
+      v0.21.0, asked for without publishing, list its six PRs by title _(2026-12-13)_
 - [ ] **The developer**, optionally, backfills the 21 existing tags with the same command. No
       agent publishes to GitHub
 

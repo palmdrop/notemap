@@ -80,6 +80,7 @@ function guard(): void {
   }
 
   run("git", ["fetch", "origin", BRANCH]);
+  run("gh", ["auth", "status"]);
 
   const behind = run("git", ["rev-list", "--count", `HEAD..origin/${BRANCH}`]);
   if (behind !== "0") {
@@ -151,3 +152,16 @@ if (pushed.status !== 0) {
 
 console.log(`release: pushed ${tag}`);
 console.log(`release: CI is building ghcr.io/palmdrop/notemap:${tag}`);
+
+// The tag is out, so a failure here unwinds nothing: the release is cut, only
+// its notes are missing.
+const notes = ["release", "create", tag, "--generate-notes", "--verify-tag"];
+const published = spawnSync("gh", notes, { encoding: "utf8" });
+if (published.status !== 0) {
+  fail(
+    `${tag} is pushed, and its GitHub release is not:\n` +
+      `${published.stderr || published.stdout}\n` +
+      `retry with: gh ${notes.join(" ")}`,
+  );
+}
+console.log(`release: ${published.stdout.trim()}`);
