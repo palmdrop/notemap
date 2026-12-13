@@ -115,7 +115,8 @@ block.
 - Bad: a font ships with the app. Small, but a thing the shell did not have to carry before.
 - Bad: `shell.md` is 2000 lines written in the old direction, and its sections are rewritten one
   implementation slice at a time rather than all at once, so for a while the spec describes two
-  shells. Each slice's PR carries the rewrite of the sections it touches; the shipped log stays.
+  shells. Each slice's PR carries the rewrite of the sections it touches; the shipped log stays. _(The specs' shipped logs were removed
+  on 2026-12-13: [ADR 83](0083-what-shipped-is-git-history-not-the-specs.md).)_
 - Bad: the old mockups in `docs/design/` are wrong from today and deleted only as each is
   replaced. `docs/design/brief.md` is what is current in the meantime, and the shots are of the
   app as it is, labelled as what is being moved away from.

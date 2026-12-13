@@ -10,6 +10,8 @@ Design and process
 - Consult me before choosing a language, library, or making any other major decision.
 - Nothing stored is lost or reshaped without a migration that keeps it: there is a live pool. See
   [What this project is](#what-this-project-is).
+- A change that needs the operator to act at upgrade, beyond running the new image, says so in its
+  PR title, and goes to me before it lands.
 - Design interfaces, architecture and module APIs together with me, unless told otherwise.
 - Say so and make the case when you see a better pattern, even where a doc states the opposite. Never quietly implement a shape you believe is wrong.
 - Push back when I write code or define interfaces that contradict a spec or ADR — then concede if I confirm that is the shape I want.
@@ -31,9 +33,9 @@ Git
 
 - Branch per plan, `agent/<plan-file-stem>`. Never commit to `main` directly.
 - Keep `origin` on HTTPS — `https://github.com/palmdrop/notemap.git`. Never change it to `git@github.com:`.
-- Never force-push a branch that has an open PR.
-- Rebase onto `main`, never merge it in: a branch carries no merge commits. Rebase before its PR
-  is opened, not after.
+- Rebase onto `main`, never merge it in: a branch carries no merge commits.
+- Force-push only an `agent/*` branch, after a rebase, with
+  `--force-with-lease=<branch>:<sha you last pushed>`. Never `main`.
 - Use conventional commits. Specify part of the app, i.e "feat(client): a clear statement indicating what has changed".
 
 Verification
@@ -107,7 +109,11 @@ That cuts both ways:
 - `CONTEXT.md` — the glossary. Use these words and avoid the listed alternatives. If a term is
   missing or wrong, fix it there rather than inventing a synonym.
 - `docs/adr/` — decisions and the reasoning behind them, as it stood on the date at the top.
-- `docs/specs/` — what each piece is, in observable terms. `core.md` is the domain.
+- `docs/specs/` — what each piece is, in observable terms, as it is now. `core.md` is the domain.
+  A part that is not built says so where it is described.
+- What shipped, and when, is git history, never a spec: `git log --first-parent --oneline
+  <tag>..<tag>`, or `gh release view <tag>`. A PR's plan is the one in `docs/plans/` that names
+  its number.
 - `docs/standards.md` — principles, formats, interop contract.
 - `docs/exploration/` — frozen. The design phase these were derived from, kept as rationale.
   Where it disagrees with an ADR, the ADR wins.
@@ -148,11 +154,13 @@ Nothing else here is checked.
   `git@github.com:`: the SSH key on this machine is passphrase-protected and no agent
   session has an `ssh-agent`, so a push over SSH dies with `Permission denied (publickey)`.
 - Branch per plan, `agent/<plan-file-stem>`. Never commit to `main` directly.
-- Never force-push a branch that has an open PR.
 - **No merge commits.** GitHub refuses a push whose branch contains one, so a branch is brought up
-  to date by rebasing onto `main`. With no force-push once a PR is open, that rebase happens before
-  the PR opens and never after; a PR left behind `main` is fine, since CI runs on the PR merged
-  with `main`, and the squash merge does the rest.
+  to date by rebasing onto `main`. A PR left behind `main` is fine, since CI runs on the PR merged
+  with `main`, and the squash merge does the rest. One that conflicts is rebased and force-pushed.
+- **Force-push is for `agent/*` branches only**, after a rebase, and always with the lease pinned:
+  `--force-with-lease=<branch>:<sha you last pushed>`. The developer may have pushed to the branch
+  since, and a pinned lease refuses rather than dropping their commits. `main` is never
+  force-pushed.
 
 ## Verification
 

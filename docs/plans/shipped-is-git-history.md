@@ -1,7 +1,7 @@
 # What shipped is git history, not the specs
 
 **Date**: 2026-12-13
-**Status**: Draft
+**Status**: In progress
 **Spec**: `docs/running.md`
 
 ---
@@ -58,7 +58,7 @@ Depends on nothing.
 
 Depends on Phase 1.
 
-- [ ] AGENTS.md:
+- [x] AGENTS.md:
   - Where things are written down: what shipped and when is `git log --first-parent` between
     two tags, or `gh release view <tag>`. A PR's plan is found by its number in `docs/plans`.
     A spec never carries it.
@@ -66,16 +66,16 @@ Depends on Phase 1.
     its PR title, and is raised with the developer before it lands.
   - Force-push is allowed on an `agent/*` branch after a rebase onto `main`, with
     `--force-with-lease=<branch>:<sha last pushed>`, and never on `main`. In the Rules section,
-    and in the Git reasoning, whose "before the PR opens, never after" goes.
-- [ ] `docs/plans/_template.md`'s Notes, and the same statement in every plan that is not Done:
+    and in the Git reasoning, whose "before the PR opens, never after" goes. _(2026-12-13)_
+- [x] `docs/plans/_template.md`'s Notes, and the same statement in every plan that is not Done:
       update each listed spec in the same change, so it describes what landed. Done plans keep
-      theirs, as history.
-- [ ] `docs/running.md`: before upgrading, read the releases between the one you run and the one
-      you go to
-- [ ] ADR 83: specs describe the system as it is; what shipped is git history. ADR 46's "the
-      shipped log stays" gets a superseding note
-- [ ] The audit's Phase 4 Shipped item ticked to this plan
-- [ ] Verify: `pnpm check`
+      theirs, as history. _(2026-12-13)_
+- [x] `docs/running.md`: before upgrading, read the releases between the one you run and the one
+      you go to _(2026-12-13)_
+- [x] ADR 83: specs describe the system as it is; what shipped is git history. ADR 46's "the
+      shipped log stays" gets a superseding note _(2026-12-13)_
+- [x] The audit's Phase 4 Shipped item ticked to this plan _(2026-12-13)_
+- [x] Verify: `pnpm check` _(2026-12-13)_
 
 ### Phase 4: review
 

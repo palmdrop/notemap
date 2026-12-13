@@ -213,6 +213,11 @@ Which tags exist:
 The image tags carry the `v` the git tag does, so the version in `.env` is the release as it is
 written everywhere else.
 
+Read what changed before you move: every release between the one you run and the one you go to.
+From v0.22.0 each has a GitHub release listing the PRs it carries, also shown by
+`gh release view v0.22.0`. For an earlier one, `git log --first-parent --oneline v0.20.0..v0.21.0`
+gives the same list. A release that needs you to act says so in the title of the PR that brought it.
+
 An upgrade migrates what the volume holds as the daemon starts, and keeps everything: no release
 drops, resets or rebuilds stored data ([ADR 81](adr/0081-a-live-pool-changes-only-by-migration.md)).
 Take the backup below first anyway. A migration that ran cannot be undone by pinning the older
