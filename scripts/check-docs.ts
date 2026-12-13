@@ -172,7 +172,8 @@ export function checkPlan(file: string, text: string): Problem[] {
 }
 
 export function checkSpec(file: string, text: string): Problem[] {
-  if (!/^\*\*Shipped\*\*/m.test(prose(text))) return [];
+  if (!/^(\*\*Shipped\*\*:|\*\*Shipped:\*\*|Shipped:)/m.test(prose(text)))
+    return [];
   return [
     {
       file,
@@ -271,8 +272,10 @@ export function checkDocs(
   for (const file of specs) {
     problems.push(...checkLinks(file, read(file), existsSync, root));
   }
-  for (const file of markdownIn(root, "docs/specs")) {
-    problems.push(...checkSpec(file, read(file)));
+  const template = "docs/specs/_template.md";
+  for (const file of [...markdownIn(root, "docs/specs"), template]) {
+    if (existsSync(join(root, file)))
+      problems.push(...checkSpec(file, read(file)));
   }
 
   const matches = (known: Known, problem: Problem) =>

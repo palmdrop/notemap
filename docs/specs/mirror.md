@@ -1,7 +1,7 @@
 # Spec: The mirror on disk
 
 **Status**: Draft
-**Last updated**: 2026-12-12
+**Last updated**: 2026-12-13
 
 ---
 
@@ -289,10 +289,10 @@ the abandoned row stops being reported once that write lands.
 
 ### Purge
 
-**Not built.** Purge removes an item's mirror files. The removal is a **job carrying the item's bare id**,
-enqueued as purge deletes the item's other jobs, and it therefore outlives the item it is about.
-It inherits leasing, retry, abandonment and the abandoned-work surface: a purge whose files could
-not be deleted is visible rather than silent, which is what [ADR
+**Not built.** Purge removes an item's mirror files. The removal is a **job carrying the item's bare
+id**, enqueued as purge deletes the item's other jobs, and it therefore outlives the item it is
+about. It inherits leasing, retry, abandonment and the abandoned-work surface: a purge whose files
+could not be deleted is visible rather than silent, which is what [ADR
 4](../adr/0004-purge-leaves-a-minimal-tombstone.md) demands of the one destructive operation.
 
 Blobs are not the mirror's to free. An asset is released when its last item goes, and a blob by
@@ -364,11 +364,11 @@ mirror *and* the assets.
 
 ### Rebuild
 
-**Not built**: the mirror is written and never read back. Rebuild is **its own entry point**, not an operation on a live pool: it populates an empty pool
-from a source that normal operation must never touch. It takes the mirror reader explicitly, and
-`PoolPorts` therefore carries no reader at all — a pool wired for capture is handed nothing that
-can read the mirror, which makes the write-only rule structural rather than a convention review
-defends.
+**Not built**: the mirror is written and never read back. Rebuild is **its own entry point**, not an
+operation on a live pool: it populates an empty pool from a source that normal operation must never
+touch. It takes the mirror reader explicitly, and `PoolPorts` therefore carries no reader at all — a
+pool wired for capture is handed nothing that can read the mirror, which makes the write-only rule
+structural rather than a convention review defends.
 
 It does not go through capture. Capture mints ids, enqueues mirror jobs and appends actions, all
 wrong when replaying material that already has ids and already has files on disk. Rebuild writes
@@ -417,9 +417,9 @@ reason and one more: tagging now applies a template, and a rebuild replaying an 
 
 ### Verify and repair
 
-**Not built.** Mirror writes are asynchronous, so the lossless claim is "lossless up to pending mirror jobs".
-Verify closes that gap, and backup tooling runs it first. Like rebuild, it takes the mirror
-reader explicitly — walking the mirror is not normal operation.
+**Not built.** Mirror writes are asynchronous, so the lossless claim is "lossless up to pending
+mirror jobs". Verify closes that gap, and backup tooling runs it first. Like rebuild, it takes the
+mirror reader explicitly — walking the mirror is not normal operation.
 
 **Fast** checks that every item has a pair, that the record parses, and that the `modified_at` it
 records matches the item's; and it reports orphaned files and temporary files left by crashed

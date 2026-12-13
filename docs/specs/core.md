@@ -318,9 +318,9 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   alone. So an archived item a revision was made from sits in the archive while that revision sits
   in the queue — two items, one of which says which it is, since `revisedInto` is read off the item
   wherever it appears.
-- **Purge** is the only destructive operation, and is not built. It removes one item, its enrichment, its routing
-  records, its mirror files and its assets — an asset only when no remaining item references it,
-  and the blob beneath it only when no remaining asset does.
+- **Purge** is the only destructive operation, and is not built. It removes one item, its
+  enrichment, its routing records, its mirror files and its assets — an asset only when no remaining
+  item references it, and the blob beneath it only when no remaining asset does.
 - **Purge takes one item and no more** (decided 2026-08-24). A revision made from the purged item
   is a capture in its own right, which may since have been tagged, routed and revised again, so
   taking it along would destroy work nobody asked to lose. Its `revisionOf` is left pointing at the
@@ -518,6 +518,8 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   caller's concern, and a position is not it.
 
 ### Enrichment
+
+**Not built.** Nothing runs enrichment, so no suggestion or artifact exists yet.
 
 - Enrichment produces **suggestions** — proposals that mean nothing until accepted or rejected —
   and **artifacts**, durable outputs such as a transcript that stand on their own and are never
@@ -1356,17 +1358,17 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   file beside it is a **rendering that nothing ever parses**, produced by a host-wired renderer —
   which is what lets it be readable for payload types whose content could never round-trip
   through markdown.
-- **Rebuild is its own entry point, not an operation on a live pool** (decided 2026-08-11). It
-  takes the mirror reader explicitly and populates an empty pool, so a pool wired for capture
-  holds nothing that can read the mirror. It writes items directly, enqueuing no mirror jobs and
-  appending no actions, and derives enrichment state from mirrored artifacts so that nothing
+- **Rebuild is its own entry point, not an operation on a live pool** (decided 2026-08-11). Not
+  built. It takes the mirror reader explicitly and populates an empty pool, so a pool wired for
+  capture holds nothing that can read the mirror. It writes items directly, enqueuing no mirror jobs
+  and appending no actions, and derives enrichment state from mirrored artifacts so that nothing
   already enriched is enriched again. **A rebuilt pool mints a new identity**, since its
-  `modified_at` sequence restarts and every cached delta cursor is therefore void rather than
-  merely stale; what a client does about that is [sync.md](sync.md)'s.
-- **The mirror may be disabled by wiring a pool without a mirror writer** (decided 2026-08-11),
-  in which case nothing enqueues mirror jobs. Re-enabling is one verify/repair run. The cost is
-  that the database becomes the only copy and ADR 9's drop-and-rebuild migration path stops
-  applying to that pool.
+  `modified_at` sequence restarts and every cached delta cursor is therefore void rather than merely
+  stale; what a client does about that is [sync.md](sync.md)'s.
+- **The mirror may be disabled by wiring a pool without a mirror writer** (decided 2026-08-11), in
+  which case nothing enqueues mirror jobs. Re-enabling is one verify/repair run, which is not built.
+  The cost is that the database becomes the only copy and ADR 9's drop-and-rebuild migration path
+  stops applying to that pool.
 - The on-disk layout and file formats are specified in [mirror.md](mirror.md).
 - **Media is stored once, and named twice**
   ([ADR 13](../adr/0013-assets-are-named-references-to-content-addressed-blobs.md)). An **asset**
@@ -1441,7 +1443,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   do not refuse.
 - **Clearing the log is its own operation** — one item's entries, or the log entire — and nothing
   else clears it, purge included. Clearing appends an entry recording that it happened, so a log
-  that has been emptied says so rather than lying by omission.
+  that has been emptied says so rather than lying by omission. Not built.
 - **State is never derived from the log.** It is a record read by a person tracing something;
   nothing is replayed or rebuilt from it, and nothing in the pool becomes unanswerable if it is
   cleared.

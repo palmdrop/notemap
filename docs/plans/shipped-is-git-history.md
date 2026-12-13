@@ -1,8 +1,9 @@
 # What shipped is git history, not the specs
 
 **Date**: 2026-12-13
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/running.md`
+**Closed**: 2026-12-13
 
 ---
 
@@ -14,10 +15,9 @@
 
 Replaces the `Shipped:` item of Phase 4 in [the audit](audit-2026-12.md).
 
-Today the specs carry 343 Shipped entries over about 2,100 lines, read before the spec itself:
+Today the specs carry 343 Shipped entries over about 2,380 lines, read before the spec itself:
 843 lines of shell.md, 515 of core.md. The squash commits already say the same thing in one line
-each, with an area scope and a PR number. A plan records its PR number where it ticks its tasks,
-so a PR's plan is found by searching `docs/plans` for the number. The Shipped prose is deleted,
+each, with an area scope and a PR number, and a PR's branch names its plan. The Shipped prose is deleted,
 not rewritten; git history keeps it.
 
 ---
@@ -51,7 +51,7 @@ Depends on nothing.
       anything _(2026-12-13)_
 - [x] Verify: `pnpm check`. The release itself is verified by the next real one. GitHub's notes for v0.20.0 to
       v0.21.0, asked for without publishing, list its six PRs by title _(2026-12-13)_
-- [ ] **The developer**, optionally, backfills the 21 existing tags with the same command. No
+- **The developer** may backfill the 21 existing tags with the same command. No
       agent publishes to GitHub
 
 ### Phase 3: the rules that point at it
@@ -60,7 +60,7 @@ Depends on Phase 1.
 
 - [x] AGENTS.md:
   - Where things are written down: what shipped and when is `git log --first-parent` between
-    two tags, or `gh release view <tag>`. A PR's plan is found by its number in `docs/plans`.
+    two tags, or `gh release view <tag>`. A PR's plan is named by its branch.
     A spec never carries it.
   - A change that needs the operator to act at upgrade, beyond running the new image, says so in
     its PR title, and is raised with the developer before it lands.
@@ -79,7 +79,8 @@ Depends on Phase 1.
 
 ### Phase 4: review
 
-- [ ] Commit, open the PR, review it with an Opus reviewer into `docs/reviews/`, resolve
+- [x] Commit, open the PR, review it with an Opus reviewer into `docs/reviews/`, resolve
+      _(2026-12-13, #153)_
 
 ---
 

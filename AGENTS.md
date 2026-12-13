@@ -112,8 +112,8 @@ That cuts both ways:
 - `docs/specs/` — what each piece is, in observable terms, as it is now. `core.md` is the domain.
   A part that is not built says so where it is described.
 - What shipped, and when, is git history, never a spec: `git log --first-parent --oneline
-  <tag>..<tag>`, or `gh release view <tag>`. A PR's plan is the one in `docs/plans/` that names
-  its number.
+  <tag>..<tag>`, or `gh release view <tag>`. A PR's plan is named by its branch,
+  `agent/<plan-file-stem>`: `gh pr view <number> --json headRefName`.
 - `docs/standards.md` — principles, formats, interop contract.
 - `docs/exploration/` — frozen. The design phase these were derived from, kept as rationale.
   Where it disagrees with an ADR, the ADR wins.

@@ -80,7 +80,7 @@ function guard(): void {
   }
 
   run("git", ["fetch", "origin", BRANCH]);
-  run("gh", ["auth", "status"]);
+  run("gh", ["auth", "status", "--hostname", "github.com"]);
 
   const behind = run("git", ["rev-list", "--count", `HEAD..origin/${BRANCH}`]);
   if (behind !== "0") {

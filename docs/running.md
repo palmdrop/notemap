@@ -214,9 +214,11 @@ The image tags carry the `v` the git tag does, so the version in `.env` is the r
 written everywhere else.
 
 Read what changed before you move: every release between the one you run and the one you go to.
-From v0.22.0 each has a GitHub release listing the PRs it carries, also shown by
-`gh release view v0.22.0`. For an earlier one, `git log --first-parent --oneline v0.20.0..v0.21.0`
-gives the same list. A release that needs you to act says so in the title of the PR that brought it.
+Each release after v0.21.0 has a page under
+[releases](https://github.com/palmdrop/notemap/releases) listing the PRs it carries. For v0.21.0
+and earlier, the compare view between two tags lists the same, as
+[v0.20.0...v0.21.0](https://github.com/palmdrop/notemap/compare/v0.20.0...v0.21.0) does. From the
+release after v0.21.0, a PR that needs you to act at upgrade says so in its title.
 
 An upgrade migrates what the volume holds as the daemon starts, and keeps everything: no release
 drops, resets or rebuilds stored data ([ADR 81](adr/0081-a-live-pool-changes-only-by-migration.md)).

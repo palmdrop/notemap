@@ -218,12 +218,14 @@ describe("checkPlan", () => {
 });
 
 describe("checkSpec", () => {
-  it("flags a Shipped list", () => {
-    assert.deepEqual(
-      rules(checkSpec("s.md", "# Spec\n\n**Shipped**:\n\n- 2026-01-01 — a")),
-      ["spec-shipped-list"],
-    );
-  });
+  for (const heading of ["**Shipped**:", "**Shipped:**", "Shipped:"]) {
+    it(`flags a Shipped list headed ${heading}`, () => {
+      assert.deepEqual(
+        rules(checkSpec("s.md", `# Spec\n\n${heading}\n\n- 2026-01-01 — a`)),
+        ["spec-shipped-list"],
+      );
+    });
+  }
 
   it("ignores one in a fence, and the word in a sentence", () => {
     assert.deepEqual(
@@ -291,9 +293,15 @@ describe("checkDocs", () => {
     assert.deepEqual(rules(checkDocs(fixed, [known])), ["baseline-stale"]);
   });
 
-  it("checks every spec for a Shipped list", () => {
-    const root = tree({ "docs/specs/s.md": "# Spec\n\n**Shipped**:\n" });
-    assert.deepEqual(rules(checkDocs(root, [])), ["spec-shipped-list"]);
+  it("checks every spec, and the template, for a Shipped list", () => {
+    const root = tree({
+      "docs/specs/s.md": "# Spec\n\n**Shipped**:\n",
+      "docs/specs/_template.md": "# Spec\n\n**Shipped**:\n",
+    });
+    assert.deepEqual(
+      checkDocs(root, []).map((problem) => problem.file),
+      ["docs/specs/s.md", "docs/specs/_template.md"],
+    );
   });
 
   it("skips the template", () => {

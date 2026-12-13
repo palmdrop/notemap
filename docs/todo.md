@@ -90,9 +90,8 @@
   item is unprocessed, in the queue and the feed alike, so the shell never sets out to make a
   revision. The ones in a pool come from a relay re-reading a processed item, and from an edit that
   crosses a seal on its way. Either a processed row grows an edit that makes a revision, or not
-  rewriting a processed note becomes this shell's stated decision in shell.md, which today lists it
-  under **Not shipped**. The composer's `rewrite` is not this: it changes one delivery and never the
-  item.
+  rewriting a processed note becomes this shell's stated decision in shell.md. The composer's
+  `rewrite` is not this: it changes one delivery and never the item.
 - [ ] Reconsider where revisions *appear*. Half-answered on 2026-08-24: a revision now carries its
   own capture time, so it sorts at the moment it was written and no longer ties with what it came
   from — which is what removed the chain columns from the feed key. Showing it beside its ancestor

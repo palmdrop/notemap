@@ -1,7 +1,7 @@
 # Spec: Sync and the client contract
 
 **Status**: Stub — to be written properly in a dedicated grilling session
-**Last updated**: 2026-08-26
+**Last updated**: 2026-12-13
 
 ---
 
@@ -47,7 +47,8 @@ this spec is unwritten.
   ([ADR 17](../adr/0017-delivery-is-asynchronous-and-retried-on-evidence.md)). What has not changed
   is that the decision must reach the pool, so a client that cannot reach core cannot route; the
   outbox carries captures and classification, never deliveries.
-- A client can ask for everything that has changed since a point it names, including purges.
+- A client can ask for everything that has changed since a point it names, including purges. Not
+  built.
 - **Delta reads are keyed on `modified_at`** (decided 2026-08-02): a server-assigned timestamp
   bumped by every change to an item — content and state alike, including classification,
   routing, archiving and deciding on a suggestion. It is distinct from `created_at` and

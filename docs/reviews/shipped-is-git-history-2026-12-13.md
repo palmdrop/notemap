@@ -1,7 +1,7 @@
 # Review: The specs' Shipped lists removed, and a release publishes its notes
 
 **Date**: 2026-12-13
-**Status**: Open <!-- Open | Partially addressed | Resolved -->
+**Status**: Resolved <!-- Open | Partially addressed | Resolved -->
 **Scope**: `git diff main...HEAD` on `agent/shipped-is-git-history` (PR #153, 7 commits, head `ee3339e2`)
 **Plan**: `docs/plans/shipped-is-git-history.md`
 **Spec**: `docs/running.md`, `docs/specs/*.md`
@@ -199,3 +199,22 @@ Add once findings are addressed, and flip **Status** above. One numbered entry p
 mirroring its number. Mark each: Fixed / Mitigated / Won't fix (reason).
 Until this section exists and **Status** is updated, the findings count as open.
 -->
+
+1. Fixed. AGENTS.md, ADR 83 and the plan name the PR's branch as the way to its plan:
+   `gh pr view <number> --json headRefName`.
+2. Fixed. core.md marks rebuild, the verify/repair run, clearing the log and enrichment as not
+   built; sync.md marks delta reads. The audit has an open item for sweeping the rest.
+3. Fixed. ADR 83 says the developer turns rebase merging off; the PR body asks for it.
+4. Fixed. The todo no longer points at the deleted list.
+5. Fixed. ADR 83, the plan and the PR body give about 2,380 lines, and about 510 and 1,840
+   characters.
+6. Fixed. `checkSpec` matches `**Shipped**:`, `**Shipped:**` and `Shipped:`, and checks the
+   template. Each test fails with its part of the rule reverted.
+7. Mitigated. `gh auth status --hostname github.com`. Won't fix the permission check: a token
+   that cannot create a release fails after the push, which prints the command to retry, and an
+   up-front scope check would only repeat gh's own error.
+8. Fixed. running.md names releases after v0.21.0, gives the compare view for earlier ones, and
+   says the PR-title promise starts after v0.21.0.
+9. Fixed. mirror.md and sync.md are dated 2026-12-13, and the marked paragraphs are rewrapped.
+10. Won't fix here. The agents-repo edits are the developer's to commit.
+11. Fixed. The PR title names the force-push rule.
