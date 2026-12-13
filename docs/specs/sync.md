@@ -2,19 +2,6 @@
 
 **Status**: Stub — to be written properly in a dedicated grilling session
 **Last updated**: 2026-08-26
-**Shipped**:
-
-- 2026-08-26 — **Half the rebuild question is answered: what a client drops.** A client caches the
-  pool identity `/v1/health` reports, compares it on start, and on finding another pool drops the
-  items it cached and the surfaces drawn from them while keeping the outbox, which replays
-  idempotently into whichever pool receives it. What it should *resync* is untouched and still needs
-  a delta wire. ([plan](../plans/durable-offline-client.md),
-  [ADR 23](../adr/0023-a-changed-pool-identity-drops-the-cache-and-keeps-the-outbox.md))
-
-- 2026-08-24 — **Being revised is a change a delta reports.** The item a revision was made from is
-  touched when the revision is written, so a client reading deltas learns that it left the queue
-  rather than going on showing it as work. ([plan](../plans/editable-until-processed.md),
-  [ADR 21](../adr/0021-an-item-is-editable-until-it-is-processed.md))
 
 ---
 

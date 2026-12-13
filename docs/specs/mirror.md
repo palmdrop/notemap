@@ -2,140 +2,6 @@
 
 **Status**: Draft
 **Last updated**: 2026-12-12
-**Shipped**:
-
-- 2026-12-12 — **A mirror runner releases the leases of mirror jobs it had not started when its batch
-  stops on a throw**, and extends each to its full length just before its write. The runner is
-  shared with deliveries. ([plan](../plans/audit-2026-12.md))
-
-- 2026-10-30 — **A rendering's frontmatter is snake_case throughout.** `wasRevisionOf` is `revision_of`, and `wasAttributedTo`, which repeated `capture_source`, is gone. ([plan](../plans/provenance-keys-one-case.md))
-- 2026-10-26 — **A mirrored routing record carries `withdrawnAt` and `pointers`.** ([plan](../plans/withdraw-a-routing-record.md), [ADR 66](../adr/0066-a-delivered-record-may-be-withdrawn.md))
-
-- 2026-10-21 — **Nothing new is mirrored for when an item was processed**: it is derived from
-  what a record already carries, which is what a rebuild will recompute it from.
-  ([plan](../plans/feed-reading-options.md))
-
-- 2026-10-20 — **An item's record carries the head it continues and its source's word.** Both are
-  in the `.json` and neither in the rendering's frontmatter.
-  ([plan](../plans/relay-re-reads-and-local-edits.md),
-  [ADR 64](../adr/0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md))
-
-- 2026-10-19 — **A template's record carries what it asks for.** ([plan](../plans/template-arguments.md), [ADR 63](../adr/0063-a-template-may-ask-for-an-argument-each-time-it-is-applied.md))
-
-- 2026-10-16 — **A mirrored item holds only delivered routing records, on both sides.** The rule
-  was already stated here and kept by the projection; now the record's type cannot hold a pending
-  one, and reading a file that names one refuses it as malformed rather than restoring a
-  reservation. ([mirror-holds-only-delivered-routes](../plans/mirror-holds-only-delivered-routes.md))
-
-- 2026-10-12 — **The writer says how much the mirror holds.** `MirrorWriter.footprint()` walks the
-  tree and answers records, files and bytes — records and files apart, since an item is a `.json`
-  and a `.md` beside it, so any other ratio surfaces a rendering that never landed. A crashed
-  write's temporary is in neither, and where the root is stays the host's.
-  ([plan](../plans/what-notemap-takes-on-disk.md), [ADR 60](../adr/0060-a-driver-answers-how-much-it-holds-and-the-host-owns-the-paths.md))
-
-- 2026-09-24 — **The mirror carries pool settings, its fourth unit and third non-item one.** A pool
-  setting is a value someone changed about the pool itself, and writing always writes a row — a
-  value equal to the default included — so there is no delete path to grow a repair for. One
-  `.json` per setting under `pool-mirror/settings/`, beside the destinations and templates
-  directories and on the same terms: no rendering, and a write owed when one changes. Rebuild is not
-  built, so nothing reads these records back yet.
-  ([ADR 50](../adr/0050-pool-settings-are-pool-state.md),
-  [a-pool-holds-settings](../plans/a-pool-holds-settings.md))
-
-- 2026-09-10 — **A mirrored routing record says what words went.** Where a delivery carried its
-  own content, the record's destination target holds it beside the arguments, so a rebuilt pool
-  answers which of two wordings reached which destination. Nothing new in the file's shape: it is
-  one more field of a target that was already opaque JSON.
-  ([routing-edits](../plans/routing-edits.md),
-  [ADR 45](../adr/0045-a-delivery-may-carry-its-own-content.md))
-
-- 2026-09-07 — **One renderer, and an attachment drawn by its media type.** The payload types
-  collapsed into `note` ([ADR 38](../adr/0038-text-and-image-collapse-into-one-payload-type.md)),
-  so the two renderers this spec described became one: attachments in slot order above the prose,
-  each embedded where its media type is an image and linked where it is not — a recording beside a
-  note is no longer written as a picture that will not draw. The migration that rewrote existing
-  `image` payloads enqueues the mirror write each one owes, so the copy is not left describing
-  items that no longer exist that way. ([plan](../plans/memos-relay.md))
-
-- 2026-09-07 — **The mirror carries routing templates, its third non-item unit.** A template is
-  something a person set up and would otherwise recreate by hand, which is the argument
-  destinations already won; and a routing record now names the template it came from, which is the
-  argument items already made. One `.json` per template under `pool-mirror/templates/`, beside the
-  destinations directory and on the same terms — no rendering, a write owed when one changes.
-  ([plan](../plans/routing-templates.md),
-  [ADR 34](../adr/0034-a-routing-template-is-a-saved-decision-and-a-tag-applies-it.md))
-
-- 2026-09-04 — **A mirrored routing record says what was sent, not only where.** A delivery may
-  now record the content it produced, and the record carries its blob hash, its media type, a
-  prose note about what could not be carried, and a URL where the destination offered one. No new
-  body of content: the bytes are a blob in `assets/`, which the pool and the mirror already share,
-  so the record names them exactly as it names an asset's.
-  ([plan](../plans/delivery-output-and-preview.md),
-  [ADR 33](../adr/0033-a-lossy-delivery-carries-its-output-and-a-preview-is-indicative.md))
-
-- 2026-08-25 — **The pool identity this spec has been asserting is readable now is.** A pool mints
-  one when it is created and answers the same one for as long as it exists; `GET /v1/health` serves
-  it ([http-v1.md](http-v1.md#health)). Rebuild is still unbuilt, so what a rebuilt pool answers is
-  a consequence of a rebuild making a new pool rather than something a test has watched happen.
-  ([plan](../plans/client-minted-assets-and-health.md))
-
-- 2026-08-24 — **`revisedInto` is derived, so the mirror does not carry it.** A revision is
-  mirrored as the capture it is, holding its own capture time and the `revisionOf` link; the item it
-  was made from is written again because being revised moves its `modifiedAt`.
-  ([plan](../plans/editable-until-processed.md),
-  [ADR 21](../adr/0021-an-item-is-editable-until-it-is-processed.md))
-
-- 2026-08-18 — **The mirror carries destinations, its first non-item unit.** A delivered routing
-  record names a destination, so a mirror of items alone would rebuild a pool whose records refer to
-  destinations it cannot produce. A destination record is defined and serialised beside the item
-  record, retired ones included; a write is owed whenever one changes and a removal when one is
-  deleted, on the same terms as an item's; and the filesystem driver writes them under their own
-  directory. Verify and repair still do not exist, so they do not reach them yet.
-  ([plan](../plans/destinations-in-the-pool.md),
-  [ADR 20](../adr/0020-destinations-are-pool-state.md))
-- 2026-08-14 — **A delivery reaches the mirror when it lands, and not when it is decided.** A
-  routing record carries its state, and only the delivered ones are projected into a record — so an
-  item whose delivery is still pending mirrors as unrouted, and a rebuild from those files would
-  restore it unprocessed rather than restoring a promise nothing is left to keep. Resolving a
-  delivery enqueues the write it owes; minting a reservation enqueues nothing, and abandoning or
-  cancelling one leaves nothing to undo. ([plan](../plans/delivery-machinery.md),
-  [ADR 17](../adr/0017-delivery-is-asynchronous-and-retried-on-evidence.md))
-- 2026-08-14 — **Archive state and routing records reach the mirror.** Both were already in the
-  record's shape and neither could ever appear in one: nothing could archive an item, and its
-  routing read as empty by construction. Archiving, unarchiving and marking an item processed each
-  enqueue the write they owe, in the transaction that caused them, and a record now carries the
-  routing log the pool actually holds. The debt rule needed no change to cover them, which is what
-  it was widened for. ([plan](../plans/queue-drains.md))
-- 2026-08-12 — **`assets/` is real, and a rendering can point into it.** A local filesystem blob
-  store (`@notemap/blob-fs`) writes content-addressed blobs under `assets/<2-char shard>/<sha-256>`,
-  and the daemon wires it. A record can no longer fail to be made: references resolve against rows
-  in the same pool, so `asset-missing` left the non-retryable list. A renderer is now told which
-  directory it is writing into and may be handed the blob driver's `pathFor`, which is how a
-  rendering emits a markdown image pointing at the blob itself rather than at a copy.
-  ([plan](../plans/asset-upload-and-images.md))
-- 2026-08-12 — **Frontmatter strings are single-quoted.** The YAML library is now `js-yaml`,
-  which ships ESM: `yaml` is CommonJS on node, and the `require("process")` inside it survived
-  into the daemon's ESM bundle as a call that throws on load. Values are still quoted without
-  exception and keys still are not, so nothing reads back as a number, a bool or null; only the
-  quote character changed. A smoke test now runs `dist/main.js`, which is what nothing did.
-
-- 2026-08-11 — **The writer half.** The mirror record, its canonical serialisation and its parse
-  live in core, proved lossless by a property test over generated pools. Mirror jobs can be
-  claimed, coalesce against unleased jobs only, and are claimable only when their item has no
-  write in flight. A local filesystem driver (`@notemap/mirror-fs`) writes a record and a
-  rendering per item, atomically, record first. The daemon wires it, polls for owed writes, and
-  captures normally with it turned off. **Rebuild, verify and repair are not built**, so what
-  exists today is a complete copy that notemap cannot yet read back.
-- 2026-08-11 — **Review fixes.** Coalescing counts *pending* jobs, so an abandoned job no longer
-  swallows the writes its item goes on to owe, and a retry whose rival is already pending is
-  dropped rather than rejected. Removal matches the id inside a record instead of the filename,
-  which was deleting every item whose id merely ended with the one asked for. Filenames fold
-  case. A missing asset carries its own non-retryable code. The frontmatter block is emitted by
-  a YAML library and its key mapping is exhaustive over `ItemRecord`, so a field added to the
-  domain fails to compile until someone decides where it goes. `MirrorReader` now describes what
-  a record mirror holds. ([review](../reviews/mirror-writer-2026-08-11.md))
-  ([plan](../plans/mirror-writer-first-slice.md),
-  [ADR 15](../adr/0015-the-mirror-record-is-authoritative-markdown-is-a-rendering.md))
 
 ---
 
@@ -423,7 +289,7 @@ the abandoned row stops being reported once that write lands.
 
 ### Purge
 
-Purge removes an item's mirror files. The removal is a **job carrying the item's bare id**,
+**Not built.** Purge removes an item's mirror files. The removal is a **job carrying the item's bare id**,
 enqueued as purge deletes the item's other jobs, and it therefore outlives the item it is about.
 It inherits leasing, retry, abandonment and the abandoned-work surface: a purge whose files could
 not be deleted is visible rather than silent, which is what [ADR
@@ -498,7 +364,7 @@ mirror *and* the assets.
 
 ### Rebuild
 
-Rebuild is **its own entry point**, not an operation on a live pool: it populates an empty pool
+**Not built**: the mirror is written and never read back. Rebuild is **its own entry point**, not an operation on a live pool: it populates an empty pool
 from a source that normal operation must never touch. It takes the mirror reader explicitly, and
 `PoolPorts` therefore carries no reader at all — a pool wired for capture is handed nothing that
 can read the mirror, which makes the write-only rule structural rather than a convention review
@@ -551,7 +417,7 @@ reason and one more: tagging now applies a template, and a rebuild replaying an 
 
 ### Verify and repair
 
-Mirror writes are asynchronous, so the lossless claim is "lossless up to pending mirror jobs".
+**Not built.** Mirror writes are asynchronous, so the lossless claim is "lossless up to pending mirror jobs".
 Verify closes that gap, and backup tooling runs it first. Like rebuild, it takes the mirror
 reader explicitly — walking the mirror is not normal operation.
 

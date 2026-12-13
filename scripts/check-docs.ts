@@ -171,6 +171,18 @@ export function checkPlan(file: string, text: string): Problem[] {
   ];
 }
 
+export function checkSpec(file: string, text: string): Problem[] {
+  if (!/^\*\*Shipped\*\*/m.test(prose(text))) return [];
+  return [
+    {
+      file,
+      rule: "spec-shipped-list",
+      message:
+        "a spec describes the system as it is; what shipped is git history, not a Shipped list",
+    },
+  ];
+}
+
 export function checkAdrNumbers(files: readonly string[]): Problem[] {
   const byNumber = new Map<string, string[]>();
   for (const file of files) {
@@ -258,6 +270,9 @@ export function checkDocs(
   const specs = [...markdownIn(root, "docs/specs"), "CONTEXT.md"];
   for (const file of specs) {
     problems.push(...checkLinks(file, read(file), existsSync, root));
+  }
+  for (const file of markdownIn(root, "docs/specs")) {
+    problems.push(...checkSpec(file, read(file)));
   }
 
   const matches = (known: Known, problem: Problem) =>

@@ -33,13 +33,13 @@ not rewritten; git history keeps it.
 
 Depends on Phase 0.
 
-- [ ] The Shipped lists are the only place some specs say a part is not built. Each such fact
+- [x] The Shipped lists are the only place some specs say a part is not built. Each such fact
       moves into the section it concerns before the lists go: mirror rebuild, verify and repair,
-      and purge in core and mirror
-- [ ] Delete the `**Shipped**:` list from the eight specs and from `docs/specs/_template.md`
-- [ ] `check-docs` fails on a `**Shipped**` line in a spec: the backstop for an agent following
-      an older copy of a skill
-- [ ] Verify: `pnpm check`; the new rule's test fails with the rule taken out
+      and purge in core and mirror _(2026-12-13)_
+- [x] Delete the `**Shipped**:` list from the eight specs and from `docs/specs/_template.md` _(2026-12-13)_
+- [x] `check-docs` fails on a `**Shipped**` line in a spec: the backstop for an agent following
+      an older copy of a skill _(2026-12-13)_
+- [x] Verify: `pnpm check`; the new rule's test fails with the rule taken out _(2026-12-13)_
 
 ### Phase 2: a release publishes its notes
 

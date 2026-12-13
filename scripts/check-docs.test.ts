@@ -10,6 +10,7 @@ import {
   checkLinks,
   checkPlan,
   checkReview,
+  checkSpec,
 } from "./check-docs.ts";
 
 const rules = (problems: readonly { rule: string }[]) =>
@@ -216,6 +217,22 @@ describe("checkPlan", () => {
   });
 });
 
+describe("checkSpec", () => {
+  it("flags a Shipped list", () => {
+    assert.deepEqual(
+      rules(checkSpec("s.md", "# Spec\n\n**Shipped**:\n\n- 2026-01-01 — a")),
+      ["spec-shipped-list"],
+    );
+  });
+
+  it("ignores one in a fence, and the word in a sentence", () => {
+    assert.deepEqual(
+      rules(checkSpec("s.md", "```\n**Shipped**:\n```\nWhat shipped is history.")),
+      [],
+    );
+  });
+});
+
 describe("checkAdrNumbers", () => {
   it("flags files sharing a number", () => {
     const found = checkAdrNumbers([
@@ -270,6 +287,11 @@ describe("checkDocs", () => {
 
     const fixed = tree({ "docs/reviews/c.md": review("Resolved", 1, "1. ok") });
     assert.deepEqual(rules(checkDocs(fixed, [known])), ["baseline-stale"]);
+  });
+
+  it("checks every spec for a Shipped list", () => {
+    const root = tree({ "docs/specs/s.md": "# Spec\n\n**Shipped**:\n" });
+    assert.deepEqual(rules(checkDocs(root, [])), ["spec-shipped-list"]);
   });
 
   it("skips the template", () => {
