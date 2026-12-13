@@ -1,7 +1,7 @@
 # Review: the store's migrations start from a baseline
 
 **Date**: 2026-12-13
-**Status**: Open
+**Status**: Resolved
 **Scope**: PR #152, `e79f4dc4..34f8af95` — `plumbing/sqlite` `migrate()`, `store-sqlite`'s
 `BASELINE`, `schema-v37.txt`, the tests, the lockfile, the docs, and the Phase 3 procedure in the
 PR body
@@ -232,3 +232,43 @@ are not conflated, so `"jobs"` and `jobs` do differ in the output, which is corr
 ---
 
 ## Resolution
+
+Addressed on the branch, 2026-12-13:
+
+1. **Bug 1.** In the PR body's Phase 3, step 1 now mounts the volume `:ro`, which it alone does,
+   and runs `docker volume inspect notemap_state` first. It reads both databases with `sqlite3
+   -readonly`. Where the daemon is down and left no `-wal`, it reads them `immutable`, because a
+   read-only WAL database cannot be opened on a read-only mount otherwise. The sentence about the
+   live volume now says what is true: nothing writes to it. I rehearsed this twice on a stand-in
+   `notemap_state`. Every file on it hashed the same before and after step 1, with its daemon up,
+   stopped cleanly, and killed with a hot WAL (hashes are in the PR body).
+2. **Design 2.** "runs nothing against one already at 37" builds the pool in WAL, with its
+   identity minted, and with an item whose words are unfolded. It then hashes the file and any WAL
+   beside it before and after an open through the store. It fails with `UPDATE items SET words =
+   …`, or with the mirror-job `INSERT`, run on open.
+3. **Design 3.** The refusal names `v0.20.0` (`BASELINE.upgradeThrough`), as do `running.md` and
+   `core.md`'s `Shipped:` entry. `running.md` says "from the release that first carries the
+   store's baseline" in place of "the releases after it".
+4. **Design 4.** The store README says the fixture was generated from `e79f4dc4`'s migrations.
+   That commit is its only valid source, and it is never to be regenerated from `BASELINE`.
+5. **Design 5.** `apps/daemon/README.md`'s "Pools created now are disposable" is now "A pool is not
+   disposable", in ADR 81's terms. The mirror section no longer mentions a drop-and-rebuild
+   migration path.
+6. **Minor 6.** `migrate()` refuses a negative `user_version`, with or without a baseline, before
+   anything runs. Two tests, which fail without the guard.
+7. **Minor 7.** The daemon-doctor paragraph leads with path drift. For the mismatch, it names a
+   migration edited after it ran, or a schema altered by hand. It no longer names a change landed
+   without a migration.
+8. **Minor 8.** Left as is. The audit plan has an open item: the import breaks the day
+   `store-sqlite` opts into Stryker.
+9. **Minor 9.** `normalised()` scans the statement and leaves `'…'` and `"…"` intact. Comments and
+   whitespace go only outside them. `scripts/describe-schema.test.ts` has three tests. The two
+   literal tests fail with the old normaliser, and the other pins layout and comments still
+   comparing equal. The fixture's bytes are unchanged. A fresh build through `e79f4dc4`'s 37,
+   described by the new `describe()`, is byte-identical to it.
+10. **Minor 10.** Every block of the procedure starts with `: "${SCRATCH:?…}"`. Step 3 shows
+    `grep -nE '^(origin|pool|auth) *='` from the scratch config. It probes egress from the internal
+    network before the daemon starts, checked to reach out from the default network. It checks that
+    the startup line names `/var/lib/notemap/state/notemap.db`. Step 5 names the kind as
+    `filesystem` ("markdown folder" in the app). The lockfile note names `pnpm add -D vitest
+    --filter @notemap/sqlite`, and `picomatch`, `tinyexec` and `@jridgewell/sourcemap-codec`.
