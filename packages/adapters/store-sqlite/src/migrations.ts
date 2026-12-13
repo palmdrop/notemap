@@ -27,7 +27,7 @@ export const WORDS = `notemap_fold(
  */
 export const BASELINE: Baseline = {
   version: 37,
-  upgradeThrough: "v0.20.x",
+  upgradeThrough: "v0.20.0",
   schema: `
   CREATE TABLE items (
     id                 TEXT    NOT NULL PRIMARY KEY,

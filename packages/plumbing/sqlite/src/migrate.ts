@@ -30,6 +30,12 @@ export function migrate(
   const floor = baseline?.version ?? 0;
   const known = floor + migrations.length;
 
+  if (applied < 0) {
+    throw new Error(
+      `${label} has schema version ${applied}, which no notemap writes`,
+    );
+  }
+
   if (applied > known) {
     throw new Error(
       `${label} was written by a newer notemap: schema version ${applied}, this build knows ${known}`,

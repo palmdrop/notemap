@@ -130,6 +130,26 @@ describe("a database migrated without a baseline", () => {
   });
 });
 
+describe("a database at a negative version, which only a hand edit makes", () => {
+  it("is refused with a baseline, rather than taken as at the baseline", () => {
+    const database = at(-1);
+
+    expect(() => migrate(database, FOLLOWING, "pool", BASELINE)).toThrow(
+      "pool has schema version -1, which no notemap writes",
+    );
+    expect(tablesOf(database)).toEqual([]);
+  });
+
+  it("is refused without one, rather than migrated from the start", () => {
+    const database = at(-1);
+
+    expect(() =>
+      migrate(database, ["CREATE TABLE first (id INTEGER);"], "auth"),
+    ).toThrow("auth has schema version -1, which no notemap writes");
+    expect(tablesOf(database)).toEqual([]);
+  });
+});
+
 describe("a migration that fails", () => {
   it("leaves the database at the last version that committed", () => {
     const database = at(0);

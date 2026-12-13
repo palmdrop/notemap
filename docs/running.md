@@ -218,10 +218,10 @@ drops, resets or rebuilds stored data ([ADR 81](adr/0081-a-live-pool-changes-onl
 Take the backup below first anyway. A migration that ran cannot be undone by pinning the older
 image, since the older image refuses a database a newer one has written.
 
-A pool last run by a release older than v0.20 cannot be carried past v0.20 in one step. The
-releases after it build a new pool from a baseline of the schema as v0.20 left it, without the
-migrations that led there, so they refuse an older pool at startup and name the release to upgrade
-through first.
+A pool last run by a release older than v0.20.0 has to stop at v0.20.0 on its way up. From the
+release that first carries the store's baseline, a new pool is built from the schema v0.20.0 left,
+without the migrations that led there, and a pool older than that is refused at startup with
+v0.20.0 named as the release to upgrade through first.
 
 ## The volume, and what to back up
 
