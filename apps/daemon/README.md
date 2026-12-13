@@ -179,22 +179,24 @@ text is never read, `pool-mirror/` is safe inside a synced folder.
 
 **Deleting the `[mirror]` table turns the mirror off**, and then nothing is written and no work
 is even recorded as owed. Two consequences worth stating plainly, because they are easy to
-acquire without noticing: the SQLite file becomes the only copy of everything, and the
-drop-and-rebuild migration path below stops applying to that pool. Re-enabling it is one repair
+acquire without noticing: the SQLite file becomes the only copy of everything, and nothing is left
+to rebuild it from. Re-enabling it is one repair
 run, which is not built yet — so today, turning it off and back on leaves everything captured in
 between unmirrored.
 
 The daemon wires a renderer for `text` and nothing else. A payload type with no renderer still
 gets a readable file: the same provenance frontmatter, and its content as a fenced JSON block.
 
-## Pools created now are disposable
+## A pool is not disposable
 
-There are no live users and no migrations are owed
-([ADR 9](../../docs/adr/0009-versioned-api-mutable-until-first-real-pool.md)). `/v1` and the
-schema may both change without a migration path until the developer says they hold something
-they would be upset to lose.
+A live pool exists, so what the daemon stores changes only by a migration that runs on its own as
+the daemon starts and keeps everything
+([ADR 81](../../docs/adr/0081-a-live-pool-changes-only-by-migration.md)). The pool's schema starts
+from a baseline at version 37, and every change after it is a migration appended to the store's
+list; the same holds for `auth.db`. A change that cannot keep everything goes to the developer
+first. `/v1` may still change, with every client in this repository updated in the same release.
 
-The mirror is what ends this stance, and it is now here — but only half of it. Writing works;
+The mirror is a recovery path, not an upgrade path, and only half of it is here. Writing works;
 **rebuild, verify and repair do not exist yet**, so the mirror is a complete copy that nothing
 can yet read back. Until they land, treat it as insurance you cannot currently claim on: the
 files are correct and a human can read them, but notemap cannot turn them back into a pool.

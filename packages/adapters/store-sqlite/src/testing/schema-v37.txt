@@ -1,0 +1,418 @@
+user_version 37
+
+index actions_at on actions
+  CREATE INDEX actions_at ON actions(at,id)
+
+index actions_batch on actions
+  CREATE INDEX actions_batch ON actions(batch,at,id)WHERE batch IS NOT NULL
+
+index actions_subject on actions
+  CREATE INDEX actions_subject ON actions(subject,at,id)
+
+index assets_blob on assets
+  CREATE INDEX assets_blob ON assets(blob)
+
+index assets_stored_at on assets
+  CREATE INDEX assets_stored_at ON assets(stored_at)
+
+index destinations_created_at on destinations
+  CREATE INDEX destinations_created_at ON destinations(created_at,id)
+
+index item_assets_asset on item_assets
+  CREATE INDEX item_assets_asset ON item_assets(asset_id)
+
+index item_tags_name on item_tags
+  CREATE INDEX item_tags_name ON item_tags(name,item_id)
+
+index items_archived on items
+  CREATE INDEX items_archived ON items(created_at,id)WHERE archived_at IS NOT NULL
+
+index items_continues on items
+  CREATE UNIQUE INDEX items_continues ON items(continues)WHERE continues IS NOT NULL
+
+index items_feed on items
+  CREATE INDEX items_feed ON items(created_at,id)
+
+index items_modified_at on items
+  CREATE INDEX items_modified_at ON items(modified_at)
+
+index items_processed on items
+  CREATE INDEX items_processed ON items(processed_at,id)
+
+index items_queue on items
+  CREATE INDEX items_queue ON items(created_at,id)WHERE archived_at IS NULL
+
+index items_revision_of on items
+  CREATE INDEX items_revision_of ON items(revision_of)WHERE revision_of IS NOT NULL
+
+index items_source_identity on items
+  CREATE UNIQUE INDEX items_source_identity ON items(source_id,source_item_id)
+
+index jobs_abandoned on jobs
+  CREATE INDEX jobs_abandoned ON jobs(abandoned_at,subject_kind,subject_id,kind)WHERE abandoned_at IS NOT NULL
+
+index jobs_claimable on jobs
+  CREATE INDEX jobs_claimable ON jobs(kind,next_attempt_at,enqueued_at,id)
+
+index jobs_lease on jobs
+  CREATE UNIQUE INDEX jobs_lease ON jobs(lease_id)WHERE lease_id IS NOT NULL
+
+index jobs_one_pending_mirror on jobs
+  CREATE UNIQUE INDEX jobs_one_pending_mirror ON jobs(subject_kind,subject_id,kind)WHERE kind IN('mirror','mirror-remove')AND lease_id IS NULL AND abandoned_at IS NULL
+
+index jobs_subject on jobs
+  CREATE INDEX jobs_subject ON jobs(subject_kind,subject_id,kind)
+
+index routing_records_destination on routing_records
+  CREATE INDEX routing_records_destination ON routing_records(destination)WHERE destination IS NOT NULL
+
+index routing_records_item on routing_records
+  CREATE INDEX routing_records_item ON routing_records(item_id,at,id)
+
+index routing_records_output on routing_records
+  CREATE INDEX routing_records_output ON routing_records(output_blob)WHERE output_blob IS NOT NULL
+
+index routing_records_template on routing_records
+  CREATE INDEX routing_records_template ON routing_records(template_id)WHERE template_id IS NOT NULL
+
+index routing_templates_created_at on routing_templates
+  CREATE INDEX routing_templates_created_at ON routing_templates(created_at,id)
+
+index routing_templates_destination on routing_templates
+  CREATE INDEX routing_templates_destination ON routing_templates(destination_id)
+
+index routing_templates_trigger_tag on routing_templates
+  CREATE UNIQUE INDEX routing_templates_trigger_tag ON routing_templates(trigger_tag)WHERE trigger_tag IS NOT NULL
+
+index sqlite_autoindex_actions_1 on actions
+
+index sqlite_autoindex_assets_1 on assets
+
+index sqlite_autoindex_destinations_1 on destinations
+
+index sqlite_autoindex_item_assets_1 on item_assets
+
+index sqlite_autoindex_item_tags_1 on item_tags
+
+index sqlite_autoindex_items_1 on items
+
+index sqlite_autoindex_jobs_1 on jobs
+
+index sqlite_autoindex_pool_meta_1 on pool_meta
+
+index sqlite_autoindex_pool_settings_1 on pool_settings
+
+index sqlite_autoindex_routing_records_1 on routing_records
+
+index sqlite_autoindex_routing_templates_1 on routing_templates
+
+table actions on actions
+  CREATE TABLE "actions"(id TEXT NOT NULL PRIMARY KEY,kind TEXT NOT NULL,subject TEXT,by_kind TEXT NOT NULL CHECK(by_kind IN('notemap','person','provider','source')),by_ref TEXT CHECK((by_kind IN('notemap','person'))=(by_ref IS NULL)),at INTEGER NOT NULL,detail TEXT NOT NULL,batch TEXT)STRICT
+
+table assets on assets
+  CREATE TABLE assets(id TEXT NOT NULL PRIMARY KEY,filename TEXT NOT NULL,mime TEXT NOT NULL,blob TEXT NOT NULL,bytes INTEGER NOT NULL,stored_at INTEGER NOT NULL,width INTEGER CHECK(width > 0),height INTEGER CHECK(height > 0 AND(width IS NULL)=(height IS NULL)))STRICT
+
+table destinations on destinations
+  CREATE TABLE destinations(id TEXT NOT NULL PRIMARY KEY,name TEXT NOT NULL,kind TEXT NOT NULL,settings TEXT NOT NULL,retired_at INTEGER,created_at INTEGER NOT NULL,modified_at INTEGER NOT NULL)STRICT
+
+table item_assets on item_assets
+  CREATE TABLE "item_assets"(item_id TEXT NOT NULL REFERENCES items(id)ON DELETE CASCADE,slot TEXT NOT NULL,asset_id TEXT NOT NULL REFERENCES assets(id),PRIMARY KEY(item_id,slot))STRICT
+
+table item_tags on item_tags
+  CREATE TABLE item_tags(item_id TEXT NOT NULL REFERENCES items(id)ON DELETE CASCADE,name TEXT NOT NULL,by_kind TEXT NOT NULL CHECK(by_kind IN('person','provider','source')),by_ref TEXT CHECK((by_kind = 'person')=(by_ref IS NULL)),added_at INTEGER NOT NULL,PRIMARY KEY(item_id,name))STRICT
+
+table items on items
+  CREATE TABLE items(id TEXT NOT NULL PRIMARY KEY,source_id TEXT NOT NULL,source_item_id TEXT NOT NULL,payload_type TEXT NOT NULL,payload_content TEXT NOT NULL,payload_metadata TEXT NOT NULL,created_at INTEGER NOT NULL,content_updated_at INTEGER,modified_at INTEGER NOT NULL,revision_of TEXT REFERENCES items(id),archived_at INTEGER,archive_reason TEXT,utc_offset INTEGER CHECK(utc_offset BETWEEN -1440 AND 1440),source_word TEXT,continues TEXT REFERENCES items(id),processed_at INTEGER NOT NULL DEFAULT 0,words TEXT NOT NULL DEFAULT '')STRICT
+
+table jobs on jobs
+  CREATE TABLE "jobs"(id TEXT NOT NULL PRIMARY KEY,kind TEXT NOT NULL CHECK(kind IN('enrichment','mirror','mirror-remove','delivery')),subject_kind TEXT NOT NULL CHECK(subject_kind IN('item','routing-record','destination','template','pool-setting')),subject_id TEXT NOT NULL,subject_item TEXT CHECK((subject_kind IN('destination','template','pool-setting'))=(subject_item IS NULL)),enrichment TEXT CHECK((kind = 'enrichment')=(enrichment IS NOT NULL)),attempt INTEGER NOT NULL,enqueued_at INTEGER NOT NULL,next_attempt_at INTEGER NOT NULL,lease_id TEXT,lease_expires_at INTEGER CHECK((lease_id IS NULL)=(lease_expires_at IS NULL)),abandoned_at INTEGER,last_failure_code TEXT,last_failure_detail TEXT CHECK((last_failure_code IS NULL)=(last_failure_detail IS NULL)))STRICT
+
+table pool_identity on pool_identity
+  CREATE TABLE pool_identity(singleton INTEGER NOT NULL PRIMARY KEY CHECK(singleton = 1),identity TEXT NOT NULL)STRICT
+
+table pool_meta on pool_meta
+  CREATE TABLE pool_meta(key TEXT NOT NULL PRIMARY KEY,value INTEGER NOT NULL)STRICT
+
+table pool_settings on pool_settings
+  CREATE TABLE pool_settings(name TEXT NOT NULL PRIMARY KEY,value INTEGER NOT NULL CHECK(value IN(0,1)),changed_at INTEGER NOT NULL)STRICT
+
+table routing_records on routing_records
+  CREATE TABLE "routing_records"(id TEXT NOT NULL PRIMARY KEY,item_id TEXT NOT NULL REFERENCES items(id)ON DELETE CASCADE,target_kind TEXT NOT NULL CHECK(target_kind IN('destination','user')),destination TEXT REFERENCES destinations(id)ON DELETE RESTRICT CHECK((target_kind = 'destination')=(destination IS NOT NULL)),capability TEXT CHECK((target_kind = 'destination')=(capability IS NOT NULL)),note TEXT CHECK(note IS NULL OR target_kind = 'user'),arguments TEXT CHECK((target_kind = 'destination')=(arguments IS NOT NULL)),state TEXT NOT NULL CHECK(state IN('pending','delivered')),at INTEGER NOT NULL,pointer TEXT,url TEXT,output_blob TEXT,output_mime TEXT CHECK((output_blob IS NULL)=(output_mime IS NULL)),output_note TEXT,template_id TEXT,fired_by_tag INTEGER CHECK(fired_by_tag IN(0,1)AND(template_id IS NULL)=(fired_by_tag IS NULL)),content TEXT CHECK(content IS NULL OR target_kind = 'destination'),pointers TEXT,withdrawn_at INTEGER,batch TEXT)STRICT
+
+table routing_templates on routing_templates
+  CREATE TABLE routing_templates(id TEXT NOT NULL PRIMARY KEY,name TEXT NOT NULL,destination_id TEXT NOT NULL,capability TEXT NOT NULL,arguments TEXT NOT NULL,folder TEXT NOT NULL CHECK(folder IN('create','require','establish')),trigger_tag TEXT,established_at INTEGER,created_at INTEGER NOT NULL,modified_at INTEGER NOT NULL,asked TEXT)STRICT
+
+table actions: type=table ncol=8 without_rowid=0 strict=1
+  column cid=0 name=id type=TEXT notnull=1 dflt_value=null pk=1 hidden=0
+  column cid=1 name=kind type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=2 name=subject type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=3 name=by_kind type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=4 name=by_ref type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=5 name=at type=INTEGER notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=6 name=detail type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=7 name=batch type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  index name=actions_at unique=0 origin=c partial=0
+    seqno=0 cid=5 name=at desc=0 coll=BINARY key=1
+    seqno=1 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=2 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=actions_batch unique=0 origin=c partial=1
+    seqno=0 cid=7 name=batch desc=0 coll=BINARY key=1
+    seqno=1 cid=5 name=at desc=0 coll=BINARY key=1
+    seqno=2 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=3 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=actions_subject unique=0 origin=c partial=0
+    seqno=0 cid=2 name=subject desc=0 coll=BINARY key=1
+    seqno=1 cid=5 name=at desc=0 coll=BINARY key=1
+    seqno=2 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=3 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=sqlite_autoindex_actions_1 unique=1 origin=pk partial=0
+    seqno=0 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+
+table assets: type=table ncol=8 without_rowid=0 strict=1
+  column cid=0 name=id type=TEXT notnull=1 dflt_value=null pk=1 hidden=0
+  column cid=1 name=filename type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=2 name=mime type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=3 name=blob type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=4 name=bytes type=INTEGER notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=5 name=stored_at type=INTEGER notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=6 name=width type=INTEGER notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=7 name=height type=INTEGER notnull=0 dflt_value=null pk=0 hidden=0
+  index name=assets_blob unique=0 origin=c partial=0
+    seqno=0 cid=3 name=blob desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=assets_stored_at unique=0 origin=c partial=0
+    seqno=0 cid=5 name=stored_at desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=sqlite_autoindex_assets_1 unique=1 origin=pk partial=0
+    seqno=0 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+
+table destinations: type=table ncol=7 without_rowid=0 strict=1
+  column cid=0 name=id type=TEXT notnull=1 dflt_value=null pk=1 hidden=0
+  column cid=1 name=name type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=2 name=kind type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=3 name=settings type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=4 name=retired_at type=INTEGER notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=5 name=created_at type=INTEGER notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=6 name=modified_at type=INTEGER notnull=1 dflt_value=null pk=0 hidden=0
+  index name=destinations_created_at unique=0 origin=c partial=0
+    seqno=0 cid=5 name=created_at desc=0 coll=BINARY key=1
+    seqno=1 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=2 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=sqlite_autoindex_destinations_1 unique=1 origin=pk partial=0
+    seqno=0 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+
+table item_assets: type=table ncol=3 without_rowid=0 strict=1
+  column cid=0 name=item_id type=TEXT notnull=1 dflt_value=null pk=1 hidden=0
+  column cid=1 name=slot type=TEXT notnull=1 dflt_value=null pk=2 hidden=0
+  column cid=2 name=asset_id type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  index name=item_assets_asset unique=0 origin=c partial=0
+    seqno=0 cid=2 name=asset_id desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=sqlite_autoindex_item_assets_1 unique=1 origin=pk partial=0
+    seqno=0 cid=0 name=item_id desc=0 coll=BINARY key=1
+    seqno=1 cid=1 name=slot desc=0 coll=BINARY key=1
+    seqno=2 cid=-1 name=null desc=0 coll=BINARY key=0
+  foreign_key table=assets from=asset_id to=id on_update=NO ACTION on_delete=NO ACTION match=NONE
+  foreign_key table=items from=item_id to=id on_update=NO ACTION on_delete=CASCADE match=NONE
+
+table item_tags: type=table ncol=5 without_rowid=0 strict=1
+  column cid=0 name=item_id type=TEXT notnull=1 dflt_value=null pk=1 hidden=0
+  column cid=1 name=name type=TEXT notnull=1 dflt_value=null pk=2 hidden=0
+  column cid=2 name=by_kind type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=3 name=by_ref type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=4 name=added_at type=INTEGER notnull=1 dflt_value=null pk=0 hidden=0
+  index name=item_tags_name unique=0 origin=c partial=0
+    seqno=0 cid=1 name=name desc=0 coll=BINARY key=1
+    seqno=1 cid=0 name=item_id desc=0 coll=BINARY key=1
+    seqno=2 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=sqlite_autoindex_item_tags_1 unique=1 origin=pk partial=0
+    seqno=0 cid=0 name=item_id desc=0 coll=BINARY key=1
+    seqno=1 cid=1 name=name desc=0 coll=BINARY key=1
+    seqno=2 cid=-1 name=null desc=0 coll=BINARY key=0
+  foreign_key table=items from=item_id to=id on_update=NO ACTION on_delete=CASCADE match=NONE
+
+table items: type=table ncol=17 without_rowid=0 strict=1
+  column cid=0 name=id type=TEXT notnull=1 dflt_value=null pk=1 hidden=0
+  column cid=1 name=source_id type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=2 name=source_item_id type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=3 name=payload_type type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=4 name=payload_content type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=5 name=payload_metadata type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=6 name=created_at type=INTEGER notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=7 name=content_updated_at type=INTEGER notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=8 name=modified_at type=INTEGER notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=9 name=revision_of type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=10 name=archived_at type=INTEGER notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=11 name=archive_reason type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=12 name=utc_offset type=INTEGER notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=13 name=source_word type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=14 name=continues type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=15 name=processed_at type=INTEGER notnull=1 dflt_value=0 pk=0 hidden=0
+  column cid=16 name=words type=TEXT notnull=1 dflt_value='' pk=0 hidden=0
+  index name=items_archived unique=0 origin=c partial=1
+    seqno=0 cid=6 name=created_at desc=0 coll=BINARY key=1
+    seqno=1 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=2 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=items_continues unique=1 origin=c partial=1
+    seqno=0 cid=14 name=continues desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=items_feed unique=0 origin=c partial=0
+    seqno=0 cid=6 name=created_at desc=0 coll=BINARY key=1
+    seqno=1 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=2 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=items_modified_at unique=0 origin=c partial=0
+    seqno=0 cid=8 name=modified_at desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=items_processed unique=0 origin=c partial=0
+    seqno=0 cid=15 name=processed_at desc=0 coll=BINARY key=1
+    seqno=1 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=2 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=items_queue unique=0 origin=c partial=1
+    seqno=0 cid=6 name=created_at desc=0 coll=BINARY key=1
+    seqno=1 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=2 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=items_revision_of unique=0 origin=c partial=1
+    seqno=0 cid=9 name=revision_of desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=items_source_identity unique=1 origin=c partial=0
+    seqno=0 cid=1 name=source_id desc=0 coll=BINARY key=1
+    seqno=1 cid=2 name=source_item_id desc=0 coll=BINARY key=1
+    seqno=2 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=sqlite_autoindex_items_1 unique=1 origin=pk partial=0
+    seqno=0 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+  foreign_key table=items from=continues to=id on_update=NO ACTION on_delete=NO ACTION match=NONE
+  foreign_key table=items from=revision_of to=id on_update=NO ACTION on_delete=NO ACTION match=NONE
+
+table jobs: type=table ncol=14 without_rowid=0 strict=1
+  column cid=0 name=id type=TEXT notnull=1 dflt_value=null pk=1 hidden=0
+  column cid=1 name=kind type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=2 name=subject_kind type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=3 name=subject_id type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=4 name=subject_item type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=5 name=enrichment type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=6 name=attempt type=INTEGER notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=7 name=enqueued_at type=INTEGER notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=8 name=next_attempt_at type=INTEGER notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=9 name=lease_id type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=10 name=lease_expires_at type=INTEGER notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=11 name=abandoned_at type=INTEGER notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=12 name=last_failure_code type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=13 name=last_failure_detail type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  index name=jobs_abandoned unique=0 origin=c partial=1
+    seqno=0 cid=11 name=abandoned_at desc=0 coll=BINARY key=1
+    seqno=1 cid=2 name=subject_kind desc=0 coll=BINARY key=1
+    seqno=2 cid=3 name=subject_id desc=0 coll=BINARY key=1
+    seqno=3 cid=1 name=kind desc=0 coll=BINARY key=1
+    seqno=4 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=jobs_claimable unique=0 origin=c partial=0
+    seqno=0 cid=1 name=kind desc=0 coll=BINARY key=1
+    seqno=1 cid=8 name=next_attempt_at desc=0 coll=BINARY key=1
+    seqno=2 cid=7 name=enqueued_at desc=0 coll=BINARY key=1
+    seqno=3 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=4 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=jobs_lease unique=1 origin=c partial=1
+    seqno=0 cid=9 name=lease_id desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=jobs_one_pending_mirror unique=1 origin=c partial=1
+    seqno=0 cid=2 name=subject_kind desc=0 coll=BINARY key=1
+    seqno=1 cid=3 name=subject_id desc=0 coll=BINARY key=1
+    seqno=2 cid=1 name=kind desc=0 coll=BINARY key=1
+    seqno=3 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=jobs_subject unique=0 origin=c partial=0
+    seqno=0 cid=2 name=subject_kind desc=0 coll=BINARY key=1
+    seqno=1 cid=3 name=subject_id desc=0 coll=BINARY key=1
+    seqno=2 cid=1 name=kind desc=0 coll=BINARY key=1
+    seqno=3 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=sqlite_autoindex_jobs_1 unique=1 origin=pk partial=0
+    seqno=0 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+
+table pool_identity: type=table ncol=2 without_rowid=0 strict=1
+  column cid=0 name=singleton type=INTEGER notnull=1 dflt_value=null pk=1 hidden=0
+  column cid=1 name=identity type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+
+table pool_meta: type=table ncol=2 without_rowid=0 strict=1
+  column cid=0 name=key type=TEXT notnull=1 dflt_value=null pk=1 hidden=0
+  column cid=1 name=value type=INTEGER notnull=1 dflt_value=null pk=0 hidden=0
+  index name=sqlite_autoindex_pool_meta_1 unique=1 origin=pk partial=0
+    seqno=0 cid=0 name=key desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+
+table pool_settings: type=table ncol=3 without_rowid=0 strict=1
+  column cid=0 name=name type=TEXT notnull=1 dflt_value=null pk=1 hidden=0
+  column cid=1 name=value type=INTEGER notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=2 name=changed_at type=INTEGER notnull=1 dflt_value=null pk=0 hidden=0
+  index name=sqlite_autoindex_pool_settings_1 unique=1 origin=pk partial=0
+    seqno=0 cid=0 name=name desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+
+table routing_records: type=table ncol=20 without_rowid=0 strict=1
+  column cid=0 name=id type=TEXT notnull=1 dflt_value=null pk=1 hidden=0
+  column cid=1 name=item_id type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=2 name=target_kind type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=3 name=destination type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=4 name=capability type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=5 name=note type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=6 name=arguments type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=7 name=state type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=8 name=at type=INTEGER notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=9 name=pointer type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=10 name=url type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=11 name=output_blob type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=12 name=output_mime type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=13 name=output_note type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=14 name=template_id type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=15 name=fired_by_tag type=INTEGER notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=16 name=content type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=17 name=pointers type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=18 name=withdrawn_at type=INTEGER notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=19 name=batch type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  index name=routing_records_destination unique=0 origin=c partial=1
+    seqno=0 cid=3 name=destination desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=routing_records_item unique=0 origin=c partial=0
+    seqno=0 cid=1 name=item_id desc=0 coll=BINARY key=1
+    seqno=1 cid=8 name=at desc=0 coll=BINARY key=1
+    seqno=2 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=3 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=routing_records_output unique=0 origin=c partial=1
+    seqno=0 cid=11 name=output_blob desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=routing_records_template unique=0 origin=c partial=1
+    seqno=0 cid=14 name=template_id desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=sqlite_autoindex_routing_records_1 unique=1 origin=pk partial=0
+    seqno=0 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+  foreign_key table=destinations from=destination to=id on_update=NO ACTION on_delete=RESTRICT match=NONE
+  foreign_key table=items from=item_id to=id on_update=NO ACTION on_delete=CASCADE match=NONE
+
+table routing_templates: type=table ncol=11 without_rowid=0 strict=1
+  column cid=0 name=id type=TEXT notnull=1 dflt_value=null pk=1 hidden=0
+  column cid=1 name=name type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=2 name=destination_id type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=3 name=capability type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=4 name=arguments type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=5 name=folder type=TEXT notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=6 name=trigger_tag type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=7 name=established_at type=INTEGER notnull=0 dflt_value=null pk=0 hidden=0
+  column cid=8 name=created_at type=INTEGER notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=9 name=modified_at type=INTEGER notnull=1 dflt_value=null pk=0 hidden=0
+  column cid=10 name=asked type=TEXT notnull=0 dflt_value=null pk=0 hidden=0
+  index name=routing_templates_created_at unique=0 origin=c partial=0
+    seqno=0 cid=8 name=created_at desc=0 coll=BINARY key=1
+    seqno=1 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=2 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=routing_templates_destination unique=0 origin=c partial=0
+    seqno=0 cid=2 name=destination_id desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=routing_templates_trigger_tag unique=1 origin=c partial=1
+    seqno=0 cid=6 name=trigger_tag desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0
+  index name=sqlite_autoindex_routing_templates_1 unique=1 origin=pk partial=0
+    seqno=0 cid=0 name=id desc=0 coll=BINARY key=1
+    seqno=1 cid=-1 name=null desc=0 coll=BINARY key=0

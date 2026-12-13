@@ -41,6 +41,13 @@ Type safety is kept by hand instead, in two halves that check each other:
 
 ## Migrations
 
-Plain SQL in `migrations.ts`, applied in order, tracked by `PRAGMA user_version`. A migration
-that has run anywhere real is never edited; a new statement goes in a new one. There are no live
-pools yet, so the first migration is still fair game.
+Plain SQL in `migrations.ts`, tracked by `PRAGMA user_version`. A new pool runs `BASELINE`, the
+schema as version 37 left it, and is stamped 37; every migration after it goes in `MIGRATIONS`,
+applied in order. A pool between 1 and 36 is refused. Neither the baseline nor a migration that has
+run anywhere real is ever edited; a new statement goes in a new migration.
+
+`src/testing/schema-v37.txt` is the description `scripts/describe-schema.ts` gives of a pool
+migrated through the 37 the baseline replaced, and the baseline is tested to describe identically.
+It was generated from the 37 migrations as they stand at `95ca7039` on `main`, the last commit
+that carries them, and that commit is the only valid source for regenerating it, should `describe()`'s output change. Never regenerate it from `BASELINE`: the test
+would then compare the baseline with itself.

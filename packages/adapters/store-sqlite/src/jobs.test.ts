@@ -1,10 +1,14 @@
 import type {
+  DestinationId,
   Duration,
   ItemId,
   ItemRecord,
   Job,
   JobId,
   LeaseId,
+  MirrorSubject,
+  PoolSettingName,
+  RoutingTemplateId,
   Timestamp,
 } from "@notemap/core";
 import { afterEach, describe, expect, it } from "vitest";
@@ -447,6 +451,34 @@ describe("a job's subject", () => {
         abandonedAt: at("2026-08-03T10:01:00.000Z"),
       },
     ]);
+  });
+});
+
+describe("work about no capture at all", () => {
+  it("names a destination, a template or a pool setting, and is claimed as it was enqueued", async () => {
+    const { pool: p } = pool();
+    const subjects: MirrorSubject[] = [
+      { kind: "destination", destination: "vault" as DestinationId },
+      { kind: "template", template: "drafts" as RoutingTemplateId },
+      { kind: "pool-setting", setting: "unfurl" as PoolSettingName },
+    ];
+
+    await enqueue(
+      p,
+      ...subjects.map((subject) => ({
+        id: `mirror-${subject.kind}` as JobId,
+        kind: "mirror" as const,
+        subject,
+        attempt: 0,
+        enqueuedAt: at("2026-08-03T09:00:00.000Z"),
+      })),
+    );
+
+    const leases = await claim(p);
+    expect(leases.map((lease) => lease.job.subject)).toEqual(
+      expect.arrayContaining(subjects),
+    );
+    expect(leases).toHaveLength(3);
   });
 });
 

@@ -1,9 +1,9 @@
 # The store's migrations start from a baseline
 
 **Date**: 2026-12-12
-**Status**: Todo
+**Status**: Done
 **Spec**: `docs/specs/core.md`
-**Closed**:
+**Closed**: 2026-12-13
 
 ---
 
@@ -27,7 +27,7 @@ by migration) and [ADR 82](../adr/0082-the-stores-migrations-start-from-a-baseli
 - [x] Create branch `agent/schema-baseline` _(2026-12-12)_
 - [x] ADR 81, ADR 82, ADR 9's status line, AGENTS.md, and `running.md`'s upgrade and rollback
       text _(2026-12-12)_
-- [ ] Commit
+- [x] Commit _(2026-12-12)_
 
 ### Phase 1: prove what the live pool holds
 
@@ -59,10 +59,10 @@ written against that schema.
 
 Depends on Phase 1 showing no difference.
 
-- [ ] Write the baseline as one migration: every table, index, trigger and view of the version 37
+- [x] Write the baseline as one migration: every table, index, trigger and view of the version 37
       schema in dependency order. It keeps the existing comments that say why a constraint is
-      there, and drops the ones that only narrate history.
-- [ ] `plumbing/sqlite` `migrate()` learns a baseline:
+      there, and drops the ones that only narrate history. _(2026-12-13)_
+- [x] `plumbing/sqlite` `migrate()` learns a baseline: _(2026-12-13)_
   - a database at 0 runs the baseline and is stamped with the baseline's version;
   - one at the baseline's version or later runs only what follows it;
   - one between 1 and the baseline's version is refused, with an error saying to upgrade through
@@ -70,33 +70,37 @@ Depends on Phase 1 showing no difference.
   - one newer than this build is refused, as it is today.
 
   The auth database passes no baseline and behaves exactly as before.
-- [ ] Tests for `migrate()`: each of the four cases above, and that the auth store is unaffected.
-- [ ] The equivalence test, run before the old list is deleted: the baseline's description equals
+- [x] Tests for `migrate()`: each of the four cases above, and that the auth store is unaffected.
+      _(2026-12-13)_
+- [x] The equivalence test, run before the old list is deleted: the baseline's description equals
       the description of a database built through the old 37. Then run the same comparison against
-      the copy from Phase 1. Record both results in the PR.
-- [ ] Delete migrations 1–37 and the upgrade-path tests in `migrations.test.ts` that start from an
+      the copy from Phase 1. Record both results in the PR. _(2026-12-13: the old 37's description
+      is committed as `store-sqlite/src/testing/schema-v37.txt`, and the baseline describes
+      identically. Against the copy it holds through Phase 1's result, and Phase 3 diffs it
+      again.)_
+- [x] Delete migrations 1–37 and the upgrade-path tests in `migrations.test.ts` that start from an
       intermediate version. Keep every test of the current schema's behaviour (`schema.test.ts`
-      and others).
-- [ ] The equivalence test reuses `describe()` from `scripts/describe-schema.ts`
-- [ ] Every new test must fail with its change reverted
-- [ ] Verify: `pnpm check` and `pnpm test:stack`
-- [ ] Commit
+      and others). _(2026-12-13)_
+- [x] The equivalence test reuses `describe()` from `scripts/describe-schema.ts` _(2026-12-13)_
+- [x] Every new test must fail with its change reverted _(2026-12-13)_
+- [x] Verify: `pnpm check` and `pnpm test:stack` _(2026-12-13)_
+- [x] Commit _(2026-12-13)_
 
-### Phase 3: upgrade a copy of the live pool
+### Phase 3: upgrade the live pool
 
 Depends on Phase 2.
 
-- [ ] **The developer** starts the branch's daemon against a second copy of the live pool, plus a
-      copy of its `auth.db`, `assets/` and `pool-mirror/`, from a command this plan's implementer
-      writes out, and shares the script's output from before and after. No agent opens the copy.
-      Check:
-  - `user_version` is still 37;
-  - the description script's output is unchanged;
-  - item, action, asset and routing-record counts match the copy before the start;
-  - the feed and the queue read the same first pages as the live daemon;
-  - a capture, a tag and a delivery to a filesystem destination all work.
-- [ ] Record the counts, before and after, in the PR
-- [ ] Commit, open the PR, review it with an Opus reviewer into `docs/reviews/`, resolve
+- [-] Upgrade a copy of the live pool on a scratch volume with no route out, and compare its
+      description and counts before and after _(dropped 2026-12-13 by the developer: what it would
+      prove was already proven. The live schema matched the old 37 in Phase 1, the baseline is
+      tested to describe identically to them, and a pool at 37 is tested to run nothing on open,
+      by the file's hash. What was left, whether the new daemon starts on real data, a backup and
+      a rollback cover. Nothing migrates, so the previous image still opens the pool.)_
+- [x] **The developer** backed up the whole volume with the daemon stopped, then started an image
+      built from this branch on the live pool. It opened the pool with no refusal and no errors in
+      the logs. Tagging, routing, the queue and the feed all worked as before _(2026-12-13)_
+- [x] Commit, open the PR, review it with an Opus reviewer into `docs/reviews/`, resolve
+      _(2026-12-13, #152)_
 
 ---
 

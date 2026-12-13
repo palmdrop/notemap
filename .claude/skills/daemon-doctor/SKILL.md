@@ -85,11 +85,11 @@ their terminal will be showing a dead process.
 
 ## 5. Prove it with a capture
 
-Startup proves nothing. A breaking schema change lands without a migration during v1, which means
-an existing pool has its `user_version` already at `MIGRATIONS.length`, `migrate()` applies
-nothing, and the daemon comes up perfectly happily against a stale schema — failing later, on the
-first write. Path drift is worse: everything succeeds and the daemon quietly fills a new empty
-pool somewhere else.
+Startup proves nothing. Path drift is the ordinary failure: everything succeeds and the daemon
+quietly fills a new empty pool somewhere else. Rarer, a migration edited after it ran, or a schema
+altered by hand, leaves a pool whose `user_version` matches the build while its tables do not:
+`migrate()` applies nothing, and the daemon comes up perfectly happily — failing later, on the first
+write.
 
 So the gate is a real capture reaching real files:
 

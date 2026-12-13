@@ -84,7 +84,7 @@ import {
 import { storeFootprint } from "./footprint";
 import { poolIdentity } from "./identity";
 import { abandonedWork, jobQueue, nextDue } from "./jobs";
-import { LAST_MODIFIED_AT, MIGRATIONS, WORDS } from "./migrations";
+import { BASELINE, LAST_MODIFIED_AT, MIGRATIONS, WORDS } from "./migrations";
 import type {
   ActionRow,
   AssetRow,
@@ -405,7 +405,7 @@ export function createSqlitePoolStore(
         fold(typeof text === "string" ? text : ""),
       );
     }
-    migrate(writer, MIGRATIONS, "pool");
+    migrate(writer, MIGRATIONS, "pool", BASELINE);
     identity = poolIdentity(writer);
   } catch (cause) {
     // A store that failed to open leaves the caller no connection to close.
