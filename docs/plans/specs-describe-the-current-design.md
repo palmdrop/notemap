@@ -1,0 +1,190 @@
+# Specs describe only the current design
+
+**Date**: 2026-12-14
+**Status**: Todo
+**Spec**: `docs/specs/shell.md`, `docs/specs/core.md`, `docs/specs/client.md`, `docs/specs/http-v1.md`, `docs/specs/mirror.md`, `docs/specs/security.md`, `docs/specs/sync.md`, `docs/specs/cli.md`
+**Closed**:
+
+---
+
+## Goal
+
+> Every spec states the design as it is now, once, without dated asides and without designs that
+> were replaced; shell.md is split per surface; CONTEXT.md holds definitions and Avoid lists; and
+> `pnpm check-docs` fails on a dated aside or a link to a heading that does not exist.
+
+The specs carry history in their prose the way they carried it in their Shipped lists: about 440
+dated asides ("*Added 2026-09-29*", "amended 2026-10-10", "decided 2026-08-06") and about 1,000
+dates in all. Where a design was replaced, the old one often survives beside the new, and an agent
+cannot tell which is current. The sweep of 2026-12-14 found a dozen such passages in the second
+half of shell.md alone ([audit](audit-2026-12.md), Phase 4). Nobody has looked for them in the other
+specs.
+
+This plan carries out the audit's two Phase 4 items that were marked for their own plans: the
+shell.md split, and the CONTEXT.md trim.
+
+Builds on [docs-an-agent-can-read-whole](done/docs-an-agent-can-read-whole.md) (#154, merged): its
+link check and its `done/` folders.
+
+---
+
+## Tasks
+
+Each phase from 3 on is its own PR, on its own branch off `main`, so a review covers one spec.
+Phases 1 and 2 share the first branch.
+
+### Phase 1: the guards
+
+Depends on nothing.
+
+- [ ] Create branch `agent/specs-describe-the-current-design`
+- [ ] `checkLinks` checks the anchor of a link into a markdown file against that file's headings,
+      using GitHub's slug rules. Links from `docs/plans/done/` and `docs/reviews/done/` are
+      included: they are where most anchors into shell.md come from.
+- [ ] Anchors already broken are fixed, or are listed in the baseline if they point at a section
+      that went long ago and nothing replaced it
+- [ ] New rule `spec-dated-aside`: a change verb next to a date in a spec's prose fails. The verbs
+      are added, amended, decided, narrowed, widened, stated, settled, changed, reversed, retired,
+      went, and superseded. Fenced blocks are skipped, and so are **Last updated**,
+      **Prior decisions** and the ADR links.
+- [ ] Every spec goes into the baseline for `spec-dated-aside`. Each later phase deletes its own
+      line, and the baseline's stale-entry check makes sure it does.
+- [ ] Tests: a broken anchor fails, and a heading with punctuation or a duplicate slug resolves. A
+      dated aside fails, and a date in a fence or in Last updated does not. Each fails with its
+      rule reverted.
+- [ ] Verify: `pnpm check` green
+- [ ] `git commit`
+
+### Phase 2: find the replaced designs
+
+Depends on nothing. Phases 3 to 6 work from what it finds.
+
+- [ ] Read-only Sonnet agents, one per spec and two for shell.md. Each lists every passage that
+      describes a design the code no longer has, with the line, the passage, and what the code
+      does instead. They also list reasoning about a design that was later reverted. They change no
+      file.
+- [ ] Every finding is checked against the code before it is written down. One the code does not
+      settle — the code is wrong, not the spec — goes to the audit as a bug instead.
+- [ ] The findings go to `docs/reviews/specs-replaced-designs-<date>.md`, one section per spec,
+      with the twelve shell.md findings from the audit folded in
+- [ ] Verify: each finding names a file and line in the code that shows the current design
+- [ ] `git commit`
+
+### Phase 3: shell.md, split per surface
+
+Depends on Phases 1 and 2. The largest phase. If it does not fit one PR, it splits by surface.
+
+- [ ] The split, agreed 2026-12-14: `shell.md` keeps what crosses surfaces — the shape of the shell, reachable/pending/refused,
+      the status line, draining, content, installed, tokens and visual direction. One file per
+      surface goes under `docs/specs/shell/`: capture, the row and the item, actions and batch,
+      tagging, settings, the log.
+- [ ] Each passage the Phase 2 review lists for shell.md is rewritten as the current design, or
+      removed where the current design is already stated
+- [ ] Dated asides come out. A date stays only where it is a fact the reader needs, such as "a
+      pool written before X reads Y". Reasoning follows the rule under Decisions.
+- [ ] Acceptance criteria follow their section into the new files, and the ones for replaced
+      designs go
+- [ ] Every link into shell.md, from the repo's 176 files that name it, is rewritten to the
+      section's new home. The anchor check proves it.
+- [ ] An Opus review agent reads the old and the new side by side and lists any current behaviour
+      the rewrite dropped. Each item is restored or justified.
+- [ ] Verify: `pnpm check` green; shell.md's baseline line deleted; every Phase 2 finding for
+      shell.md resolved in the review
+- [ ] `git commit`, PR
+
+### Phase 4: core.md and CONTEXT.md
+
+Depends on Phases 1 and 2. CONTEXT.md comes with core.md because most of the behaviour leaving
+the glossary lands in core.md.
+
+- [ ] core.md: the Phase 2 findings resolved and the dated asides taken out, as in Phase 3
+- [ ] CONTEXT.md is cut to each term's definition, its Avoid list, and a sentence of how it
+      relates to its neighbours. Behaviour moves to the spec that owns it. Where that spec already
+      says it, the CONTEXT.md copy goes. Where it does not, the sentence moves.
+- [ ] No term is dropped or renamed. Definitions change only where they described a replaced
+      design.
+- [ ] Opus side-by-side review, as in Phase 3, for both files
+- [ ] Verify: `pnpm check` green; core.md's baseline line deleted; every term in the old
+      CONTEXT.md is still defined
+- [ ] `git commit`, PR
+
+### Phase 5: http-v1.md and client.md
+
+Depends on Phases 1 and 2.
+
+- [ ] Each spec's Phase 2 findings resolved and its dated asides taken out
+- [ ] Notes in http-v1.md that version a route ("since 2026-11-19 it also answers…") become
+      plain statements of what the route answers. The live pool constrains stored data, not the
+      HTTP surface.
+- [ ] Opus side-by-side review
+- [ ] Verify: `pnpm check` green; both baseline lines deleted
+- [ ] `git commit`, PR
+
+### Phase 6: mirror, security, sync, cli
+
+Depends on Phases 1 and 2. Small, so one PR.
+
+- [ ] As Phase 5, for each
+- [ ] Verify: `pnpm check` green; the baseline holds no `spec-dated-aside` entry
+- [ ] `git commit`, PR
+
+### Closing
+
+- [ ] The audit's Phase 4 shell.md and CONTEXT.md items are ticked and link here
+- [ ] The spec template says a spec states the current design, undated, and where the reasoning
+      lives
+- [ ] Status Done, Closed set, plan moved to `done/`
+
+---
+
+## Decisions
+
+Both decided by the developer on 2026-12-14.
+
+- **Where the reasoning goes.** Reasoning stays in the spec, undated, while it still explains the
+  current design. Reasoning about a design that was later reverted goes, and so does reasoning
+  that only argues its way back to the design that stands, since it spends a reader's context to
+  arrive where the spec already is. Git has both. A new ADR is written only where a decision is
+  the size of one, and the developer confirms each before it is written.
+- **The shell.md split** is the one in Phase 3: cross-surface matters stay in `shell.md`, and the
+  surfaces go to `docs/specs/shell/`.
+
+## Unknowns
+
+- **Anchors in finished plans and reviews.** Some point at sections of a design that was
+  replaced, with no new home. Such a link is pointed at the file without the anchor, and the
+  baseline stays for anchors that were already broken before this plan.
+- **Size.** shell.md is 3,771 lines. A rewrite that loses current behaviour is worse than one
+  that keeps stale prose, so each phase's side-by-side review is not optional. If Phase 3 runs
+  long, it lands surface by surface, and the shell.md baseline line goes in the last of those
+  PRs.
+- **The dated-aside rule's precision.** A verb-and-date pattern will catch some legitimate
+  sentences. Phase 1 measures it against the specs as they are, and narrows the pattern before
+  the phases rely on it.
+
+---
+
+## Testing
+
+ALWAYS CREATE TESTS for the behavior implemented, unless appropriate tests already exist.
+
+The behaviour here is `check-docs`. The specs' content is checked by the Phase 2 review and the
+side-by-side review in each phase, not by tests.
+
+---
+
+## Notes
+
+DO NOT IMPLEMENT until clearly stated by the developer.
+
+When told to implement, create a branch named after the plan and work there. Once a phase — or any
+sensible set of changes — is done, check off the relevant tasks, `git commit`, and describe what was
+added.
+
+When the plan is implemented, fully or partially, set **Status** to `Done` or `In progress`.
+**Every spec listed above is updated in the same change to describe what landed**: the system as it
+now is, not a log of the change. A plan marked Done whose spec does not describe what it built is an
+error the `review` skill will flag.
+
+A plan marked Done moves to `docs/plans/done/`, and every link to it is rewritten. `pnpm lint` fails
+while it is left here.
