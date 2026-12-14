@@ -126,9 +126,12 @@ Depends on Phases 1 and 2.
 
 Depends on Phases 1 and 2. Small, so one PR.
 
-- [ ] As Phase 5, for each
-- [ ] Verify: `pnpm check` green; the baseline holds no `spec-dated-aside` entry
-- [ ] `git commit`, PR
+- [x] Rewritten by Opus agents, one per spec (sync and cli together), working from the review's
+      findings and a shared brief; reviewed side by side by another Opus agent, whose five points
+      were fixed by hand _(2026-12-14)_
+- [x] Two findings in the code, not the specs, went to the audit _(2026-12-14)_
+- [x] Verify: `pnpm check` green; four baseline lines deleted _(2026-12-14)_
+- [x] `git commit`, PR _(2026-12-14)_
 
 ### Closing
 

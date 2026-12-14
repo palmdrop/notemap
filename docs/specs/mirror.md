@@ -45,62 +45,61 @@ The unit is the **mirror record**: one item's complete durable state, sufficient
 restore that item. It carries
 
 - the item — its id, source and source item id, capture time, content time, revision link,
-  the head it `continues` and the **source's word** where it keeps one (added 2026-10-20,
-  [ADR 64](../adr/0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md)),
+  the head it `continues` and the **source's word** where it keeps one
+  ([ADR 64](../adr/0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md)),
   archive state, and its tags with their attribution. Neither of the two is in the rendering's
   frontmatter, so the `.json` alone carries them;
 - the payload — type, content, metadata, and its asset references;
 - the assets those references reach, each with its id, filename, media type, size and blob
   hash, so a rebuild restores the same asset identities and a human can find the bytes. Not a
-  picture's dimensions *(2026-10-08, [ADR 56](../adr/0056-the-pool-measures-a-picture-from-its-bytes.md))*: they are read from the blob, so a
+  picture's dimensions ([ADR 56](../adr/0056-the-pool-measures-a-picture-from-its-bytes.md)): they are read from the blob, so a
   rebuild measures them again rather than restoring them;
 - the item's artifacts, including corrections, each with its attribution and `correctionOf`
   link;
 - the item's **delivered** routing records — a record still pending delivery is a reservation
   rather than durable state, and a rebuild that restored one would restore a promise no job
-  exists to keep (added 2026-08-13,
-  [ADR 17](../adr/0017-delivery-is-asynchronous-and-retried-on-evidence.md)) — each with the
+  exists to keep
+  ([ADR 17](../adr/0017-delivery-is-asynchronous-and-retried-on-evidence.md)) — each with the
   **output** its delivery reported, where it reported one: the blob hash, the media type and the
-  prose note about what could not be carried, beside the pointer and the URL (added 2026-09-04,
-  [ADR 33](../adr/0033-a-lossy-delivery-carries-its-output-and-a-preview-is-indicative.md)), and
+  prose note about what could not be carried, beside the pointer and the URL
+  ([ADR 33](../adr/0033-a-lossy-delivery-carries-its-output-and-a-preview-is-indicative.md)), and
   the **content** it was decided with, where the delivery carried words of its own rather than the
-  capture's (added 2026-09-10,
-  [ADR 45](../adr/0045-a-delivery-may-carry-its-own-content.md)) — a record whose words were the
-  item's carries none, and reads exactly as every record written before this existed. A record
+  capture's ([ADR 45](../adr/0045-a-delivery-may-carry-its-own-content.md)) — a record whose
+  words were the item's carries none. A record
   carries `pointers` where its delivery made several things, and `withdrawnAt` where a person
-  withdrew it, which a rebuild restores as it restores the rest of the record (added 2026-10-26,
-  [ADR 66](../adr/0066-a-delivered-record-may-be-withdrawn.md));
+  withdrew it, which a rebuild restores as it restores the rest of the record
+  ([ADR 66](../adr/0066-a-delivered-record-may-be-withdrawn.md));
 - the item's `modified_at`, recorded for verification only and never restored.
 
 It does not carry suggestions, decided or pending; enrichment states; jobs, leases or the action
 log ([ADR 12](../adr/0012-core-keeps-an-append-only-action-log.md)); tombstones; or anything
-derived, `revisedInto` included. This is the material-not-operational rule of 2026-08-03 held
-to: what the user kept is mirrored, how notemap ran is not. A rebuilt pool therefore has no
+derived, `revisedInto` included. This is the material-not-operational rule: what the user kept is mirrored, how notemap ran is not. A rebuilt pool therefore has no
 history and no rejection signal, and both losses are accepted.
 
-**Destinations are mirrored too, and were the mirror's first non-item unit** (added 2026-08-17,
-[ADR 20](../adr/0020-destinations-are-pool-state.md)). A destination is pool state rather than
+**Destinations are mirrored too, as the mirror's first non-item unit**
+([ADR 20](../adr/0020-destinations-are-pool-state.md)). A destination is pool state rather than
 configuration, and a delivered routing record names one, so a mirror that carried only items would
 rebuild a pool whose records refer to destinations it cannot produce. The unit is the destination
 itself — id, name, kind, settings, retired — and **retired ones are carried**, because being
 retired is exactly the state of a destination that records still name. A write is owed when one
-changes, on the same terms as an item's, and verify and repair reach it the same way.
+changes and a removal when one is deleted, on the same terms as an item's, and verify and repair
+reach it the same way.
 
 It is the one place the material-not-operational rule needs stating rather than reading off: a
 destination is something the user set up and would otherwise recreate by hand, which puts it on the
 material side, while the delivery cadence that drives it stays in `config.toml` and is not
 mirrored.
 
-**Routing templates are the third unit** (added 2026-09-07,
-[ADR 34](../adr/0034-a-routing-template-is-a-saved-decision-and-a-tag-applies-it.md)), and are
+**Routing templates are the third unit**
+([ADR 34](../adr/0034-a-routing-template-is-a-saved-decision-and-a-tag-applies-it.md)), and are
 carried on exactly the destination's reasoning twice over. A template is something a person set up
 — a place, a filename pattern, a tag that applies it — and losing it means recreating it by hand,
-which is the material side of the 2026-08-03 rule. And a routing record may **name** one, so a
+which is the material side of the rule. And a routing record may **name** one, so a
 mirror carrying only items and destinations would rebuild a pool whose records refer to templates
 it cannot produce, which is the destination's own argument unchanged.
 
 The unit is the template itself: id, name, destination, capability, the arguments **as patterns**,
-the arguments it asks for *(2026-10-19)*, the folder mode, its trigger tag, when it was established
+the arguments it asks for, the folder mode, its trigger tag, when it was established
 and its timestamps. The patterns are
 mirrored **unexpanded**, because unexpanded is what a template is; what a decision expanded them to
 is on the record that decision wrote. How much of the pool a template made is derived from the
@@ -110,8 +109,8 @@ A template that names a destination the pool no longer holds is mirrored as it s
 an ordinary state a person repairs, not corruption, and a mirror that dropped the row would turn a
 repairable template into one nobody can find.
 
-**Pool settings are the fourth unit, and the third that is not an item** (added 2026-09-24,
-[ADR 50](../adr/0050-pool-settings-are-pool-state.md)). A pool setting is a value someone changed
+**Pool settings are the fourth unit, and the third that is not an item**
+([ADR 50](../adr/0050-pool-settings-are-pool-state.md)). A pool setting is a value someone changed
 about the pool itself rather than about anything in it, and it is material a person set up and
 would otherwise have to redo, which is the destination's argument a third time. The unit is the
 setting itself: its name and its value. **There is no removal.** Writing always writes a row, a
@@ -150,8 +149,8 @@ The driver decides where the bytes go: paths, layout, atomicity, and the entire 
 rendering. A different driver could put the same records in object storage without touching the
 domain.
 
-So the driver also answers **how much it holds** *(added 2026-10-12,
-[ADR 60](../adr/0060-a-driver-answers-how-much-it-holds-and-the-host-owns-the-paths.md))*:
+So the driver also answers **how much it holds**
+([ADR 60](../adr/0060-a-driver-answers-how-much-it-holds-and-the-host-owns-the-paths.md)):
 `MirrorWriter.footprint()` answers **records, files and bytes**, walked when asked. Records and
 files are apart because an item is a `.json` and a `.md` beside it — `1,204 records, 2,408 files`
 says the pairs are whole, and any other ratio surfaces a rendering that never landed, which nothing
@@ -173,10 +172,9 @@ removed, an archive or unarchive, an artifact or a correction, a routing record:
 pool owing the mirror a write, and a mutation committed with nothing recording that debt would
 never be written and nothing would notice. A destination created or changed, a template saved or
 edited, and a pool setting changed each owe a write the same way, on the unit they are about rather
-than on any item.
+than on any item. A destination or a template deleted owes a removal of its file.
 
-**A routing record owes a write when its delivery lands, not when it is decided** (added
-2026-08-13). Minting a reservation changes nothing the mirror carries, so it enqueues nothing;
+**A routing record owes a write when its delivery lands, not when it is decided**. Minting a reservation changes nothing the mirror carries, so it enqueues nothing;
 resolving one to delivered does, and so does removing a delivered record by purge. A reservation
 that is abandoned or cancelled was never mirrored and leaves nothing to undo.
 
@@ -186,17 +184,18 @@ A mutation arriving while the item's only mirror job is *leased* enqueues a new 
 host holding that lease has already read the state it is writing and would otherwise absorb the
 mutation into a write that cannot contain it.
 
-**Abandoned jobs are not pending** (decided 2026-08-11). An abandoned job records a failure a
-person has to look at; it is not a write that is still going to happen, so it holds no slot and
-a later mutation — or a repair — enqueues afresh. Treating it as pending made it swallow every
-write its item went on to owe, which is exactly the loss the debt rule exists to prevent. A job
+**Abandoned jobs are not pending.** An abandoned job records a failure a person has to look at;
+it is not a write that is still going to happen, so it holds no slot and a later mutation — or a
+repair — enqueues afresh. Holding a slot, it would swallow every write its item went on to owe,
+which is exactly the loss the debt rule exists to prevent. A job
 that ends by being *retried* while a rival is already pending is dropped instead: the rival
 writes state read fresh, so it says everything the retry would have. An abandoned job stops
 being reported once a later write for that item succeeds — the failure it names is settled.
 
 A mirror job is **claimable only when its item has no leased mirror job**. At most one write per
 item is ever in flight, so two writers never race on one file and a write carrying older state
-can never land second. At most two mirror jobs exist for an item at any time.
+can never land second. Abandoned jobs aside, at most two mirror jobs exist for an item at any
+time: one in flight and one pending.
 
 The writer writes the item's current state, read fresh. A job carries no snapshot.
 
@@ -214,8 +213,7 @@ A write produces two files, in this order:
 Material is durable before presentation is attempted. A renderer is host-supplied code, and a
 bug in it must not keep material out of the mirror.
 
-**A record without its rendering is therefore a state the mirror can be in** (stated 2026-08-11),
-and an expected one: an abandoned rendering leaves it so indefinitely. It is not drift and it is
+**A record without its rendering is therefore a state the mirror can be in**, and an expected one: an abandoned rendering leaves it so indefinitely. It is not drift and it is
 not a torn write — the record is complete and a rebuild reads only the record. Verify reports the
 missing rendering, and a repair rewrites the pair; neither is built. The reverse — a rendering with no record — is
 a stray, because nothing ever writes one in that order.
@@ -237,7 +235,7 @@ renderer that throws **fails the job**, so a broken renderer is visible rather t
 degrading into JSON blocks — and because the record is already durable by then, nothing is lost
 while it is broken.
 
-**A rendering may point at a blob, and never copies one** (added 2026-08-11). An image renders as
+**A rendering may point at a blob, and never copies one.** An image renders as
 a markdown image whose target is the blob's own file, relative to the rendering — `assets/` is
 shared and written once, and a second copy beside the `.md` would double every photo on disk for
 a link. The path scheme is the blob driver's, so the renderer is handed that driver's `pathFor`
@@ -261,26 +259,20 @@ action log.
   indefinitely with capped backoff. The work is genuinely still owed and will eventually
   succeed, and a bounded limit would abandon every pending job at once the first time a synced
   folder went away for a day.
-- A **non-retryable** failure — a renderer that throws, a record that will not serialise — is
-  abandoned on the first attempt. It will fail identically on every attempt, and retrying forever
+- A **non-retryable** failure — a renderer that throws — is abandoned on the first attempt. It will fail identically on every attempt, and retrying forever
   would keep it off the surface that exists to say something needs a person.
 
 **An unrecognised failure is retryable.** That default is deliberate: giving up on work that is
 genuinely still owed loses material until someone runs a repair, where retrying something
 hopeless costs a row on a surface that already says it needs a person. It follows that a case
-worth abandoning has to *say so*, rather than falling through to the default (decided
-2026-08-11).
+worth abandoning has to *say so*, rather than falling through to the default.
 
-**A missing asset is no longer one of them** (amended 2026-08-11). A record used to be assembled
-by resolving each reference through the asset store, which could answer that it had no such
-asset, so projecting a record was itself a way for a write to fail. Assets are now rows in the
-pool beside the references that count them
-([ADR 16](../adr/0016-the-asset-registry-is-pool-state.md)), and a foreign key makes an
-unresolvable reference impossible — so **the record a write asks for cannot fail**, and
-`asset-missing` leaves the list. A blob's bytes are not in the picture either: the mirror writes
+**A missing asset cannot fail a write.** Assets are rows in the pool beside the references that
+count them ([ADR 16](../adr/0016-the-asset-registry-is-pool-state.md)), and a foreign key makes an
+unresolvable reference impossible, so **the record a write asks for cannot fail**. A blob's bytes are not in the picture either: the mirror writes
 no blobs. `assets/` is written once by the blob store and shared, and a record names a blob
 rather than carrying it, so nothing about a missing or drifted blob can fail a mirror write.
-Deep verify is what reports one. Rebuild takes the same stance on the same fact, and correctly: a
+Deep verify is what reports one. Rebuild takes the same stance on the same fact: a
 missing blob is reported and never fatal, because by then nothing can be done about it.
 
 Abandoned mirror work appears on the same surface as abandoned enrichment
@@ -335,8 +327,8 @@ A pool setting's file is `pool-mirror/settings/<name>.json`, on the same terms a
 its name being immutable and its two fields readable as JSON by a person who has lost notemap. The
 directory sits beside destinations and templates, and belongs to no day.
 
-Ids are client-minted and may hold anything, so the id in the filename is a **one-way encoding**
-(stated 2026-08-11): anything but a lowercase safe name is replaced *and* given a digest of the
+Ids are client-minted and may hold anything, so the id in the filename is a **one-way encoding**:
+anything but a lowercase safe name is replaced *and* given a digest of the
 original. Case is folded because `abc` and `ABC` are two items but one file on macOS and Windows,
 and a digest is what keeps two ids that sanitise alike in two files. The consequence is that a
 filename cannot be turned back into an id — so removal, which is given a bare id because the item
@@ -353,10 +345,9 @@ time is in the filename, the frontmatter and the record.
 
 Amending an item **rewrites the pair in place**. Appending would only make sense if the mirror were
 an event log, which ADR 12 deliberately keeps it from being, and an amendment overwrites content
-the pool no longer holds either. *Amended 2026-08-24*: amendment is now the ordinary way an
-unprocessed item changes rather than a courtesy window on the newest one
-([ADR 21](../adr/0021-an-item-is-editable-until-it-is-processed.md)), so the mirror is rewritten in
-place far more often. Nothing about the pair changes; only how often the job runs.
+the pool no longer holds either. Amendment is the ordinary way an unprocessed item changes
+([ADR 21](../adr/0021-an-item-is-editable-until-it-is-processed.md)), so the pair is rewritten in
+place often.
 
 Because mirror text is never read, `pool-mirror/` is safe inside a synced folder. Neither half is
 portable alone: **the backup unit is the whole `notemap/` directory**, and rebuilding needs the
@@ -373,10 +364,10 @@ structural rather than a convention review defends.
 It does not go through capture. Capture mints ids, enqueues mirror jobs and appends actions, all
 wrong when replaying material that already has ids and already has files on disk. Rebuild writes
 items directly, enqueues nothing and logs nothing. **Nor does it go through `tag`**, for the same
-reason and one more: tagging now applies a template, and a rebuild replaying an item that carries
+reason and one more: tagging applies a template, and a rebuild replaying an item that carries
 `route/research` must restore a tag, not file the note somewhere a second time.
 
-- **When an item was processed is recomputed, never restored** *(added 2026-10-21)*. It is derived
+- **When an item was processed is recomputed, never restored**. It is derived
   from the capture time, archive state and delivered records an item's record already carries and
   the revision links its revisions' records carry, so the mirror holds no copy of it, and a rebuild
   computes it from what it wrote ([core.md](core.md#the-pool-and-the-feed)). A pending reservation
@@ -411,9 +402,9 @@ reason and one more: tagging now applies a template, and a rebuild replaying an 
   ([ADR 14](../adr/0014-pagination-by-domain-position.md)), so every cached client cursor becomes
   not merely stale but plausibly wrong. A client comparing the pool identity it cached learns
   its cursor is void instead of receiving a confidently incorrect delta. What it then does is
-  [sync.md](sync.md)'s. *(2026-08-25: the identity is real and readable — minted with the pool,
-  stable for its life, and served by `GET /v1/health`. It is a property of a pool rather than of a
-  rebuild, so a rebuild takes a new one by making a new pool.)*
+  [sync.md](sync.md)'s. The identity is minted with the pool, stable for its life, and served by
+  `GET /v1/health`. It is a property of a pool rather than of a rebuild, so a rebuild takes a new
+  one by making a new pool.
 
 ### Verify and repair
 
@@ -451,10 +442,8 @@ a mirror file that disagrees is rewritten, never read back.
 A pool may be wired without a mirror writer, in which case nothing enqueues mirror jobs.
 Re-enabling is one repair run, which enqueues a write for every item. Repair is not built.
 
-Two consequences, stated plainly because they are easy to acquire without noticing: the SQLite
-file becomes the only copy of everything, and the drop-and-rebuild migration path of
-[ADR 9](../adr/0009-versioned-api-mutable-until-first-real-pool.md) — which makes pre-freeze
-schema churn cheap — does not apply to that pool.
+One consequence, stated plainly because it is easy to acquire without noticing: the SQLite file
+becomes the only copy of everything, and a pool lost in that state cannot be rebuilt.
 
 ---
 
@@ -473,9 +462,8 @@ schema churn cheap — does not apply to that pool.
   reports the divergence; repair rewrites from the pool.
 - **Tombstones are not carried.** A rebuilt pool has no purge history; the consequences for
   clients live in [sync.md](sync.md).
-- Pre-freeze the format is cheap to change: the mirror is regenerable from the database
-  ([ADR 9](../adr/0009-versioned-api-mutable-until-first-real-pool.md)), and repair is the
-  regeneration.
+- **The format changes only by migration.** A change keeps every record already written readable
+  as a rebuild's source ([ADR 81](../adr/0081-a-live-pool-changes-only-by-migration.md)).
 
 ---
 
@@ -484,8 +472,7 @@ schema churn cheap — does not apply to that pool.
 - **[The mirror record is authoritative; the markdown is a
   rendering](../adr/0015-the-mirror-record-is-authoritative-markdown-is-a-rendering.md)** — a
   payload's content is open-ended JSON, so markdown cannot carry losslessness for most payload
-  types. The two files divide by audience instead. Supersedes ADR 1's capture-`.md` +
-  state-`.json` split.
+  types. The two files divide by audience instead.
 - **[The pool is a database](../adr/0001-pool-is-a-database.md)** — a lossless write-only mirror
   buys ownership without reconciliation, and the round-trip test is what keeps it honest.
 - **[Assets name, blobs store](../adr/0013-assets-are-named-references-to-content-addressed-blobs.md)**
@@ -493,10 +480,13 @@ schema churn cheap — does not apply to that pool.
   unbrowsable `assets/` acceptable.
 - **[The asset registry is pool state](../adr/0016-the-asset-registry-is-pool-state.md)** — an
   asset is a row beside the references that count it, so projecting a record resolves them by
-  reading the same pool. The mirror writes no blobs, and a record can no longer fail to be made.
+  reading the same pool. The mirror writes no blobs, and making a record cannot fail.
 - **[An append-only action log](../adr/0012-core-keeps-an-append-only-action-log.md)** — the log
   is operational and not mirrored, which is also why the mirror is not an event log and an
   amendment rewrites in place.
+- **[A live pool changes only by
+  migration](../adr/0081-a-live-pool-changes-only-by-migration.md)** — the mirror's format is stored
+  data, so a change to it keeps every record a rebuild might read.
 
 ---
 
