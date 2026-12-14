@@ -2,24 +2,6 @@
 
 **Status**: Draft
 **Last updated**: 2026-12-06
-**Shipped**:
-
-- 2026-12-06 — **The capture box finds a tag by its letters in order**, as the web shell does:
-  `prid` offers `project-ideas`. The rule is shared, in `@notemap/text`.
-- 2026-12-05 — **`notemap tags` and the capture box draw the pool's frecency order**, and
-  `tags --by name` prints them by name. The offer is shared with the Raycast extension.
-  ([plan](../plans/frecency-ordering.md))
-- 2026-12-03 — **A command line and a capture box that never wait on the network.** `notemap
-  capture` and the box `notemap` opens hold a capture in the outbox and are gone; `drain --watch`
-  sends it, at once where the pool answers and on a pause doubling to a minute where it does not.
-  Packaged as a flake with a home-manager module that runs the drain as a user service. Not yet
-  tried on the NixOS laptop it was built for. ([plan](../plans/cli-tui.md))
-- 2026-12-03 — **The editor, a picker of one's own, and attachments in the draft.** `Ctrl+E` in the
-  box and `capture -e` write the note in `$EDITOR`; `picker` sets what `Ctrl+O` opens, a terminal
-  file manager among them; the draft keeps what was attached. ([plan](../plans/cli-tui.md))
-- 2026-12-04 — **What the review of the branch found.** A stopped drain stops, and one never misses
-  a capture made while it runs; refusals are said; the store moves apart from a daemon's; the
-  flake is checked in CI. ([review](../reviews/cli-tui-2026-12-04.md))
 
 ---
 

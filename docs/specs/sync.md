@@ -1,20 +1,7 @@
 # Spec: Sync and the client contract
 
 **Status**: Stub — to be written properly in a dedicated grilling session
-**Last updated**: 2026-08-26
-**Shipped**:
-
-- 2026-08-26 — **Half the rebuild question is answered: what a client drops.** A client caches the
-  pool identity `/v1/health` reports, compares it on start, and on finding another pool drops the
-  items it cached and the surfaces drawn from them while keeping the outbox, which replays
-  idempotently into whichever pool receives it. What it should *resync* is untouched and still needs
-  a delta wire. ([plan](../plans/durable-offline-client.md),
-  [ADR 23](../adr/0023-a-changed-pool-identity-drops-the-cache-and-keeps-the-outbox.md))
-
-- 2026-08-24 — **Being revised is a change a delta reports.** The item a revision was made from is
-  touched when the revision is written, so a client reading deltas learns that it left the queue
-  rather than going on showing it as work. ([plan](../plans/editable-until-processed.md),
-  [ADR 21](../adr/0021-an-item-is-editable-until-it-is-processed.md))
+**Last updated**: 2026-12-13
 
 ---
 
@@ -60,7 +47,8 @@ this spec is unwritten.
   ([ADR 17](../adr/0017-delivery-is-asynchronous-and-retried-on-evidence.md)). What has not changed
   is that the decision must reach the pool, so a client that cannot reach core cannot route; the
   outbox carries captures and classification, never deliveries.
-- A client can ask for everything that has changed since a point it names, including purges.
+- A client can ask for everything that has changed since a point it names, including purges. Not
+  built.
 - **Delta reads are keyed on `modified_at`** (decided 2026-08-02): a server-assigned timestamp
   bumped by every change to an item — content and state alike, including classification,
   routing, archiving and deciding on a suggestion. It is distinct from `created_at` and

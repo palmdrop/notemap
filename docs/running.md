@@ -213,6 +213,13 @@ Which tags exist:
 The image tags carry the `v` the git tag does, so the version in `.env` is the release as it is
 written everywhere else.
 
+Read what changed before you move: every release between the one you run and the one you go to.
+Each release after v0.21.0 has a page under
+[releases](https://github.com/palmdrop/notemap/releases) listing the PRs it carries. For v0.21.0
+and earlier, the compare view between two tags lists the same, as
+[v0.20.0...v0.21.0](https://github.com/palmdrop/notemap/compare/v0.20.0...v0.21.0) does. From the
+release after v0.21.0, a PR that needs you to act at upgrade says so in its title.
+
 An upgrade migrates what the volume holds as the daemon starts, and keeps everything: no release
 drops, resets or rebuilds stored data ([ADR 81](adr/0081-a-live-pool-changes-only-by-migration.md)).
 Take the backup below first anyway. A migration that ran cannot be undone by pinning the older
