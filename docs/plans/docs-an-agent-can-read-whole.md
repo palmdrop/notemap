@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-14
 **Status**: In progress
-**Spec**: the specs Phase 7 marks; listed there as it runs
+**Spec**: `docs/specs/core.md`, `docs/specs/sync.md`, `docs/specs/mirror.md`, `docs/specs/http-v1.md`
 **Closed**:
 
 ---
@@ -127,16 +127,22 @@ Depends on Phase 3, since the links it rewrites point into the `done/` folders.
 
 Depends on nothing. Last, because it is the only phase that reads code.
 
-- [ ] For each spec — shell, cli, http-v1, client, sync, security, mirror, core — compare what
-      it describes with the code. Mark every part that does not exist "Not built" where the spec
-      describes it, as `mirror.md` and `core.md` already do.
-- [ ] A part that exists but behaves differently from the spec is not fixed here. It is written
-      into [the audit](audit-2026-12.md) as a finding.
-- [ ] One Sonnet agent per spec may do the reading. Every "Not built" it proposes is checked
-      against the code before it is written.
-- [ ] Each swept spec is listed in **Spec** above, with its Last updated date bumped
-- [ ] Verify: for each mark, a search for the described behaviour finds nothing in the code
-- [ ] `git commit`
+- [x] Six Sonnet agents, read-only, over core, client, http-v1, shell (in two halves), and cli,
+      sync, mirror and security together. Every claim was checked against the code before
+      anything was written. _(2026-12-14)_
+- [x] Marked "Not built": core.md's file intake (an import path's recording time, a partly
+      written file waited for, and its acceptance line); sync.md's purge tombstone; mirror.md's
+      two sentences leaning on repair. client, http-v1, cli and security had none. _(2026-12-14)_
+- [x] Two spec errors where the code is plainly right, corrected: core.md said three kinds
+      declare `place-assets` (all four do), and http-v1.md named `PUT /v1/items/{id}` for an
+      edit (it is `POST …/edit`). _(2026-12-14)_
+- [x] Written into [the audit](audit-2026-12.md), not fixed: `bad-since` accepts anything
+      `Date.parse` reads; shell.md's second half describes replaced designs, left to the
+      shell.md split, since rewriting them is that plan's work and "Not built" would misdescribe
+      them _(2026-12-14)_
+- [x] **Spec** above lists the swept specs that changed, with Last updated bumped _(2026-12-14)_
+- [x] Verify: each mark checked by search, `pnpm check-docs` green _(2026-12-14)_
+- [x] `git commit` _(2026-12-14)_
 
 ### Closing
 

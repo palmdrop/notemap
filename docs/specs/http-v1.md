@@ -2,7 +2,7 @@
 
 **Status**: Draft — capture, feed, assets, the action log, the queue, the archive, classification,
 editing, destinations, routing to one, pool settings, unfurling, storage and health are settled; the rest is stub
-**Last updated**: 2026-12-12
+**Last updated**: 2026-12-14
 
 ---
 
@@ -1357,7 +1357,7 @@ now.
 }
 ```
 
-- **The item is not changed.** Rewriting the capture is what `PUT /v1/items/{id}` does; this
+- **The item is not changed.** Rewriting the capture is what `POST /v1/items/{id}/edit` does; this
   rewrites one delivery and nothing else, so the same item may be routed twice in two wordings and
   each record says which it sent. The record carries the words in its `target`, beside the
   arguments and remembered for the same reason: a delivery that has not landed is attempted again
