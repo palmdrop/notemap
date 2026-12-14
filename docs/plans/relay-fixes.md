@@ -199,8 +199,8 @@ A review of the PR turned up two defects the tests had not, both in the tag foot
 - **No spec covers a relay**, deliberately — a relay is outside notemap
   ([ADR 39](../adr/0039-a-relay-is-outside-notemap-and-reaches-v1-like-anything-else.md)) and its
   documentation is its README. So this plan lists no **Spec** and owes no `Shipped:` entry; the
-  READMEs and `CONTEXT.md` are what phase 4 updates instead. Say so if a `docs/specs/relay.md`
-  should exist — it is a larger decision than this plan.
+  READMEs and `CONTEXT.md` are what phase 4 updates instead. Say so if a relay spec, `relay.md` in
+  `docs/specs/`, should exist — it is a larger decision than this plan.
 
 ---
 

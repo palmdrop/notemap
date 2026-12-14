@@ -128,7 +128,7 @@ policy. Recorded here so the choice is visible, not as a requested change.
 
 ### 9. One branch, two unrelated changes, no plan
 
-`agent/shell-scroll` has no `docs/plans/shell-scroll.md` (AGENTS.md: branch per plan). The branch
+`agent/shell-scroll` has no `shell-scroll.md` in `docs/plans/` (AGENTS.md: branch per plan). The branch
 carries a UI scroll and wording fix together with a core feature that has an ADR, a schema
 migration and an HTTP surface change. Reviewing, reverting or bisecting either one means dealing
 with both. I'd split it into two PRs. Separately: `docs/todo.md` lines 5, 7 and 10–14 are addressed

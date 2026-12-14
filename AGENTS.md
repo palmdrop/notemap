@@ -109,6 +109,7 @@ That cuts both ways:
 - `CONTEXT.md` — the glossary. Use these words and avoid the listed alternatives. If a term is
   missing or wrong, fix it there rather than inventing a synonym.
 - `docs/adr/` — decisions and the reasoning behind them, as it stood on the date at the top.
+  `docs/adr/README.md` lists each with its status and the later ADRs that changed it.
 - `docs/specs/` — what each piece is, in observable terms, as it is now. `core.md` is the domain.
   A part that is not built says so where it is described.
 - What shipped, and when, is git history, never a spec: `git log --first-parent --oneline

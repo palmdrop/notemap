@@ -155,7 +155,7 @@ were settled 2026-09-24.
 Depends on nothing.
 
 - [x] Branch `agent/a-pool-holds-settings`.
-- [x] `docs/adr/00NN-pool-settings-are-pool-state.md`: why not `config.toml` (ADR 43's line, read
+- [x] `docs/adr/0050-pool-settings-are-pool-state.md`: why not `config.toml` (ADR 43's line, read
       from this side), why not device-local (the privacy argument above), and the four shape calls
       — unset reads as default, one mirror record per pool setting, the client fails closed, and
       core exporting the list for the host to hand back. Rejected options: a `config.toml` key, a

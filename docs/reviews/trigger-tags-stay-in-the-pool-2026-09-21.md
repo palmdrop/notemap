@@ -25,7 +25,7 @@ a value for a field the form has since hidden is quietly committed as the person
 with no record naming it and no trigger tag put on the item — the exact failure mode
 `sameArguments`'s own comment warns about, reintroduced by the conditional field.
 
-No plan file exists for this branch (`docs/plans/trigger-tags-stay-in-the-pool.md`), which the
+No plan file exists for this branch (`trigger-tags-stay-in-the-pool.md` in `docs/plans/`), which the
 branch naming convention presupposes.
 
 ---
@@ -151,7 +151,7 @@ doc should say that; the 2026-09-08 entry it echoes (`shell.md:191`) already ove
 
 ### 7. No plan for the branch
 
-`agent/<plan-file-stem>` names `docs/plans/trigger-tags-stay-in-the-pool.md`, which does not
+`agent/<plan-file-stem>` names `trigger-tags-stay-in-the-pool.md` in `docs/plans/`, which does not
 exist. Whether a plan was wanted is your call; the convention says there is one.
 
 ### 8. The hollow mark has no accessible form

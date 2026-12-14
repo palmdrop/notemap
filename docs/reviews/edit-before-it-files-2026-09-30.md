@@ -201,7 +201,7 @@ chance is low. Worth one line in core.md's replay paragraph.
 
 ### 12. No plan behind the branch
 
-The branch is `agent/edit-before-it-files`, but `docs/plans/edit-before-it-files.md` does not
+The branch is `agent/edit-before-it-files`, but `edit-before-it-files.md` in `docs/plans/` does not
 exist. AGENTS.md: "Branch per plan". Either the plan was skipped or the branch is misnamed.
 
 ---

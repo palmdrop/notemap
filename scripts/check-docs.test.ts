@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 
 import {
+  checkAdrIndex,
   checkAdrNumbers,
   checkDocs,
   checkLinks,
@@ -261,9 +262,40 @@ describe("checkLinks", () => {
     assert.equal(checkLinks("docs/specs/s.md", text, exists, "/r").length, 2);
   });
 
+  it("checks each file a brace list names", () => {
+    const text = "`docs/plans/{p,gone}.md`";
+    assert.deepEqual(
+      checkLinks("docs/specs/s.md", text, exists, "/r").map((p) => p.message),
+      ["names docs/plans/gone.md, which does not exist"],
+    );
+  });
+
   it("leaves urls, anchors and placeholders alone", () => {
     const text = "[a](https://x.y/z.md) [b](#h) `docs/plans/<name>.md`";
     assert.deepEqual(checkLinks("docs/specs/s.md", text, exists, "/r"), []);
+  });
+});
+
+describe("checkAdrIndex", () => {
+  const files = [
+    "docs/adr/0000-template.md",
+    "docs/adr/0001-a.md",
+    "docs/adr/0002-b.md",
+  ];
+
+  it("flags an ADR with no row, and not the template", () => {
+    assert.deepEqual(
+      checkAdrIndex(files, "| 1 | [A](0001-a.md) | Accepted | |").map(
+        (p) => p.message,
+      ),
+      ["0002-b.md has no row"],
+    );
+  });
+
+  it("flags a missing index", () => {
+    assert.deepEqual(rules(checkAdrIndex(files, undefined)), [
+      "adr-index-missing",
+    ]);
   });
 });
 
@@ -272,6 +304,7 @@ describe("checkDocs", () => {
     const root = mkdtempSync(join(tmpdir(), "check-docs-"));
     for (const [name, text] of Object.entries({
       "docs/adr/0001-a.md": "",
+      "docs/adr/README.md": "[A](0001-a.md)",
       "CONTEXT.md": "",
       ...files,
     })) {
@@ -301,6 +334,27 @@ describe("checkDocs", () => {
     assert.deepEqual(
       checkDocs(root, []).map((problem) => problem.file),
       ["docs/specs/s.md", "docs/specs/_template.md"],
+    );
+  });
+
+  it("checks the links in every doc, at any depth", () => {
+    const root = tree({
+      "docs/plans/done/p.md": "[x](../gone.md)",
+      "docs/reviews/r.md": "`docs/plans/gone.md`",
+      "docs/adr/0002-b.md": "[x](gone.md)",
+      "docs/adr/README.md": "[A](0001-a.md) [B](0002-b.md)",
+      "AGENTS.md": "[x](docs/gone.md)",
+    });
+    assert.deepEqual(
+      checkDocs(root, [])
+        .filter((problem) => problem.rule === "broken-link")
+        .map((problem) => problem.file),
+      [
+        "docs/adr/0002-b.md",
+        "docs/plans/done/p.md",
+        "docs/reviews/r.md",
+        "AGENTS.md",
+      ],
     );
   });
 

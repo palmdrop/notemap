@@ -69,7 +69,7 @@ narrower comment invites someone to remove `since` later as "only for libuv jitt
 
 ### 4. No plan behind the branch
 
-`agent/runner-wakes-for-due-work` has no `docs/plans/runner-wakes-for-due-work.md`. AGENTS.md
+`agent/runner-wakes-for-due-work` has no `runner-wakes-for-due-work.md` in `docs/plans/`. AGENTS.md
 names branches after plans. That's fine for a one-commit fix, but the branch name points at a file
 that doesn't exist.
 

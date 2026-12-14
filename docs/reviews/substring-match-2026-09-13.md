@@ -89,7 +89,7 @@ was written for the flat browse.
 
 ### 6. No plan file for the branch
 
-`agent/substring-match` has no `docs/plans/substring-match.md`. The todo entry stood in for one.
+`agent/substring-match` has no `substring-match.md` in `docs/plans/`. The todo entry stood in for one.
 Fine for a change this size if that is the convention; saying so here so it is a decision.
 
 ---

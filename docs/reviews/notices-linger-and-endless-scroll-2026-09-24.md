@@ -136,7 +136,7 @@ Feed's does.
 ### 10. No plan behind the branch
 
 AGENTS.md says to branch per plan as `agent/<plan-file-stem>`, but there is no
-`docs/plans/notices-linger-and-endless-scroll.md`. The work came from `docs/todo.md`, which is
+`notices-linger-and-endless-scroll.md` in `docs/plans/`. The work came from `docs/todo.md`, which is
 reasonable for its size, but the branch name suggests a plan that does not exist.
 
 ---

@@ -205,6 +205,15 @@ export function checkAdrNumbers(files: readonly string[]): Problem[] {
     );
 }
 
+/** `docs/specs/{core,shell}.md` names two files. */
+function expandBraces(path: string): string[] {
+  const group = path.match(/\{([^{}]+)\}/);
+  if (!group) return [path];
+  return group[1]!
+    .split(",")
+    .flatMap((part) => expandBraces(path.replace(group[0], part.trim())));
+}
+
 export function checkLinks(
   file: string,
   text: string,
@@ -216,12 +225,14 @@ export function checkLinks(
   for (const match of body.matchAll(
     /`(docs\/(?:plans|adr|reviews|specs)\/[^`<>*\s]+?\.md)`/g,
   )) {
-    if (!exists(resolve(root, match[1]!))) {
-      problems.push({
-        file,
-        rule: "spec-broken-link",
-        message: `names ${match[1]}, which does not exist`,
-      });
+    for (const path of expandBraces(match[1]!)) {
+      if (!exists(resolve(root, path))) {
+        problems.push({
+          file,
+          rule: "broken-link",
+          message: `names ${path}, which does not exist`,
+        });
+      }
     }
   }
   for (const match of body.matchAll(
@@ -231,12 +242,34 @@ export function checkLinks(
     if (!exists(target)) {
       problems.push({
         file,
-        rule: "spec-broken-link",
+        rule: "broken-link",
         message: `links to ${match[1]}, which does not exist`,
       });
     }
   }
   return problems;
+}
+
+/** Every numbered ADR has a row in the index, which links it by file name. */
+export function checkAdrIndex(
+  files: readonly string[],
+  index: string | undefined,
+): Problem[] {
+  const file = "docs/adr/README.md";
+  if (index === undefined) {
+    return [
+      { file, rule: "adr-index-missing", message: "there is no ADR index" },
+    ];
+  }
+  return files
+    .map((adr) => adr.split("/").at(-1)!)
+    .filter((name) => /^\d+-/.test(name) && !/^0+-/.test(name))
+    .filter((name) => !index.includes(`](${name})`))
+    .map((name) => ({
+      file,
+      rule: "adr-missing-from-index",
+      message: `${name} has no row`,
+    }));
 }
 
 function markdownIn(root: string, folder: string): string[] {
@@ -246,6 +279,21 @@ function markdownIn(root: string, folder: string): string[] {
     .filter((name) => name.endsWith(".md") && !name.startsWith("_"))
     .sort()
     .map((name) => `${folder}/${name}`);
+}
+
+/** Every markdown file below `folder`, templates aside. */
+function markdownUnder(root: string, folder: string): string[] {
+  const dir = join(root, folder);
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .flatMap((entry) => {
+      const path = `${folder}/${entry.name}`;
+      if (entry.isDirectory()) return markdownUnder(root, path);
+      return entry.name.endsWith(".md") && !entry.name.startsWith("_")
+        ? [path]
+        : [];
+    });
 }
 
 export function checkDocs(
@@ -261,15 +309,24 @@ export function checkDocs(
   for (const file of markdownIn(root, "docs/plans")) {
     problems.push(...checkPlan(file, read(file)));
   }
+  const adrs = readdirSync(join(root, "docs/adr"))
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => `docs/adr/${name}`);
+  problems.push(...checkAdrNumbers(adrs));
+  const index = "docs/adr/README.md";
   problems.push(
-    ...checkAdrNumbers(
-      readdirSync(join(root, "docs/adr"))
-        .filter((name) => name.endsWith(".md"))
-        .map((name) => `docs/adr/${name}`),
+    ...checkAdrIndex(
+      adrs,
+      existsSync(join(root, index)) ? read(index) : undefined,
     ),
   );
-  const specs = [...markdownIn(root, "docs/specs"), "CONTEXT.md"];
-  for (const file of specs) {
+  const linked = [
+    ...markdownUnder(root, "docs"),
+    ...["AGENTS.md", "README.md", "CONTEXT.md"].filter((file) =>
+      existsSync(join(root, file)),
+    ),
+  ];
+  for (const file of linked) {
     problems.push(...checkLinks(file, read(file), existsSync, root));
   }
   const template = "docs/specs/_template.md";

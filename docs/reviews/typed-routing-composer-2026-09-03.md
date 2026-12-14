@@ -33,7 +33,7 @@ nobody can type into without reaching for the mouse first (4).
 
 ### 1. `append-to-file` does not require the note to exist, and the ADR is built on saying it does
 
-`docs/adr/0031-...md` (numbered 30 when this was written), `docs/specs/core.md:850` — the ADR's *Decision outcome* keeps
+`docs/adr/0031-the-adapter-decides-create-or-append-at-delivery.md` (numbered 30 when this was written), `docs/specs/core.md:850` — the ADR's *Decision outcome* keeps
 `append-to-file` on this ground:
 
 > `append-to-file` is the only way to say *this must already exist*, which is what a rule aimed at

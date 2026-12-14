@@ -81,7 +81,7 @@ untested code that used to be covered.
 
 ### 6. Branch has no plan
 
-`agent/config-holds-install-policy` with no `docs/plans/config-holds-install-policy.md`. AGENTS.md
+`agent/config-holds-install-policy` with no `config-holds-install-policy.md` in `docs/plans/`. AGENTS.md
 says branch per plan, `agent/<plan-file-stem>`. Plausibly deliberate for a removal this size, but
 the branch name promises a file that is not there.
 

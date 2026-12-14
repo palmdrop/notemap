@@ -40,19 +40,22 @@ Depends on nothing.
 
 Depends on nothing. Phase 3 depends on it: it is what proves the move broke no link.
 
-- [ ] `checkLinks` in `scripts/check-docs.ts` runs over every markdown file under `docs/`, plus
+- [x] `checkLinks` in `scripts/check-docs.ts` runs over every markdown file under `docs/`, plus
       `AGENTS.md`, `README.md` and `CONTEXT.md`. Today it covers the specs and CONTEXT.md only.
-      `docs/exploration/` is frozen: its broken links are listed as known, not fixed.
-- [ ] The rule is renamed from `spec-broken-link` to `broken-link`
-- [ ] Fix the links this finds outside `docs/exploration/`. A link to a file that no longer
-      exists is pointed at what replaced it, or turned into plain text.
-- [ ] Test: a broken link in a plan, a review and an ADR each fail the check
-- [ ] Verify: `pnpm check-docs` green; the new tests fail with the wider scope reverted
-- [ ] `git commit`
+      `docs/exploration/` is frozen, and had none. Templates are skipped, for their placeholders.
+      A brace list, `docs/specs/{core,shell}.md`, is checked file by file. _(2026-12-14)_
+- [x] The rule is renamed from `spec-broken-link` to `broken-link` _(2026-12-14)_
+- [x] Fix the links this finds outside `docs/exploration/`. A link to a file that no longer
+      exists is pointed at what replaced it, or turned into plain text. There were 13: two
+      placeholder ADR names, and reviews and plans naming a file to say it did not exist.
+      _(2026-12-14)_
+- [x] Test: a broken link in a plan, a review and an ADR each fail the check _(2026-12-14)_
+- [x] Verify: `pnpm check-docs` green; the new tests fail with the wider scope reverted _(2026-12-14)_
+- [x] `git commit`, with Phase 4: both change `check-docs.ts` _(2026-12-14)_
 
 ### Phase 3: finished plans and reviews moved out of the way
 
-Depends on Phase 2. **Needs the developer's decision first** (see Unknowns).
+Depends on Phase 2. Move, not index: decided 2026-12-14.
 
 - [ ] Plans with Status `Done` move to `docs/plans/done/`. Reviews with a closing status
       (`Resolved`, `Addressed`, `Closed`, `Reconciled`, `Invalid`) move to `docs/reviews/done/`.
@@ -75,13 +78,14 @@ Depends on Phase 2. **Needs the developer's decision first** (see Unknowns).
 
 Depends on nothing.
 
-- [ ] `docs/adr/README.md`: one row per ADR, with number, title (linked), status, and what
+- [x] `docs/adr/README.md`: one row per ADR, with number, title (linked), status, and what
       amends or supersedes it. Titles are already one-sentence decisions, so the title is the
-      one-line summary. No separate summary column.
-- [ ] `check-docs`: every ADR file has a row and every row has a file
-- [ ] Test: an ADR missing from the index fails, and a row with no file fails
-- [ ] Verify: `pnpm check-docs` green; the tests fail with the rule reverted
-- [ ] `git commit`
+      one-line summary. No separate summary column. _(2026-12-14)_
+- [x] `check-docs`: every ADR file has a row, and every row's link resolves _(2026-12-14)_
+- [x] Test: an ADR missing from the index fails. A row with no file is the link check's.
+      _(2026-12-14)_
+- [x] Verify: `pnpm check-docs` green; the tests fail with the rule reverted _(2026-12-14)_
+- [x] `git commit`, with Phase 2 _(2026-12-14)_
 
 ### Phase 5: a map in AGENTS.md
 
@@ -138,12 +142,9 @@ Depends on nothing. Last, because it is the only phase that reads code.
 
 ## Unknowns
 
-- **Move or index (Phase 3).** Moving makes `ls docs/plans` show live work, and makes a path say
-  "history" before the file is opened. It costs about 150 rewritten links, and every
-  artifact-server URL for a moved file changes. An index costs nothing to links, but grep and `ls`
-  stay as noisy as now. Recommendation: move. If the developer prefers the index, Phase 3 becomes
-  one `docs/plans/README.md` and one `docs/reviews/README.md`, each checked by `check-docs` like
-  the ADR index.
+- **Move or index (Phase 3).** Decided 2026-12-14: move. Moving makes `ls docs/plans` show live
+  work, and makes a path say "history" before the file is opened. The cost is about 150 rewritten
+  links, and every artifact-server URL for a moved file changes.
 - **Statuses that do not sort cleanly.** "Partially addressed", "Addressed on the branch", "Draft"
   and "Open" stay where they are. Seven reviews are partially addressed, and some are probably
   finished in fact. Their status is corrected only where the audit or a later review shows it; the
