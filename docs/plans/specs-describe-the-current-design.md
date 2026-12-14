@@ -121,7 +121,7 @@ Depends on Phases 1 and 2.
       revision (it is refused `not-head`) _(2026-12-14)_
 - [x] Verify: `check-docs` and prettier green; both baseline lines deleted _(2026-12-14)_
 - [x] `git commit` _(2026-12-14)_
-- [ ] PR
+- [x] PR _(2026-12-14)_
 
 ### Phase 6: mirror, security, sync, cli
 
