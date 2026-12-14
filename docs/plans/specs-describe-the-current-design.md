@@ -1,7 +1,7 @@
 # Specs describe only the current design
 
 **Date**: 2026-12-14
-**Status**: Todo
+**Status**: In progress
 **Spec**: `docs/specs/shell.md`, `docs/specs/core.md`, `docs/specs/client.md`, `docs/specs/http-v1.md`, `docs/specs/mirror.md`, `docs/specs/security.md`, `docs/specs/sync.md`, `docs/specs/cli.md`
 **Closed**:
 
@@ -37,23 +37,23 @@ Phases 1 and 2 share the first branch.
 
 Depends on nothing.
 
-- [ ] Create branch `agent/specs-describe-the-current-design`
-- [ ] `checkLinks` checks the anchor of a link into a markdown file against that file's headings,
-      using GitHub's slug rules. Links from `docs/plans/done/` and `docs/reviews/done/` are
-      included: they are where most anchors into shell.md come from.
-- [ ] Anchors already broken are fixed, or are listed in the baseline if they point at a section
-      that went long ago and nothing replaced it
-- [ ] New rule `spec-dated-aside`: a change verb next to a date in a spec's prose fails. The verbs
-      are added, amended, decided, narrowed, widened, stated, settled, changed, reversed, retired,
-      went, and superseded. Fenced blocks are skipped, and so are **Last updated**,
-      **Prior decisions** and the ADR links.
-- [ ] Every spec goes into the baseline for `spec-dated-aside`. Each later phase deletes its own
-      line, and the baseline's stale-entry check makes sure it does.
-- [ ] Tests: a broken anchor fails, and a heading with punctuation or a duplicate slug resolves. A
-      dated aside fails, and a date in a fence or in Last updated does not. Each fails with its
-      rule reverted.
-- [ ] Verify: `pnpm check` green
-- [ ] `git commit`
+- [x] Create branch `agent/specs-describe-the-current-design` _(2026-12-14)_
+- [x] `checkLinks` checks the anchor of a link into a markdown file, and of a link within one,
+      against that file's headings, using GitHub's slug rules. Hand-set `id`s count. Links from
+      the `done/` folders are included. _(2026-12-14)_
+- [x] Anchors already broken are fixed. There were two out of 323. _(2026-12-14)_
+- [x] New rule `spec-dated-aside`: **any** date in a spec's prose fails, not only one beside a
+      change verb. Measured against the specs, nearly every date was an aside, and many are bare
+      — `*(2026-11-25)*`, "since 2026-09-24" — so a verb pattern would have missed them. Code,
+      **Last updated**, **Prior decisions** and **Open questions** are exempt. A fact that needs
+      a date names a release instead. _(2026-12-14)_
+- [x] Every spec is in the baseline for `spec-dated-aside`. Each later phase deletes its own line,
+      and the stale-entry check makes sure it does. _(2026-12-14)_
+- [x] Tests: a broken anchor fails, here or in another file; punctuation, markup and repeated
+      headings slug as GitHub slugs them; a date fails however it is set, and one in code, the
+      header or the exempt sections does not. Each fails with its rule reverted. _(2026-12-14)_
+- [x] Verify: `pnpm check` green _(2026-12-14)_
+- [x] `git commit` _(2026-12-14)_
 
 ### Phase 2: find the replaced designs
 
@@ -158,9 +158,6 @@ Both decided by the developer on 2026-12-14.
   that keeps stale prose, so each phase's side-by-side review is not optional. If Phase 3 runs
   long, it lands surface by surface, and the shell.md baseline line goes in the last of those
   PRs.
-- **The dated-aside rule's precision.** A verb-and-date pattern will catch some legitimate
-  sentences. Phase 1 measures it against the specs as they are, and narrows the pattern before
-  the phases rely on it.
 
 ---
 

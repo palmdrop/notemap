@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 
 import {
+  anchorsOf,
   checkAdrIndex,
   checkAdrNumbers,
   checkDocs,
@@ -224,7 +225,7 @@ describe("checkSpec", () => {
   for (const heading of ["**Shipped**:", "**Shipped:**", "Shipped:"]) {
     it(`flags a Shipped list headed ${heading}`, () => {
       assert.deepEqual(
-        rules(checkSpec("s.md", `# Spec\n\n${heading}\n\n- 2026-01-01 — a`)),
+        rules(checkSpec("s.md", `# Spec\n\n${heading}\n\n- a`)),
         ["spec-shipped-list"],
       );
     });
@@ -236,6 +237,66 @@ describe("checkSpec", () => {
         checkSpec("s.md", "```\n**Shipped**:\n```\nWhat shipped is history."),
       ),
       [],
+    );
+  });
+  it("flags a date in the prose, however it is set", () => {
+    for (const aside of [
+      "*Added 2026-09-29*: it does.",
+      "It does *(2026-11-25)*.",
+      "Since 2026-09-24 it does.",
+    ]) {
+      assert.deepEqual(rules(checkSpec("s.md", `# Spec\n\n${aside}\n`)), [
+        "spec-dated-aside",
+      ]);
+    }
+  });
+
+  it("leaves dates in code, the header, Prior decisions and Open questions", () => {
+    const text = [
+      "# Spec",
+      "**Last updated**: 2026-12-14",
+      "It answers `2026-01-01T00:00:00Z`.",
+      "```\n2026-01-01\n```",
+      "## Prior decisions",
+      "- 2026-08-02 — decided.",
+      "## Open questions",
+      "- [ ] 2026-08-12 — whether.",
+      "## Acceptance criteria",
+      "- It holds.",
+    ].join("\n");
+    assert.deepEqual(checkSpec("s.md", text), []);
+  });
+
+  it("flags a date in a section after Open questions", () => {
+    const text =
+      "# Spec\n## Open questions\n- a\n## Acceptance criteria\n- 2026-08-12 it held.\n";
+    assert.deepEqual(rules(checkSpec("s.md", text)), ["spec-dated-aside"]);
+  });
+});
+
+describe("anchorsOf", () => {
+  it("writes each heading's anchor as GitHub does", () => {
+    const text = [
+      "# Spec: HTTP API (`/v1`)",
+      "### The ports — the seam for offline",
+      "### Why `hono/csrf` was not the answer",
+      "## [Linked](x.md) *and* _marked_ snake_case",
+      "## Twice",
+      "## Twice",
+      "```\n## Not a heading\n```",
+      '<a id="by-hand"></a>',
+    ].join("\n");
+    assert.deepEqual(
+      [...anchorsOf(text)],
+      [
+        "spec-http-api-v1",
+        "the-ports--the-seam-for-offline",
+        "why-honocsrf-was-not-the-answer",
+        "linked-and-marked-snake_case",
+        "twice",
+        "twice-1",
+        "by-hand",
+      ],
     );
   });
 });
@@ -269,6 +330,24 @@ describe("checkLinks", () => {
     assert.deepEqual(
       checkLinks("docs/specs/s.md", text, exists, "/r").map((p) => p.message),
       ["names docs/plans/gone.md, which does not exist"],
+    );
+  });
+
+  it("flags an anchor no heading offers, here or in another file", () => {
+    const anchors = (path: string) =>
+      path === join("/r", "docs/plans/p.md")
+        ? new Set(["kept"])
+        : new Set(["here"]);
+    const text =
+      "[a](../plans/p.md#kept) [b](../plans/p.md#gone) [c](#here) [d](#nowhere)";
+    assert.deepEqual(
+      checkLinks("docs/specs/s.md", text, exists, "/r", anchors).map(
+        (p) => p.message,
+      ),
+      [
+        "links to ../plans/p.md#gone, a heading that does not exist",
+        "links to #nowhere, a heading that does not exist",
+      ],
     );
   });
 
