@@ -109,5 +109,5 @@ What changes in the consequences:
 
 ## More information
 
-[Plan](../plans/karakeep-destination.md), [API notes](../research/karakeep-api.md). Revisit if
+[Plan](../plans/done/karakeep-destination.md), [API notes](../research/karakeep-api.md). Revisit if
 Karakeep gains a conditional update, or a resave that leaves the date and the archive alone.

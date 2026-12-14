@@ -129,7 +129,7 @@ owning the mechanism is worth more here than owning a wrapper around it.
 ## More information
 
 - [security.md](../specs/security.md) — what is defended, what is not, and the acceptance criteria.
-- [login-and-access-tokens.md](../plans/login-and-access-tokens.md) — the plan this came from,
+- [login-and-access-tokens.md](../plans/done/login-and-access-tokens.md) — the plan this came from,
   including the references read before writing it.
 - [ADR 23](0023-a-changed-pool-identity-drops-the-cache-and-keeps-the-outbox.md) — the rule signing
   out follows, for the same reason.

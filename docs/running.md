@@ -65,7 +65,7 @@ What the proxy must supply, because the daemon does not:
 - **Authentication.** There is none in notemap: everything that reaches `/v1` can read the whole
   pool, capture into it, and download any asset. Whatever your proxy already carries for the other
   apps behind it is what protects notemap too, until
-  [a login and access tokens](plans/login-and-access-tokens.md) lands.
+  [a login and access tokens](plans/done/login-and-access-tokens.md) lands.
 
 Two things to check in the proxy's own configuration:
 

@@ -135,7 +135,7 @@ channel*, and the form that authors a decision still asks fresh.
 
 ## More information
 
-Raised reviewing [reading a lasting name back](../reviews/lasting-name-read-back-2026-09-09.md),
+Raised reviewing [reading a lasting name back](../reviews/done/lasting-name-read-back-2026-09-09.md),
 as finding 1. The one page are.na answers is `packages/adapters/destination-arena/src/candidates.ts`;
 the guidance it defers to is are.na's own.
 

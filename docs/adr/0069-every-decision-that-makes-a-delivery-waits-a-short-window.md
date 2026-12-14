@@ -116,7 +116,7 @@ make no delivery, and keep `undiscard` and the mark's `undo`.
 
 ## More information
 
-Plan: [features from the mobile rethink](../plans/features-from-the-mobile-rethink.md), W1–W5.
+Plan: [features from the mobile rethink](../plans/done/features-from-the-mobile-rethink.md), W1–W5.
 ADR 37's revisit note foresaw this: "the answer then is a shorter window rather than an inline
 attempt".
 

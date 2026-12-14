@@ -3,7 +3,7 @@
 **Date**: 2026-12-06
 **Status**: Open
 **Scope**: `apps/ui/src/lib/command/item.ts`, `bindings.ts`, `item.test.ts`, `docs/specs/shell.md`, `docs/todo.md` (PR #141, `agent/follow-a-link-by-key` vs `main`)
-**Plan**: `docs/plans/follow-a-link-by-key.md`
+**Plan**: `docs/plans/done/follow-a-link-by-key.md`
 **Spec**: `docs/specs/shell.md`
 
 ---
@@ -53,7 +53,7 @@ None.
 
 ### 6. Plan's manual verification is not recorded
 
-`docs/plans/follow-a-link-by-key.md` — the **Verify** step (select a row with two links, press `l`; the caret in the capture box types `l`) is not ticked or noted. The Unknowns (same-origin links, installed PWA) are open and the plan is already **Done**. Acceptable, but say so in the PR.
+`docs/plans/done/follow-a-link-by-key.md` — the **Verify** step (select a row with two links, press `l`; the caret in the capture box types `l`) is not ticked or noted. The Unknowns (same-origin links, installed PWA) are open and the plan is already **Done**. Acceptable, but say so in the PR.
 
 ---
 

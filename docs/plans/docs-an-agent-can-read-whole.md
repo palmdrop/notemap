@@ -57,22 +57,28 @@ Depends on nothing. Phase 3 depends on it: it is what proves the move broke no l
 
 Depends on Phase 2. Move, not index: decided 2026-12-14.
 
-- [ ] Plans with Status `Done` move to `docs/plans/done/`. Reviews with a closing status
-      (`Resolved`, `Addressed`, `Closed`, `Reconciled`, `Invalid`) move to `docs/reviews/done/`.
-      Anything else stays.
-- [ ] The trailing-space and free-text variants of Status are normalised first, so the sort is
-      by exact value
-- [ ] Every link to a moved file is rewritten: relative markdown links, and the backticked
-      `docs/plans/…` / `docs/reviews/…` paths. The rewrite is a one-off script, not tracked.
-- [ ] `check-docs` scans the `done/` folders too. Its two hard-coded review exemptions follow
-      their files.
-- [ ] New rule: a plan in `done/` whose Status is not Done fails, and so does a Done plan outside
-      it. Same for reviews and their closing statuses.
-- [ ] Notemap's plan and review templates say the file moves to `done/` when it closes
-- [ ] AGENTS.md: a PR's plan is `docs/plans/<stem>.md` or `docs/plans/done/<stem>.md`
-- [ ] Test: each direction of the new rule fails on a misplaced file
-- [ ] Verify: `pnpm check-docs` green; `ls docs/plans` lists only the open plans and the template
-- [ ] `git commit`
+- [x] Plans with Status `Done` or `Invalid` move to `docs/plans/done/`: 95 of them. Reviews whose
+      Status opens with `Resolved`, `Addressed`, `Closed` or `Reconciled` move to
+      `docs/reviews/done/`: 96. Anything else stays. _(2026-12-14)_
+- [-] The trailing-space and free-text variants of Status are normalised first _(dropped — the
+      sort reads the leading word of a trimmed Status, as `check-docs` already did, so they sort
+      as they are)_
+- [x] Every link to a moved file is rewritten: relative markdown links, from moved and unmoved
+      files alike, and the root-relative `docs/plans/…` / `docs/reviews/…` paths. One-off script,
+      not tracked: 220 files. _(2026-12-14)_
+- [x] `check-docs` scans the `done/` folders too. The two baselined reviews are partially
+      addressed, so they stayed where they were. _(2026-12-14)_
+- [x] New rule: a closed plan or review outside `done/` fails, and so does an open one in it
+      _(2026-12-14)_
+- [x] Notemap's plan and review templates say the file moves to `done/` when it closes;
+      `docs/README.md` says where closed ones are _(2026-12-14)_
+- [x] AGENTS.md: a PR's plan is `docs/plans/<stem>.md` while open, `docs/plans/done/<stem>.md`
+      once Done _(2026-12-14)_
+- [x] Test: each direction of the new rule fails on a misplaced file, and the tests fail with the
+      rule reverted _(2026-12-14)_
+- [x] Verify: `pnpm check-docs` green; `ls docs/plans` lists only the open plans and the template
+      _(2026-12-14)_
+- [x] `git commit` _(2026-12-14)_
 
 ### Phase 4: an ADR index
 

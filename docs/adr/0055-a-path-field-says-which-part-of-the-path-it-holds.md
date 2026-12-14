@@ -123,7 +123,7 @@ the deepest one included, so only the report was wrong.
 
 ## More information
 
-- Plan: [path-roles](../plans/path-roles.md).
+- Plan: [path-roles](../plans/done/path-roles.md).
 - Spec: [core.md](../specs/core.md), [shell.md](../specs/shell.md).
 - Todo: *The shell picks a browse control by destination kind name.*
 

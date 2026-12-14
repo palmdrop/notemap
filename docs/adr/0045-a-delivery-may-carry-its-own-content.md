@@ -175,7 +175,7 @@ a thing with a lifecycle; a delivery's wording is not one.
 
 ## More information
 
-Plan: [routing-edits](../plans/routing-edits.md). The ADR is phase 1 because everything else rests
+Plan: [routing-edits](../plans/done/routing-edits.md). The ADR is phase 1 because everything else rests
 on the distinction above; core is phase 2, the wire and the client phase 3, the composer phase 4.
 `CONTEXT.md` gains **Rewrite** in the same change, drawing its own line against *amendment*,
 *revision*, *edit* and *conversion*, each of which is already a different act.

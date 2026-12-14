@@ -151,7 +151,7 @@ life of a page and draws it while it asks again. That cache keys on `given` too.
 
 ## More information
 
-Plan: [task-conversion.md](../plans/task-conversion.md). Revisit when a field depends on a
+Plan: [task-conversion.md](../plans/done/task-conversion.md). Revisit when a field depends on a
 non-string argument, or when a dependency chain grows longer than one step (a field depending on a
 field that depends on another), which `given` can carry but which the composer has never had to
 draw.

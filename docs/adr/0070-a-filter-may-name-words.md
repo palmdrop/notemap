@@ -127,7 +127,7 @@ presents `archive` as discard.
 
 ## More information
 
-Plan: [features from the mobile rethink](../plans/features-from-the-mobile-rethink.md), S1–S4.
+Plan: [features from the mobile rethink](../plans/done/features-from-the-mobile-rethink.md), S1–S4.
 
 Revisit if a measured page with words is slow past FTS5 `trigram` too, if people ask for typo
 tolerance by name, or if the log, settings or a destination's files want the same search.

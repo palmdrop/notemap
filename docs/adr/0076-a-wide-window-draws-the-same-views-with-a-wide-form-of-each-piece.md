@@ -109,7 +109,7 @@ and keep the phone's page in a readable column; they are not drawn twice.
 - Design: `queue.html?frame=full`, `route.html?frame=full`, `feed.html?frame=full` in
   [`docs/design/mobile/`](../design/mobile/).
 - Review: the second design review's wide findings
-  ([2026-11-13](../reviews/mobile-design-review-2026-11-13.md)), each answered here.
+  ([2026-11-13](../reviews/done/mobile-design-review-2026-11-13.md)), each answered here.
 
 Revisit if the route page's two arrangements drift apart, or if a phone held wide (900px and over)
 turns out to want the phone's forms: then the choice goes by pointer rather than by width.

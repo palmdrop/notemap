@@ -3,7 +3,7 @@
 **Date**: 2026-09-04
 **Status**: Open <!-- Open | Partially addressed | Resolved -->
 **Scope**: `git diff main...HEAD` on `agent/delivery-output-and-preview` (PR #44) — 73 files, +4340/-342
-**Plan**: `docs/plans/delivery-output-and-preview.md`
+**Plan**: `docs/plans/done/delivery-output-and-preview.md`
 **Spec**: `docs/specs/core.md`, `docs/specs/http-v1.md`, `docs/specs/mirror.md`, `docs/specs/client.md`, `docs/specs/shell.md`
 
 ---
@@ -170,7 +170,7 @@ disconnects mid-read leaves the adapter's stream to run to completion.
 
 ### 10. The plan's amendment claims a filesystem preview reads nothing, and it reads
 
-`docs/plans/delivery-output-and-preview.md`, "Amended 2026-09-04": *"A preview needs no
+`docs/plans/done/delivery-output-and-preview.md`, "Amended 2026-09-04": *"A preview needs no
 reachability for the filesystem kind, which follows from the line above: if the output is the
 inserted bytes, converting them reads nothing at the destination."* The shipped preview resolves
 the root through `realpath`, `create` stats the target, and `append` reads the whole target file —

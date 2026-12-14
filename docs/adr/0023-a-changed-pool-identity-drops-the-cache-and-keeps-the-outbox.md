@@ -120,7 +120,7 @@ that a client detects the change and stops asserting what it can no longer verif
 ## More information
 
 Recorded with the reachability probe that first reads `/v1/health`
-([plan](../plans/durable-offline-client.md)), which is what made the comparison possible.
+([plan](../plans/done/durable-offline-client.md)), which is what made the comparison possible.
 
 This answers half of [sync.md](../specs/sync.md)'s rebuild question, open since 2026-08-11:
 detection was already settled, and what the client *drops* is settled here. What it **resyncs** is

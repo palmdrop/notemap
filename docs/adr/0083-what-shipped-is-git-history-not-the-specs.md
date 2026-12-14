@@ -99,4 +99,4 @@ Chosen: **option 1**. Every other option keeps a second copy of what the squash 
 
 - Supersedes the clause "the shipped log stays" in
   [ADR 46](0046-the-shell-is-one-face-one-size-ink-on-white-and-processing-is-a-surface.md).
-- [The plan](../plans/shipped-is-git-history.md) that carried it out.
+- [The plan](../plans/done/shipped-is-git-history.md) that carried it out.

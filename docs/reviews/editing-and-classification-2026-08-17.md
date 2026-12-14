@@ -3,7 +3,7 @@
 **Date**: 2026-08-17
 **Status**: Partially addressed <!-- Open | Partially addressed | Resolved -->
 **Scope**: PR #15 — `packages/core/src/pool/{edit,tags,payload}.ts`, `packages/adapters/store-sqlite`, `apps/daemon/src/routes/{edit,tags}.ts`, `packages/client/src/outbox`, `apps/ui/src/components/queue`
-**Plan**: `docs/plans/editing-and-classification.md`
+**Plan**: `docs/plans/done/editing-and-classification.md`
 **Spec**: `docs/specs/core.md`, `docs/specs/http-v1.md`, `docs/specs/client.md`
 
 ---
@@ -180,7 +180,7 @@ findings are recorded below the numbered ones, since they had no entry above.
    that tags an original after the pool has superseded it.
 2. **Deferred, planned.** Re-targeting operations still queued against an original onto its
    revision is a `client.md` decision and its own slice:
-   [client-follows-supersession.md](../plans/client-follows-supersession.md). Finding 3 makes the
+   [client-follows-supersession.md](../plans/done/client-follows-supersession.md). Finding 3 makes the
    case visible in the meantime — the queued operation is refused rather than silently applied to
    an item nobody reads — and the refusal carries the revision's id, which is what that plan
    recovers from.

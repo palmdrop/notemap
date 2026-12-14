@@ -4,7 +4,7 @@
 **Status**: Open
 **Scope**: `packages/adapters/destination-arena/`, `apps/ui/src/components/process/Process.svelte`,
 `docs/specs/core.md`, `docs/specs/shell.md`, `docs/adr/0059-*`, `docs/adr/0041-*`
-**Plan**: `docs/plans/arena-takes-every-file.md`
+**Plan**: `docs/plans/done/arena-takes-every-file.md`
 **Spec**: `docs/specs/core.md`, `docs/specs/shell.md`
 
 ---
@@ -121,7 +121,7 @@ the test name to say the preview answers the captions alone.
 
 ### 5. The plan ticks a test for the `place-assets` browse that does not exist
 
-`docs/plans/arena-takes-every-file.md:137` — "the browse answers channels for the new capability",
+`docs/plans/done/arena-takes-every-file.md:137` — "the browse answers channels for the new capability",
 checked off. Nothing in `destination.test.ts` passes `capability: "place-assets"` to `candidates` or
 `naming`; every case in "the channels it offers to browse" and "what it calls a channel a field
 already holds" uses `create`. So the new `channelOf` predicate's second arm
@@ -142,7 +142,7 @@ capability, or state the rule without the example.
 
 ### 7. The plan is Done with its by-hand verification unchecked, and the line is garbled
 
-`docs/plans/arena-takes-every-file.md:152-154`: the only unticked box is the by-hand run against a
+`docs/plans/done/arena-takes-every-file.md:152-154`: the only unticked box is the by-hand run against a
 real board, and the text reads "— attach two — attach two pictures". Nothing has yet seen two blocks
 land on a real channel with the words on the first; worth saying plainly beside a Done status, and
 worth fixing the duplicated fragment.

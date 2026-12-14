@@ -67,6 +67,8 @@ Fix: one sentence on the correct approach.
 Add once findings are addressed, and flip **Status** above. One numbered entry per finding,
 mirroring its number. Mark each: Fixed / Mitigated / Won't fix (reason).
 Until this section exists and **Status** is updated, the findings count as open.
+A review whose Status is Resolved, Addressed, Closed or Reconciled moves to `docs/reviews/done/`,
+and every link to it is rewritten. `pnpm lint` fails while it is left out.
 -->
 
 1. **Fixed.** What changed.

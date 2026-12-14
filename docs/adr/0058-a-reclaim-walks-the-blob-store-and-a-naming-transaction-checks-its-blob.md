@@ -117,7 +117,7 @@ transaction is what makes them unnecessary to trust.
 
 ## More information
 
-[Plan](../plans/reclaim-unnamed-blobs.md), [core.md](../specs/core.md).
+[Plan](../plans/done/reclaim-unnamed-blobs.md), [core.md](../specs/core.md).
 
 Revisit if the reclaim's walk is seen to hold the write lock long enough to delay captures, or if a
 blob store that is not a local filesystem makes `list` or a `stat` under the lock expensive.

@@ -167,7 +167,7 @@ escape and document forever, all to serve shapes that were going to be one of a 
 
 ## More information
 
-Plan: [task-conversion.md](../plans/task-conversion.md). Revisit when:
+Plan: [task-conversion.md](../plans/done/task-conversion.md). Revisit when:
 
 - a fold (a whole-file conversion) is designed, since it may want its own interface rather than a
   value of this argument;

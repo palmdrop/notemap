@@ -3,7 +3,7 @@
 What the shell is supposed to look like. Since 2026-11-13 that is `mobile/`
 ([ADR 71](../adr/0071-the-shell-is-drawn-for-a-phone-first-in-blocks-on-three-surfaces.md) to
 [ADR 76](../adr/0076-a-wide-window-draws-the-same-views-with-a-wide-form-of-each-piece.md),
-[plan](../plans/phone-first-shell.md)). `brief.md` and `redrawn/` are the redesign before it
+[plan](../plans/done/phone-first-shell.md)). `brief.md` and `redrawn/` are the redesign before it
 ([ADR 46](../adr/0046-the-shell-is-one-face-one-size-ink-on-white-and-processing-is-a-surface.md)),
 kept until the developer confirms they can go.
 

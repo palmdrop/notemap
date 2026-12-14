@@ -3,7 +3,7 @@
 **Date**: 2026-09-16
 **Status**: Partially addressed
 **Scope**: `apps/ui/src/components/settings/`, `apps/ui/src/routes/settings/`, `apps/ui/src/lib/breakpoint.ts`, `packages/client/src/pool/reachability.ts`, `docs/specs/shell.md` (Settings)
-**Plan**: `docs/plans/shell-redesign.md` (phase 6)
+**Plan**: `docs/plans/done/shell-redesign.md` (phase 6)
 **Spec**: `docs/specs/shell.md`
 
 ---

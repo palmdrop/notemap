@@ -177,7 +177,7 @@ Depends on phase 5.
 
 ### Phase 8 — The review of the branch
 
-Depends on phase 7. [Review](../reviews/cli-tui-2026-12-04.md).
+Depends on phase 7. [Review](../reviews/done/cli-tui-2026-12-04.md).
 
 - [x] The watcher: stops with a drain under way, drains what arrives during one, refreshes the cache
       only once nothing waits, exits 1 where the outbox cannot be watched _(2026-12-04)_

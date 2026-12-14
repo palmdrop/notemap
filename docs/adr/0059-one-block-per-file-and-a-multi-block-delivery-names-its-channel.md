@@ -196,7 +196,7 @@ landed on every attempt and be abandoned anyway. **Where nothing has landed yet,
 ## More information
 
 Written for the are.na entry in `docs/todo.md`, where the shape was decided on 2026-10-08, and
-implemented by [arena-takes-every-file](../plans/arena-takes-every-file.md).
+implemented by [arena-takes-every-file](../plans/done/arena-takes-every-file.md).
 
 Revisit if are.na gains an idempotency key or a conditional create, which would let this kind make
 the strong promise for a multi-block delivery too; or if partial failures prove common, which is the

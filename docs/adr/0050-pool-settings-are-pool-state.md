@@ -129,8 +129,8 @@ not turned it off at all if another still asks.
 Spec: [core.md](../specs/core.md#pool-settings); the mirror: [mirror.md](../specs/mirror.md); the
 wire: [http-v1.md](../specs/http-v1.md); the client's cache: [client.md](../specs/client.md).
 
-Plan: [a-pool-holds-settings](../plans/a-pool-holds-settings.md). Prerequisite for
-[clickable-links-and-link-previews](../plans/clickable-links-and-link-previews.md), whose opt-out
+Plan: [a-pool-holds-settings](../plans/done/a-pool-holds-settings.md). Prerequisite for
+[clickable-links-and-link-previews](../plans/done/clickable-links-and-link-previews.md), whose opt-out
 phase depends on this landing.
 
 Revisit if a pool setting ever needs to be richer than a boolean, or per-device — neither is built,

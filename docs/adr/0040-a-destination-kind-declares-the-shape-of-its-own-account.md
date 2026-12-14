@@ -144,7 +144,7 @@ resolver, and nothing secret enters the pool, the mirror or an API answer. What 
 
 ## More information
 
-Written for the are.na destination ([plan](../plans/arena-destination.md)), which is the second
+Written for the are.na destination ([plan](../plans/done/arena-destination.md)), which is the second
 kind to need a credential and the first whose credential is not a login.
 
 Revisit if a kind's account needs something a schema cannot check — a secret that must be exchanged

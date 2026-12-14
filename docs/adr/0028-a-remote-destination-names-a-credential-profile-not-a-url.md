@@ -147,7 +147,7 @@ once, which is where a secret was always going to have to be typed anyway.
 
 ## More information
 
-Written for [destination-webdav](../plans/destination-webdav.md) phase 2, which is the first kind
+Written for [destination-webdav](../plans/done/destination-webdav.md) phase 2, which is the first kind
 that needs it. The rule it satisfies was stated ahead of it in
 [security.md](../specs/security.md#no-destination-setting-may-hold-a-secret): a destination that
 needs a credential holds a reference to one and never the credential itself.

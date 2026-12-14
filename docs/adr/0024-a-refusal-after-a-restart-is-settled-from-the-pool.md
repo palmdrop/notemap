@@ -109,7 +109,7 @@ what an unreachable pool leaves in every other path, and the refusal is still re
 ## More information
 
 Recorded with the durable store and hydration
-([plan](../plans/durable-offline-client.md)), which is what created the situation this answers.
+([plan](../plans/done/durable-offline-client.md)), which is what created the situation this answers.
 
 Specified in [client.md](../specs/client.md) under The outbox. It answers the client spec's open
 question of 2026-08-17 about how a client reads its store back on start, whose second half — what

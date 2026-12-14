@@ -16,7 +16,7 @@
   a deep scroll is looking at. What is missing is an answer for a surface that outgrows the cache —
   a windowed page that drops what is far from the reader and re-reads it, or a cap on the page that
   the shell knows how to draw. Raised reviewing
-  [the cache's readers](reviews/cache-with-readers-2026-08-26.md).
+  [the cache's readers](reviews/done/cache-with-readers-2026-08-26.md).
 - [ ] **Endless scroll makes the unbounded page ordinary.** Since 2026-09-24 the feed and the queue
   read their next page as the reader scrolls, so walking a page past the cache's 500-item cap no
   longer takes hundreds of presses of `load more` — it takes a long scroll. The item above is the
@@ -109,7 +109,7 @@
   process start, which is why it is not urgent — but it is the single largest thing every shell
   carries, and a short-lived process pays it on every launch rather than once per session. Measured
   2026-09-16 while deciding whether the Raycast extension should run a whole client
-  ([plan](plans/client-store-on-a-filesystem.md)); it affects the web shell the same way. Worth
+  ([plan](plans/done/client-store-on-a-filesystem.md)); it affects the web shell the same way. Worth
   checking what deep imports cost before assuming they are the answer — the observable seam is one
   file, and whether the client needs rxjs at all is the bigger question underneath.
 - [ ] **Signed asset URLs. The developer implements this, with guidance. No agent builds it
@@ -129,11 +129,11 @@
 - [ ] Conversion - changing or formatting an item on routing, for example, making an item a piece of a TODO list. Called conversion rather than a routing template since 2026-09-05: a **routing template** is now a saved routing decision, and the two were sharing a word.
   - AI conversions, where a local model formats an entry that may or may not be properly formatted
   - The hand-picked half shipped 2026-10-14: `conversion` on the markdown kinds, `block`,
-    `list-item` or `task` ([task-conversion](plans/task-conversion.md)). See the next entry for
+    `list-item` or `task` ([task-conversion](plans/done/task-conversion.md)). See the next entry for
     what is left.
   - Shape settled in [ADR 19](adr/0019-a-destination-converts-and-the-delivery-records-what-went.md): the destination converts a copy, the work happens inside the delivery, and the bytes that landed come back to be stored on the routing record. Narrowed 2026-09-10: the **hand-made** half is answered — a person's words are a first-class `content` field of the request, beside the arguments rather than inside them, because a path and a person's prose are not the same kind of thing and only one of them is a destination's to interpret ([ADR 45](adr/0045-a-delivery-may-carry-its-own-content.md)). Still open: where an **automatic** conversion is configured — a template, a destination, a model in the loop — and whether one is itself a thing a person edits.
 - [ ] Routing auto-processing - routing a note to a specific destination converts it to a specified format. A todo list, a prose paragraph, a markdown image link, whatever. The format could be a templating language, or natural language, with an LLM in the loop, or a mix. ADR 19 answers _where the work happens_, and the **preview** half is now closed: the destination port has `preview`, the composer asks for one on demand, and a delivery records the output it produced so what went is readable after the fact
-  ([delivery-output-and-preview](plans/delivery-output-and-preview.md),
+  ([delivery-output-and-preview](plans/done/delivery-output-and-preview.md),
   [ADR 33](adr/0033-a-lossy-delivery-carries-its-output-and-a-preview-is-indicative.md)). What is
   left is the conversion itself — how a conversion is configured, and what a model in the loop
   costs — and it has the seam it will use: a kind converts inside `deliver`, answers the same
@@ -145,7 +145,7 @@
     kinds ship `block`, `list-item` and `task`. A templating language was weighed there and
     refused. Still open: a model in the loop, and a conversion that rewrites the whole file (a
     fold), which ADR 61 deliberately left out of its interface.
-- [ ] Routing rules - core.md has carried "how rules are expressed, how fan-out to several destinations is presented, and whether a rule may ever be trusted to fire unattended" since 2026-08-02. Half answered on 2026-09-05 by [ADR 34](adr/0034-a-routing-template-is-a-saved-decision-and-a-tag-applies-it.md) and the [routing-templates plan](plans/routing-templates.md): a **routing template** is what a rule would have had for a right-hand side, a **trigger tag** applies one, and the sentence about a rule never delivering on its own was rewritten deliberately rather than discovered later. Still open, and only reachable once conditions exist: the rule table itself, fan-out to several destinations from one gesture, and precedence between rules.
+- [ ] Routing rules - core.md has carried "how rules are expressed, how fan-out to several destinations is presented, and whether a rule may ever be trusted to fire unattended" since 2026-08-02. Half answered on 2026-09-05 by [ADR 34](adr/0034-a-routing-template-is-a-saved-decision-and-a-tag-applies-it.md) and the [routing-templates plan](plans/done/routing-templates.md): a **routing template** is what a rule would have had for a right-hand side, a **trigger tag** applies one, and the sentence about a rule never delivering on its own was rewritten deliberately rather than discovered later. Still open, and only reachable once conditions exist: the rule table itself, fan-out to several destinations from one gesture, and precedence between rules.
   - Shipped 2026-09-07, and the half that is closed is closed in code as well as on paper: templates
     are pool state, a `route/` tag applies one, a fired one waits out a configured window so the
     corner's cancel is real, and a reservation a tag made that never delivered gives the tag back.
@@ -164,7 +164,7 @@
 - [ ] in-file edits: instead of creating or appending, notemap allows for *inserting* a capture in a file. Only works if file is parsed by, for example, a markdown parser, or some other pattern/filetype that the destination supports. For example, inserting a capture item below a pre-existing heading in a file, or adding a todo list entry at the top of a todo list
     - test if JEV can be used for this
     - notemap keeps a backup of the original file when doing this?
-    - Narrowed 2026-10-14 by [task-conversion](plans/task-conversion.md): a `list-item` or `task`
+    - Narrowed 2026-10-14 by [task-conversion](plans/done/task-conversion.md): a `list-item` or `task`
       now lands at the end of a heading picked from the note itself, joining a tight list without
       loosening it ([ADR 61](adr/0061-a-conversion-is-a-named-argument-a-kind-publishes.md),
       [ADR 62](adr/0062-a-candidates-request-carries-the-arguments-a-field-depends-on.md)). Left
@@ -192,7 +192,7 @@
   them beside destinations and templates, warns about and skips a record naming a setting the
   running code does not know, and adds the integration test that changes a setting, rebuilds, and
   reads it back ([mirror.md](specs/mirror.md#rebuild),
-  [a-pool-holds-settings](plans/a-pool-holds-settings.md)). The same rebuild restores an item's
+  [a-pool-holds-settings](plans/done/a-pool-holds-settings.md)). The same rebuild restores an item's
   `continues` and `sourceWord`, which only the `.json` carries: a pool rebuilt without the source's
   word reads every edit made in notemap as the source's own.
 
@@ -235,5 +235,5 @@
 - [ ] **_Withdraw_ means two things in the store port.** `tx.withdrawWork` and `WorkWithdrawal` pull a
   queued job, which is what cancelling a reservation does; `setRoutingRecordWithdrawn` is the
   **withdraw** CONTEXT.md names. Renaming the job half (`pullWork`, say) would leave one meaning.
-  Raised reviewing [withdraw-a-routing-record](reviews/withdraw-a-routing-record-2026-10-26.md).
+  Raised reviewing [withdraw-a-routing-record](reviews/done/withdraw-a-routing-record-2026-10-26.md).
 - [ ] Allow a user to have multiple pools? Use case: I route some captures to another pool, where I do more granular routing.

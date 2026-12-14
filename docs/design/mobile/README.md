@@ -11,9 +11,9 @@ copy again when it changes.
 - `shots/`: every state at 390, in the order of a walk through the shell, then `w*` at a wide
   window. Re-take them with `oneshot run notemap-shoot-mobile http://127.0.0.1:5190/ <dir>`,
   with `node server.mjs` serving this directory.
-- The reviews that shaped it: [audit](../../reviews/mobile-rethink-audit-2026-10-30.md),
-  [first review](../../reviews/mobile-design-review-2026-11-09.md),
-  [second review](../../reviews/mobile-design-review-2026-11-13.md).
+- The reviews that shaped it: [audit](../../reviews/done/mobile-rethink-audit-2026-10-30.md),
+  [first review](../../reviews/done/mobile-design-review-2026-11-09.md),
+  [second review](../../reviews/done/mobile-design-review-2026-11-13.md).
 
 Run `node server.mjs [port] [host]` (default `127.0.0.1:5190`). Every open page reloads when a file
 changes. `node server.mjs 5190 0.0.0.0` lets a phone on the network reach it.

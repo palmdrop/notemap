@@ -117,6 +117,6 @@ It is half of what is wanted. The composer part of it is in this decision anyway
 
 ## More information
 
-Plan: [template-arguments.md](../plans/template-arguments.md). Revisit if an asked field ever wants
+Plan: [template-arguments.md](../plans/done/template-arguments.md). Revisit if an asked field ever wants
 a value that is not a string, or if a source turns out to need to choose the value, at which point
 option 1's prefix becomes worth weighing again as sugar over this rather than instead of it.

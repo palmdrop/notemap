@@ -171,6 +171,40 @@ export function checkPlan(file: string, text: string): Problem[] {
   ];
 }
 
+const CLOSED = {
+  plans: /^(done|invalid)\b/i,
+  reviews: RESOLVED,
+} as const;
+
+/** A closed plan or review sits in its folder's `done/`, and an open one does not. */
+export function checkPlacement(
+  file: string,
+  kind: keyof typeof CLOSED,
+  text: string,
+): Problem[] {
+  const closed = CLOSED[kind].test(statusOf(text) ?? "");
+  const filed = file.startsWith(`docs/${kind}/done/`);
+  if (closed && !filed) {
+    return [
+      {
+        file,
+        rule: "closed-outside-done",
+        message: `Status is closed; move it to docs/${kind}/done/ and rewrite the links to it`,
+      },
+    ];
+  }
+  if (!closed && filed) {
+    return [
+      {
+        file,
+        rule: "open-in-done",
+        message: `Status is not closed, and the file is in docs/${kind}/done/`,
+      },
+    ];
+  }
+  return [];
+}
+
 export function checkSpec(file: string, text: string): Problem[] {
   if (!/^(\*\*Shipped\*\*:|\*\*Shipped:\*\*|Shipped:)/m.test(prose(text)))
     return [];
@@ -303,11 +337,13 @@ export function checkDocs(
   const read = (file: string) => readFileSync(join(root, file), "utf8");
   const problems: Problem[] = [];
 
-  for (const file of markdownIn(root, "docs/reviews")) {
+  for (const file of markdownUnder(root, "docs/reviews")) {
     problems.push(...checkReview(file, read(file)));
+    problems.push(...checkPlacement(file, "reviews", read(file)));
   }
-  for (const file of markdownIn(root, "docs/plans")) {
+  for (const file of markdownUnder(root, "docs/plans")) {
     problems.push(...checkPlan(file, read(file)));
+    problems.push(...checkPlacement(file, "plans", read(file)));
   }
   const adrs = readdirSync(join(root, "docs/adr"))
     .filter((name) => name.endsWith(".md"))

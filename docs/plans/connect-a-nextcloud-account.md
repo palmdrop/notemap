@@ -18,7 +18,7 @@
 
 ## Depends on
 
-[accounts-in-the-auth-db](accounts-in-the-auth-db.md), fully: the stored account, the resolver
+[accounts-in-the-auth-db](done/accounts-in-the-auth-db.md), fully: the stored account, the resolver
 that reads it per delivery, the session-only account routes and the settings section. This plan
 adds a second way of filling a stored webdav account. It adds no new place for a secret to live.
 

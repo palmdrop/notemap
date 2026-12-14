@@ -67,7 +67,7 @@ upload as `already-stored`.
 ### Consequences
 
 - **Good** — a capture with an attachment is an ordinary offline capture. The envelope names its
-  assets before any bytes move, which is what [durable-offline-client](../plans/durable-offline-client.md)
+  assets before any bytes move, which is what [durable-offline-client](../plans/done/durable-offline-client.md)
   needs to queue one.
 - **Good** — the upload becomes idempotent, and stops being the one mutation that is not. Retrying
   it no longer leaks an asset.
@@ -121,4 +121,4 @@ is still a named reference to a content-addressed blob, and identical bytes unde
 still two assets over one blob. Only who chooses the name of the reference changes.
 
 Specified in [http-v1.md](../specs/http-v1.md#assets) and [core.md](../specs/core.md), and
-built by [client-minted-assets-and-health](../plans/client-minted-assets-and-health.md).
+built by [client-minted-assets-and-health](../plans/done/client-minted-assets-and-health.md).

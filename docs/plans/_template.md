@@ -50,10 +50,12 @@ ALWAYS CREATE TESTS for the behavior implemented, unless appropriate tests alrea
 
 ## Notes
 
-<!-- Always keep the three statements below at the bottom of the plan. -->
+<!-- Always keep the statements below at the bottom of the plan. -->
 
 DO NOT IMPLEMENT until clearly stated by the developer.
 
 When told to implement, create a branch named after the plan and work there. Once a phase — or any sensible set of changes — is done, check off the relevant tasks, `git commit`, and describe what was added.
 
 When the plan is implemented, fully or partially, set **Status** to `Done` or `In progress`. **Every spec listed above is updated in the same change to describe what landed**: the system as it now is, not a log of the change. A plan marked Done whose spec does not describe what it built is an error the `review` skill will flag.
+
+A plan marked Done moves to `docs/plans/done/`, and every link to it is rewritten. `pnpm lint` fails while it is left here.

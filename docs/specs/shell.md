@@ -711,7 +711,7 @@ CSS highlight registry draws the rows unmarked.
 
 #### A filter by state, destination and source
 
-*Added 2026-10-20 ([plan](../plans/feed-reading-options.md)).* **On the feed, the filter takes what
+*Added 2026-10-20 ([plan](../plans/done/feed-reading-options.md)).* **On the feed, the filter takes what
 became of an item and where it came from, as well as its tags.** The control is `filter ▾` on both
 surfaces, `filter 3 ▾` while three things filter the list, counting each state, destination,
 source and tag it holds, and `f` still opens it.
@@ -1542,7 +1542,7 @@ drawing from whatever the client holds — one surface, two answers about freshn
 the three conditions are for.
 
 **The item is a register of what became of it** *(2026-09-14, after
-[shell-redesign](../plans/shell-redesign.md) phase 5; until then the records were lines in the
+[shell-redesign](../plans/done/shell-redesign.md) phase 5; until then the records were lines in the
 rail and a record was a page of facts)*. The capture is the first row, **drawn as the queue's
 selected row is** *(amended 2026-09-29; the actions sat in the body, unboxed)*: the box, its
 actions as the foot, the tags where the reader's rows put them, and by day under a heading of its
@@ -1563,7 +1563,7 @@ where the item was never routed. **Above the box is the room a day heading would
 *(2026-10-02)*, in the rail as by day, so its top edge is not drawn against the bar's rule.
 
 **A record is one line until it is opened** *(2026-10-22,
-[collapsed-routing-records](../plans/collapsed-routing-records.md); until then every record was
+[collapsed-routing-records](../plans/done/collapsed-routing-records.md); until then every record was
 drawn whole, and an item routed three times was three outputs deep)*. Folded, it is the block's
 head without its frame: the destination's name, bold, then `/` and the place, cut where it runs
 out of room, and at the right what was done. The place is text and never a link. `via <template>`,
@@ -1619,7 +1619,7 @@ so what went is still on the page. A pending record's body is one line, `not yet
 
 **The foot holds the presses.** `open ↗` follows the record's URL where it carries one.
 **`save as template`** *(2026-11-01, [features from the mobile
-rethink](../plans/features-from-the-mobile-rethink.md))* sits beside it on a record made by hand to a
+rethink](../plans/done/features-from-the-mobile-rethink.md))* sits beside it on a record made by hand to a
 destination the shell still holds, and not withdrawn. It opens Templates with the form prefilled
 from the record (below). On the right, on a pending record, what its route in flight offers, as the
 row's line does *(amended 2026-11-03)*: `undo` inside the window, `cancel` in alarm once the pool is
@@ -1630,7 +1630,7 @@ foot, in the log alone — the log's line leads with the capture's words, which 
 to it.
 
 **A delivered record offers `withdraw`** *(2026-10-26,
-[withdraw-a-routing-record](../plans/withdraw-a-routing-record.md),
+[withdraw-a-routing-record](../plans/done/withdraw-a-routing-record.md),
 [ADR 66](../adr/0066-a-delivered-record-may-be-withdrawn.md))*, in the open block's foot, on the
 item, at the record's own address and in the log. It is for a delivery the person has removed from
 the destination, and it asks first. Pressing it asks the destination whether what the record points
@@ -1903,7 +1903,7 @@ item, with its own cancel. Once every item has settled, one notice counts the no
 and under that what came of the rest: `3 notes routed, Todo` with `1 refused`, or `1 note
 untagged, abc` with `2 not tagged`. The notice is in the accent where anything failed or was
 refused. Nothing is said item by item. **The notice opens the log read by that batch** *(added
-2026-11-12, [plan](../plans/batch-in-the-log.md))*, where what it counts is named
+2026-11-12, [plan](../plans/done/batch-in-the-log.md))*, where what it counts is named
 ([the log](#the-log)).
 
 ### Tagging
@@ -2671,7 +2671,7 @@ went with the head on 2026-11-19.)*
 **Server shows its sources** without being asked. What follows is the register this replaced, kept
 where it still holds.
 
-Settings is the register's own grid *(redrawn 2026-09-16, [shell-redesign](../plans/shell-redesign.md)
+Settings is the register's own grid *(redrawn 2026-09-16, [shell-redesign](../plans/done/shell-redesign.md)
 phase 6)*: the menu sits on the rail, ruled at its right, and one section sits beside it at
 `--spacing-read`. **Each section is a route**, `/settings/{destinations | accounts | templates |
 access | server | storage | appearance | pool}`; `/settings` itself redirects to `destinations` from
@@ -2760,7 +2760,7 @@ the line under the field says `a template needs a name`. The trigger tag may be 
 is a template with no tag, applied by hand.
 
 **A template may be saved from a routing record** *(2026-11-01, [features from the mobile
-rethink](../plans/features-from-the-mobile-rethink.md))*. `/settings/templates?item=<id>&record=<id>`
+rethink](../plans/done/features-from-the-mobile-rethink.md))*. `/settings/templates?item=<id>&record=<id>`
 reads the item and its records and opens the form at the top of the section, holding the record's
 destination, capability and arguments, and its folder mode as `if missing`. Nothing is asked and no
 trigger tag is set; the caret is in the name, and saving creates. A note's name that is the one the
@@ -2810,7 +2810,7 @@ always shown since, is otherwise unchanged: one row per source, how many it capt
 comes back into reach and held nowhere.
 
 **Storage** sits under Server *(added 2026-10-12,
-[what-notemap-takes-on-disk](../plans/what-notemap-takes-on-disk.md))*: what notemap has taken on
+[what-notemap-takes-on-disk](../plans/done/what-notemap-takes-on-disk.md))*: what notemap has taken on
 the machine, in the same voice as Server's own rows. **One figure per row, and the sizes
 share a column** *(redesigned 2026-10-13)*. A row per root — `POOL`, `ASSETS`, `MIRROR`, `AUTH` —
 its size bold, right-aligned and in tabular figures under a single `SIZE` head, since that column is
@@ -2894,7 +2894,7 @@ with `right` and `left`, kept on this device: the side the + stands on, on a pho
 follows it — swipes, bars and sheets stay where they are.
 
 **Pool settings** is the last section *(added 2026-09-24,
-[a-pool-holds-settings](../plans/a-pool-holds-settings.md))*, one row per setting on the facts
+[a-pool-holds-settings](../plans/done/a-pool-holds-settings.md))*, one row per setting on the facts
 grid — its label in the shell's words, and a boolean as two options, `yes` and `no`, the chosen one bold, on the same
 control every boolean in this shell draws with. It is not a sub-head of Appearance, which is the
 reader's and lives on the device, and not of Server, which is what the daemon is rather than what
@@ -2942,7 +2942,7 @@ withdrawal made here. A delivery that was cancelled or given up on left no recor
 log's account, titled `tried`, saying `Cancelled. Nothing reached Vault.` or why it was not
 delivered.
 
-`/log` is the register *(redrawn 2026-09-14, [shell-redesign](../plans/shell-redesign.md) phase
+`/log` is the register *(redrawn 2026-09-14, [shell-redesign](../plans/done/shell-redesign.md) phase
 5b)*: the rail carries the stamp and, under it, **the kind**; the body carries what the action was
 about and the one fact the kind is worth; and for a routing kind, the record itself, folded to
 the line the item draws *(amended 2026-10-22; the whole block stood under the row)*. One vertical rule between the two, as on the queue and the feed, and no rule
@@ -3023,7 +3023,7 @@ the head: `HISTORY`, the item's first words as a link to it, and `all of the log
 while keeping the view. The order and the filter both live on the URL, so a reload and a shared
 link come back to the same reading.
 
-**A batch is one row** *(added 2026-11-12, [plan](../plans/batch-in-the-log.md))*. Unless the log
+**A batch is one row** *(added 2026-11-12, [plan](../plans/done/batch-in-the-log.md))*. Unless the log
 is narrowed to one item or one batch, the entries a batch wrote are drawn as a single row, placed
 where the first of them falls in reading order. Read newest-first, that is its latest news, so a
 delivery that failed hours after the batch brings the batch back to the head. The rail says
@@ -3207,7 +3207,7 @@ on an answer that nobody is signed in, the pool's own or the one kept. The pool'
 replaces it whenever it comes.
 
 **Signed out, the installed shell still captures** *(2026-11-27,
-[plan](../plans/offline-first-start.md))*. Its capture page is open behind the sign-in, and says
+[plan](../plans/done/offline-first-start.md))*. Its capture page is open behind the sign-in, and says
 over its bar that what it takes is held until someone signs in, and stays drawn after each
 capture, ready for the next, rather than going on to a queue that would be the sign-in. A capture
 made there waits in the
@@ -3416,7 +3416,7 @@ about, a row processed elsewhere — so the reader's eye goes to the one thing t
 every row, rules and columns doing all the work ([ADR 46](../adr/0046-the-shell-is-one-face-one-size-ink-on-white-and-processing-is-a-surface.md),
 2026-09-14) — was drawn for a desk and narrowed for a phone, and is superseded. The views not yet
 redrawn keep their structure in the new tokens until their phase of
-[the phone-first plan](../plans/phone-first-shell.md) lands.
+[the phone-first plan](../plans/done/phone-first-shell.md) lands.
 
 ## Constraints
 
@@ -3513,7 +3513,7 @@ redrawn keep their structure in the new tokens until their phase of
   What the row cannot hold is what earned the address — an argument object, a pointer, and the
   delivered content that is coming — none of it triage.
 - **Settings is not a register.** *2026-08-24; superseded 2026-09-16, phase 6 of
-  [shell-redesign](../plans/shell-redesign.md).* It inherited the two-column layout because
+  [shell-redesign](../plans/done/shell-redesign.md).* It inherited the two-column layout because
   everything did, and paid for it: a label gutter down a page whose content is already
   label-and-value, and a fold control on a page with nothing worth reading without its left column.
   One column at a narrower measure says "different kind of page" without a second type size.
@@ -3531,7 +3531,7 @@ redrawn keep their structure in the new tokens until their phase of
   forever. Reading the destinations answers both questions at once and refreshes the page while it
   is at it.
   *Superseded 2026-09-02.* `/v1/health` is that route and has been since
-  [client-minted-assets-and-health](../plans/client-minted-assets-and-health.md); the client has
+  [client-minted-assets-and-health](../plans/done/client-minted-assets-and-health.md); the client has
   been probing it every ten seconds all along. The row was holding a second notion of reachability
   and drawing "unasked" beside a chrome that already knew, which is the cost this reasoning did not
   foresee: the objection was to *adding* a route, and by the time it was written one existed.
@@ -3620,7 +3620,7 @@ redrawn keep their structure in the new tokens until their phase of
 - [x] 2026-10-09 — **Whether Safari holds a reader's place when a row arrives above it.** It does
       not: tried on a phone the same day, the page moved. The shell now holds the place itself
       ([above](#draining)), which Chromium with its anchoring turned off was measured to keep
-      still on every frame. ([plan](../plans/live-arrivals.md))
+      still on every frame. ([plan](../plans/done/live-arrivals.md))
 
 ---
 

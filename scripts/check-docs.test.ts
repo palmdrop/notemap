@@ -9,6 +9,7 @@ import {
   checkAdrNumbers,
   checkDocs,
   checkLinks,
+  checkPlacement,
   checkPlan,
   checkReview,
   checkSpec,
@@ -276,6 +277,55 @@ describe("checkLinks", () => {
   });
 });
 
+describe("checkPlacement", () => {
+  const plan = (status: string) => `# Plan\n\n**Status**: ${status}\n`;
+
+  it("flags a closed plan or review outside done/", () => {
+    assert.deepEqual(
+      rules([
+        ...checkPlacement("docs/plans/p.md", "plans", plan("Done")),
+        ...checkPlacement("docs/plans/p.md", "plans", plan("Invalid")),
+        ...checkPlacement(
+          "docs/reviews/r.md",
+          "reviews",
+          review("Resolved", 1),
+        ),
+      ]),
+      ["closed-outside-done", "closed-outside-done", "closed-outside-done"],
+    );
+  });
+
+  it("flags an open plan or review in done/", () => {
+    assert.deepEqual(
+      rules([
+        ...checkPlacement("docs/plans/done/p.md", "plans", plan("In progress")),
+        ...checkPlacement(
+          "docs/reviews/done/r.md",
+          "reviews",
+          review("Partially addressed", 1),
+        ),
+      ]),
+      ["open-in-done", "open-in-done"],
+    );
+  });
+
+  it("leaves each where it belongs", () => {
+    assert.deepEqual(
+      [
+        ...checkPlacement("docs/plans/p.md", "plans", plan("Todo")),
+        ...checkPlacement("docs/plans/done/p.md", "plans", plan("Done ")),
+        ...checkPlacement("docs/reviews/r.md", "reviews", review("Open", 1)),
+        ...checkPlacement(
+          "docs/reviews/done/r.md",
+          "reviews",
+          review("Closed — 2026-08-06", 1),
+        ),
+      ],
+      [],
+    );
+  });
+});
+
 describe("checkAdrIndex", () => {
   const files = [
     "docs/adr/0000-template.md",
@@ -315,14 +365,16 @@ describe("checkDocs", () => {
   };
 
   it("hides a baselined problem and fails on a stale entry", () => {
-    const root = tree({ "docs/reviews/c.md": review("Resolved", 1) });
+    const root = tree({ "docs/reviews/done/c.md": review("Resolved", 1) });
     const known = {
-      file: "docs/reviews/c.md",
+      file: "docs/reviews/done/c.md",
       rule: "review-resolved-without-resolution",
     };
     assert.deepEqual(checkDocs(root, [known]), []);
 
-    const fixed = tree({ "docs/reviews/c.md": review("Resolved", 1, "1. ok") });
+    const fixed = tree({
+      "docs/reviews/done/c.md": review("Resolved", 1, "1. ok"),
+    });
     assert.deepEqual(rules(checkDocs(fixed, [known])), ["baseline-stale"]);
   });
 
@@ -354,6 +406,20 @@ describe("checkDocs", () => {
         "docs/plans/done/p.md",
         "docs/reviews/r.md",
         "AGENTS.md",
+      ],
+    );
+  });
+
+  it("checks where every plan and review is filed", () => {
+    const root = tree({
+      "docs/plans/done/p.md": "**Status**: Todo\n",
+      "docs/reviews/r.md": "**Status**: Resolved\n",
+    });
+    assert.deepEqual(
+      checkDocs(root, []).map((problem) => [problem.file, problem.rule]),
+      [
+        ["docs/reviews/r.md", "closed-outside-done"],
+        ["docs/plans/done/p.md", "open-in-done"],
       ],
     );
   });

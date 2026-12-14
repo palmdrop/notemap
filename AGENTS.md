@@ -114,7 +114,8 @@ That cuts both ways:
   A part that is not built says so where it is described.
 - What shipped, and when, is git history, never a spec: `git log --first-parent --oneline
   <tag>..<tag>`, or `gh release view <tag>`. A PR's plan is named by its branch,
-  `agent/<plan-file-stem>`: `gh pr view <number> --json headRefName`.
+  `agent/<plan-file-stem>`: `gh pr view <number> --json headRefName`. The plan is
+  `docs/plans/<stem>.md` while open and `docs/plans/done/<stem>.md` once Done.
 - `docs/standards.md` — principles, formats, interop contract.
 - `docs/exploration/` — frozen. The design phase these were derived from, kept as rationale.
   Where it disagrees with an ADR, the ADR wins.

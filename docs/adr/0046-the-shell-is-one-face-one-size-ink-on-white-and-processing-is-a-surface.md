@@ -147,4 +147,4 @@ capture mode would still need a surface of its own.
 - [The brief](../design/brief.md) — what the Claude Design project is told, and the current
   statement of the system until `shell.md` catches up.
 - [issues-2026-09-11.md](../design/issues-2026-09-11.md) — the findings this answers.
-- [The plan](../plans/shell-redesign.md) — the design phase and the slices after it.
+- [The plan](../plans/done/shell-redesign.md) — the design phase and the slices after it.

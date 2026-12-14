@@ -180,7 +180,7 @@ own work drains, when the log shows the pool did something, and when the pool co
 
 ## More information
 
-- Plan: [status-line](../plans/status-line.md).
+- Plan: [status-line](../plans/done/status-line.md).
 - Spec: [shell.md](../specs/shell.md#the-status-line), [http-v1.md](../specs/http-v1.md#counts),
   [client.md](../specs/client.md).
 - Todo: the shell's "bottom bar with info, like a vim statusbar", "statusbar should show indicators

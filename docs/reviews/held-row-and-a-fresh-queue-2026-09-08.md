@@ -4,7 +4,7 @@
 **Status**: Partially addressed
 **Scope**: PR #51 — `apps/ui/src/components/queue/`, `apps/ui/src/lib/{lineage,routing}.ts`,
 `packages/client/src/{surfaces/reads,state/state,actions}.ts`
-**Plan**: `docs/plans/held-row-and-a-fresh-queue.md`
+**Plan**: `docs/plans/done/held-row-and-a-fresh-queue.md`
 **Spec**: `docs/specs/shell.md`, `docs/specs/client.md`
 
 ---

@@ -5,7 +5,7 @@
 **Scope**: `packages/adapters/store-sqlite/src/pool-store.ts`, `packages/core/src/pool/ranking.ts`,
 `apps/daemon/src/routes/{tags,templates,destinations}.ts`, `apps/ui/src/lib/steady.ts` and its
 callers, `apps/cli/src/commands/tags.ts`, `packages/capture/src/tags.ts`, `tests/seed`, the specs
-**Plan**: `docs/plans/frecency-ordering.md`
+**Plan**: `docs/plans/done/frecency-ordering.md`
 **Spec**: `docs/specs/http-v1.md`, `docs/specs/client.md`, `docs/specs/shell.md`, `docs/specs/cli.md`
 
 ---

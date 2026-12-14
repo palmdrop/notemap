@@ -184,7 +184,7 @@ stale, which the glossary already says of the pointer alone.
 
 ## More information
 
-Plan: [delivery-output-and-preview](../plans/delivery-output-and-preview.md). The output on the
+Plan: [delivery-output-and-preview](../plans/done/delivery-output-and-preview.md). The output on the
 record and the note are phase 2, the filesystem kind's own answers phase 3, `preview` phase 5. The
 webdav kind answers both on the same terms, added 2026-09-04 after the plan's slice landed.
 `CONTEXT.md` gains **Output** in the same change, and **Destination**'s Avoid line stops banning

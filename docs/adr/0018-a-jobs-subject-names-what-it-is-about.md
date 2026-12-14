@@ -124,7 +124,7 @@ index — the one asserting at most one pending mirror job per item — onto the
 
 Decided in the grilling session of 2026-08-13, forced by
 [ADR 17](0017-delivery-is-asynchronous-and-retried-on-evidence.md). Implemented by
-[job-subject-union.md](../plans/job-subject-union.md), deliberately ahead of and separate from the
+[job-subject-union.md](../plans/done/job-subject-union.md), deliberately ahead of and separate from the
 routing work, so that a regression in capture or mirroring is attributable.
 
 Revisit when the asset sweep becomes a job, which is the case that will say whether a pool-wide

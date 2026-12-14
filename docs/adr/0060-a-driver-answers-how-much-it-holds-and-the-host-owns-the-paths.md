@@ -134,7 +134,7 @@ old enough" is how the two come to lie about each other.
 
 ## More information
 
-[Plan](../plans/what-notemap-takes-on-disk.md), [core.md](../specs/core.md),
+[Plan](../plans/done/what-notemap-takes-on-disk.md), [core.md](../specs/core.md),
 [mirror.md](../specs/mirror.md), [http-v1.md](../specs/http-v1.md).
 
 Revisit if a blob store or a mirror driver appears whose footprint cannot be walked cheaply enough
