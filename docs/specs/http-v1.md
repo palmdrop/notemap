@@ -1,7 +1,8 @@
 # Spec: HTTP API (`/v1`)
 
 **Status**: Draft — capture, feed, assets, the action log, the queue, the archive, classification,
-editing, destinations, routing to one, pool settings, unfurling, storage and health are settled; the rest is stub
+editing, destinations, routing to one, pool settings, unfurling, storage, health and authentication
+are settled; the rest is stub
 **Last updated**: 2026-12-14
 
 ---
@@ -21,74 +22,64 @@ other software builds against. One versioned prefix, `/v1`, from the first commi
   routing, archive, purge, assets, the action log.
 - Pagination, error model, content types.
 - Asset upload and download.
+- Authentication: the door over `/v1`, sessions and access tokens.
 - The wire form of the sync surface — the protocol itself is [sync.md](sync.md).
 
 ### Out of scope
 
-- Authentication and authorization — see the open question below; nothing for the first slice.
+- Authorization: one credential reaches everything, and nothing scopes it
+  ([security.md](security.md)).
 - Micropub — an intake adapter over the native envelope, never the primary API
   ([standards.md](../standards.md#the-ingestion-contract-the-inbox)).
 - Webhooks or push of any kind; clients poll.
 
 ### Settled here, and what is still stub
 
-Settled (2026-08-08): `POST /v1/captures`, `GET /v1/feed`, `GET /v1/items/:id`, the error
-envelope and the complete refusal-to-status table, pagination by position, content types, the
-bind address and port, and the OpenAPI document.
+Settled:
 
-Settled (2026-08-11, amended 2026-08-25): asset upload and download — `PUT /v1/assets/{id}`,
-`GET /v1/assets/:id` and
-`GET /v1/assets/:id/content`, the upload's integrity check and size limit, and which media types
-are served inline.
-
-Settled (2026-08-11, amended 2026-09-02): `GET /v1/actions`. The page at `/log` was the daemon's
-until 2026-09-02 and is the app's now, which this spec does not describe.
-
-Settled (2026-08-14): `GET /v1/queue` and `GET /v1/archived`, both paginated by a capture-time
-position *(the key was content time until 2026-08-24)*; archiving and unarchiving an item; marking
-one processed by hand; and reading an item's routing records.
-
-Settled (2026-08-14): `GET /v1/destinations`, `POST /v1/items/{id}/route` — whose response may name
-a delivery that has not happened yet — and `POST /v1/routing/{record}/cancel`
-([ADR 17](../adr/0017-delivery-is-asynchronous-and-retried-on-evidence.md)).
-
-Settled (2026-10-26): `POST /v1/routing/{record}/withdraw` and `/reinstate`, each answering the
-record, and `GET /v1/routing/{record}/presence`, answering `present` with `found` of `of`,
-`absent`, or `unknown` with an optional `detail`
-([ADR 66](../adr/0066-a-delivered-record-may-be-withdrawn.md)). Presence is a `GET`: it asks the
-destination and changes nothing, and anything the destination could not say is an answer of
-`unknown` rather than a refusal, as `not-offered` and `unreachable` are on a preview. A record
-carries `withdrawnAt` where it is withdrawn and `pointers` where its delivery made several things.
-`WithdrawRefusal`, `ReinstateRefusal` and `LocateRefusal` joined the refusal table: `no-such-record`
-at `404`; `not-delivered`, `marked-by-hand`, `already-withdrawn`, `not-withdrawn` and
-`edited-since-withdrawal` and `superseded` at `409`, each conflicting with state the caller can read.
-
-Settled (2026-08-17): `POST /v1/items/{id}/tag` and `/untag`, and `POST /v1/items/{id}/edit`,
-whose answer says whether the edit became an amendment or a revision.
-
-Settled (2026-08-20): `GET /v1/tags`, and `routing` on the `Item` — a summary of where an item has
-been, carried by every read that answers items.
-
-Settled (2026-08-25, amended 2026-08-27): `GET /v1/health` — that the daemon is up, which pool it
-is serving, and its own version.
-
-Settled (2026-09-07): `GET`, `POST`, `PATCH` and `DELETE` over `/v1/templates`,
-`GET /v1/templates/{id}/report`, `GET /v1/items/{id}/route/resolve`, and the second body shape
-`POST /v1/items/{id}/route` and `/route/preview` accept — a template in place of a destination, a
-capability and arguments. `POST /v1/items/{id}/tag` may now apply a template, and may refuse
-because of one.
-
-Settled (2026-09-07): `GET /v1/sources`, and `assets` on the `Item` — the payload's references
-resolved, carried by every read that answers items.
-
-Settled (2026-09-24): `GET /v1/unfurl`, what an external link points at, read by the daemon and
-held in memory — the one route whose outbound address the caller chooses
-([ADR 51](../adr/0051-an-unfurl-is-the-daemons-and-is-not-enrichment.md)).
+- `POST /v1/captures`, `GET /v1/feed`, `GET /v1/items/:id`, the error envelope and the complete
+  refusal-to-status table, pagination by position, content types, the bind address and port, and
+  the OpenAPI document.
+- Authentication: one door over `/v1`, a session for a browser and an access token for everything
+  else ([ADR 27](../adr/0027-the-daemon-authenticates-and-core-does-not.md)).
+- Asset upload and download — `PUT /v1/assets/{id}`, `GET /v1/assets/:id` and
+  `GET /v1/assets/:id/content`, the upload's integrity check and size limit, and which media types
+  are served inline.
+- `GET /v1/actions`. The page at `/log` is the app's, which this spec does not describe.
+- `GET /v1/queue` and `GET /v1/archived`, both paginated by a capture-time position; archiving and
+  unarchiving an item; marking one processed by hand; and reading an item's routing records.
+- `GET /v1/destinations`, `POST /v1/items/{id}/route` — whose response names a delivery that has
+  not happened yet — and `POST /v1/routing/{record}/cancel`
+  ([ADR 17](../adr/0017-delivery-is-asynchronous-and-retried-on-evidence.md)).
+- `POST /v1/routing/{record}/withdraw` and `/reinstate`, each answering the record, and
+  `GET /v1/routing/{record}/presence`, answering `present` with `found` of `of`, `absent`, or
+  `unknown` with an optional `detail`
+  ([ADR 66](../adr/0066-a-delivered-record-may-be-withdrawn.md)). Presence is a `GET`: it asks the
+  destination and changes nothing, and anything the destination could not say is an answer of
+  `unknown` rather than a refusal, as `not-offered` and `unreachable` are on a preview. A record
+  carries `withdrawnAt` where it is withdrawn and `pointers` where its delivery made several
+  things. `WithdrawRefusal`, `ReinstateRefusal` and `LocateRefusal` are in the refusal table:
+  `no-such-record` at `404`; `not-delivered`, `marked-by-hand`, `already-withdrawn`,
+  `not-withdrawn` and `edited-since-withdrawal` and `superseded` at `409`, each conflicting with
+  state the caller can read.
+- `POST /v1/items/{id}/tag` and `/untag`, and `POST /v1/items/{id}/edit`, whose answer says whether
+  the edit became an amendment or a revision.
+- `GET /v1/tags`, and `routing` on the `Item` — a summary of where an item has been, carried by
+  every read that answers items.
+- `GET /v1/health` — that the daemon is up, which pool it is serving, and its own version.
+- `GET`, `POST`, `PATCH` and `DELETE` over `/v1/templates`, `GET /v1/templates/{id}/report`,
+  `GET /v1/items/{id}/route/resolve`, and the second body shape `POST /v1/items/{id}/route` and
+  `/route/preview` accept — a template in place of a destination, a capability and arguments.
+  `POST /v1/items/{id}/tag` may apply a template, and may refuse because of one.
+- `GET /v1/sources`, and `assets` on the `Item` — the payload's references resolved, carried by
+  every read that answers items.
+- `GET /v1/unfurl`, what an external link points at, read by the daemon and held in memory — the
+  one route whose outbound address the caller chooses
+  ([ADR 51](../adr/0051-an-unfurl-is-the-daemons-and-is-not-enrichment.md)).
 
 Still stub, and unwritten below: suggestions and their decisions, artifacts and corrections, purge
-and tombstones, range requests over asset content, the wire form of sync delta reads, and
-authentication. Nothing here forecloses them; they get the same treatment when their slice is
-built.
+and tombstones, range requests over asset content, and the wire form of sync delta reads. Nothing
+here forecloses them; they get the same treatment when their slice is built.
 
 **What this surface deliberately does not defend is written down**, rather than left to be
 discovered: [security.md](security.md).
@@ -99,15 +90,19 @@ discovered: [security.md](security.md).
 
 ### Standing rules
 
-- **Versioned from the first commit.** `/v1` may take breaking changes until the first pool
-  exists that would be upsetting to lose; from then on breaking changes mean a new version and
-  a changelog ([ADR 9](../adr/0009-versioned-api-mutable-until-first-real-pool.md)).
-- **The daemon authenticates** (decided 2026-08-27, revising 2026-08-02's "no authentication for
-  now"). One middleware over `/v1` takes either a session cookie or `Authorization: Bearer`, and a
-  request carrying neither is `401 unauthenticated` in this document's own refusal envelope. A
-  daemon nobody has set a password on asks for nothing and behaves exactly as it did before. The
-  rest of this document still describes the undefended daemon in places; see
-  [the login plan](../plans/done/login-and-access-tokens.md).
+- **Versioned from the first commit.** `/v1` may take breaking changes, with every client in this
+  repository changed in the same change, until a client outside this repository depends on it;
+  from then on breaking changes mean a new version and a changelog
+  ([ADR 9](../adr/0009-versioned-api-mutable-until-first-real-pool.md),
+  [ADR 81](../adr/0081-a-live-pool-changes-only-by-migration.md)). What the pool stores is held to
+  more than that: it changes only by a migration that keeps it.
+- **The daemon authenticates** ([ADR 27](../adr/0027-the-daemon-authenticates-and-core-does-not.md)).
+  One middleware over `/v1` takes either a session cookie or `Authorization: Bearer`, and a
+  request carrying neither, or one that does not check out, is `401 unauthenticated` in this
+  document's own refusal envelope. A daemon nobody has set a password on asks for nothing and lets
+  every request through. The routes that sign in and mint tokens are
+  [sessions and access tokens](#sessions-and-access-tokens); what the door closes and what it
+  leaves open is [security.md](security.md).
 - Every intake path produces the same capture envelope: a typed payload, the source, the
   source's own identifier, and the capture time ([standards.md](../standards.md)).
 - A capture is identified by a client-generated id; submitting it twice has no additional
@@ -129,10 +124,10 @@ discovered: [security.md](security.md).
   Parameters on the type are ignored, and so is the charset — the body is parsed as UTF-8
   regardless.
 - **The daemon binds `127.0.0.1` by default**, on port `4747`; both are configurable. It sends
-  no CORS headers: nothing but a page it serves itself is meant to reach it, and adding the
-  header is the moment to reconsider authentication rather than a convenience. Binding wider
-  than localhost exposes an unauthenticated pool to whoever can reach the address — the
-  configuration allows it, and nothing in `/v1` defends it.
+  no CORS headers: nothing but a page it serves itself is meant to reach it. Binding wider than
+  localhost puts the door in front of whoever can reach the address, and a daemon bound beyond
+  loopback refuses to start without `daemon.origin`, the address a browser arrives at. A daemon
+  nobody has set a password on is open to all of them.
 - The app is served at `/` and every path of its own it routes, and the playground at `/docs`.
   Everything the API itself answers is under `/v1`.
 - **The pages the daemon serves stay reachable without a credential, and what they ask for does
@@ -147,7 +142,7 @@ discovered: [security.md](security.md).
   closed door from a daemon that is down, so a `401` here would make the two look alike. It
   answers liveness and the version to anyone; `pool` is omitted where a password is set and
   nothing was presented, because which pool this is, is a fact about the pool. Where no password
-  is set there is no door to be outside of, and it answers everything as it always did.
+  is set there is no door to be outside of, and it answers both fields.
 - An unknown path **under `/v1`** is `404 unknown-route`. A known path with the wrong method is
   `405`, carrying an `Allow` header listing the methods that path does answer. `OPTIONS` is one
   of them, and is answered `204` with the same `Allow`.
@@ -197,25 +192,81 @@ rather than the one the client wrote.
   bundle time, and the same number the image is tagged with. It says what this daemon *is*, never
   anything about the pool: an upgrade changes it and nothing in the pool moves. A daemon that was
   not built — a test run, or the source run directly — answers `0.0.0-dev`, because a number there
-  would be a claim about a release nobody cut.
-- *Amended 2026-08-27.* This section previously said nothing else belonged in the response, "no
-  version, no schema number, no uptime — because nothing asks for those yet". Something does now:
-  the daemon is deployed as a container behind a proxy ([security.md](security.md)), and the person
-  running it has to be able to ask what is running rather than infer it from an image tag that
-  `latest` makes a lie. The reasoning stands for schema number and uptime, which stay out.
+  would be a claim about a release nobody cut. It is answered because the daemon is deployed as a
+  container behind a proxy ([security.md](security.md)), and the person running it has to be able
+  to ask what is running rather than infer it from an image tag that `latest` makes a lie.
+- **Nothing else belongs in the response** — no schema number and no uptime, because nothing asks
+  for them.
 - **The pool identity is opaque**, minted with the pool and stable for as long as that pool exists.
   It says *which* pool, never anything about it: not its age, not its size, and not the daemon
   serving it. Two daemons over one pool answer one identity.
 - **A rebuilt pool answers a different identity**, because a rebuild makes a new pool
   ([mirror.md](mirror.md)). That is the whole point of serving it: a client holding anything it read
   from a pool — a cached window, a delta cursor — can tell that what it holds describes somewhere
-  else. What it should then do is [sync.md](sync.md)'s open question, and unanswered.
+  else. It then drops what it cached and keeps its outbox
+  ([ADR 23](../adr/0023-a-changed-pool-identity-drops-the-cache-and-keeps-the-outbox.md)); what
+  it resyncs is [sync.md](sync.md)'s open question, and unanswered.
 - It takes no parameters and is not paginated.
+
+### Sessions and access tokens
+
+A person signs in with a password and holds a **session**, carried by a cookie; everything that is
+not a browser carries an **access token** as `Authorization: Bearer`. Both reach every `/v1` route
+the same way, with two exceptions below. What the cookie carries, what a password may be, and how
+sign-in is throttled are [security.md](security.md)'s.
+
+`POST /v1/session` — sign in, with `{ "name", "password" }`. `200 OK` sets the session cookie and
+answers what `GET /v1/session` would:
+
+```json
+{ "authenticated": true, "requiresCredentials": true,
+  "identity": { "kind": "session", "id": "gpeukvybsmmgwnec" } }
+```
+
+- **A wrong name and a wrong password are one answer**, `401 unauthenticated`, so neither can be
+  probed for.
+- **Failed sign-ins are counted**, and past a threshold the route answers `429 too-many-attempts`
+  carrying `retryAfter`, with a `Retry-After` header. A body that could not be read is refused
+  before it counts.
+- The cookie carries the only copy of the session's secret; the daemon stores a hash of it.
+
+`GET /v1/session` — who this request is, if anyone. **Open, and `200` whether or not anyone is
+signed in**: being signed out is an answer rather than a refusal, and a client has to tell it
+apart from a daemon it cannot reach. `requiresCredentials` is `false` on a daemon nobody has set a
+password on; `identity` is absent where nothing valid was presented.
+
+`DELETE /v1/session` — sign out: ends the session the cookie names and clears the cookie, `204 No
+Content`. Open and idempotent — a session that already lapsed is the same outcome arrived at early.
+A request carrying an access token is `422 not-a-session`, carrying `presented`: there is no
+session to end, and a `204` would claim there was.
+
+`DELETE /v1/sessions` — end every session at once, this one included, `204 No Content`. Access
+tokens are untouched.
+
+`GET /v1/tokens` — every access token, with its `id`, `name`, `createdAt`, and `expiresAt` and
+`lastUsedAt` where it has them. **No secret is ever listed.**
+
+`POST /v1/tokens` — mint one from a `name` and an optional `expiresAt`, an instant; without one it
+never expires. `201 Created` with the token and its `token` string, **the only answer that carries
+it**: it is not stored and cannot be read back.
+
+`DELETE /v1/tokens/{id}` — revoke one, `204 No Content`, effective on the next request. A token
+already gone is not an error.
+
+- **A cookie that does not check out is cleared** as it is refused, since it will never pass. A
+  bearer token that does not check out is refused and nothing else is touched: it is the caller's to
+  fix, and a bad one must not take a good session with it.
+- **The routes that manage tokens, and the one that ends every session, require a session**, and a
+  bearer token is refused `403 session-required`. A leaked token must not be able to mint its own
+  replacement, nor sign every browser out before the leak is noticed. The
+  [account routes](#accounts) are held to the same rule.
+- **Three paths are open**: `/v1/health`, `/v1/session` and `/v1/openapi.json`. None of them answers
+  pool material ([transport](#transport)).
 
 ### Logging
 
 The daemon says what it did and what went wrong on stdout, one levelled line per event, for the
-person reading `docker logs` (added 2026-09-20, [plan](../plans/done/daemon-logging.md)).
+person reading `docker logs`.
 
 - **Every action the pool records is a line**, heard from core after the transaction that
   appended it commits ([core.md](core.md#the-action-log)), so the log says exactly what the action
@@ -245,7 +296,7 @@ person reading `docker logs` (added 2026-09-20, [plan](../plans/done/daemon-logg
 - **`[log]` in the config**: `level` (`debug` | `info` | `warn` | `error`, default `info`) and
   `format` (`text` | `json`, default `text`). `NOTEMAP_LOG_LEVEL` overrides `level` and nothing
   else, refused like a bad file value when it names no level.
-- **The address line stays what it was** — `<pool> on http://<host>:<port>` — because a
+- **The address line is fixed** — `<pool> on http://<host>:<port>` — because a
   supervisor reads readiness from it.
 
 ### Captures
@@ -266,7 +317,7 @@ The request body is core's `CaptureEnvelope` **verbatim** — no wrapper, no ren
 }
 ```
 
-A capture carrying a trigger tag may carry values for what its template asks *(added 2026-10-19)*,
+A capture carrying a trigger tag may carry values for what its template asks,
 in `arguments`, keyed by tag: `"arguments": { "route/todo": { "heading": "Next" } }`. A tag whose
 template cannot apply with them is dropped from the capture, as any trigger tag that cannot route
 is ([core.md](core.md#classification)). Like the tags, they are not part of what a replay is
@@ -278,8 +329,8 @@ compared on.
   where `matchedOn` is `"id"` or `"source"`. No `Location`: nothing was created.
 - A replay under an existing identity whose content differs is a refusal, not a success — `409`,
   see the table.
-- **A re-read under a source identity is answered by the head of its line** *(added 2026-10-20,
-  [ADR 64](../adr/0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md))*, as
+- **A re-read under a source identity is answered by the head of its line**
+  ([ADR 64](../adr/0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md)), as
   [core.md](core.md#intake-and-sync) decides. `already-captured` with `matchedOn: "source"` may
   therefore carry a different item from the one holding the identity, and the two `409`s name the
   head in `existing`: `source-item-changed` where it still says the source's word, so the source
@@ -306,7 +357,7 @@ In the subset because the app needs to read back what it just wrote, and because
 `201` that resolves to nothing is a lie.
 
 `GET /v1/items?id=<id>&id=<id>` — `200 OK` with `{ "values": [Item] }`, each as the single read
-answers it *(added 2026-10-09)*. For a caller that heard of several items at once, from the action
+answers it. For a caller that heard of several items at once, from the action
 log, and would otherwise spend a request on each.
 
 - **In the order the ids were asked**, and an id named twice is answered once.
@@ -330,25 +381,25 @@ archive, a capture outcome, an edit outcome:
 
 - **Absent where the item has been nowhere**, like `archived`, rather than present and zeroed.
   `revisedInto` is the exception and is **always spelled, empty where nothing was revised from the
-  item** (amended 2026-08-24): it is a list, whose empty is a value rather than a claim, and every
+  item**: it is a list, whose empty is a value rather than a claim, and every
   reader of it asks for its length.
 - `to` is **distinct and in the order the records were made**, and names a destination by id: a
   client resolves the name from `GET /v1/destinations`, which it already reads, and a record's
   capability, arguments and pointer are not here.
 - **`pending` is what has not landed**, on the same terms as a record's `state`. It is the whole of
   what a row can say about arrival; `GET /v1/items/{id}/routing` is what says which record.
-- **`templates` names the templates whose records stand** *(added 2026-09-15)*, distinct and in the
+- **`templates` names the templates whose records stand**, distinct and in the
   order the records were made, empty where none was applied. It is what says a trigger tag cannot
   come off ([classifying an item](#classifying-an-item)) without a read of the records per row.
 - A summary saying nothing and one saying `records: 0` are the same claim, so only the first is
   spelled — a cancelled last reservation takes the field away again.
 
-**An `Item` carries `continues` and `sourceWord` where it has them** *(added 2026-10-20)*:
+**An `Item` carries `continues` and `sourceWord` where it has them**:
 `continues` is the id of the head a continuation was made to continue, and `sourceWord` is the
 payload its line's source last said, present only while the item says something else. Both are
 absent rather than empty otherwise.
 
-**An `Item` carries `processedAt`, always** *(added 2026-10-21)*: when it was **processed**
+**An `Item` carries `processedAt`, always**: when it was **processed**
 ([core.md](core.md#the-pool-and-the-feed)), an instant in the same form as `createdAt`, and equal to
 it where nothing has processed the item. A client ranks a row under either key of the feed from
 the item alone, and takes the value from the pool rather than working it out: the routing summary
@@ -376,7 +427,8 @@ carries no record times, so a decision taken back is not something it could reco
 - A flat list rather than pairs: the slot is in `payload.assets`, and a reader that wants both
   joins on the id it already has. What it saves is a read per attachment to answer "is this one a
   picture" — `mime` is the answer, and nothing derives that from the payload's type.
-- **`dimensions` is a picture's as it is drawn** *(2026-10-08, [ADR 56](../adr/0056-the-pool-measures-a-picture-from-its-bytes.md))*: read by the
+- **`dimensions` is a picture's as it is drawn**
+  ([ADR 56](../adr/0056-the-pool-measures-a-picture-from-its-bytes.md)): read by the
   pool from the bytes of an asset whose media type is `image/*`, a JPEG's EXIF orientation
   applied, so a reader can keep a picture's room before its bytes arrive. Absent where the bytes
   could not say, for a HEIC or an AVIF, whose turn the pool does not read, and on a picture stored
@@ -407,27 +459,28 @@ carries no record times, so a decision taken back is not something it could reco
   the read on `at` alone, strictly. It may skip rows sharing the boundary instant, which is
   what "coarse" means and why a continuation always carries the id.
 - A position that is not one of those two forms is `422 bad-position`.
-- **`tag` is a filter, and may be repeated** (added 2026-09-28): `tag=kind%2Fquote&tag=project%2Fa`
+- **`tag` is a filter, and may be repeated**: `tag=kind%2Fquote&tag=project%2Fa`
   reads only the items carrying both ([core.md](core.md#the-queue)). Repeated rather than
   comma-separated, as the log's `kind` is, because a tag is free text and may hold a comma. Each is
   trimmed as tagging trims and the same tag named twice is one; a `tag` that trims to nothing is
   `422 tag-invalid` carrying what was sent, the refusal tagging already answers for the same name.
   A tag no item carries is an empty page rather than a refusal, a filter being a question.
-- **`words` is a filter** *(added 2026-11-01, [ADR 70](../adr/0070-a-filter-may-name-words.md))*, on the feed, the queue and the archive:
-  `words=bike%20rack` reads only the items whose words hold both `bike` and `rack`, in any case,
+- **`words` is a filter** ([ADR 70](../adr/0070-a-filter-may-name-words.md)), on the feed, the
+  queue and the archive: `words=bike%20rack` reads only the items whose words hold both `bike` and `rack`, in any case,
   with or without accents, inside a word too ([core.md](core.md#the-queue)). One parameter, split
   on whitespace into terms; no phrases and no operators. Blank is no filter, and over 200
   UTF-16 code units, as sent, is `422 words-too-long` carrying the `limit`. `next` carries the words as the pool
   folded them, which read the same again.
-- **`by` names the key** *(added 2026-10-21, [ADR 65](../adr/0065-the-feed-may-be-read-by-when-each-item-was-processed.md))*: `capture`, the default, or
-  `processed`, which reads the feed by `processedAt`. It is a parameter of its own rather than a third
+- **`by` names the key**
+  ([ADR 65](../adr/0065-the-feed-may-be-read-by-when-each-item-was-processed.md)): `capture`, the
+  default, or `processed`, which reads the feed by `processedAt`. It is a parameter of its own rather than a third
   `order`, because which instant and which end are separate questions, and `order` means the same
   under either. Anything else is `422 bad-by` carrying what was sent and `allowed`.
 - **Under `by=processed` the position is a processed-at time**, spelled `<at>,<id>` as every
   position is, the instant being the last row's `processedAt`. A position from one key handed to a read by the other is
   read as an instant on that key: a valid request for a different place, and not a refusal.
-- **`state`, `destination` and `source` filter the feed** *(added 2026-10-20; `source` the queue
-  and the archive too)*, on core's terms
+- **`state`, `destination` and `source` filter the feed**, and `source` the queue and the archive
+  too, on core's terms
   ([core.md](core.md#the-queue)). Each is repeated, and within one parameter any value matches;
   `tag` stays every one of, and the parameters all hold at once.
   `state=routed&state=archived&tag=kind%2Fquote` reads the quotes that were routed, archived or
@@ -477,23 +530,23 @@ whole of what it holds: archived, routed and revised items are all processed.
 | `tag` | *(absent)* | Repeated; an item is read only where it carries every one |
 | `source` | *(absent)* | Repeated; a source id, an item captured through one of them |
 
-- **Both take `order`, defaulting to oldest first** (decided 2026-08-17). Oldest first is what
+- **Both take `order`, defaulting to oldest first.** Oldest first is what
   makes the queue a queue and stays the default, but which end a reader starts from is the
   reader's, as it is for the feed and the log — a person clearing a backlog may want the newest
   captures first, and core imposes no interface policy
-  ([ADR 10](../adr/0010-feed-and-queue-sort-differently.md), superseded in part).
+  ([ADR 10](../adr/0010-feed-and-queue-sort-differently.md)).
 - `order`, `limit`, `after`, `tag` and `source` mean what they mean on the feed and are refused in
   the same ways: an `order` that is neither value is `422 bad-order` carrying the ones that are.
-  `source` on both *(added 2026-10-21)*: a reader triages one relay's backlog on the queue, and
+  `source` on both: a reader triages one relay's backlog on the queue, and
   the archive takes what the queue takes, the two being read on the same terms.
-- **`by`, `state` and `destination` are the feed's alone** *(added 2026-10-20)*, and either route
+- **`by`, `state` and `destination` are the feed's alone**, and either route
   refuses one with `422 unsupported-parameter` naming it. Ignoring it, as an unknown parameter is
   ignored, would answer a filtered question with an unfiltered page.
 - The response is a slice of items with a `next` URL, on the same terms as the feed's: ready to
   fetch, and absent on the last page.
 
-**The queue's position is a capture time** (amended 2026-08-24), spelled `<at>,<id>` exactly as the
-feed's is and meaning the same thing. The queue, the feed and the archive are now one ordering read
+**The queue's position is a capture time**, spelled `<at>,<id>` exactly as the
+feed's is and meaning the same thing. The queue, the feed and the archive are one ordering read
 three ways, so a position taken from any of them continues any other from the same place. That holds
 for the feed read by capture time; one taken from a feed read by `processed` names a processed-at
 time, and is read here as a capture instant. It says less than it looks: an item is in exactly one of the queue
@@ -501,16 +554,12 @@ and the archive, so a position carried across still lands where it belongs in th
 about a different set. A client pages by following `next`, which is issued by the surface it came
 from.
 
-This replaces the content-time key, which existed so that a revised item resurfaced where it would
-be met. A revision is an ordinary capture now and arrives at the newest end by its own time, so the
-second key is no longer buying anything ([ADR 21](../adr/0021-an-item-is-editable-until-it-is-processed.md)).
-
 - An item leaves the queue when it is archived, when it is routed — including being marked
   processed by hand — or when something is revised from it. `GET /v1/archived` makes none of those
   exclusions: every archived item is there, revised or routed alike
   ([core.md](core.md#archive-and-purge)).
 - **The queue reorders under a reader, and no event costs it a row.** Nothing moves an item within
-  the queue any more, the key being capture time, so the events are arrivals and removals. An
+  the queue, the key being capture time, so the events are arrivals and removals. An
   arrival lands ahead of a reader walking oldest-first; a removal hides an item that reader was
   never meant to see.
 - **An item returned to the queue is seen on the next read rather than this one.** Unarchiving
@@ -526,15 +575,15 @@ second key is no longer buying anything ([ADR 21](../adr/0021-an-item-is-editabl
 { "queue": 14, "captured": 3 }
 ```
 
-- **`since` adds `captured`** *(2026-11-19)*: every item captured at or after that instant, by
-  capture time, wherever it has gone since. A revision is not a capture and is not counted
-  *(2026-11-24; it was, so editing three routed items read as three captures)*. A shell asks from its own midnight to say what was
+- **`since` adds `captured`**: every item captured at or after that instant, by capture time,
+  wherever it has gone since. A revision is not a capture and is not counted, so editing three
+  routed items does not read as three captures. A shell asks from its own midnight to say what was
   captured today; the day is the device's, so the pool is told the instant rather than a date.
   Anything that is not an instant is refused with `422 bad-since`.
 
 - **`queue` is every item `GET /v1/queue` would answer**, counted by the same rule, so the count and
   the pages cannot disagree about what is unprocessed.
-- **A route of its own, not a field on a page** *(decided 2026-09-30)*. A shell says it on every
+- **A route of its own, not a field on a page.** A shell says it on every
   surface, including ones that never read the queue, and a count on each page would be a second
   query on every page for the one reader that wants it.
 - **It takes no `tag`.** What a filtered surface holds is the surface's to say; this answers the
@@ -545,7 +594,7 @@ second key is no longer buying anything ([ADR 21](../adr/0021-an-item-is-editabl
 ### Storage
 
 `GET /v1/storage` — what notemap has taken on this machine, and how much room is left where it took
-it *(added 2026-10-12, [ADR 60](../adr/0060-a-driver-answers-how-much-it-holds-and-the-host-owns-the-paths.md))*.
+it ([ADR 60](../adr/0060-a-driver-answers-how-much-it-holds-and-the-host-owns-the-paths.md)).
 
 ```json
 {
@@ -584,7 +633,7 @@ it *(added 2026-10-12, [ADR 60](../adr/0060-a-driver-answers-how-much-it-holds-a
   that has never measured** — never zeroes, which would be a claim. The daemon holds it in memory, so
   a restart forgets it. Nothing ages it out: a figure from an hour ago is a figure from an hour ago,
   which is what `at` is for.
-- **One row per root** *(decided 2026-10-12)*. `pool`, `assets` and `mirror` each carry where they
+- **One row per root.** `pool`, `assets` and `mirror` each carry where they
   are and the space free where they live. They default to siblings under one volume but config can
   put the mirror on a mount of its own, and a `statfs` answers no filesystem id to deduplicate on —
   so the figure is answered per root and repeats where they share a disk, which reads as *same
@@ -699,20 +748,19 @@ Both answer `200 OK` with the `Item` as it now stands.
   answers it unchanged too. This is the opposite call to archiving's, and
   [core.md](core.md#classification) gives the argument: a tag's name is the whole of the request,
   where an archive carries a reason a second decision would discard.
-- **The wire carries no agent**, though core takes one for either half. With no authentication
-  there is nobody for a client to claim to be, so a tag added or removed through `/v1` is an
+- **The wire carries no agent**, though core takes one for either half. A credential says that
+  a request may be answered and names no person, so a tag added or removed through `/v1` is an
   anonymous person — the treatment archiving and routing already get
   ([core.md](core.md#the-action-log)). The attribution that is not a person's is written by
   *accepting a suggestion*, which is core's own call rather than something a route is told.
-- An id no item has is `404 no-such-item`. **A processed item is classified like any other**
-  (amended 2026-08-24): classification is not content, so nothing that seals a capture reaches it,
-  and `409 item-superseded` is gone from this route with the word it was named for.
+- An id no item has is `404 no-such-item`. **A processed item is classified like any other**:
+  classification is not content, so nothing that seals a capture reaches it.
 - The body is required and strict: no `tag` is `400 malformed-envelope`, and so is a key the route
   does not know. `/tag` alone also takes `arguments`, below. The route does not police the tag itself: core trims it, and one that trims to
   nothing is `422 tag-invalid` carrying what was sent.
-- **A tag may apply a routing template** (added 2026-09-07). A tag under `route/` that some template
+- **A tag may apply a routing template.** A tag under `route/` that some template
   declared as its trigger tag applies that template: the answer is still the `Item`, and the item
-  now holds a **pending** routing record it did not before. The delivery is not attempted here —
+  then holds a **pending** routing record it did not before. The delivery is not attempted here —
   it is enqueued a configured window later — so the call returns as fast as any other tag, and a
   client that wants to know what happened reads the item's records or the action log. This is the
   route a client's outbox drains a tag onto, which is what makes an offline tag fire when it
@@ -724,8 +772,8 @@ Both answer `200 OK` with the `Item` as it now stands.
   same tag applied after the repair would be absorbed
   ([core.md](core.md#classification)). A destination that could not be *reached* is not this case
   and does not refuse: the reservation is made and the delivery waits.
-- **A trigger tag carries values for what its template asks** *(added 2026-10-19,
-  [ADR 63](../adr/0063-a-template-may-ask-for-an-argument-each-time-it-is-applied.md))*, as
+- **A trigger tag carries values for what its template asks**
+  ([ADR 63](../adr/0063-a-template-may-ask-for-an-argument-each-time-it-is-applied.md)), as
   `arguments` beside the tag: `{ "tag": "route/todo", "arguments": { "heading": "Next" } }`. The
   tag itself is unchanged. Without them the template's defaults apply, and an asked field with
   neither is `422 trigger-refused` whose `detail` names it, as is a value for a field the template
@@ -782,7 +830,7 @@ person to remember it.
 { "values": [ { "name": "kind/quote", "items": 12, "unprocessed": 3 } ] }
 ```
 
-- **By frecency unless read by name** (amended 2026-12-05; it was most used first), on the terms
+- **By frecency unless read by name**, on the terms
   of [lists a person picks from](#lists-a-person-picks-from).
 - **Not paginated, and not narrowed by a prefix.** There is no `prefix` parameter: the set is small, a client
   holds the whole of it, and filtering it as somebody types is then instant and works once the pool
@@ -792,20 +840,17 @@ person to remember it.
   thousands of distinct tags answers all of them on every read. Adding `prefix` later narrows this
   shape rather than replacing it, and a client that holds the whole set is the one that would then
   need changing — which is the trade being taken while a pool is one person's.
-- **The tag and its two counts are the whole of a row** (amended 2026-09-28; it had one). When it
-  was last added is in the pool and is not answered: nothing reads it, and a wire field no client
-  consumes is one the next reader has to work out the meaning of. `unprocessed` earns its place the
-  way `items` did — the queue says how many of its items carry a tag, the feed how many of the
+- **The tag and its two counts are the whole of a row.** `unprocessed` earns its place beside
+  `items` because the queue says how many of its items carry a tag, the feed how many of the
   pool's do, and one reading answers both rather than a second route per surface.
 - **`unprocessed` counts the items among `items` that the queue holds**, so an archived, a routed
   and a revised one are in `items` and not in it. It may be `0`: a tag only processed items carry
   is still in use.
 - **It takes no `tag` filter.** A person may filter a surface by any set of tags, including one no
   item carries all of, and an empty surface then says so; what they choose from is the whole set.
-- `items` counts every item carrying the tag (amended 2026-08-24), archived and revised alike.
-  Tags carry over to a revision, trigger tags apart, so a tag is counted for the item it came from
-  and again for the revision, which is two items both carrying it. The exclusion this replaces was for a revision
-  chain counting one note once per link, and there is no chain any more.
+- `items` counts every item carrying the tag, archived and revised alike. Tags carry over to a
+  revision, trigger tags apart, so a tag is counted for the item it came from and again for the
+  revision, which is two items both carrying it.
 - This route offers; it never limits. A tag no item carries is simply absent, and
   `POST /v1/items/{id}/tag` takes any tag that trims to something whether it is here or not.
 
@@ -826,18 +871,16 @@ when it last captured. It is how a **relay** left running is seen to still be ru
   the set is small and a client holds the whole of it.
 - **Derived from the items, never from a list anyone keeps.** A source is "discovered rather than
   created" ([core.md](core.md#intake-and-sync)), so there is no such thing as a declared source
-  that captured nothing, and a source whose every item has gone is not answered. Declaring one in
-  the daemon's config attaches policy; it does not put a row here.
+  that captured nothing, and a source whose every item has gone is not answered.
 - **`lastCapturedAt` is a capture time, never an arrival time**, so a relay posting a backlog does
   not put itself at the top for as long as the backlog reaches back.
-- **The last capture earns its place where `GET /v1/tags`' last-added does not.** That one is
-  omitted because nothing reads it; this one is the whole reason the route exists — a settings
-  screen draws how long ago each source last captured, which is how a dead relay is noticed.
+- **The last capture is the whole reason the route exists**: a settings screen draws how long ago
+  each source last captured, which is how a dead relay is noticed.
 
 ### Editing an item
 
-`POST /v1/items/{id}/edit` — a change to what the capture says. The body is a capture envelope
-(amended 2026-08-24): the source making the edit, that source's own id for it, and the payload.
+`POST /v1/items/{id}/edit` — a change to what the capture says. The body is a capture envelope:
+the source making the edit, that source's own id for it, and the payload.
 
 ```json
 { "source": "shell/web", "sourceItemId": "01K3...-edit-1",
@@ -860,8 +903,8 @@ when it last captured. It is how a **relay** left running is seen to still be ru
   ([core.md](core.md#editing),
   [ADR 21](../adr/0021-an-item-is-editable-until-it-is-processed.md)). A routed item whose only
   records are reservations nothing has tried yet, such as a trigger tag's inside its window, is
-  still amended *(amended 2026-09-30,
-  [ADR 53](../adr/0053-a-reservation-nothing-has-tried-does-not-seal-a-capture.md))*. A client
+  still amended
+  ([ADR 53](../adr/0053-a-reservation-nothing-has-tried-does-not-seal-a-capture.md)). A client
   cannot always tell which it will get from the item it holds: another client may have routed it
   since its last read, and whether a reservation has been tried is the delivery's state rather
   than the item's. So the request carries no intent to honour, and the outcome is read off the answer — which is what
@@ -876,20 +919,18 @@ when it last captured. It is how a **relay** left running is seen to still be ru
   `(source, sourceItemId)` exactly as a capture is, so an edit resent after a lost response answers
   with the revision it already made instead of appending a second one. An amendment needs no match,
   writing the same payload twice being the same as writing it once.
-- **An identity another item already claims is `409 source-item-changed`** (added 2026-08-24),
+- **An identity another item already claims is `409 source-item-changed`**,
   carrying that item's id, exactly as a capture under a taken identity is refused. The match is
   capture's whole match, payload included, so an envelope naming an identity that belongs to
   anything other than a revision of this item *saying these same words* is a caller's mistake
   rather than a resend.
-- **Only the head of a line is revised** *(amended 2026-10-20, [ADR 64](../adr/0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md))*. An edit that
-  would revise an item revised or continued since is `409 not-head`, carrying the head's id in
+- **Only the head of a line is revised**
+  ([ADR 64](../adr/0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md)). An
+  edit that would revise an item revised or continued since is `409 not-head`, carrying the head's id in
   `head`, which is where the edit belongs. An item is therefore revised at most once.
 - `200` rather than `201`, although a revision creates an item. The outcome carries the whole item,
   and a client that wants its URL has its id; a `Location` on the amended half would name the item
   the request already named.
-- **Editing an item something was revised from is `409 not-head`** (amended 2026-10-20). It
-  appended another revision from 2026-08-24, which replaced `409 item-superseded`, and that let
-  a line fork.
 - **An edit is refused what a capture's payload is refused for**, less one: a `content` that fails
   its type's schema is `422 payload-invalid`, and a reference to an asset the pool does not hold
   is `422 unknown-asset`. There is no `unknown-payload-type`, because a `type` that is not the item's
@@ -932,8 +973,7 @@ optional:
 
 `GET /v1/destinations` — the destinations the pool holds. A read of pool state
 ([ADR 20](../adr/0020-destinations-are-pool-state.md)): it answers at once and probes nothing. By
-frecency unless read by name, on the terms of [lists a person picks from](#lists-a-person-picks-from)
-(amended 2026-12-05; it was creation order).
+frecency unless read by name, on the terms of [lists a person picks from](#lists-a-person-picks-from).
 
 ```json
 {
@@ -992,9 +1032,9 @@ frecency unless read by name, on the terms of [lists a person picks from](#lists
   hiding them, because a record may still name one.
 - Not paginated, and refused only for a `by` it does not know: there are as many destinations as
   a person made. An empty `values` means none exists, which is a fact rather than an error.
-- **Which destinations exist is no longer stable for the life of a connection** (revised
-  2026-08-17). It was, when wiring one meant a restart. A client re-reads rather than caching for
-  the session, and what each can do is re-read per request as it always was.
+- **Which destinations exist is not stable for the life of a connection**: a person creates, edits
+  and retires them while the daemon runs. A client re-reads rather than caching for the session,
+  and what each can do is re-read per request.
 
 `GET /v1/destinations/{id}/candidates` — what one field of one capability's arguments could hold,
 asked now. `capability`, `field` and an opaque `scope` are query parameters, `scope` absent asking
@@ -1030,8 +1070,8 @@ GET /v1/destinations/019a3f2c-.../candidates?capability=create&field=directory&s
   capability is `422 capability-undeclared`, the same code and shape routing an item refuses one
   with; a field that is not askable is `422 field-not-askable`. Neither reaches the destination.
 - **A field whose answer depends on other arguments says so, and the request carries them as
-  `given`** (added 2026-10-14,
-  [ADR 62](../adr/0062-a-candidates-request-carries-the-arguments-a-field-depends-on.md)). The
+  `given`**
+  ([ADR 62](../adr/0062-a-candidates-request-carries-the-arguments-a-field-depends-on.md)). The
   field's schema names them in `x-notemap-candidates-given`, and each travels as a `deepObject`
   query parameter, `given[<name>]=<value>`, a string. A note's headings are asked given its path:
 
@@ -1183,8 +1223,7 @@ A config account is not stored, so removing one is `404 no-such-account`.
 
 `GET /v1/templates` — the templates the pool holds. A read of pool state on `/v1/destinations`'
 terms: it answers at once and asks no destination anything. By frecency unless read by name, on
-the terms of [lists a person picks from](#lists-a-person-picks-from) (amended 2026-12-05; it was
-oldest first).
+the terms of [lists a person picks from](#lists-a-person-picks-from).
 
 ```json
 {
@@ -1212,7 +1251,7 @@ oldest first).
   did — on the terms `routing` on an `Item` is already derived. It rides on the row because a
   settings page draws a list and cannot ask per row.
 - **Not paginated**: there are as many templates as a person made.
-- **`asked` names the fields left to be supplied each time** *(added 2026-10-19)*, by field, each
+- **`asked` names the fields left to be supplied each time**, by field, each
   with an optional `label`: `"asked": { "heading": { "label": "list" } }`. Absent where it asks for
   nothing. A field's default is what `arguments` holds for it.
 
@@ -1233,7 +1272,7 @@ oldest first).
   the field, and `422 unknown-pattern-format` the format; both are checked when the template is
   written, while the person is still looking at it. What saves expands for every item there will
   ever be, so the write is the only place this can be refused.
-- **`folder` defaults to `create`**, which is what every routing decision did before this existed.
+- **`folder` defaults to `create`.**
 - **A trigger tag must sit under `route/`** — `422 trigger-tag-unreserved` otherwise — **and may be
   claimed by one template only**: a second claim is `409 trigger-tag-taken`, naming the template
   that holds it, because it is a conflict with something the pool already holds. One that trims to
@@ -1283,7 +1322,7 @@ now.
   **literal prefix** of that field, the part with no pattern in it, which is exactly the part that
   moves when somebody renames a folder. A destination with no paths at all answers `fits`: there is
   nothing above its places to be missing.
-- **An asked field is not required by it, and must hold a string** *(added 2026-10-19)*: one the
+- **An asked field is not required by it, and must hold a string**: one the
   capability's schema does not declare as a string is `arguments-invalid`, with an issue whose
   `keyword` is `asked` at that field's `path`.
 - `404 unknown-template` for an id no template has: here the id is what the request is about.
@@ -1318,15 +1357,15 @@ now.
 }
 ```
 
-- **A `200` here names a delivery that has not happened** *(amended 2026-11-01, [ADR 69](../adr/0069-every-decision-that-makes-a-delivery-waits-a-short-window.md); the call
-  attempted the delivery once, inline, and answered `delivered` where it landed)*. The decision is
-  recorded, the item leaves the queue, and nothing is attempted until `until`, the end of the undo
+- **A `200` here names a delivery that has not happened**
+  ([ADR 69](../adr/0069-every-decision-that-makes-a-delivery-waits-a-short-window.md)). The
+  decision is recorded, the item leaves the queue, and nothing is attempted until `until`, the end of the undo
   window: `POST /v1/routing/{record}/cancel` before then calls it off before the destination hears
   of it. Where it landed is the action log's `routed` entry carrying the pointer, read as a fired
   template's landing is; `pointer` on the record is absent until then.
 - **A destination's refusal arrives after the window**, on the log as `delivery-failed` and
-  `work-abandoned`, with the record removed and the item back in the queue. `422
-  rejected-by-destination` and `422 delivery-outcome-unknown` are no longer answers of this route.
+  `work-abandoned`, with the record removed and the item back in the queue. Nothing that happens
+  at the destination is an answer of this route.
 - **A destination that could not say what it accepts is `422 unreachable`**, carrying the reason.
   No arguments can be checked against capabilities nobody could read, so this refuses rather than
   reserving — a record minted here would carry arguments nobody validated. A destination that
@@ -1344,8 +1383,8 @@ now.
   `payload-invalid` uses. None of them touches the destination.
 - An id no item has is `404 no-such-item`.
 
-**A delivery may carry its own content** (added 2026-09-10,
-[ADR 45](../adr/0045-a-delivery-may-carry-its-own-content.md)). The body takes an optional
+**A delivery may carry its own content**
+([ADR 45](../adr/0045-a-delivery-may-carry-its-own-content.md)). The body takes an optional
 `content` beside the arguments, and the destination is handed those words in place of the item's:
 
 ```json
@@ -1369,15 +1408,14 @@ now.
   attempted and nothing is written.
 - An item whose payload type this daemon has no descriptor for is `422 unknown-payload-type`. It is
   raised on this route only where `content` is supplied, since nothing else here reads that schema.
-- **Absent means the item's own words**, which is what every request that does not carry one says
-  and what every record written before this existed says. There is no flag; the presence is the
-  fact.
+- **Absent means the item's own words**, on a request and on a record alike. There is no flag; the
+  presence is the fact.
 - **The assets are the capture's either way.** `content` replaces the payload's content and nothing
   else, so a rewrite cannot drop a picture.
 - **The destination still converts.** The words are the input to whatever the kind does with them —
   a list marker, front matter, a `#tag` foot — rather than a replacement for it.
 
-**One route, two bodies** (added 2026-09-07). The same route accepts a **template** in place of the
+**One route, two bodies.** The same route accepts a **template** in place of the
 three fields:
 
 ```json
@@ -1387,8 +1425,8 @@ three fields:
 A template body takes `content` too. A template says where an item goes and never what it says, so
 the words are the request's rather than the template's, and a decision made from one may carry both.
 
-**A template body takes `arguments` for what the template asks** *(added 2026-10-19,
-[ADR 63](../adr/0063-a-template-may-ask-for-an-argument-each-time-it-is-applied.md))*: a map of
+**A template body takes `arguments` for what the template asks**
+([ADR 63](../adr/0063-a-template-may-ask-for-an-argument-each-time-it-is-applied.md)): a map of
 strings by field, taken literally, a blank one falling back to the template's default.
 
 ```json
@@ -1414,15 +1452,16 @@ composer draws before anything is filled in.
 
   Absent where a person made the decision by hand. A decision a person made with the item in front
   of them and one a tag made are the same delivery and not the same act: only the second is what a
-  shell draws a cancel for. **Both give the tag back where nothing landed** *(amended 2026-09-09)* —
+  shell draws a cancel for. **Both give the tag back where nothing landed** —
   the composer applies a template's trigger tag too, so the tag is the record's own act either way.
 - **Exactly one of the two shapes**, and a body carrying both is `400 malformed-envelope`: a
   request that says two things about where this item goes has not made a decision.
 - A template the pool does not hold is `404 unknown-template` — the template is what this shape of
   the request is *about*. Everything else refuses as the destination shape refuses, because
   applying a template lands in the same path.
-- **This shape waits the undo window too** *(amended 2026-11-01, [ADR 69](../adr/0069-every-decision-that-makes-a-delivery-waits-a-short-window.md); it kept the inline attempt,
-  unlike a template fired by its tag)*. The trigger window is the fired template's, and longer.
+- **This shape waits the undo window too**
+  ([ADR 69](../adr/0069-every-decision-that-makes-a-delivery-waits-a-short-window.md)). The
+  trigger window is the fired template's, and longer.
 - `/route/preview` takes both shapes too, on the same terms: previewing a template costs nothing
   extra, and a preview that could not take the body a route takes would be answering a different
   question.
@@ -1478,10 +1517,10 @@ committed. It takes exactly the body `/route` takes.
   `200`. A delivery the destination would refuse, one that could not be reached, and a kind that
   does not offer previewing at all are answers rather than failures: none of them stops the
   decision being made, only the seeing of it.
-- **It takes `content` too** (added 2026-09-10), on `/route`'s own terms: the destination is asked
-  what it would write from the supplied words rather than the item's, so rewriting and previewing
-  are one loop. Nothing extra was needed for it — the two share one preparation — and a preview of
-  words that have since changed is worthless, so a client that keeps one clears it when they do.
+- **It takes `content` too**, on `/route`'s own terms: the destination is asked what it would
+  write from the supplied words rather than the item's, so rewriting and previewing are one loop.
+  The two share one preparation, and a preview of words that have since changed is worthless, so
+  a client that keeps one clears it when they do.
 - **Refused for the reasons `/route` is refused** — `422 unknown-destination`,
   `422 capability-undeclared`, `422 payload-type-unsupported`, `422 arguments-invalid`,
   `422 content-invalid`, `409 destination-retired`, `409 destination-unusable`, `404 no-such-item`
@@ -1507,21 +1546,21 @@ committed. It takes exactly the body `/route` takes.
   records carry no output at all. An id no record has is `404 no-such-record`, and bytes gone from
   disk under a record that still names them is `404 blob-missing` — three codes, one status, on
   the terms asset reads already use.
-- Beside the cancel, this is the second path naming a single routing record, and it takes the same
-  `/v1/routing/{record}/` shape.
+- Like the cancel, the withdrawal and the presence check, it names a single routing record, and
+  takes the same `/v1/routing/{record}/` shape.
 
 ### Cancelling a pending delivery
 
 `POST /v1/routing/{record}/cancel` — calling off a delivery that has not landed. It takes no body.
 
 - `204 No Content`. The reservation is removed and the item returns to the queue at its unchanged
-  content time, so there is nothing left to answer with.
-- **This is the one path that names a single routing record.** Records are still read as an item's
-  list; cancelling is the one operation about exactly one of them, and it needs a name for it.
+  position, so there is nothing left to answer with.
+- **It names a single routing record.** Records are read as an item's list; cancelling is an
+  operation about exactly one of them, and it needs a name for it.
 - **There is no "retry by hand" and no route for one.** The record is gone and the item is back in
   the queue, so routing it again *is* the retry.
 - A record that has already delivered is `409 not-pending` — there is nothing left to call off.
-  **A record naming the user is the exception** *(added 2026-09-15)*: a mark made by hand is born
+  **A record naming the user is the exception**: a mark made by hand is born
   delivered and delivered nothing anywhere, so cancelling it answers `204` and puts the item back
   as it does for a reservation ([core.md](core.md#routing)).
 - A record a host currently holds a lease on is `409 delivery-in-flight`: that attempt may be
@@ -1538,8 +1577,8 @@ have refused it with. More than 500 is `422 limit-too-large`.
 
 ### A batch of items
 
-`POST /v1/batches` does one thing to many items: adds a tag, takes one off, archives or unarchives.
-Added 2026-10-30 ([ADR 67](../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md)).
+`POST /v1/batches` does one thing to many items: adds a tag, takes one off, archives or unarchives
+([ADR 67](../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md)).
 
 ```json
 {
@@ -1799,7 +1838,7 @@ sandbox already covers.
   nothing answers an empty page. The log outlives the material it describes
   ([core.md](core.md#the-action-log)), so a purged item's entries are a normal thing to ask for
   and `404 no-such-item` would be a lie about a log that holds them.
-- **`batch` is not validated either** *(added 2026-11-12)*, for the same reason, and because the
+- **`batch` is not validated either**, for the same reason, and because the
   pool never holds a batch to check against: an id no batch wrote answers an empty page. It
   composes with `item` and `kind`.
 
@@ -1863,7 +1902,7 @@ Answers the same shape as `GET`, as it now stands.
 ### Unfurling a link
 
 `GET /v1/unfurl?url=` — what a link points at, read by the daemon from the page's head. Each field
-takes the first the page carries *(fallbacks added 2026-09-24)*: the title from `og:title`,
+takes the first the page carries: the title from `og:title`,
 `twitter:title`, then `<title>`; the description from `og:description`, `twitter:description`,
 then `<meta name="description">`; the image from `og:image`, `og:image:url`,
 `og:image:secure_url`, `twitter:image`, `twitter:image:src`, then `<link rel="image_src">`; the
@@ -2026,7 +2065,7 @@ nothing else has no other subject for the refusal to be a fact inside.
 reason given above: a size limit is a fact the transport layer acts on, and hiding it inside
 `422` would cost a client the chance to stop early.
 
-**A JSON body has a cap** (2026-12-12). Every route that reads one refuses a body over 1 MiB
+**A JSON body has a cap.** Every route that reads one refuses a body over 1 MiB
 (1 048 576 bytes) as `413 body-too-large`, carrying `max`, including the sign-in a caller reaches
 before any credential. The size is counted against the stream as it arrives, as an upload's is,
 and a body over it is never parsed: one whose `Content-Length` claims more is refused unread, and
@@ -2039,9 +2078,6 @@ reaches it.
 
 `payload-type-changed` is `422` by the rule unchanged: a request that was understood and declined,
 since the type an edit carries is the item's own and a different one is not an edit of it.
-`item-superseded` left the table on 2026-08-24 with the rule it enforced — an item something was
-revised from is edited into another revision and classified like any other item, so there is no
-conflict left for a `409` to report.
 
 `item-purged` is in the table because it is part of the refusal a client parses, not because
 anything raises it yet: purge is not built. It is `404` on the same terms as `no-such-item` — from
@@ -2057,12 +2093,6 @@ The three routing-record refusals follow the rule unchanged. `no-such-record` is
 the pool does not hold. `not-pending` and `delivery-in-flight` are both `409`: the first conflicts
 with a delivery that already landed, the second with a lease somebody else holds, and in each case
 the caller may have to reconcile with a state they can read.
-
-**`asset-hash-mismatch` is gone** (2026-08-11). A payload's asset reference no longer carries a
-blob hash, so there are no longer two numbers for the daemon to disagree about — and every
-failure that refusal claimed to catch resolves elsewhere ([core.md](core.md#the-mirror)).
-Integrity moved to the upload, where the client's number and the server's are genuinely
-independent.
 
 `malformed-envelope` reports its problems as `SchemaIssue` — `{ path, keyword }` — the same
 shape `payload-invalid` uses, because a client rendering one has then rendered both. `path` is
@@ -2086,8 +2116,9 @@ the contract, not documentation beside it: it is **generated** from the route de
 Hono with `@hono/zod-openapi` — and **checked into the repo**, so a change to a route that
 changes the document shows up in the diff of the change that caused it.
 
-Generating clients or hooks from the document is deliberately deferred. The document exists so
-that it can be, and so that anything speaking OpenAPI can read this API without the spec.
+The client's types are generated from the checked-in document with `openapi-typescript`, and CI
+fails a change whose generated types are not current. The document is also what lets anything
+speaking OpenAPI read this API without the spec.
 
 ### The playground
 
@@ -2115,28 +2146,25 @@ remains the interop surface; `/docs` is a convenience over it.
   translation onto the core library ([ADR 2](../adr/0002-core-is-a-host-agnostic-library.md)).
   The `next` URL is the one thing the daemon composes rather than passes through, and it
   composes it from the position core handed back.
-- **The daemon logs and core does not** (decided 2026-09-20). Core tells an observer what it
+- **The daemon logs and core does not.** Core tells an observer what it
   recorded; what becomes a line, at which level, in which format, is the host's — a second host
   may say nothing at all.
-- **Daemon configuration is TOML** (decided 2026-08-08): comments survive a hand-edit, and it
+- **Daemon configuration is TOML**: comments survive a hand-edit, and it
   is the format a self-hosted single-file config is least annoying to write by hand. The host
   reads it; core takes it as data ([core.md](core.md#constraints)).
-- **The daemon never writes its own config file** (decided 2026-08-17,
-  [ADR 20](../adr/0020-destinations-are-pool-state.md)). A machine write flattens it — parse and
+- **The daemon never writes its own config file**
+  ([ADR 20](../adr/0020-destinations-are-pool-state.md)). A machine write flattens it — parse and
   re-emit returns the values and drops every comment, which is what the format was chosen for. What
   a person edits from the UI is pool state, and what stays in the file is how the daemon runs:
-  paths, ports, mirror, sweep, delivery cadence and the accounts that carry a password.
-  *Narrowed 2026-09-09*: the payload types, the source registry and the enrichment list left the
-  file, the first because it is core's own and the other two unread
-  ([ADR 43](../adr/0043-config-holds-what-an-install-is.md)).
-- **An unrecognised key warns; a value that cannot be honoured refuses** (decided 2026-08-17).
+  paths, ports, mirror, sweep, delivery cadence and the accounts that carry a password. The payload
+  types, the sources and the enrichments are not in it: the first are core's own, and nothing reads
+  a list of the other two ([ADR 43](../adr/0043-config-holds-what-an-install-is.md)).
+- **An unrecognised key warns; a value that cannot be honoured refuses.**
   Unknown keys and tables are named in a startup warning and ignored, so an upgrade or a downgrade
   never leaves the daemon unable to start over a block it does not know. A key it does know, with a
   value out of range or of the wrong type, still fails: dropping it silently would leave a running
   daemon that does not match the file a person wrote.
-- **UUIDv7 comes from the `uuid` package everywhere** (revised 2026-08-17). The client hand-rolled
-  one inline on the argument that a function is cheaper than a dependency in the browser; it ships
-  `openapi-fetch` and `rxjs` to the browser regardless, so the argument was not a live one, and a
+- **UUIDv7 comes from the `uuid` package everywhere**, the client in the browser included: a
   minted id is the wrong place to keep a bit-twiddling implementation of our own.
 
 ---
@@ -2151,10 +2179,8 @@ remains the interop surface; `/docs` is a convenience over it.
       recording without `Range` means downloading the whole file to hear the last minute of it.
       Resumable *uploads* are separately out, per
       [asset-uploads.md](../research/asset-uploads.md#2-resumablechunked-upload-standards).
-- [ ] 2026-08-02 — Authentication: how clients hold credentials, and how the Micropub
-      adapter's OAuth2 expectations relate to the native API. (Moved from core.md.) What the
-      absence of it currently leaves open is enumerated in [security.md](security.md), which is
-      the list this question has to close.
+- [ ] 2026-08-02 — How the Micropub adapter's OAuth2 expectations relate to the native API's
+      sessions and access tokens. (Moved from core.md.)
 - [ ] 2026-08-08 — Whether a read may ask for a page *before* a position as well as after it.
       Nothing needs it yet; a feed that can only be walked one way is a limit worth noticing
       before a client works around it.
@@ -2272,8 +2298,9 @@ remains the interop surface; `/docs` is a convenience over it.
   with a fresh one is `409 not-head`, naming that revision.
 - A payload naming a different type is `422 payload-type-changed` and changes nothing, on either
   outcome.
-- `GET /v1/destinations` answers every wired destination with its capabilities, each carrying the
-  payload types it accepts and the JSON Schema of the arguments it needs.
+- `GET /v1/destinations` answers every destination the pool holds, and
+  `GET /v1/destinations/{id}/description` that one's capabilities, each carrying the payload types
+  it accepts and the JSON Schema of the arguments it needs.
 - `POST /v1/items/{id}/route` answers `200` with a `pending` record, `until` and no pointer, and
   removes the item from `GET /v1/queue`; once the window closes and the delivery lands,
   `GET /v1/items/{id}/routing` reads it `delivered` with a pointer.
@@ -2284,8 +2311,8 @@ remains the interop surface; `/docs` is a convenience over it.
 - `POST /v1/routing/{record}/cancel` on a pending record answers `204`, removes it from
   `GET /v1/items/{id}/routing`, and returns the item to `GET /v1/queue`; on a delivered record it
   is `409 not-pending`, and on an id no record has it is `404 no-such-record`.
-- A position taken from `GET /v1/feed` is accepted by `GET /v1/queue` and answers a page from the
-  wrong place rather than a refusal, which is what "not interchangeable" costs.
+- A position taken from `GET /v1/feed` read by capture time is accepted by `GET /v1/queue` and
+  continues it from the same place.
 - `GET /v1/actions` with no parameters returns the 50 newest entries, newest first, and the entry
   for a capture carries the instant the daemon received it rather than its `capturedAt`.
 - `GET /v1/actions?item=<id>` returns that subject's entries and no others, and following `next`

@@ -1,7 +1,7 @@
 # Spec: The client
 
-**Status**: Draft — the online contract is settled; the offline protocol is being built through the seam
-**Last updated**: 2026-12-12
+**Status**: Draft — offline persistence and replay are built; the sync protocol is not
+**Last updated**: 2026-12-14
 
 ---
 
@@ -31,9 +31,9 @@ will eventually replay is [sync.md](sync.md).
   observable terms.
 - **The outbox.** The mutation vocabulary a client applies optimistically and drains to the pool,
   and what happens to a mutation the pool refuses or reshapes.
-- **The seam for offline.** The `ClientStore` and `Transport` ports the client is written
-  against, and the shape the outbox and cache take so that an offline slice adds persistence and
-  replay rather than a second code path.
+- **The seam for offline.** The `ClientStore` and `Transport` ports the client is written against,
+  and the shape the outbox and cache take so that offline is persistence and replay rather than a
+  second code path.
 - **Reactivity.** How the shell observes client state without the client knowing what a shell is.
 - **Source identity.** What a client stamps as a capture's source.
 
@@ -43,9 +43,9 @@ will eventually replay is [sync.md](sync.md).
   wire, and what a client does when it detects a rebuilt pool are [sync.md](sync.md)'s, and depend
   on a `/v1` sync surface that does not exist yet ([http-v1.md](http-v1.md)). This spec designs
   the seam those will plug into; it does not specify them.
-- **Authentication.** There is none ([security.md](security.md)); a client reaches a same-origin
-  daemon and holds no credential. A shell that cannot be same-origin is where that question
-  reopens, and it is named in [security.md](security.md), not answered here.
+- **Authentication's design.** The daemon authenticates ([security.md](security.md)). The client
+  carries a session cookie, or an access token its transport sends as `Authorization: Bearer`, and
+  parks a `401` as signed out; what a credential is and how it is checked is not specified here.
 - **Visual design.** Component trees, styling, layout and the choice of UI framework are the
   shell's. This spec names surfaces and behaviour, never markup. The web shell's half is
   [shell.md](shell.md).
@@ -72,55 +72,54 @@ rule that lives in a shell is a rule the next shell has to rewrite.
 This mirrors the split core already makes with its hosts ([ADR 2](../adr/0002-core-is-a-host-agnostic-library.md)):
 the thinking is portable and the wiring is the platform's.
 
-**A client's lifetime is the shell's to end** (2026-09-17). Once created, a client holds things
-that run without being asked: the reachability probe, which schedules its next ask after every
-answer and after every failed request; the action watcher's tempo; and a drain waiting on another
-process's lease to lapse. In a browser tab those go when the page does. In a process that is
-expected to end — a Raycast command, a script, a test — they hold the event loop open, and the
-process does not end until they are let go. `close()` is what lets go: it stops the probe and the
-watcher and clears anything waiting, and what was written to the store stays written. A shell that
-builds a client for a process that ends owes it a `close()`; a web shell holds one client for the
-life of the page and never needs it. A client that has only been told it is not watched
-(`watched(false)`) schedules no probe either, which is what a process that only captures can start
-as, but `close()` is the contract and the other is a tempo.
+**A client's lifetime is the shell's to end**. Once created, a client holds things that run without
+being asked: the reachability probe, which schedules its next ask after every answer and after every
+failed request; the action watcher's tempo; and a drain waiting on another process's lease to lapse.
+In a browser tab those go when the page does. In a process that is expected to end — a Raycast
+command, a script, a test — they hold the event loop open, and the process does not end until they
+are let go. `close()` is what lets go: it stops the probe and the watcher and clears anything
+waiting, and what was written to the store stays written. A shell that builds a client for a process
+that ends owes it a `close()`; a web shell holds one client for the life of the page and never needs
+it. A client that has only been told it is not watched (`watched(false)`) schedules no probe either,
+which is what a process that only captures can start as, but `close()` is the contract and the other
+is a tempo.
 
-**A drain always returns** (2026-12-12). A store call that throws while one operation is sent — the
-lease, the read after a lost lease, or the write that records a failure — is reported through the
-client's error report and ends that attempt only. The entry is left for the next drain, and what
-is queued behind it on the same item waits for that drain too, so a tag never overtakes the capture
-whose lease failed. A failure to record a refusal puts the entry back as the store still holds it,
-leased, and the refusal's undo is not run; another drain takes it up once the lease lapses. A drain
-that waited forever on a failed send would freeze its process, timers and all.
+**A drain always returns**. A store call that throws while one operation is sent — the lease, the
+read after a lost lease, or the write that records a failure — is reported through the client's
+error report and ends that attempt only. The entry is left for the next drain, and what is queued
+behind it on the same item waits for that drain too, so a tag never overtakes the capture whose
+lease failed. A failure to record a refusal puts the entry back as the store still holds it, leased,
+and the refusal's undo is not run; another drain takes it up once the lease lapses. A drain that
+waited forever on a failed send would freeze its process, timers and all.
 
-**Only the pool's answer refuses** (2026-12-12). Once the pool has taken an operation, a store
-that then fails to let go of its entry, or to hold what the operation queues after it, is reported
-and is not a refusal: the operation is settled as landed and its answer drawn. An answer the client
-cannot draw is reported the same way, and the optimistic copy stands until the item is next read.
+**Only the pool's answer refuses**. Once the pool has taken an operation, a store that then fails to
+let go of its entry, or to hold what the operation queues after it, is reported and is not a
+refusal: the operation is settled as landed and its answer drawn. An answer the client cannot draw
+is reported the same way, and the optimistic copy stands until the item is next read.
 
-**A landed entry the store kept is removed as soon as the store allows** (2026-12-12). This process
-never sends it again. Removing it is tried again with nothing asked of the client: ten seconds
-after each try, and ten seconds before its lease lapses — counted from when the send began, which
-may have used most of the minute — whichever comes first; and at every drain, before anything else
-about its items is sent. Each of those tries is a drain, so what is parked as unreachable goes at
-the pool again with it. What follows it on its items waits until it is gone, so an untag never
-reaches the pool ahead of a tag that might yet be sent again. It is tried once more when the client
-is closed, and one the store still holds then is reported as held. Its bytes are let go of only
-once the entry is gone. So a store that recovers at least ten seconds before the lease lapses has
-the entry removed before any other process may take it up, provided this one is still running at
-the next try or closes. **Otherwise a replay is possible**: another process over the same store takes
-the entry up once its lease lapses ([ADR 48](../adr/0048-an-operation-is-leased-for-sending.md)),
-and a process that started over the store before the entry was removed — a reload, most often —
-sends it as any entry it reads back. An operation is
-idempotent only under its own id, so a replay that arrives after the person did the opposite — an
-untag after the tag — undoes that, and a trigger tag replayed after its route was cancelled files
-the item again.
+**A landed entry the store kept is removed as soon as the store allows**. This process never sends
+it again. Removing it is tried again with nothing asked of the client: ten seconds after each try,
+and ten seconds before its lease lapses — counted from when the send began, which may have used most
+of the minute — whichever comes first; and at every drain, before anything else about its items is
+sent. Each of those tries is a drain, so what is parked as unreachable goes at the pool again with
+it. What follows it on its items waits until it is gone, so an untag never reaches the pool ahead of
+a tag that might yet be sent again. It is tried once more when the client is closed, and one the
+store still holds then is reported as held. Its bytes are let go of only once the entry is gone. So
+a store that recovers at least ten seconds before the lease lapses has the entry removed before any
+other process may take it up, provided this one is still running at the next try or closes.
+**Otherwise a replay is possible**: another process over the same store takes the entry up once its
+lease lapses ([ADR 48](../adr/0048-an-operation-is-leased-for-sending.md)), and a process that
+started over the store before the entry was removed — a reload, most often — sends it as any entry
+it reads back. An operation is idempotent only under its own id, so a replay that arrives after the
+person did the opposite — an untag after the tag — undoes that, and a trigger tag replayed after its
+route was cancelled files the item again.
 
-**A request has a limit** (2026-09-17). The same pool that answers nothing is why: without one, a
-single request waits forever and the outbox never learns the pool is unreachable. `timeout` on the
-client's config is how long one request may take, defaulting to 30 seconds, and it counts from the
-request rather than from the client — one limit shared across a client's lifetime would fire once
-and abort everything after it. Giving up reads as unreachable, the same as a socket that never
-opened, so the operation keeps its place in the outbox and goes again.
+**A request has a limit**. The same pool that answers nothing is why: without one, a single request
+waits forever and the outbox never learns the pool is unreachable. `timeout` on the client's config
+is how long one request may take, defaulting to 30 seconds, and it counts from the request rather
+than from the client — one limit shared across a client's lifetime would fire once and abort
+everything after it. Giving up reads as unreachable, the same as a socket that never opened, so the
+operation keeps its place in the outbox and goes again.
 
 The limit must stay under the outbox's own lease of 60 seconds, and a client is refused at
 construction with one that does not. A lease says *this process is sending this operation*, and an
@@ -130,30 +129,29 @@ seconds is one no drain will ever finish, and raising the limit for it means rai
 with it. The limit and the close are combined into one signal with `AbortSignal.any`, which is
 where the client's browser floor sits: Chrome 116, Safari 17.4, Firefox 124.
 
-`close()` does not wait for a call that has not settled — it abandons a request already on the
-wire. Waiting is not something a shell can afford to promise: a pool that accepts the connection
-and never answers, which is what a tunnel dropping mid-request looks like, holds the request open
-with nothing to time it out, and a shell that waited for its last call would never end. So a shell
-may close on a drain it has stopped waiting for, which is what the Raycast capture command does
-once its note is safely in the outbox. What was being sent is written back as unreachable, and the
-promise `close()` answers settles once it has been (2026-10-06), **and once every change to the
-cache already made has reached the store** *(2026-12-12)*: the cache is followed into the store a
-write at a time, and a process that ended with writes still queued would start next time from a
-cache older than the one it closed. Abandoning is quick — every
-request still to go fails on a signal already fired — so a shell can afford to await it, and one
-whose process is killed when it moves on must: Raycast ends a command the moment it pops to root,
-and a process ended mid-write leaves its operation leased, unsent until the lease lapses and
-something drains again.
+`close()` does not wait for a call that has not settled — it abandons a request already on the wire.
+Waiting is not something a shell can afford to promise: a pool that accepts the connection and never
+answers, which is what a tunnel dropping mid-request looks like, holds the request open with nothing
+to time it out, and a shell that waited for its last call would never end. So a shell may close on a
+drain it has stopped waiting for, which is what the Raycast capture command does once its note is
+safely in the outbox. What was being sent is written back as unreachable, and the promise `close()`
+answers settles once it has been, **and once every change to the cache already made has reached the
+store**: the cache is followed into the store a write at a time, and a process that ended with
+writes still queued would start next time from a cache older than the one it closed. Abandoning is
+quick — every request still to go fails on a signal already fired — so a shell can afford to await
+it, and one whose process is killed when it moves on must: Raycast ends a command the moment it pops
+to root, and a process ended mid-write leaves its operation leased, unsent until the lease lapses
+and something drains again.
 
 Closing does not undo. The signal a close fires does not un-fire, so a closed client sends nothing
 further: what it is given is written to the store and waits there, which from the outside is
 indistinguishable from a pool that cannot be reached. **The cache stops following into the store at
-the close** *(2026-12-12)*: an operation given afterwards is written to the outbox, but the copy it
-draws is not, and a sign-out afterwards leaves the store as the close left it. The next client over
-that store draws the item once the operation lands. A client is therefore built for a piece of
-work and closed when that work ends. Binding one to a view is the shape to avoid — a render that
-unmounts and mounts again leaves the second mount holding a client the first one closed, and every
-capture made through it looks offline.
+the close**: an operation given afterwards is written to the outbox, but the copy it draws is not,
+and a sign-out afterwards leaves the store as the close left it. The next client over that store
+draws the item once the operation lands. A client is therefore built for a piece of work and closed
+when that work ends. Binding one to a view is the shape to avoid — a render that unmounts and mounts
+again leaves the second mount holding a client the first one closed, and every capture made through
+it looks offline.
 
 ### The surfaces
 
@@ -161,40 +159,39 @@ A client presents four surfaces, each a thin projection of core:
 
 - **Capture** — composing a new item and handing it to the pool. Before hand-over it is the
   client's alone (see [editing](#editing-and-the-hand-over-seal)).
-- **The feed** — the pool read chronologically and completely ([core.md](core.md)), newest first
-  by default, paginated by a capture-time **position** and walked by following the `next` link
+- **The feed** — the pool read chronologically and completely ([core.md](core.md)), newest first by
+  default, paginated by a capture-time **position** and walked by following the `next` link
   [http-v1.md](http-v1.md) hands back. A read surface: it never drains. It may be read by when each
-  item was **processed** instead *(2026-10-21)*, and its position is then a processed-at time (see
-  [reading the feed by when items were processed](#reading-the-feed-by-when-items-were-processed)).
+  item was **processed** instead, and its position is then a processed-at time (see [reading the
+  feed by when items were processed](#reading-the-feed-by-when-items-were-processed)).
 - **The queue** — the pool read as unprocessed, unarchived items, oldest first by default.
   Presented as **one scrollable list** (see [the queue](#the-queue)).
 - Either may be **drawn from the cache** rather than from the pool (see
   [surfaces drawn from the cache](#surfaces-drawn-from-the-cache)), and carries which it is.
 - **An order** — which end of a surface a reader starts from. A default per surface and a
   parameter of a read, never a stored preference.
-- **A key** *(2026-10-21)* — which instant the feed is ranked by, capture time or processed at.
-  Capture time by default, and the only key the queue has. A parameter of a read, as the order is.
-- **A filter** *(2026-09-28, widened 2026-10-20)* — a set of tags every item on the surface
-  carries, and on the feed also the states, destinations and sources an item meets one of each
-  ([CONTEXT.md](../../CONTEXT.md)). Named when a surface is arrived at, never stored, and carried
-  by the surface's state so a shell draws what it is filtered by from the same place it draws the
-  rows (see [a filtered surface](#a-filtered-surface)).
+- **A key** — which instant the feed is ranked by, capture time or processed at. Capture time by
+  default, and the only key the queue has. A parameter of a read, as the order is.
+- **A filter** — a set of tags every item on the surface carries, and on the feed also the states,
+  destinations and sources an item meets one of each ([CONTEXT.md](../../CONTEXT.md)). Named when a
+  surface is arrived at, never stored, and carried by the surface's state so a shell draws what it
+  is filtered by from the same place it draws the rows (see [a filtered
+  surface](#a-filtered-surface)).
 - **An item** — its payload, tags, enrichment state, suggestions and routing records, and the
   actions that process it. Every item a surface holds also carries a **routing summary**
-  ([core.md](core.md#routing)) — how many records, how many pending, where they went — so a row
-  says what became of an item without a request of its own; the records themselves are read when
-  a person opens one.
-  **It is read by id whether or not a surface has ever drawn it** *(2026-09-03)*, which is what
-  makes it addressable: `item` reaches the pool for any id, and answers what it drew, whether that
-  was the pool's answer or the client's own copy, and what went wrong where the pool did not
-  answer — the same three things a surface reports, about one item. An item the pool answers *no
-  such item* for is an absent item with no failure beside it: the pool decided, and a link that
-  outlives what it names is not a failure of anything. What the pool answered is a
-  [read-back](#how-the-cache-is-written) *(2026-12-12)*: `item` answers the pool's copy, while the
-  cache keeps its own where an operation on the item is still to send, and an item opened as
-  processed leaves the queue. A pool that did not answer leaves the cached copy as it was. What the client holds is
-  then followed rather than re-read (`held`), so a mutation made where one item is drawn marks it
-  the way it marks a row.
+  ([core.md](core.md#routing)) — how many records, how many pending, where they went — so a row says
+  what became of an item without a request of its own; the records themselves are read when a person
+  opens one. **It is read by id whether or not a surface has ever drawn it**, which is what makes it
+  addressable: `item` reaches the pool for any id, and answers what it drew, whether that was the
+  pool's answer or the client's own copy, and what went wrong where the pool did not answer — the
+  same three things a surface reports, about one item. An item the pool answers *no such item* for
+  is an absent item with no failure beside it: the pool decided, and a link that outlives what it
+  names is not a failure of anything. What the pool answered is a
+  [read-back](#how-the-cache-is-written): `item` answers the pool's copy, while the cache keeps its
+  own where an operation on the item is still to send, and an item opened as processed leaves the
+  queue. A pool that did not answer leaves the cached copy as it was. What the client holds is then
+  followed rather than re-read (`held`), so a mutation made where one item is drawn marks it the way
+  it marks a row.
 
 ### The queue
 
@@ -212,93 +209,91 @@ processed — routed or archived — which the pool decides, not the scroll.
   that word, and warns it is "never the frontend's idea of how far processing has got"). A scroll
   offset does not translate across devices or viewports, so nothing tries to carry it between them.
 - **The list reorders under the reader, and that is sound.** There are three kinds of event
-  ([core.md](core.md#the-queue)), and none of them moves an item, the key being capture time
-  *(amended 2026-08-24)*. One **arrives** — a capture, or a revision, which is a capture — carrying
-  a capture time of now, which places it at the newest end, ahead of a reader working the oldest.
-  One **removes** an item — routing, archiving, being revised from — and a reader who had not
-  reached it was never meant to see it. The third **returns** it, at the capture time it left with:
-  an unarchive, or an abandoned delivery, which may land *behind* a reader who has already paged
-  past that position. Fresh work therefore accumulates at the far end while the oldest drains, and
-  returned work reappears where it was. An amendment is none of the three: it changes what a row
-  says and never where it sits.
+  ([core.md](core.md#the-queue)), and none of them moves an item, the key being capture time. One
+  **arrives** — a capture, or a revision, which is a capture — carrying a capture time of now, which
+  places it at the newest end, ahead of a reader working the oldest. One **removes** an item —
+  routing, archiving, being revised from — and a reader who had not reached it was never meant to
+  see it. The third **returns** it, at the capture time it left with: an unarchive, or an abandoned
+  delivery, which may land *behind* a reader who has already paged past that position. Fresh work
+  therefore accumulates at the far end while the oldest drains, and returned work reappears where it
+  was. An amendment is none of the three: it changes what a row says and never where it sits.
 - **A returned item is the one case the client places itself.** Because it comes back at an
   unchanged capture time rather than at the newest end, the client inserts it by rank, and only
   inside the window a page has actually read — past that, the pool's own next page carries it. A
   client that appended to the end of its window would sort a returned or freshly captured item
   ahead of older work still to be read. It places by rank in whichever **order** the surface is
   being read, not in the default one.
-- **A row also leaves without a read** *(added 2026-09-08)*. The action log the client watches on
-  its own tempo is where it learns that something processed an item it holds — a trigger tag, or
-  another device — and the row goes then ([the action log](#the-action-log)). Arriving is what
-  covers the stretch a paused watcher missed, rather than the only thing that keeps the queue true.
-- **And one arrives or returns without the reader asking** *(added 2026-10-09)*. A capture made
-  elsewhere, a revision, an unarchive or a delivery given up on is heard from the same log, the item
-  read, and placed by rank inside the window a page has read, as a returned item is placed. A
-  capture is the newest thing there is, so it lands at the head of a surface read newest first, and
-  at the far end of one read oldest first only once that has been read to its end — the pool's next
-  page carries it otherwise. A returned item keeps its capture time and lands wherever that sorts.
-- **Arriving from the start** *(2026-11-26)*. `enter` is told whether the surface is **come to**
-  or **come back to**, which is the shell's to say ([shell.md](shell.md)). Come to `fromStart`,
-  either surface is cut to its first page, drawn while that page is read again, and what was walked
-  past it is let go of; the feed and the queue alike. What follows is coming back.
-- **Arriving at the queue reads it again** *(added 2026-09-08, amended 2026-09-09)*. A surface a
-  reader returns to is not a surface that stopped changing while they were away: a trigger tag
-  fires, another device processes something, and the queue then holds rows the pool no longer names.
-  So entering the queue reads it from the first page. **The feed does not**, and the asymmetry is
-  the domain's rather than a convenience: the feed accumulates and nothing ever leaves it, so a
-  fresh first page there answers a question nobody asked, where being right about what is left is
-  the queue's whole job. A surface nobody has read yet is read for the first time either way.
-  *(Amended 2026-11-26: a feed come back to reads nothing at all. It used to read the page past
-  where it stood on every arrival, which grew it by a page each time.)*
-- **The fresh page corrects the head, and the walked tail is kept** *(amended 2026-09-09)*. A first
-  page answers for its own window and for nothing past it, so a row inside that window the pool no
-  longer names has left, and one below it stays: nothing was read that says otherwise. The position
-  is the walked one, not the fresh head's — the surface still reaches where it did. This is what
-  makes arriving cheap enough to happen as often as it does: **opening a capture is leaving the
-  register**, so a reader four pages into a drain session arrives afresh every time they look at a
-  row, and may not be charged those four pages for it.
+- **A row also leaves without a read**. The action log the client watches on its own tempo is where
+  it learns that something processed an item it holds — a trigger tag, or another device — and the
+  row goes then ([the action log](#the-action-log)). Arriving is what covers the stretch a paused
+  watcher missed, rather than the only thing that keeps the queue true.
+- **And one arrives or returns without the reader asking**. A capture made elsewhere, a revision, an
+  unarchive or a delivery given up on is heard from the same log, the item read, and placed by rank
+  inside the window a page has read, as a returned item is placed. A capture is the newest thing
+  there is, so it lands at the head of a surface read newest first, and at the far end of one read
+  oldest first only once that has been read to its end — the pool's next page carries it otherwise.
+  A returned item keeps its capture time and lands wherever that sorts.
+- **Arriving from the start**. `enter` is told whether the surface is **come to** or **come back
+  to**, which is the shell's to say ([shell.md](shell.md)). Come to `fromStart`, either surface is
+  cut to its first page, drawn while that page is read again, and what was walked past it is let go
+  of; the feed and the queue alike. What follows is coming back.
+- **Arriving at the queue reads it again**. A surface a reader returns to is not a surface that
+  stopped changing while they were away: a trigger tag fires, another device processes something,
+  and the queue then holds rows the pool no longer names. So entering the queue reads it from the
+  first page. **The feed does not**, and the asymmetry is the domain's rather than a convenience:
+  the feed accumulates and nothing ever leaves it, so a fresh first page there answers a question
+  nobody asked, where being right about what is left is the queue's whole job. A feed come back to
+  reads nothing at all, not even the page past where it stood, which would grow it by a page on
+  every arrival. A surface nobody has read yet is read for the first time either way.
+- **The fresh page corrects the head, and the walked tail is kept**. A first page answers for its
+  own window and for nothing past it, so a row inside that window the pool no longer names has left,
+  and one below it stays: nothing was read that says otherwise. The position is the walked one, not
+  the fresh head's — the surface still reaches where it did. This is what makes arriving cheap
+  enough to happen as often as it does: **opening a capture is leaving the register**, so a reader
+  four pages into a drain session arrives afresh every time they look at a row, and may not be
+  charged those four pages for it.
 - **A read that fails changes nothing** — what was walked is still drawn, with the failure beside
   it, because a read that did not answer is not a reason to hold less than before it was made. A
   **turn** is the one exception: the rows drawn and the position they were read at belong to the
   order being left, so a turn that fails gives them up rather than claiming an order its position
   is not in.
-- **A read does not take back what moved on while it was out** *(2026-12-05)*. A page's answer
-  is a [read-back](#how-the-cache-is-written), so each item it names is settled onto every page it
-  belongs on, the other surface's included, except where the held copy is kept. A kept copy is on the page only where it belongs there, so an item archived as the queue is read
-  again — come back to before the archive has reached the pool, or reached it after the read was
-  asked — stays off the queue rather than being drawn again until the archive's own answer takes it
-  away. The other way round, an item an operation still to send puts on a page — a capture, an
-  unarchive — stays on it, placed by rank where the page reaches, though the pool's answer cannot
-  name it yet.
+- **A read does not take back what moved on while it was out**. A page's answer is a
+  [read-back](#how-the-cache-is-written), so each item it names is settled onto every page it
+  belongs on, the other surface's included, except where the held copy is kept. A kept copy is on
+  the page only where it belongs there, so an item archived as the queue is read again — come back
+  to before the archive has reached the pool, or reached it after the read was asked — stays off the
+  queue rather than being drawn again until the archive's own answer takes it away. The other way
+  round, an item an operation still to send puts on a page — a capture, an unarchive — stays on it,
+  placed by rank where the page reaches, though the pool's answer cannot name it yet.
 - **Which end a reader starts from is the reader's**, on the queue as on the feed
   ([CONTEXT.md](../../CONTEXT.md)). Each surface has a default — oldest first for the queue, which
-  is why it is a queue, newest first for the feed — and a read may name another. Naming an order
-  the surface is not already in **turns it around and reads it again from the start**: a position
+  is why it is a queue, newest first for the feed — and a read may name another. Naming an order the
+  surface is not already in **turns it around and reads it again from the start**: a position
   belongs to the order that produced it, and two orders cannot be stitched into one list. The order
   a surface is in is part of what it reports, so a control can draw it. **Naming another key turns
-  the feed the same way** *(2026-10-20)*, and for the same reason: a position belongs to its key as
-  well as its order.
-- **How many items the queue holds is a count, not a page** *(added 2026-09-30)*. A surface that
-  has read two pages knows two pages, so the client reads the pool's own count from
-  `GET /v1/counts` rather than counting what it walked. It is `undefined` until the pool has
-  answered once, keeps its last answer when the pool is out of reach, and is **not persisted**: a
-  count is about now, and yesterday's read back from the store would claim what the pool no longer
-  holds. It is read again whenever something the client can see may have moved it — a drain that
-  sent anything, the watcher seeing the pool act, and a route, a mark or a cancel this client made —
-  and asked for again while a read is out, it reads once more rather than once per ask. The pool
-  coming into reach is the caller's to read on, as it reads destinations, templates and tags then
-  *(2026-10-01; the client also read on a return, and a shell's own read made it two)*. The read after a drain happens **inside** the drain, as the tag read does: an
-  answer is evidence of reach, and a return it causes rides the drain rather than starting one.
-  What this client has not sent is not counted, being the outbox's to say.
-- **How much was captured today is read with it** *(added 2026-11-19)*. The read asks
-  `GET /v1/counts?since=` this device's midnight, and `counts.capturedToday` holds the answer's
-  `captured` on the same terms as the queue's count: `undefined` until answered, kept while the pool
-  is out of reach, never persisted. The day is the device's, so the pool is told the instant. A
-  shell reads it again when its own day turns.
+  the feed the same way**, and for the same reason: a position belongs to its key as well as its
+  order.
+- **How many items the queue holds is a count, not a page**. A surface that has read two pages knows
+  two pages, so the client reads the pool's own count from `GET /v1/counts` rather than counting
+  what it walked. It is `undefined` until the pool has answered once, keeps its last answer when the
+  pool is out of reach, and is **not persisted**: a count is about now, and yesterday's read back
+  from the store would claim what the pool no longer holds. It is read again whenever something the
+  client can see may have moved it — a drain that sent anything, the watcher seeing the pool act,
+  and a route, a mark or a cancel this client made — and asked for again while a read is out, it
+  reads once more rather than once per ask. The pool coming into reach is the caller's to read on,
+  as it reads destinations, templates and tags then; the client does not read it on a return itself,
+  so a return is one read rather than two. The read after a drain happens **inside** the drain, as
+  the tag read does: an answer is evidence of reach, and a return it causes rides the drain rather
+  than starting one. What this client has not sent is not counted, being the outbox's to say.
+- **How much was captured today is read with it**. The read asks `GET /v1/counts?since=` this
+  device's midnight, and `counts.capturedToday` holds the answer's `captured` on the same terms as
+  the queue's count: `undefined` until answered, kept while the pool is out of reach, never
+  persisted. The day is the device's, so the pool is told the instant. A shell reads it again when
+  its own day turns.
 
 ### A filtered surface
 
-*Added 2026-09-28.* The feed and the queue may each be read through a **filter**, which the pool
+The feed and the queue may each be read through a **filter**, which the pool
 answers ([http-v1.md](http-v1.md#the-feed)): the client holds a capped cache and only the pages it
 has walked, so a filtered reading made from them would be silently short of what the pool holds.
 
@@ -313,34 +308,34 @@ has walked, so a filtered reading made from them would be silently short of what
 - **The filter is the client's to tidy.** Each tag is trimmed, a blank one is dropped and the same
   tag named twice is one, so what the pool is asked and what the page is kept by are the same set.
   States, destinations and sources are tidied the same way, without the trim, an id being matched
-  exactly *(2026-10-20)*. States and destinations are the feed's, and a filter naming one is never
-  asked of the queue; a source is asked of either *(2026-10-21)*. **Words are folded into terms**
-  *(2026-11-01, [ADR 70](../adr/0070-a-filter-may-name-words.md))* by `@notemap/text`, the function the pool folds with, and asked of either
-  surface as one `words` parameter. Words that come to more than the pool takes are refused here, as
-  `words-too-long`, before the pool is asked *(2026-11-03)*, so a surface drawn from the cache says
-  the same as one the pool answers.
+  exactly. States and destinations are the feed's, and a filter naming one is never asked of the
+  queue; a source is asked of either. **Words are folded into terms** ([ADR
+  70](../adr/0070-a-filter-may-name-words.md)) by `@notemap/text`, the function the pool folds with,
+  and asked of either surface as one `words` parameter. Words that come to more than the pool takes
+  are refused here, as `words-too-long`, before the pool is asked, so a surface drawn from the cache
+  says the same as one the pool answers.
 - **One rule keeps every page**: an item is on a page where the surface's own condition holds —
   anything for the feed, unprocessed for the queue — and it carries every tag the page is filtered
   by, judged against the copy the client holds. It also meets one of each kind of the rest the
-  filter names *(2026-10-20)*: a state, read from its archive state, its routing summary
-  and `revisedInto` as the queue's own condition is; a destination, read from the ids its routing
-  summary's `to` names; a source, read from its own. And its words hold every term the filter names
-  *(2026-11-01)*: the strings of its payload's content and the filenames of the assets the pool
-  answered it with, folded and matched by the same function the pool's store uses, so a page drawn
-  from the cache and one the pool answers keep the same items. Every change that could move an item between
-  pages asks it: an arrival, a settlement, a decision, an archive and its undo, and a tag or an
-  untag. So taking a filter's tag off a row takes the row off the filtered page and leaves it on the
-  whole one, and tagging an item the client holds into a filter places it on the filtered page where
-  the page reaches, on the terms a returned item is placed ([the queue](#the-queue)).
+  filter names: a state, read from its archive state, its routing summary and `revisedInto` as the
+  queue's own condition is; a destination, read from the ids its routing summary's `to` names; a
+  source, read from its own. And its words hold every term the filter names: the strings of its
+  payload's content and the filenames of the assets the pool answered it with, folded and matched by
+  the same function the pool's store uses, so a page drawn from the cache and one the pool answers
+  keep the same items. Every change that could move an item between pages asks it: an arrival, a
+  settlement, a decision, an archive and its undo, and a tag or an untag. So taking a filter's tag
+  off a row takes the row off the filtered page and leaves it on the whole one, and tagging an item
+  the client holds into a filter places it on the filtered page where the page reaches, on the terms
+  a returned item is placed ([the queue](#the-queue)).
 - **The watcher applies tags as well as processing** ([the action log](#the-action-log)): an
   action saying a tag was added or taken off changes the copy held of its item, and the pages follow
   by the rule above. An item the client does not hold is not read for a tag, and is on the next
   read. Nor is a tag this
   client has its own change to still unsent: the copy already says what the person did last, and
   an older action from the log would undo it until the change settled.
-- **A filter on a destination is answered offline too** *(2026-10-20)*. The routing summary names
-  each destination by id, so the copy the client holds says where an item was routed without its
-  records, and a route this client makes is folded into it from the record the pool answers.
+- **A filter on a destination is answered offline too**. The routing summary names each destination
+  by id, so the copy the client holds says where an item was routed without its records, and a route
+  this client makes is folded into it from the record the pool answers.
 - **A filtered page is not persisted**, and neither are the whole pages; a reload arrives through
   whatever filter the shell names and reads it again. With the pool out of reach it is **drawn from
   the cache** ([surfaces drawn from the cache](#surfaces-drawn-from-the-cache)), filtered by the
@@ -349,16 +344,15 @@ has walked, so a filtered reading made from them would be silently short of what
   even while a filter is on — the reader goes back to it — and one asked through a filter since
   lifted or changed lands nowhere: its rows are cached, and its position belongs to a page nothing
   draws.
-- **What a filter is chosen from is the whole list of tags in use**, the read cache it was
-  ([the outbox](#the-outbox)) and what completion offers. There is no reading of the tags beside a
-  filter: any set may be put on a surface, one no item carries all of included. Destinations and
-  sources are chosen from the destinations and the sources in use the client already reads, on
-  the same terms *(2026-10-20)*.
+- **What a filter is chosen from is the whole list of tags in use**, the read cache it was ([the
+  outbox](#the-outbox)) and what completion offers. There is no reading of the tags beside a filter:
+  any set may be put on a surface, one no item carries all of included. Destinations and sources are
+  chosen from the destinations and the sources in use the client already reads, on the same terms.
 
 ### Reading the feed by when items were processed
 
-*Added 2026-10-21 ([ADR 65](../adr/0065-the-feed-may-be-read-by-when-each-item-was-processed.md)).* The feed may be read by when each item was
-**processed**, which the pool answers on every item as `processedAt`.
+The feed may be read by when each item was **processed**, which the pool answers on every item as
+`processedAt` ([ADR 65](../adr/0065-the-feed-may-be-read-by-when-each-item-was-processed.md)).
 
 - **A page is kept by its key, its order and its filter.** A page read by one key is never
   extended by a read under another, and a read lands on the page it was asked for, on the terms a
@@ -399,27 +393,26 @@ goes when they do.
   page, which is what says it is the last.
 - **It is not in the cache and not in the store.** The log is read for diagnosis rather than
   drained, so persisting it would grow what every client writes to disk for no offline gain, and a
-  pool out of reach answers nothing rather than a stale page. Reading it does not seed the item cache either: the subjects it names are ids, not items.
-  **`hold(ids)` is how a reader seeds it** *(2026-10-23)*: the items among `ids` the cache does
-  not hold are read in as few requests as the pool allows, a hundred ids to one
-  ([http-v1.md](http-v1.md#items)), and kept as any item read is — one already held is not asked
-  for, and one held by the time the answer lands keeps its own copy. It answers the ids the pool
-  holds none of, which is how a shell tells a purged item from one still being read. The history
-  [retention](#what-the-cache-keeps) bounds what this adds.
+  pool out of reach answers nothing rather than a stale page. Reading it does not seed the item
+  cache either: the subjects it names are ids, not items. **`hold(ids)` is how a reader seeds it**:
+  the items among `ids` the cache does not hold are read in as few requests as the pool allows, a
+  hundred ids to one ([http-v1.md](http-v1.md#items)), and kept as any item read is — one already
+  held is not asked for, and one held by the time the answer lands keeps its own copy. It answers
+  the ids the pool holds none of, which is how a shell tells a purged item from one still being
+  read. The history [retention](#what-the-cache-keeps) bounds what this adds.
 - **A subject filter is never validated.** The log outlives the material it describes
   ([core.md](core.md#the-action-log)), so an id no item has is a filter matching nothing.
-- **A batch is read in pages of 500** *(added 2026-11-12)*, the most the pool answers at once,
-  where any other read takes 25. A batch's entries are bounded by the batch, and a reader reading
-  one wants the whole of it rather than a page to scroll. A pool that refuses 500 as
-  `limit-too-large` is asked again at 25.
+- **A batch is read in pages of 500**, the most the pool answers at once, where any other read takes
+  25. A batch's entries are bounded by the batch, and a reader reading one wants the whole of it
+  rather than a page to scroll. A pool that refuses 500 as `limit-too-large` is asked again at 25.
 - A refusal and an unreachable pool are told apart here as they are everywhere else; the caller
   is the one that decides what to draw.
 
-**The log is also how a client learns what it did not ask about** *(2026-09-03)*. `watch()` answers
-what the pool has done since this client started looking, in the order it happened, so a delivery
-that fails minutes after the decision is something a shell can say rather than something a person
-has to go and find. It reads the same route on its own tempo and holds one thing: a **mark**, taken
-from its first read.
+**The log is also how a client learns what it did not ask about**. `watch()` answers what the pool
+has done since this client started looking, in the order it happened, so a delivery that fails
+minutes after the decision is something a shell can say rather than something a person has to go and
+find. It reads the same route on its own tempo and holds one thing: a **mark**, taken from its first
+read.
 
 - **The first read is the mark and says nothing.** Everything before a client started looking is
   history, and a shell that opens by announcing yesterday is worse than one that says nothing.
@@ -431,55 +424,51 @@ from its first read.
   gets what one read holds and a mark that there is more, which is the log's to show rather than
   this to enumerate. A reader that is told there was more is being told to go to the log, not handed
   a page to read out.
-- **And reads every drawn surface again when there was more** *(2026-12-12)*. What happened before
-  the page is not in it to apply, so a row processed elsewhere would otherwise stay on the queue
-  until it is next read. Every surface something has read — the pool's own answers as well as one
-  drawn from the cache — is read again from its first page, and so is the whole page kept beside a
-  filtered one, which lifting the filter goes back to. The log is not paged back through. A page the
-  pool answered is joined to what was walked below its fresh head, as arriving at the queue joins
-  it: rows keep their place, the surface keeps its depth and its position. A read of the next page
-  that lands across it — one already on its way, or one asked for once that one landed and while
-  the head is still out — extends the surface as it stands when the read answers, so long as the
-  surface still stands at the position the read went on from: no row is skipped, and what the fresh
-  head brought in or moved stays as the head drew it. Where the surface has moved on from that
-  position since, the read extends the rows it was asked from, less those that left. One drawn from
-  the cache is replaced by the first page, as after a return. **The cost is the walked tail**: a row
-  below the first page that an action older than the log's page changed stays as drawn until that
-  part of the surface is next read.
+- **And reads every drawn surface again when there was more**. What happened before the page is not
+  in it to apply, so a row processed elsewhere would otherwise stay on the queue until it is next
+  read. Every surface something has read — the pool's own answers as well as one drawn from the
+  cache — is read again from its first page, and so is the whole page kept beside a filtered one,
+  which lifting the filter goes back to. The log is not paged back through. A page the pool answered
+  is joined to what was walked below its fresh head, as arriving at the queue joins it: rows keep
+  their place, the surface keeps its depth and its position. A read of the next page that lands
+  across it — one already on its way, or one asked for once that one landed and while the head is
+  still out — extends the surface as it stands when the read answers, so long as the surface still
+  stands at the position the read went on from: no row is skipped, and what the fresh head brought
+  in or moved stays as the head drew it. Where the surface has moved on from that position since,
+  the read extends the rows it was asked from, less those that left. One drawn from the cache is
+  replaced by the first page, as after a return. **The cost is the walked tail**: a row below the
+  first page that an action older than the log's page changed stays as drawn until that part of the
+  surface is next read.
 - **A read that fails says nothing.** Silence is not an event; reachability is what a person reads.
-  **A read that answered and could not be applied is reported** *(2026-12-12)* through the client's
-  error report, and the shell is still told what happened: the mark has moved past it, so it would
-  otherwise be lost without a word.
+  **A read that answered and could not be applied is reported** through the client's error report,
+  and the shell is still told what happened: the mark has moved past it, so it would otherwise be
+  lost without a word.
 - **It is lazy.** A client nobody asks to watch never asks the pool anything on its own.
-- **It can be asked now** *(added 2026-10-01)*. `ask()` reads at once rather than on the tempo,
-  and the tempo counts again from that read. It is for a shell that knows when something is due —
-  a fired template's window closing — and asks nothing while the gates are shut or a read is
-  already out.
-- **It maintains the surfaces as well as reporting them** *(added 2026-09-08)*. An action that
-  says an item was processed — a template fired, routed, archived, revised, purged — takes that row
-  off the queue before anything is told about it, so one read serves the corner and the surface both
-  and a queue emptied from another device empties under the reader. It stays lazy: this happens on the watcher's
-  own reports, and a client nobody watches has no watcher to make one. Not while this client
-  is sending an operation on that item *(added 2026-12-11)*: the row is left to that operation's
-  answer, which lands in the same change that takes the operation out of the outbox. An operation
-  waiting to be sent, or one another process over the same store is sending, does not hold the row;
-  an entry another process sent is read back when it leaves this outbox
-  ([the outbox](#the-outbox)), which takes the row off once the pool has processed it.
-  Where the answer was made before the item was processed elsewhere, the row stays until the queue
-  is next read.
-- **It applies a tag added or taken off** *(added 2026-09-28)* to the copy held of the item it
-  names, so a cached item's tags stop going stale while the pool is changed elsewhere and a
-  [filtered surface](#a-filtered-surface) follows another device.
-- **It reads a held item again where an action changed its routing** *(added 2026-09-28)* — a
-  template fired, a delivery routed, cancelled or abandoned. An action names an item and no
-  summary, and folding counts from it would count twice a record whose answer was already folded,
-  so the item is read rather than guessed. Not while an operation on that item is still to send:
-  that operation's own answer settles it, and a read now would overwrite the optimistic copy. A
-  cached copy that said an item was work after the pool had filed it was persisted, and outlived
-  the session that drew it.
-- **It reads what arrived or returned, held or not** *(2026-10-09; until then nothing was put back
-  this way that the client did not hold)*. An action names an id and carries no item to place, so
-  the item is read — every one a read of the log names in one request
+- **It can be asked now**. `ask()` reads at once rather than on the tempo, and the tempo counts
+  again from that read. It is for a shell that knows when something is due — a fired template's
+  window closing — and asks nothing while the gates are shut or a read is already out.
+- **It maintains the surfaces as well as reporting them**. An action that says an item was processed
+  — a template fired, routed, archived, revised, purged — takes that row off the queue before
+  anything is told about it, so one read serves the corner and the surface both and a queue emptied
+  from another device empties under the reader. It stays lazy: this happens on the watcher's own
+  reports, and a client nobody watches has no watcher to make one. Not while this client is sending
+  an operation on that item: the row is left to that operation's answer, which lands in the same
+  change that takes the operation out of the outbox. An operation waiting to be sent, or one another
+  process over the same store is sending, does not hold the row; an entry another process sent is
+  read back when it leaves this outbox ([the outbox](#the-outbox)), which takes the row off once the
+  pool has processed it. Where the answer was made before the item was processed elsewhere, the row
+  stays until the queue is next read.
+- **It applies a tag added or taken off** to the copy held of the item it names, so a cached item's
+  tags stop going stale while the pool is changed elsewhere and a [filtered
+  surface](#a-filtered-surface) follows another device.
+- **It reads a held item again where an action changed its routing** — a template fired, a delivery
+  routed, cancelled or abandoned. An action names an item and no summary, and folding counts from it
+  would count twice a record whose answer was already folded, so the item is read rather than
+  guessed. Not while an operation on that item is still to send: that operation's own answer settles
+  it, and a read now would overwrite the optimistic copy. Without the read, a cached copy that says
+  an item is work after the pool has filed it is persisted, and outlives the session that drew it.
+- **It reads what arrived or returned, held or not**. An action names an id and carries no item to
+  place, so the item is read — every one a read of the log names in one request
   ([http-v1.md](http-v1.md#items)) — and placed by rank on every page whose window reaches it, a
   [filtered](#a-filtered-surface) one only where it carries the filter's tags. What it reads:
   - a `captured` subject and the revision a `revised` entry names in its detail, **where the
@@ -493,12 +482,12 @@ from its first read.
   to send, that revision being the edit landing. The answer is a
   [read-back](#how-the-cache-is-written): an item with an operation queued while the read was out
   keeps its optimistic copy, and an item the pool leaves out of its answer is forgotten.
-- **It says which items arrived from elsewhere** *(added 2026-10-09)*. A report carries `arrived`
-  beside `actions`: the captures and revisions it is reading because this client did not hold them.
-  It is the shell's way to tell another device's capture from its own without reaching into the
-  cache, and it says nothing about returns, which the entries already describe. **A report does
-  not wait for those reads**, which go on beside it — a shell that wants the item watches for it,
-  and one whose read failed never comes.
+- **It says which items arrived from elsewhere**. A report carries `arrived` beside `actions`: the
+  captures and revisions it is reading because this client did not hold them. It is the shell's way
+  to tell another device's capture from its own without reaching into the cache, and it says nothing
+  about returns, which the entries already describe. **A report does not wait for those reads**,
+  which go on beside it — a shell that wants the item watches for it, and one whose read failed
+  never comes.
 
 ### The outbox
 
@@ -509,12 +498,11 @@ mutation path, not two.
 
 **The vocabulary is closed, and each operation answers for itself.** There are nine, listed below,
 and the list is this spec's to change — not something that grows as routes are added. Each carries
-what it knows in one place: which items it is about, what opposes it, how it applies to the cache and
-how it reverses, and how it reaches the wire. An operation the vocabulary names but core does not
-implement simply has no encoder and no apply, and the client refuses it — which is now only the two
-suggestion decisions. The engine holds no
-knowledge of any particular operation, and a kind declared without an answer fails the build rather
-than throwing when someone reaches it.
+what it knows in one place: which items it is about, what opposes it, how it applies to the cache
+and how it reverses, and how it reaches the wire. An operation the vocabulary names but core does
+not implement simply has no encoder and no apply, and the client refuses it — the two suggestion
+decisions. The engine holds no knowledge of any particular operation, and a kind declared without an
+answer fails the build rather than throwing when someone reaches it.
 
 **The vocabulary.** An operation is one of:
 
@@ -525,10 +513,10 @@ than throwing when someone reaches it.
 - `batch` — one tag, untag, archive or unarchive for many items, as one request;
 - `accept-suggestion` / `reject-suggestion` — a decision on a suggestion.
 
-**A batch is one operation about many items** (added 2026-10-30,
-[ADR 67](../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md)). `batch(items, action)`
-creates the batch's id, enqueues one operation and answers the id. A resend from the outbox
-carries the same id, so the log groups what every attempt wrote.
+**A batch is one operation about many items** ([ADR
+67](../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md)). `batch(items, action)` creates
+the batch's id, enqueues one operation and answers the id. A resend from the outbox carries the same
+id, so the log groups what every attempt wrote.
 
 - It drains after everything already queued for any of its items, and everything queued for them
   afterwards waits for it. An operation about one item is the case where that list has one entry.
@@ -548,35 +536,34 @@ carries the same id, so the log groups what every attempt wrote.
   answered per record with the item it gave back, which the client takes as it is. Like `cancel`, it reaches the pool directly and is not queued. A batch still
   in the outbox has fired nothing, so it has nothing to call off until it drains.
 
-**One operation can be waited for** *(2026-12-12)*. `tag` answers the id of the operation it
-queued, or nothing where it cancelled out against, or lost to, an untag still to send, and
-`drained(operation)` answers once that operation has left the outbox — landed, cancelled out by an
-opposing one, recalled or dismissed — or been refused, whatever else on its item is still to send,
-and at once for an id the outbox does not hold. It never answers while the operation stays in the
-outbox: one parked while the pool is out of reach waits for the drain that sends it, and one still
-there when the client closes is never answered, so a caller that cannot wait that long does not
-await it. A shell that wants to know
-when its own gesture reached the pool waits on this, rather than on the item leaving `undrained`,
-which a later operation on the same item would hold back.
+**One operation can be waited for**. `tag` answers the id of the operation it queued, or nothing
+where it cancelled out against, or lost to, an untag still to send, and `drained(operation)` answers
+once that operation has left the outbox — landed, cancelled out by an opposing one, recalled or
+dismissed — or been refused, whatever else on its item is still to send, and at once for an id the
+outbox does not hold. It never answers while the operation stays in the outbox: one parked while the
+pool is out of reach waits for the drain that sends it, and one still there when the client closes
+is never answered, so a caller that cannot wait that long does not await it. A shell that wants to
+know when its own gesture reached the pool waits on this, rather than on the item leaving
+`undrained`, which a later operation on the same item would hold back.
 
-**What is undrained is answered both ways** (2026-08-26). A shell draws two marks from the outbox
-and they answer different questions, so the client answers both: how many operations have not
-drained, for the one count in the chrome, and the set of items those operations are about, for the
-mark on a row. A batch counts once and marks every item it names. A refused operation is in neither — waiting will not settle it, and it is shown and
-dismissed rather than drained. Note that this is wider than the operation state also called
-`pending`: an operation being sent, or left unreachable, is undrained too.
+**What is undrained is answered both ways**. A shell draws two marks from the outbox and they answer
+different questions, so the client answers both: how many operations have not drained, for the one
+count in the chrome, and the set of items those operations are about, for the mark on a row. A batch
+counts once and marks every item it names. A refused operation is in neither — waiting will not
+settle it, and it is shown and dismissed rather than drained. Note that this is wider than the
+operation state also called `pending`: an operation being sent, or left unreachable, is undrained
+too.
 
-**A shut door is not a refusal** (2026-08-31). The daemon answers `401` where nobody is signed in
-or a credential lapsed, and that is not the pool having weighed the work and said no — it never
-looked at it. A `401` reads as `Unauthenticated` and parks the entry `unreachable`-shaped: the
-optimistic state stands and it drains when someone signs in. Reading it as a refusal would be
-terminal, so a session that expired while the shell was away would burn every capture queued behind
-it, which is data loss wearing a refusal's clothes. It is kept apart from `Unreachable` because a
-surface has to tell them apart: a daemon having trouble is waited out, a door is waited on by a
-person. A `403` stays a refusal — an access token on a token route will not start working.
-**A `401` answering `login` is the credentials turned away** *(2026-11-30)*, so it says `wrong name
-or password` rather than that nobody is signed in. Which of the two was wrong is not said, as the
-daemon does not say it.
+**A shut door is not a refusal**. The daemon answers `401` where nobody is signed in or a credential
+lapsed, and that is not the pool having weighed the work and said no — it never looked at it. A
+`401` reads as `Unauthenticated` and parks the entry `unreachable`-shaped: the optimistic state
+stands and it drains when someone signs in. Reading it as a refusal would be terminal, so a session
+that expired while the shell was away would burn every capture queued behind it, which is data loss
+wearing a refusal's clothes. It is kept apart from `Unreachable` because a surface has to tell them
+apart: a daemon having trouble is waited out, a door is waited on by a person. A `403` stays a
+refusal — an access token on a token route will not start working. **A `401` answering `login` is
+the credentials turned away**, so it says `wrong name or password` rather than that nobody is signed
+in. Which of the two was wrong is not said, as the daemon does not say it.
 
 **Routing is not in it.** Marking an item processed by hand is routing to the user destination
 ([core.md](core.md#the-queue)), and routing is a decision that must reach the pool
@@ -587,51 +574,49 @@ This asymmetry is deliberate and the interface makes it visible: an archive is a
 route or a marking is disabled until the pool is reachable, rather than queued into a promise the
 outbox cannot keep.
 
-**A route answers a pending record and when it comes due** *(2026-11-01,
-[ADR 69](../adr/0069-every-decision-that-makes-a-delivery-waits-a-short-window.md))*.
-`routing.route` resolves to the record and `until`, the end of the undo window, and never to a
-landing: the pool attempts nothing until then. The client learns of the landing, or of the
-destination refusing, from the log, as it does for a fired template, and reads the item again on
-it. Nothing changes in the outbox, since the window opens at the pool when the decision lands
-there.
+**A route answers a pending record and when it comes due** ([ADR
+69](../adr/0069-every-decision-that-makes-a-delivery-waits-a-short-window.md)). `routing.route`
+resolves to the record and `until`, the end of the undo window, and never to a landing: the pool
+attempts nothing until then. The client learns of the landing, or of the destination refusing, from
+the log, as it does for a fired template, and reads the item again on it. Nothing changes in the
+outbox, since the window opens at the pool when the decision lands there.
 
-**A preview and an output are reads that reach the pool, and neither is queued** (added
-2026-09-04). Asking what a destination would write is a question only the pool can answer, and one
-whose answer describes a moment — queuing it would mean asking later and drawing the answer as
-though it were about now. Reading what a delivery produced is a fetch of bytes the pool holds, on
-the same terms as an asset's. Both fail rather than waiting when the pool is out of reach, and
-neither is kept: a preview is indicative and stale the instant anything changes
-([core.md](core.md#routing)), and an output is read by someone who went looking for it.
+**A preview and an output are reads that reach the pool, and neither is queued**. Asking what a
+destination would write is a question only the pool can answer, and one whose answer describes a
+moment — queuing it would mean asking later and drawing the answer as though it were about now.
+Reading what a delivery produced is a fetch of bytes the pool holds, on the same terms as an
+asset's. Both fail rather than waiting when the pool is out of reach, and neither is kept: a preview
+is indicative and stale the instant anything changes ([core.md](core.md#routing)), and an output is
+read by someone who went looking for it.
 
-**Editing destinations is the second exception, on the same terms** (added 2026-08-17,
-[ADR 20](../adr/0020-destinations-are-pool-state.md)). Destinations are pool state and a client
-reads them like anything else, cached for display. Creating, editing, retiring and deleting one are
-not in the outbox: whether a root exists, and whether settings satisfy the kind registry the daemon
-is actually running, are questions only the daemon can answer, so an offline edit would validate
+**Editing destinations is the second exception, on the same terms** ([ADR
+20](../adr/0020-destinations-are-pool-state.md)). Destinations are pool state and a client reads
+them like anything else, cached for display. Creating, editing, retiring and deleting one are not in
+the outbox: whether a root exists, and whether settings satisfy the kind registry the daemon is
+actually running, are questions only the daemon can answer, so an offline edit would validate
 against a cached schema and hand back an acceptance the pool may then refuse. The settings screen is
 readable offline and its controls are disabled, like a route.
 
-**The destinations cache is read two ways** *(2026-09-03)*. `all` is the observable a screen
-renders from. `held` answers the same cache **now**, for the callers that are not a rendered screen
-and have nowhere to hang a subscription — naming a destination inside a line of text is a question
-with an answer rather than a thing to redraw. Both read one cache, so they cannot disagree, and
-neither reaches the pool.
+**The destinations cache is read two ways**. `all` is the observable a screen renders from. `held`
+answers the same cache **now**, for the callers that are not a rendered screen and have nowhere to
+hang a subscription — naming a destination inside a line of text is a question with an answer rather
+than a thing to redraw. Both read one cache, so they cannot disagree, and neither reaches the pool.
 
-**Routing templates are cached on exactly those terms** (added 2026-09-07). They are pool state a
-person configured, small enough to hold whole, and a composer offers them beside the destinations —
-so `all` and `held` mean here what they mean there, and a client opened cold against an unreachable
-pool still offers every template it last read. Editing one is **not** an outbox operation, for the
-destination's reason unchanged: whether a pattern names a field this daemon declares, and whether
-a trigger tag is free, are questions only the pool can answer, so an offline save would validate
-against nothing and hand back an acceptance the pool may then refuse.
+**Routing templates are cached on exactly those terms**. They are pool state a person configured,
+small enough to hold whole, and a composer offers them beside the destinations — so `all` and `held`
+mean here what they mean there, and a client opened cold against an unreachable pool still offers
+every template it last read. Editing one is **not** an outbox operation, for the destination's
+reason: whether a pattern names a field this daemon declares, and whether a trigger tag is free, are
+questions only the pool can answer, so an offline save would validate against nothing and hand back
+an acceptance the pool may then refuse.
 
-**Pool settings are cached on the same terms again** *(added 2026-09-24,*
-[ADR 50](../adr/0050-pool-settings-are-pool-state.md)*)*. `client.settings` sits beside
-`destinations` and `templates` with the same `all`/`held` pair, persisted and hydrated the same
-way, and dropped when the pool identity changes or when the device signs out, on the same terms
-as the destinations and templates caches. Changing one is **not** an outbox operation, for
-the destinations' own reason: a change validated against a cached list of known names would hand
-back an acceptance the pool may refuse.
+**Pool settings are cached on the same terms again** ([ADR
+50](../adr/0050-pool-settings-are-pool-state.md)). `client.settings` sits beside `destinations` and
+`templates` with the same `all`/`held` pair, persisted and hydrated the same way, and dropped when
+the pool identity changes or when the device signs out, on the same terms as the destinations and
+templates caches. Changing one is **not** an outbox operation, for the destinations' own reason: a
+change validated against a cached list of known names would hand back an acceptance the pool may
+refuse.
 
 **`held` distinguishes "not yet read" from "read and off"**, which destinations' and templates'
 `held` never had to: an empty destinations list is a true answer, absent is not one. A pool setting
@@ -644,14 +629,14 @@ and has since gone offline goes on honouring what it last read, on the destinati
 terms. Fail-closed therefore bites only on a genuinely cold client, where the cost of being wrong is
 an outbound request nobody asked for.
 
-**`client.unfurl(url)` reads what a link points at** *(2026-09-24,
-[ADR 51](../adr/0051-an-unfurl-is-the-daemons-and-is-not-enrichment.md))*, straight off `/v1`:
-outside the cache, the outbox and hydration, since an unfurl is indicative and the daemon already
-holds it for an hour. **It asks nothing** — no request at all, answering `undefined` — unless the
-pool setting `unfurl` reads `true` as last read, so a cold client and a pool that does not know the
-setting are both off. That is the fail-closed rule enforced here rather than left to each surface.
-A refusal comes back as `Refused` like any other; a target that could not be read is an answer with
-`reached: false`, not a refusal.
+**`client.unfurl(url)` reads what a link points at** ([ADR
+51](../adr/0051-an-unfurl-is-the-daemons-and-is-not-enrichment.md)), straight off `/v1`: outside the
+cache, the outbox and hydration, since an unfurl is indicative and the daemon already holds it for
+an hour. **It asks nothing** — no request at all, answering `undefined` — unless the pool setting
+`unfurl` reads `true` as last read, so a cold client and a pool that does not know the setting are
+both off. That is the fail-closed rule enforced here rather than left to each surface. A refusal
+comes back as `Refused` like any other; a target that could not be read is an answer with `reached:
+false`, not a refusal.
 
 **What a template resolves to is asked, never cached.** `resolve` answers the expanded arguments
 for one item, and the expansion is core's: a second implementation on this side would be a second
@@ -662,46 +647,45 @@ the honest answer — the same shape `candidates` already takes. A template's **
 per row and cached by nothing, on `describe()`'s terms: whether a vault still has the folder is
 somebody else's state.
 
-**A capture may carry tags** *(added 2026-09-18)*. `capture` takes `tags` beside `text` and
-`asset`, carries them on the envelope, and draws them on the optimistic item as the source's own —
-so the item is born classified and a trigger tag among them fires on arrival, on the pool's terms
-rather than as a `tag` drained behind the capture. The pool's answer carries the reservation the
-tag made *(amended 2026-09-30)*, so the capture settles as a copy that is no longer work, exactly as
-a drained `tag` does.
+**A capture may carry tags**. `capture` takes `tags` beside `text` and `asset`, carries them on the
+envelope, and draws them on the optimistic item as the source's own — so the item is born classified
+and a trigger tag among them fires on arrival, on the pool's terms rather than as a `tag` drained
+behind the capture. The pool's answer carries the reservation the tag made, so the capture settles
+as a copy that is no longer work, exactly as a drained `tag` does.
 
-**A trigger tag is an ordinary tag to this client.** `tag` is unchanged — one outbox operation, the
-same optimistic application, the same drain — and what it does at the far end is the pool's. This
-is what makes an offline tag fire: the operation that drains is a tag, so the daemon applies the
-template as it arrives and nothing has to look afterwards for tags that ought to have routed. Two
-consequences fall out and are accepted. A tag made offline **applies optimistically and may be
-refused on drain**, where the template turns out to be stale, which is a refusal the outbox already
-holds for a person; and the reservation it makes reaches the cache with the pool's answer to the tag,
-which carries it *(amended 2026-09-28)*. Until the drain the optimistic copy is still work, as it
-would be for any tag.
+**A trigger tag is an ordinary tag to this client.** `tag` is what it is for any tag — one outbox
+operation, the same optimistic application, the same drain — and what it does at the far end is the
+pool's. This is what makes an offline tag fire: the operation that drains is a tag, so the daemon
+applies the template as it arrives and nothing has to look afterwards for tags that ought to have
+routed. Two consequences fall out and are accepted. A tag made offline **applies optimistically and
+may be refused on drain**, where the template turns out to be stale, which is a refusal the outbox
+already holds for a person; and the reservation it makes reaches the cache with the pool's answer to
+the tag, which carries it. Until the drain the optimistic copy is still work, as it would be for any
+tag.
 
-**A tag and a capture may carry values for what a template asks** *(added 2026-10-19,
-[ADR 63](../adr/0063-a-template-may-ask-for-an-argument-each-time-it-is-applied.md))*. `tag` takes
-them as a third argument, and the `tag` operation holds them so an offline tag drains with the
-values it was given; `capture` takes `arguments` keyed by tag, and sends only those whose tag it
-still carries, and `edit` takes them beside the tags it sends once the edit has landed. Neither changes what the operation is about or what opposes it: a `tag` still pairs
-with its `untag` on the tag alone. Whether a value fits is the pool's to say on drain, on the terms
-a stale template already is.
+**A tag and a capture may carry values for what a template asks** ([ADR
+63](../adr/0063-a-template-may-ask-for-an-argument-each-time-it-is-applied.md)). `tag` takes them as
+a third argument, and the `tag` operation holds them so an offline tag drains with the values it was
+given; `capture` takes `arguments` keyed by tag, and sends only those whose tag it still carries,
+and `edit` takes them beside the tags it sends once the edit has landed. Neither changes what the
+operation is about or what opposes it: a `tag` still pairs with its `untag` on the tag alone.
+Whether a value fits is the pool's to say on drain, on the terms a stale template already is.
 
-**`untag` is where a trigger tag is not ordinary** *(added 2026-09-07)*. A tag that filed the item
-cannot be removed while what it filed still stands, so `untag` may come back refused where no other
-tag's would ([http-v1.md](http-v1.md)) — applied optimistically here like any other, and reconciled
-by the refusal the outbox holds. The client neither knows nor guesses which tags those are: what an
-item's records say is the pool's, and a client refusing a gesture the pool might allow would be
-worse than the round trip.
+**`untag` is where a trigger tag is not ordinary**. A tag that filed the item cannot be removed
+while what it filed still stands, so `untag` may come back refused where no other tag's would
+([http-v1.md](http-v1.md)) — applied optimistically here like any other, and reconciled by the
+refusal the outbox holds. The client neither knows nor guesses which tags those are: what an item's
+records say is the pool's, and a client refusing a gesture the pool might allow would be worse than
+the round trip.
 
 **A routing record says which template it came from**, in `applied`, and whether the trigger tag
 applied it. It is read like any other field of a record; it is what lets a shell offer a cancel for
 the one kind of decision nobody pressed a button for.
 
-**What a field could hold is asked, never cached** (added 2026-08-31). `describe()`'s capabilities
-are read like any destination's, but a folder's contents, a note's existence, or the tags a vault
-already uses are somebody else's state, stale the moment somebody else writes a file — answering a
-folder listing from disk while offline would be the client claiming something it cannot know. So
+**What a field could hold is asked, never cached**. `describe()`'s capabilities are read like any
+destination's, but a folder's contents, a note's existence, or the tags a vault already uses are
+somebody else's state, stale the moment somebody else writes a file — answering a folder listing
+from disk while offline would be the client claiming something it cannot know. So
 `DestinationsApi.candidates()` is a bare passthrough that goes nowhere near the store, and whoever
 asked holds the answer for exactly as long as they keep it, which in the shell is the life of an
 open composer and no longer. Out of reach is out of reach: a refusal reads as unavailable rather
@@ -713,13 +697,13 @@ withdrawn ([core.md](core.md#the-queue)), never stored, so a client that assumed
 returns an item would show work that the pool still considers done. The client asks rather than
 assumes.
 
-**Withdrawing and reinstating settle the item from the pool's own copy** (added 2026-10-26). Either
-one moves the item's routing summary, its tags (a trigger tag comes off or goes back on) and when
-it was processed, all at once, so the client reads the item again after the answer and places it
-where it now belongs rather than folding the change in by hand. That read, and the one after a
-cancel, is a [read-back](#how-the-cache-is-written). A summary the client works out
-from records leaves withdrawn ones out, as the pool's does. `presence` is a passthrough, asked
-every time and kept by nothing: its answer is about the destination now.
+**Withdrawing and reinstating settle the item from the pool's own copy**. Either one moves the
+item's routing summary, its tags (a trigger tag comes off or goes back on) and when it was
+processed, all at once, so the client reads the item again after the answer and places it where it
+now belongs rather than folding the change in by hand. That read, and the one after a cancel, is a
+[read-back](#how-the-cache-is-written). A summary the client works out from records leaves withdrawn
+ones out, as the pool's does. `presence` is a passthrough, asked every time and kept by nothing: its
+answer is about the destination now.
 
 **A decision is folded into the held item's routing summary as well.** The pool answers the record
 it wrote, so the cached copy is brought up to what a re-read would say at that moment — one more
@@ -728,52 +712,51 @@ and the template it was made from added on the same terms.
 Without it the item stays in the feed drawn as though it had been nowhere until something happened
 to re-read it, which is exactly the row a person just acted on.
 
-**Arrival is observed only while the client is watched** *(amended 2026-09-28)*. A record that
-answered pending and lands later leaves the pool's summary at `pending: 0` and the client's saying
-otherwise, until the item is read again. The client does not poll, but the action log does announce
-it: a watched client reads the item again on `routed`, and on `delivery-held` as on `template-fired`
-([the action log](#the-action-log)). An
-unwatched one does not, so a row can still say a delivery is outstanding after it has arrived, and
-no row ever claims an arrival that did not happen — which is the direction to be wrong in.
+**Arrival is observed only while the client is watched**. A record that answered pending and lands
+later leaves the pool's summary at `pending: 0` and the client's saying otherwise, until the item is
+read again. The client does not poll, but the action log does announce it: a watched client reads
+the item again on `routed`, and on `delivery-held` as on `template-fired` ([the action
+log](#the-action-log)). An unwatched one does not, so a row can still say a delivery is outstanding
+after it has arrived, and no row ever claims an arrival that did not happen — which is the direction
+to be wrong in.
 
-**The tags in use are a read cache, on the destinations' terms.** A client holds what
-`GET /v1/tags` last answered and completes from it, so completion costs nothing per keystroke and
-survives the pool going out of reach **and the session ending**. It is not an outbox operation and it is
-not a vocabulary: classification drains offline as it always did, and a tag nobody has used yet is
+**The tags in use are a read cache, on the destinations' terms.** A client holds what `GET /v1/tags`
+last answered and completes from it, so completion costs nothing per keystroke and survives the pool
+going out of reach **and the session ending**. It is not an outbox operation and it is not a
+vocabulary: classification drains offline whatever the list holds, and a tag nobody has used yet is
 written by typing it. The list is read again once classification reaches the pool — a tag or an
-untag, and a capture, an edit or a batch that carries one *(2026-11-23)*, since any of them changes
-what is in use — **once per drain rather than once per operation**, so a
-backlog of eight tags asks one question. The pool having just answered is what says it is reachable.
-A list held from before the pool counted unprocessed carriers is read back with each tag's items
-standing in for them, the most there can be, so the queue still offers the tag until the pool is
-asked again.
+untag, and a capture, an edit or a batch that carries one, since any of them changes what is in use
+— **once per drain rather than once per operation**, so a backlog of eight tags asks one question.
+The pool having just answered is what says it is reachable. A list held from before the pool counted
+unprocessed carriers is read back with each tag's items standing in for them, the most there can be,
+so the queue still offers the tag until the pool is asked again.
 
-**The cached lists hold the pool's order** *(2026-12-05)*. The tags in use, the destinations and
-the templates are held as `GET` last answered them, which is by frecency
+**The cached lists hold the pool's order**. The tags in use, the destinations and the templates are
+held as `GET` last answered them, which is by frecency
 ([http-v1.md](http-v1.md#lists-a-person-picks-from)), and are never sorted again here. The order is
 the last read's, so it is as stale as the list. A reader wanting name order sorts what it holds
 rather than reading again: one cached copy per list, not one per order. `remembered` is cached by
 nothing, and passes `by` through.
 
-**The sources in use are not cached at all** *(2026-09-07)*. `sources.inUse()` is a plain read of
-`GET /v1/sources` every time, answering nothing when the pool is out of reach. It is the one read
-where a remembered answer would be worse than none: what a settings screen asks it for is whether
-a source has gone quiet, and a list from an hour ago cannot say.
+**The sources in use are not cached at all**. `sources.inUse()` is a plain read of `GET /v1/sources`
+every time, answering nothing when the pool is out of reach. It is the one read where a remembered
+answer would be worse than none: what a settings screen asks it for is whether a source has gone
+quiet, and a list from an hour ago cannot say.
 
-**What the pool takes on disk is not cached either** *(2026-10-12)*. `storage.read()` is a plain
-read of `GET /v1/storage` every time, `storage.measure()` asks the daemon to walk, and
-`storage.reclaim()` fires the reclaim; none of the three is an outbox operation and none holds
-anything. The daemon already remembers the measurement and says when it took it, so a copy here
-would be a third answer to one question — and the cheap half is a fact about a disk this moment,
-which nothing can be remembered about. A pool out of reach answers nothing rather than a figure from
-before: a measurement is reported with its instant or not at all. Firing a reclaim is a decision
-about now, like routing, and cannot be replayed from an outbox later.
+**What the pool takes on disk is not cached either**. `storage.read()` is a plain read of `GET
+/v1/storage` every time, `storage.measure()` asks the daemon to walk, and `storage.reclaim()` fires
+the reclaim; none of the three is an outbox operation and none holds anything. The daemon already
+remembers the measurement and says when it took it, so a copy here would be a third answer to one
+question — and the cheap half is a fact about a disk this moment, which nothing can be remembered
+about. A pool out of reach answers nothing rather than a figure from before: a measurement is
+reported with its instant or not at all. Firing a reclaim is a decision about now, like routing, and
+cannot be replayed from an outbox later.
 
-**The read caches are read back on start** (2026-08-25, extended 2026-09-07). The store holds the
-tags, the destinations and the routing templates as it holds the items and the outbox, written
-whole as each list is answered, so a client opened cold against an unreachable pool completes from
-what it last read, can still name where things go, and can still offer the templates that file
-things there ([the ports](#the-ports--the-seam-for-offline)).
+**The read caches are read back on start**. The store holds the tags, the destinations and the
+routing templates as it holds the items and the outbox, written whole as each list is answered, so a
+client opened cold against an unreachable pool completes from what it last read, can still name
+where things go, and can still offer the templates that file things there ([the
+ports](#the-ports--the-seam-for-offline)).
 
 **The outbox is read back on start, and drains on its own.** A client reads its store into memory
 before anything is allowed to touch what was read — **hydration** — and everything that touches
@@ -784,16 +767,16 @@ missing until the operation drains. The drain runs as soon as hydration lands, s
 previous session reaches the pool without the person doing anything, and a **refused** operation
 read back stays refused: it is not re-sent and it waits for a person, which is what a refusal is.
 
-**`sending` is a lease, and an operation read back as `sending` is attempted again once it
-lapses** (2026-09-17, [ADR 48](../adr/0048-an-operation-is-leased-for-sending.md); before that,
-on every start). `sending` says a process is sending it, and that process may be gone — or may be
-another one over the same store, still going. So the state carries `until`: a drain leaves a
-`sending` whose `until` is ahead alone, and takes up one whose `until` is past or absent. The lease is a minute. Every operation is idempotent under an id minted before it was first
-sent, which is what makes the second attempt safe — the pool answers the first one's identity
-either way. The cost is that an operation whose request did land, and whose answer was lost with
-the process, is sent twice; the pool's answer to the second is the same as to the first. **The
-acquire is the store's**: `leaseOperation` takes an operation up atomically, so two processes
-reaching for the same pending one in the same instant get one answer between them.
+**`sending` is a lease, and an operation read back as `sending` is attempted again once it lapses**
+([ADR 48](../adr/0048-an-operation-is-leased-for-sending.md)). `sending` says a process is sending
+it, and that process may be gone — or may be another one over the same store, still going. So the
+state carries `until`: a drain leaves a `sending` whose `until` is ahead alone, and takes up one
+whose `until` is past or absent. The lease is a minute. Every operation is idempotent under an id
+minted before it was first sent, which is what makes the second attempt safe — the pool answers the
+first one's identity either way. The cost is that an operation whose request did land, and whose
+answer was lost with the process, is sent twice; the pool's answer to the second is the same as to
+the first. **The acquire is the store's**: `leaseOperation` takes an operation up atomically, so two
+processes reaching for the same pending one in the same instant get one answer between them.
 
 **A drain reads the store back before reaching for what it hydrated.** What this client enqueued is
 its own; what it read out of the store is whatever the store says now — gone, because another
@@ -802,40 +785,38 @@ lease lapses, at which point the client drains again on its own; or enqueued by 
 since, and taken up. This is what lets a client that is not the one the person typed into drain
 their capture.
 
-**What another process landed is read back when it leaves** *(2026-12-12)*. An entry this client
-did not land — gone from the store when a drain reads it back, or gone when its lease is asked for
-— leaves the outbox with an answer drawn only in the process that sent it. So the items it is
-about are read from the pool, every item a drain's departures name together in as few requests as
-the pool allows, a hundred ids to one ([http-v1.md](http-v1.md#items)), asked at once and read back
-only once every one has answered, and the answer is a
-[read-back](#how-the-cache-is-written): a trigger
-tag another tab sent takes the row it filed off this tab's queue, rather than leaving it until the
-queue is next read. A read that fails leaves the cache as it stands.
+**What another process landed is read back when it leaves**. An entry this client did not land —
+gone from the store when a drain reads it back, or gone when its lease is asked for — leaves the
+outbox with an answer drawn only in the process that sent it. So the items it is about are read from
+the pool, every item a drain's departures name together in as few requests as the pool allows, a
+hundred ids to one ([http-v1.md](http-v1.md#items)), asked at once and read back only once every one
+has answered, and the answer is a [read-back](#how-the-cache-is-written): a trigger tag another tab
+sent takes the row it filed off this tab's queue, rather than leaving it until the queue is next
+read. A read that fails leaves the cache as it stands.
 
-**An operation is held in state at once, and a drain waits for its write** (2026-09-17). Two
-things read the outbox in state: an enqueue, to find what it opposes, and a drain, to find what to
-send. Holding the entry only once the store has it would hide it from an opposing enqueue arriving
-during the write, and both would be written and sent. Handing it to a drain before the store has it
-would fail the lease, which reads as *another process holds this* and drops from state what only
-this process has. So the entry is held before it is written, and a drain that has taken it up
-waits for the write to land before it asks the store for the lease; a drop waits the same way, so
-a cancelled operation's late write cannot bring it back.
+**An operation is held in state at once, and a drain waits for its write**. Two things read the
+outbox in state: an enqueue, to find what it opposes, and a drain, to find what to send. Holding the
+entry only once the store has it would hide it from an opposing enqueue arriving during the write,
+and both would be written and sent. Handing it to a drain before the store has it would fail the
+lease, which reads as *another process holds this* and drops from state what only this process has.
+So the entry is held before it is written, and a drain that has taken it up waits for the write to
+land before it asks the store for the lease; a drop waits the same way, so a cancelled operation's
+late write cannot bring it back.
 
-**An operation is the outbox's own copy from the moment it is enqueued** (2026-10-28). It is
-copied before anything is applied, so a caller that changes what it handed over changes nothing
-queued. What cannot be copied, such as a shell's reactive proxy, is refused at the enqueue with the
-cache untouched, rather than left to whichever store fails to hold it. A directory store would
-have written a proxy out as JSON without complaint.
+**An operation is the outbox's own copy from the moment it is enqueued**. It is copied before
+anything is applied, so a caller that changes what it handed over changes nothing queued. What
+cannot be copied, such as a shell's reactive proxy, is refused at the enqueue with the cache
+untouched, rather than left to whichever store fails to hold it. A directory store would have
+written a proxy out as JSON without complaint.
 
-**An operation the store could not hold was never made** (2026-10-28). Where the write of a fresh
-entry fails, its effect on the cache is reversed — back to the answer it was drawn over again, where
-an answer about its item landed during the write *(2026-12-12)* — it leaves the outbox, and the
-mutation throws, so
-the caller still holds what it was making and decides what to do with it — a capture's draft is
-kept, and the bytes it attached are the caller's to let go of. Nothing is sent: a drain that took
-it up during the write finds no lease to take and drops it. One an opposing enqueue cancelled during
-the write is not reversed a second time; the opposing one has already settled the cache. This rests
-on the store's half: a `writeOperation` that rejects leaves what was held as it was.
+**An operation the store could not hold was never made**. Where the write of a fresh entry fails,
+its effect on the cache is reversed — back to the answer it was drawn over again, where an answer
+about its item landed during the write — it leaves the outbox, and the mutation throws, so the
+caller still holds what it was making and decides what to do with it — a capture's draft is kept,
+and the bytes it attached are the caller's to let go of. Nothing is sent: a drain that took it up
+during the write finds no lease to take and drops it. One an opposing enqueue cancelled during the
+write is not reversed a second time; the opposing one has already settled the cache. This rests on
+the store's half: a `writeOperation` that rejects leaves what was held as it was.
 
 **A store that cannot be read leaves a cold client, not a dead one, and says so.** Each collection
 is read on its own, so a cache that fails does not also cost the outbox — the one thing whose loss
@@ -844,34 +825,35 @@ swallowed, through a seam the shell wires (`onError`); nothing is written over a
 failed to read, so the next successful start finds it intact. The same seam carries a cache write
 that did not land, which is still dropped rather than allowed to stop the writes after it.
 
-**A refusal with nothing to reverse is settled from the pool** (2026-08-25,
-[ADR 24](../adr/0024-a-refusal-after-a-restart-is-settled-from-the-pool.md)). A reversal is a
-closure made when the operation was applied, and an operation read back from the store has none. So
-where a refusal cannot be rolled back the client re-reads the item, and the answer is a
+**A refusal with nothing to reverse is settled from the pool** ([ADR
+24](../adr/0024-a-refusal-after-a-restart-is-settled-from-the-pool.md)). A reversal is a closure
+made when the operation was applied, and an operation read back from the store has none. So where a
+refusal cannot be rolled back the client re-reads the item, and the answer is a
 [read-back](#how-the-cache-is-written) — an item the pool does not have is forgotten, which is what
 a refused capture needs. A refused operation is not one still to send, so the answer replaces what
-it drew unless another operation on the item is still waiting, whose own answer then settles it. The re-read is safe because a refusal means the pool answered, so it is reachable
-exactly when it is needed.
+it drew unless another operation on the item is still waiting, whose own answer then settles it. The
+re-read is safe because a refusal means the pool answered, so it is reachable exactly when it is
+needed.
 
 **Draining and reconciliation.** An operation is applied optimistically, then confirmed against the
 pool's answer:
 
-- On success the client replaces its optimistic state with what the pool returned, and draws what
-  is still to send about the item over it again ([how the cache is written](#how-the-cache-is-written)).
-  The pool is authoritative; the optimistic copy was a guess held only until the truth arrived. **A guess the
-  pool answered differently is reversed first** (added 2026-08-17): an `edit` is drawn as an
-  amendment, and where the pool recorded a revision the amendment is undone before the revision
-  takes its place — otherwise the original would keep content it never carried.
+- On success the client replaces its optimistic state with what the pool returned, and draws what is
+  still to send about the item over it again ([how the cache is
+  written](#how-the-cache-is-written)). The pool is authoritative; the optimistic copy was a guess
+  held only until the truth arrived. **A guess the pool answered differently is reversed first**: an
+  `edit` is drawn as an amendment, and where the pool recorded a revision the amendment is undone
+  before the revision takes its place — otherwise the original would keep content it never carried.
 - On a **refusal** ([http-v1.md](http-v1.md#errors)) the client rolls the operation back and
-  surfaces the refusal. **The roll-back reverses that operation's own change and nothing else**
-  *(2026-12-12)*: a refused tag takes off its tag, a refused untag puts its tag back, a refused
-  archive or unarchive puts back the archive state, and a refused edit puts back the words it
-  replaced, each on the copy as it stands then. A second operation on the same item, drawn after
-  the refused one and still to send, stays drawn: a later edit's words stay, and a row archived
-  again since stays off the queue. Two refused edits leave the words the pool holds, not the
-  first refused edit's. Core reports facts, not sentences; rendering the message is the client's.
-  A body the daemon could not read, `malformed-envelope`, is said by the first field its `issues`
-  name — `name is empty` — whatever the request was *(2026-11-03; it said every one was a capture)*.
+  surfaces the refusal. **The roll-back reverses that operation's own change and nothing else**: a
+  refused tag takes off its tag, a refused untag puts its tag back, a refused archive or unarchive
+  puts back the archive state, and a refused edit puts back the words it replaced, each on the copy
+  as it stands then. A second operation on the same item, drawn after the refused one and still to
+  send, stays drawn: a later edit's words stay, and a row archived again since stays off the queue.
+  Two refused edits leave the words the pool holds, not the first refused edit's. Core reports
+  facts, not sentences; rendering the message is the client's. A body the daemon could not read,
+  `malformed-envelope`, is said by the first field its `issues` name — `name is empty` — whatever
+  the request was.
 - Operations against one item drain **in order**, so a `tag` never overtakes the `capture` that
   created its item.
 
@@ -886,68 +868,68 @@ triage. The cost is client clock skew, accepted because a pool is one person's, 
 own devices, and the clocks ordinarily agreed. *This pins [sync.md](sync.md)'s open question about
 the last-write-wins clock; the wire that carries the stamp is that spec's to define.*
 
-**A tag may be recalled** *(2026-11-03)*. `recall(item, tag)` takes back a `tag` of that item
-nothing has started sending, reversing what it drew, as an opposing operation would; one already
-on its way is waited for, so whatever the caller sends next reaches the pool behind it. A shell
-calls it before calling off a route it put a trigger tag beside.
+**A tag may be recalled**. `recall(item, tag)` takes back a `tag` of that item nothing has started
+sending, reversing what it drew, as an opposing operation would; one already on its way is waited
+for, so whatever the caller sends next reaches the pool behind it. A shell calls it before calling
+off a route it put a trigger tag beside.
 
 ### Editing and the hand-over seal
 
 A capture is the client's own until it reaches the pool, and immutable once it does
 ([core.md](core.md#editing)). The client draws the line exactly where core does:
 
-- **Before hand-over the draft is the shell's** *(amended 2026-08-17)*. The person edits it freely
-  and may discard it, and nothing ever happened — but it is a **draft in the compose surface**,
-  not a `capture` operation waiting in the outbox. This clause used to place that window in the
-  outbox, and there is no such window: every mutation drains, so a capture is claimed and sent in
-  the turn it is enqueued. Nor does being offline make one, since an attempt that failed at the
-  socket cannot be told from a lost response — which is the very case the seal exists for. So the
-  outbox never holds a capture that may still be rewritten, and the client offers no free edit of
-  one.
+- **Before hand-over the draft is the shell's**. The person edits it freely and may discard it, and
+  nothing ever happened — but it is a **draft in the compose surface**, not a `capture` operation
+  waiting in the outbox. The outbox has no such window: every mutation drains, so a capture is
+  claimed and sent in the turn it is enqueued. Nor does being offline make one, since an attempt
+  that failed at the socket cannot be told from a lost response — which is the very case the seal
+  exists for. So the outbox never holds a capture that may still be rewritten, and the client offers
+  no free edit of one.
 - **Hand-over seals it.** The moment the operation is sent — the `POST`, not the `201` — the
   capture must be treated as accepted, even before the response arrives
   ([core.md](core.md#editing)). A capture is id-addressed and idempotent, so a dropped *response*
   may hide a capture the pool already holds; re-sending an edited body under the same id is
   refused `capture-id-conflict` ([http-v1.md](http-v1.md#errors)). Editing after hand-over is
   therefore unsafe, and the client does not offer it as a free edit.
-- **After the seal, an edit is a domain edit.** The client sends an `edit` and lets the pool
-  decide its shape: an in-place amendment while the item is unprocessed, a revision once it is
-  routed or archived
-  ([ADR 21](../adr/0021-an-item-is-editable-until-it-is-processed.md)), a refusal `not-head` once
-  it has been revised, which the edit belongs to instead
-  ([ADR 64](../adr/0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md)), and an amendment still
-  where all that routed it is a reservation nothing has tried
-  ([ADR 53](../adr/0053-a-reservation-nothing-has-tried-does-not-seal-a-capture.md)). *Amended
-  2026-08-24, and again 2026-09-30*: `archived`, `routing` and `revisedInto` ride on the item it
-  holds, but another client may have routed that item since the last read, and whether a
-  reservation has been tried is the delivery's state, which the item does not carry. So the client
-  cannot predict the outcome, treats amend-versus-revise as the pool's call, and reconciles to
-  whatever the ack recorded.
-- **An edit may carry tags that wait for it** *(added 2026-09-30)*. `edit` takes an optional
-  `tags`, drawn on the item at once and sent only once the edit has landed, each as an ordinary
-  `tag` operation, to the item the pool amended or to the revision it made instead: whichever now
-  says the new words. The outbox sends one item's operations in order but moves past one that
-  fails, so a trigger tag queued beside an edit could fire on the words it replaced. A refused
-  edit takes its tags with it, never sent; a parked one keeps them waiting behind it. The optimistic view may show an amendment and settle into a revision; the client shows
-  the reconciled result, not its guess.
-- **An edit carries a source identity**, as a capture does, and the same one on every retry of
-  that edit. This is what makes a retried edit idempotent: the pool matches a revision for replay
-  exactly as it matches a capture, so a lost response costs a duplicate revision only if the client
-  mints a fresh id for the resend. The **source is the channel the new words came in through** —
-  the caller's, named per edit, the same vocabulary its captures use — rather than the source of
-  the item being edited, which did not make this edit. Nothing about an edit needs a channel of its
-  own: what distinguishes one source from another is the policy attached to it, and a rewrite
-  through a given channel wants the policy that channel already has. That it was an edit is
-  `revisionOf`, which says so without spending an identity on it. Its own id for the edit is minted
-  with the operation and carried on it, and survives a reload with the operation (2026-08-25), so a
-  retry after a restart claims the identity the first attempt did and the pool answers one revision.
-- **An edit may change what is attached** *(added 2026-09-18)*. The payload an edit carries names
-  whatever assets it names, and the drain uploads any the pool has never seen before it sends the
-  edit — which is what an edit of a picture captured offline already needed. Beside `saying`,
-  `attached` names what an edit carries: an ordered list of assets, written into slots `000`,
-  `001`, … afresh, so an item still carrying the shell's old `image` slot is renumbered by the edit
-  that next touches it. *(Amended 2026-10-07: the client kept one picture slot, `picture` and
-  `pictured`, until then.)*
+- **After the seal, an edit is a domain edit.** The client sends an `edit` and lets the pool decide
+  its shape: an in-place amendment while the item is unprocessed, a revision once it is routed or
+  archived ([ADR 21](../adr/0021-an-item-is-editable-until-it-is-processed.md)), a refusal
+  `not-head` once it has been revised, which the edit belongs to instead ([ADR
+  64](../adr/0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md)), and an
+  amendment still where all that routed it is a reservation nothing has tried ([ADR
+  53](../adr/0053-a-reservation-nothing-has-tried-does-not-seal-a-capture.md)). `archived`,
+  `routing` and `revisedInto` ride on the item it holds, but another client may have routed that
+  item since the last read, and whether a reservation has been tried is the delivery's state, which
+  the item does not carry. So the client cannot predict the outcome, treats amend-versus-revise as
+  the pool's call, and reconciles to whatever the ack recorded.
+- **Two edits of one item are two operations**, drained in order, and the pool decides what each one
+  is — the second may amend what the first amended; where the first made a revision, the second
+  names an item that is no longer the head and is refused `not-head`. They are never
+  coalesced: that would mint one identity for words written twice and lose whichever answer the pool
+  gave the first, and a queue that drains slowly does not make that better.
+- **An edit may carry tags that wait for it**. `edit` takes an optional `tags`, drawn on the item at
+  once and sent only once the edit has landed, each as an ordinary `tag` operation, to the item the
+  pool amended or to the revision it made instead: whichever now says the new words. The outbox
+  sends one item's operations in order but moves past one that fails, so a trigger tag queued beside
+  an edit could fire on the words it replaced. A refused edit takes its tags with it, never sent; a
+  parked one keeps them waiting behind it. The optimistic view may show an amendment and settle into
+  a revision; the client shows the reconciled result, not its guess.
+- **An edit carries a source identity**, as a capture does, and the same one on every retry of that
+  edit. This is what makes a retried edit idempotent: the pool matches a revision for replay exactly
+  as it matches a capture, so a lost response costs a duplicate revision only if the client mints a
+  fresh id for the resend. The **source is the channel the new words came in through** — the
+  caller's, named per edit, the same vocabulary its captures use — rather than the source of the
+  item being edited, which did not make this edit. Nothing about an edit needs a channel of its own:
+  what distinguishes one source from another is the policy attached to it, and a rewrite through a
+  given channel wants the policy that channel already has. That it was an edit is `revisionOf`,
+  which says so without spending an identity on it. Its own id for the edit is minted with the
+  operation and carried on it, and survives a reload with the operation, so a retry after a restart
+  claims the identity the first attempt did and the pool answers one revision.
+- **An edit may change what is attached**. The payload an edit carries names whatever assets it
+  names, and the drain uploads any the pool has never seen before it sends the edit — which is what
+  an edit of a picture captured offline already needed. Beside `saying`, `attached` names what an
+  edit carries: an ordered list of assets, written into slots `000`, `001`, … afresh, so an item
+  still carrying the shell's old `image` slot is renumbered by the edit that next touches it.
 
 ### Source identity
 
@@ -969,16 +951,16 @@ the moment of capture.
 before anything is sent. Attaching is a store write, not a request: it costs no round trip and
 nothing about it needs the pool to be there ([ADR 22](../adr/0022-the-uploader-mints-the-asset-id.md)).
 
-**A file larger than the pool takes is refused at attach** *(2026-10-07)*, in the pool's own words —
-`asset-too-large`, with its `max` — and nothing is held. The client reads the limit from
-`GET /v1/assets/limits` once the session is known to be signed in, or known to need no signing in:
-a `401` from anywhere reads as a session that lapsed, so the limit is never asked of a pool that
-would answer one. It is forgotten when the session ends and when the pool identity changes, and
-read again after; an answer to a question asked before it was forgotten is not kept. It is held in
-memory, so a client that has not reached the pool since it started attaches anything, and the
-drain's `413` stays the backstop. `refuses(file)` answers the same refusal without attaching, for a
-shell that holds a file before the capture that attaches it, and `detach(asset)` lets go of bytes
-attached for a capture that was then never made — bytes an operation still names are left to it.
+**A file larger than the pool takes is refused at attach**, in the pool's own words —
+`asset-too-large`, with its `max` — and nothing is held. The client reads the limit from `GET
+/v1/assets/limits` once the session is known to be signed in, or known to need no signing in: a
+`401` from anywhere reads as a session that lapsed, so the limit is never asked of a pool that would
+answer one. It is forgotten when the session ends and when the pool identity changes, and read again
+after; an answer to a question asked before it was forgotten is not kept. It is held in memory, so a
+client that has not reached the pool since it started attaches anything, and the drain's `413` stays
+the backstop. `refuses(file)` answers the same refusal without attaching, for a shell that holds a
+file before the capture that attaches it, and `detach(asset)` lets go of bytes attached for a
+capture that was then never made — bytes an operation still names are left to it.
 
 **The drain sends the pair**: the bytes under the id the envelope already names, then the envelope.
 The `edit` handler does the same, a revision being an ordinary capture whose payload may name an
@@ -1010,24 +992,26 @@ is a pointer at something on disk, and a capture that has not drained may outliv
 that has moved fails at the moment it is attached, in front of the person who knows what happened,
 rather than at a drain that is nobody's business to watch.
 
-**Attaching without capturing leaves bytes nothing will claim.** A shell that mints one and then
-loses interest is holding bytes with no operation behind them, and nothing sweeps them; the
-compose row therefore attaches and captures in the same gesture. A shell that wants a longer-lived
-draft needs an answer to this, and does not have one. *(2026-09-22: the web shell's capture box
-keeps a draft of its words and tags and nothing else — the attachments are held in memory until the
-button — which is why it still has none.)
+**Attaching without capturing leaves bytes nothing will claim.** A shell that attaches and then
+loses interest is holding bytes with no operation behind them, until `detach` lets go of them or a
+start past the grace window reclaims them ([below](#the-ports--the-seam-for-offline)), so a draft
+that kept attached bytes across a restart could lose them. The compose row therefore attaches and
+captures in the same gesture. The web shell's capture box keeps a draft of its words, its tags and
+the values given for what a template asks, and holds its files in memory, unattached, until the
+button: they survive the box being drawn again and not the page, except a shared file, which the
+service worker's cache keeps until the draft lets go of it.
 
 **Closing a client does not revoke the URLs it minted.** They go when the bytes do, and a page that
 goes away takes its own with it — so the leak is bounded by one session. A shell that builds a
 second client over one store leaks the first one's set; that is worth knowing before a shell starts
 doing it often.
 
-**Two clients over one store is a supported arrangement** (2026-09-17,
-[ADR 48](../adr/0048-an-operation-is-leased-for-sending.md)). Each drains what it finds, an
-operation is sent once between them because sending it is a lease the store hands to one asker,
-and one that a process died holding is taken up by the next once the lease lapses. What one
-enqueues, the other sends if it gets there first; what one lands, the other drops. Neither sees the
-other's cache writes until it next starts.
+**Two clients over one store is a supported arrangement** ([ADR
+48](../adr/0048-an-operation-is-leased-for-sending.md)). Each drains what it finds, an operation is
+sent once between them because sending it is a lease the store hands to one asker, and one that a
+process died holding is taken up by the next once the lease lapses. What one enqueues, the other
+sends if it gets there first; what one lands, the other drops. Neither sees the other's cache writes
+until it next starts.
 
 ### The ports — the seam for offline
 
@@ -1037,7 +1021,7 @@ discipline ([ADR 8](../adr/0008-adapters-are-in-process-and-wired-by-the-host.md
 
 - **`Transport`** — how the client reaches `/v1`. A same-origin `fetch` in the web SPA; whatever a
   native shell binds. The client speaks the HTTP surface through it and knows nothing of the
-  origin, the proxy, or a credential a shell might one day carry. **Including where an asset's bytes
+  origin and the proxy; a credential is the transport's, an access token sent as a bearer header. **Including where an asset's bytes
   are**: an `<img>` fetches for itself and carries no header the transport would add, so the URL is
   the port's answer rather than one the client concatenates. A shell that is not a browser on the
   pool's origin — a native build, or a browser pointed at an authenticated remote daemon — answers it
@@ -1048,22 +1032,21 @@ discipline ([ADR 8](../adr/0008-adapters-are-in-process-and-wired-by-the-host.md
 
 A third, optional, is not a port so much as a drain: **`onError`**, where a failure with no caller
 waiting on it goes — a collection that could not be read, a cache write that did not land. Unwired,
-these are swallowed as they always were; what a shell does with one is the shell's.
+these are swallowed; what a shell does with one is the shell's.
 
-**The store answers for every collection the client holds** (2026-08-25), one typed method per
-concern rather than one opaque blob: the outbox an operation at a time — and **leased** an
-operation at a time, atomically, since that is the one write two processes may race on — the
-cached items in batches, the tags in use and the destinations each replaced whole as the pool answers them, the
-**pool identity** the cache describes, and an asset's blob. **The local URL for a blob is the
-store's answer, not the client's** — the same reason `assetUrl` sits on the transport. A browser
-adapter mints an object URL and owns revoking it; a shell that is not a browser answers
-differently. Every method is asynchronous even where an in-memory adapter answers instantly, so a
-durable one is a drop-in.
+**The store answers for every collection the client holds**, one typed method per concern rather
+than one opaque blob: the outbox an operation at a time — and **leased** an operation at a time,
+atomically, since that is the one write two processes may race on — the cached items in batches, the
+tags in use and the destinations each replaced whole as the pool answers them, the **pool identity**
+the cache describes, and an asset's blob. **The local URL for a blob is the store's answer, not the
+client's** — the same reason `assetUrl` sits on the transport. A browser adapter mints an object URL
+and owns revoking it; a shell that is not a browser answers differently. Every method is
+asynchronous even where an in-memory adapter answers instantly, so a durable one is a drop-in.
 
-**It also says which blobs it holds, and when it wrote them** *(2026-10-11)*: `blobs()`, for the
-one reader that reasons about bytes nothing names. The write time is the store's own and never the
-file's, whose mtime belongs to whatever was picked; an adapter that recorded none before answers
-one in the distant past, which is the safe reading for a blob written before anything asked.
+**It also says which blobs it holds, and when it wrote them**: `blobs()`, for the one reader that
+reasons about bytes nothing names. The write time is the store's own and never the file's, whose
+mtime belongs to whatever was picked; a blob an older release wrote, with no time recorded, answers
+one in the distant past, which is the safe reading for it.
 
 **The store follows the cache, written as the cache changes**, rather than something each
 path that touches an item remembers to write. Those writes are ordered, and one that fails does not
@@ -1072,34 +1055,33 @@ is reported rather than dropped in silence. **The outbox is not followed**: it i
 operation that changes it and waited on, because it is the person's un-landed work rather than a
 copy of something the pool holds.
 
-**The web shell wires the browser's own storage** (2026-08-25) and the client reads it back on
-start. *Amended 2026-08-26*: the attachment landed with it — bytes held in the store for a capture
-that has not drained, and resolved in place of a URL ([below](#an-attachment-made-offline)). The
-surfaces and reachability are described above.
+**The web shell wires the browser's own storage** and the client reads it back on start, the bytes
+of an attachment included: held in the store for a capture that has not drained, and resolved in
+place of a URL ([an attachment made offline](#an-attachment-made-offline)).
 
-**A client lets go of the bytes nothing names, once per start** *(2026-10-11)*. After hydration it
-walks what the store holds, drops every blob its outbox names and every one written inside a grace
-window, and removes the rest — reported through `onError` rather than thrown, and never delaying
-what a caller is waiting on. A client holds bytes for exactly as long as an operation names them,
-so anything else in there is what a bug or a crash left and nothing will ever claim it; the grace
-window is there because the bytes are written before the operation that names them, and two shells
-can share one store. Nothing walks periodically: a start is often enough for debris that should not
-recur.
+**A client lets go of the bytes nothing names, once per start**. After hydration it walks what the
+store holds, drops every blob its outbox names and every one written inside a grace window, and
+removes the rest — reported through `onError` rather than thrown, and never delaying what a caller
+is waiting on. A client holds bytes for exactly as long as an operation names them, so anything else
+in there is what a bug or a crash left and nothing will ever claim it; the grace window is there
+because the bytes are written before the operation that names them, and two shells can share one
+store. Nothing walks periodically: a start is often enough for debris that should not recur.
 
-**A shell outside a browser wires a directory** (2026-09-17, `@notemap/client/filesystem`). The
-adapter takes the directory and names no platform: where it is, is the shell's question. Each read
-cache and the pool identity is one file, written to a unique temporary name and renamed over the
-old one, so a reader sees the previous list or the next and never half of either. **The outbox is
-one file per operation**, named for its id — written by rename, removed by unlink, read by listing
-the directory — which is what lets two processes enqueue into one directory without either losing
-a write. A write lets the operation's lease go before the rename rather than after, so the rename
-is the one step that changes the operation: a write that fails leaves it as it was, and a
-`sending` one whose lease went with it is taken up again once that lapses. The temporary file a failed write leaves is
+**A shell outside a browser wires a directory** (`@notemap/client/filesystem`). The adapter takes
+the directory and names no platform: where it is, is the shell's question. Each read cache and the
+pool identity is one file, written to a unique temporary name and renamed over the old one, so a
+reader sees the previous list or the next and never half of either. **The outbox is one file per
+operation**, named for its id — written by rename, removed by unlink, read by listing the directory
+— which is what lets two processes enqueue into one directory without either losing a write. A write
+lets the operation's lease go before the rename rather than after, so the rename is the one step
+that changes the operation: a write that fails leaves it as it was, and a `sending` one whose lease
+went with it is taken up again once that lapses. The temporary file a failed write leaves is
 removed. A lease is an empty file made beside the operation, exclusively, so two askers get one
 answer between them; one a process died holding before it wrote `sending` through is told from one
-made a moment ago only by age, and is taken over once a lease length has passed. A blob is its bytes beside a record of the filename and the media type, written bytes
-first so the record is what says a blob is there; `blobUrl` answers a `file://` URL, which nothing
-has to revoke. The directory is made on the first write, not when the store is built.
+made a moment ago only by age, and is taken over once a lease length has passed. A blob is its bytes
+beside a record of the filename and the media type, written bytes first so the record is what says a
+blob is there; `blobUrl` answers a `file://` URL, which nothing has to revoke. The directory is made
+on the first write, not when the store is built.
 
 **A file a person can edit is a file that can be malformed**, and the adapter defends what it can.
 An operation file that does not parse is reported through `onError`, **set aside** under an
@@ -1113,7 +1095,8 @@ answers is written over it. Bytes with no record beside them are not a blob.
 **queue is the offline working set**, cached as the local source of truth a person triages against;
 a **window of the feed** accompanies it; and **asset blobs are cached lazily**, only for items in
 the queue window, because a voice memo cannot be processed offline without its audio
-([sync.md](sync.md)). What is kept and what is dropped is
+([sync.md](sync.md)); that part is not built, and the store holds only bytes this client attached.
+What is kept and what is dropped is
 [what the cache keeps](#what-the-cache-keeps). Bytes a capture of this client's own has not landed
 yet are not that: they are the person's un-landed work, like the outbox, and go when it lands.
 
@@ -1127,15 +1110,14 @@ a surface holding no rows the pool gave it is **drawn from the cache** instead o
   asked of the rows the client holds. **The feed is everything it holds.** Both rank by capture
   time, in whichever order the surface is being read, the feed by processed at where it is read
   by that, and a **filtered** one holds only what meets its filter.
-- **A page of it, until the pool answers or fails to** *(2026-11-26)*. The cache keeps hundreds of
-  items, and a shell drawing all of them on start was seconds of work on a phone for rows the first
-  page then replaced. Once a read has failed the whole of it is drawn, being all there is to read,
-  **and so it is once the pool is found out of reach** *(2026-11-27)*: a read a network swallowed
-  fails only at the request timeout, long after the probe has said the pool is not answering.
+- **A page of it, until the pool answers or fails to**. The cache keeps hundreds of items, and a
+  shell drawing all of them on start would spend seconds of work on a phone on rows the first page
+  then replaces. Once a read has failed the whole of it is drawn, being all there is to read, **and
+  so it is once the pool is found out of reach**: a read a network swallowed fails only at the
+  request timeout, long after the probe has said the pool is not answering.
 - **A cache-drawn surface is marked as one.** A shell that drew it as the pool's reading would tell
   a person that three rows means they are nearly done, so the state carries the claim and what a
-  shell draws from it is [shell.md](shell.md)'s. *(Amended 2026-08-26: it draws nothing above the
-  rows, and reads the claim to keep an unanswered surface from being drawn as an empty pool.)*
+  shell draws from it is [shell.md](shell.md)'s.
 - **Turning a surface around does not make it the client's own.** A turn throws away the position
   and the rows, and reads the new order from the start — but the surface keeps its claim on the
   pool's answer while that read is in flight, so an ordinary reorder shows an empty loading list
@@ -1143,41 +1125,39 @@ a surface holding no rows the pool gave it is **drawn from the cache** instead o
   **fails**, which is the honest reading of a surface that now holds nothing the pool gave it: it
   falls back to the cache, in the order it was turned to, and reports the failure beside it.
 - **The first page the pool answers replaces it.** A cache-drawn surface holds no position, and
-  stitching one onto a page the pool positioned would be two orders in one list. It is a
-  replacement rather than an extension, and thereafter the surface is the pool's page as it always
-  was.
+  stitching one onto a page the pool positioned would be two orders in one list. It is a replacement
+  rather than an extension, and thereafter the surface is the pool's page like any other.
 - **A read that fails leaves the surface on the cache** and reports the failure beside it. The
   surface is still the client's own, because nothing replaced it.
-- **A failure says which kind it is** *(added 2026-08-26)*: the pool refused the read, or the pool
-  did not answer it — the same line `Unreachable` and `Refused` already draw for a mutation
-  ([the outbox](#the-outbox)). They have different lifetimes. A refusal is the pool having decided,
-  and it stands until something asks again; not being answered is over the moment the pool answers,
-  which is why the surface stops reporting it on its own (below). A shell that drew them the same
-  would leave one of them on screen after it stopped being true.
+- **A failure says which kind it is**: the pool refused the read, or the pool did not answer it —
+  the same line `Unreachable` and `Refused` already draw for a mutation ([the outbox](#the-outbox)).
+  They have different lifetimes. A refusal is the pool having decided, and it stands until something
+  asks again; not being answered is over the moment the pool answers, which is why the surface stops
+  reporting it on its own (below). A shell that drew them the same would leave one of them on screen
+  after it stopped being true.
 - Nothing places an item into a cache-drawn surface. Placement by rank is for a page with a window
   ([the queue](#the-queue)); a cache-drawn surface reads the cache itself, so an arrival is in it
   by being cached at all.
 
 ### How the cache is written
 
-*(2026-12-12, [plan](../plans/done/client-cache-and-catching-up.md).)* Two things write the pool's
-answer into the cache, and they follow different rules.
+Two things write the pool's answer into the cache, and they follow different rules.
 
-- **An operation's own answer is settled.** The pool replied to something this client sent, so
-  the answer replaces the optimistic copy and the item goes onto every page it belongs on and off
-  every page it does not ([draining and reconciliation](#the-outbox)). **Every operation about the
-  item still to send is then drawn over the answer again** *(2026-12-12)*, in the order they were
-  made, each as it was drawn when made: the answer predates them, and an edit queued behind a tag
-  keeps its words when the tag lands. The same holds for a routing answer that hands back items,
-  such as a cancel of many. A refusal of one drawn again still takes back only its own change, and
-  takes the answer it was drawn over as what to go back to, not the copy it was first drawn on: an
-  archive refused after the item was archived elsewhere leaves it archived as the pool said. A batch
-  is drawn again only over the items that landed, the rest keeping what they had. What is still to
-  send includes what another process over the same store enqueued and this one read back, which
-  this process never drew itself and holds no undo for: a landing here is where it is first drawn.
-  When it leaves this outbox the items it is about are read back
-  ([the outbox](#the-outbox)), which corrects the copy. One the other process saw refused does not
-  leave — it stays, marked refused — so what it drew here stays until the item is next read.
+- **An operation's own answer is settled.** The pool replied to something this client sent, so the
+  answer replaces the optimistic copy and the item goes onto every page it belongs on and off every
+  page it does not ([draining and reconciliation](#the-outbox)). **Every operation about the item
+  still to send is then drawn over the answer again**, in the order they were made, each as it was
+  drawn when made: the answer predates them, and an edit queued behind a tag keeps its words when
+  the tag lands. The same holds for a routing answer that hands back items, such as a cancel of
+  many. A refusal of one drawn again still takes back only its own change, and takes the answer it
+  was drawn over as what to go back to, not the copy it was first drawn on: an archive refused after
+  the item was archived elsewhere leaves it archived as the pool said. A batch is drawn again only
+  over the items that landed, the rest keeping what they had. What is still to send includes what
+  another process over the same store enqueued and this one read back, which this process never drew
+  itself and holds no undo for: a landing here is where it is first drawn. When it leaves this
+  outbox the items it is about are read back ([the outbox](#the-outbox)), which corrects the copy.
+  One the other process saw refused does not leave — it stays, marked refused — so what it drew here
+  stays until the item is next read.
 - **What a read answers is a read-back** ([CONTEXT.md](../../CONTEXT.md)). The pool answered a
   question this client asked, and the answer may predate something the read did not see. It
   replaces the held copy only where nothing like that is waiting: not for an item with an
@@ -1215,10 +1195,10 @@ by anything owed to a person:
   settled here is that the answer is not "evict it under the reader".
 - The store follows the cache, so an eviction reaches it. Including one made while reading the
   store back, which is what stops it growing a session at a time.
-- **A cached item carries what it answers**, so an item with attachments now costs its resolved
-  `assets` as well — a filename, a media type, a blob name and a size per attachment. Bytes are
-  not in it; this is what the pool said the attachments are, which is what lets an offline surface
-  tell a picture from a recording without reaching for either.
+- **A cached item carries what it answers**, so an item with attachments costs its resolved `assets`
+  as well — a filename, a media type, a blob name and a size per attachment. Bytes are not in it;
+  this is what the pool said the attachments are, which is what lets an offline surface tell a
+  picture from a recording without reaching for either.
 
 Nothing warms the cache. It fills from what surfaces actually read, so an offline working set is as
 large as the person's reading made it.
@@ -1240,34 +1220,32 @@ the pool answering is the only proof of reach there is — and a **probe of `GET
 behind them. A 5xx is not evidence of reach, because the client reads one as the pool failing to
 decide rather than as an answer ([http-v1.md](http-v1.md#errors)).
 
-**The probe runs in both states, ten seconds apart** *(amended 2026-08-26; it used to run only while
-the pool was out of reach, on a backoff capped at thirty seconds)*. Out of reach it still doubles
-from a second, capped now at ten: a pool that comes back is drained by the probe that finds it, and
-half a minute of holding work that could have been sent is the cost the cap was quietly charging.
-In reach it ticks at ten seconds, because the argument that a client whose requests are answered
-has better evidence than a poll is an argument about a client being *used* — a shell left open and
-read is asking nothing, so nothing notices the daemon go away, and the mark stays wrong until
-someone acts on it. Every answered request pushes the probe out by its interval, so the used client
-still sends none: the probe fires only when nothing else has spoken for ten seconds.
+**The probe runs in both states, ten seconds apart.** Out of reach it doubles from a second, capped
+at ten: a pool that comes back is drained by the probe that finds it, and a longer cap would hold
+work that could have been sent. In reach it ticks at ten seconds, because the argument that a client
+whose requests are answered has better evidence than a poll is an argument about a client being
+*used* — a shell left open and read is asking nothing, so nothing notices the daemon go away, and
+the mark stays wrong until someone acts on it. Every answered request pushes the probe out by its
+interval, so the used client still sends none: the probe fires only when nothing else has spoken for
+ten seconds.
 
-**The mark says when it was last answered, not only whether** *(added 2026-09-02)*. Every answered
-request settles it, so the time is one a client being used carries without ever having sent a probe;
-a duration is carried only where the probe was what asked, because nothing else measures its own
-round trip. Before anything has answered the mark carries no time at all — the client starts
-optimistic, and optimism is not evidence. A surface reading only *whether* the pool answers must not
-be redrawn by a stamp that moved, which is the shell's to arrange and not the client's. **A mark with
-no time is not known yet** *(2026-11-27)*, and a shell says so by saying nothing about reach.
+**The mark says when it was last answered, not only whether**. Every answered request settles it, so
+the time is one a client being used carries without ever having sent a probe; a duration is carried
+only where the probe was what asked, because nothing else measures its own round trip. Before
+anything has answered the mark carries no time at all — the client starts optimistic, and optimism
+is not evidence. A surface reading only *whether* the pool answers must not be redrawn by a stamp
+that moved, which is the shell's to arrange and not the client's. **A mark with no time is not known
+yet**, and a shell says so by saying nothing about reach.
 
-**The probe waits three seconds, not the request timeout** *(2026-11-27,
-[plan](../plans/done/offline-first-start.md))*. A network that swallows a request rather than refusing
-it — a VPN on a phone in flight mode — leaves the client optimistic for as long as a request may
-take, and the probe at start is what finds out. Three seconds is long for `GET /v1/health` and short
-for a person looking at a shell that says nothing; a probe that runs out reads as out of reach like
-any other, and the next answer from anything puts it back. **Not on a steady tick while the pool
-answers**, which waits the request timeout: there a slow network would read as one that went away
-and came back every ten seconds, each return a drain and a read of every cached surface. On start,
-on being looked at again — a phone reopens a shell it kept rather than starting one — and while the
-pool is out of reach, the probe waits three seconds.
+**The probe waits three seconds, not the request timeout.** A network that swallows a request rather
+than refusing it — a VPN on a phone in flight mode — leaves the client optimistic for as long as a
+request may take, and the probe at start is what finds out. Three seconds is long for `GET
+/v1/health` and short for a person looking at a shell that says nothing; a probe that runs out reads
+as out of reach like any other, and the next answer from anything puts it back. **Not on a steady
+tick while the pool answers**, which waits the request timeout: there a slow network would read as
+one that went away and came back every ten seconds, each return a drain and a read of every cached
+surface. On start, on being looked at again — a phone reopens a shell it kept rather than starting
+one — and while the pool is out of reach, the probe waits three seconds.
 
 **The probe pauses while nobody is watching.** A client is told whether anyone is looking at what it
 draws ([CONTEXT.md](../../CONTEXT.md)); unwatched it asks nothing, and it asks once when it is
@@ -1280,17 +1258,17 @@ remember. Reachability is exposed for a shell to draw; the browser's `online` ev
 signal — a network exists says nothing about the daemon — and a shell may still use it as a second
 no, or as a hint to drain sooner than the backoff would.
 
-**A return that arrives inside a drain rides it** *(added 2026-08-26)*. A drain's own requests are
-evidence like any other, so an operation that sends two of them and fails on the second reports the
-pool as back and then gone again — and starting a drain for that would send the pair again at once,
-and go on doing so for as long as the pool half-answers. So a return found by a drain does not start
-another: it waits for the one already running and **reads the surfaces after it**, which is the half
-nothing else would do. A drain often notices the pool is back before the probe's next tick would, and
+**A return that arrives inside a drain rides it**. A drain's own requests are evidence like any
+other, so an operation that sends two of them and fails on the second reports the pool as back and
+then gone again — and starting a drain for that would send the pair again at once, and go on doing
+so for as long as the pool half-answers. So a return found by a drain does not start another: it
+waits for the one already running and **reads the surfaces after it**, which is the half nothing
+else would do. A drain often notices the pool is back before the probe's next tick would, and
 nothing else is coming to read the surfaces on its behalf.
 
-**And then reads the surfaces again** *(added 2026-08-26)*, after the drain rather than beside it,
-so the page the pool answers already holds what was waiting to be sent. Which surfaces, and how far,
-is not the same question for all of them:
+**And then reads the surfaces again**, after the drain rather than beside it, so the page the pool
+answers already holds what was waiting to be sent. Which surfaces, and how far, is not the same
+question for all of them:
 
 - One **drawn from the cache** is read again from the start. It holds no position to continue from,
   and the pool's first page replaces what was drawn
@@ -1356,10 +1334,10 @@ that logic out of the one place it is meant to live.
 
 ## Prior decisions
 
-- **Online-complete, offline seam only** (2026-08-17): this spec settles the online contract fully
-  and designs the ports and outbox the offline slice plugs into, but does not specify the sync
-  protocol — its wire does not exist in `/v1` yet, and specifying a contract against an undrawn wire
-  is what [sync.md](sync.md) already declines to do.
+- **The sync protocol is out of scope** (2026-08-17): this spec settles the client contract and the
+  ports and outbox it is written against, offline persistence and replay included, but does not
+  specify the sync protocol — its wire does not exist in `/v1` yet, and specifying a contract
+  against an undrawn wire is what [sync.md](sync.md) already declines to do.
 - **The queue is a scrollable list, not a walked cursor** (2026-08-17): the person scrolls a list
   of everything unprocessed and picks what to process; the interface nudges oldest-first. There is
   no skip operation and no client-held processing position — only a local, per-device scroll mark.
@@ -1373,10 +1351,9 @@ that logic out of the one place it is meant to live.
   rather than a parallel one.
 - **Free edits end at hand-over, not ack** (2026-08-17, [core.md](core.md#editing)): a capture is
   edited in place only before it is handed over; the `POST` seals it, because a dropped response can
-  hide a capture the pool already holds and re-sending an edited body is refused. *Amended
-  2026-08-17*: the pre-hand-over draft lives in the shell rather than in the outbox, because an
-  eager drain leaves no window there and a failed attempt is indistinguishable from a lost
-  response. The decision is unchanged; where the draft sits is not.
+  hide a capture the pool already holds and re-sending an edited body is refused. The pre-hand-over
+  draft lives in the shell rather than in the outbox, because an eager drain leaves no window there
+  and a failed attempt is indistinguishable from a lost response.
 - **Last-write-wins is ordered by client operation-time** (2026-08-17): the stamp the person's
   device made when they acted is the key, so an offline decision is not clobbered merely for syncing
   late. Pins [sync.md](sync.md)'s open question.
@@ -1386,11 +1363,10 @@ that logic out of the one place it is meant to live.
   before any path may touch what was read, and the operations in it are not replayed against the
   cache, which was persisted holding their effects. Gating reads as well as mutations costs a tick
   on a cold start and removes the whole class of question about what a half-read cache answers.
-- **`sending` does not survive the process that claimed it** (2026-08-25): hydration reads such an
-  operation back as pending, because a drain skips anything else and it would otherwise never be
-  sent again. Idempotence under a client-minted id is what pays for the double send. *Superseded
-  2026-09-17 by [ADR 48](../adr/0048-an-operation-is-leased-for-sending.md): `sending` is a lease,
-  and survives until it lapses.*
+- **`sending` is a lease** (2026-09-17, [ADR
+  48](../adr/0048-an-operation-is-leased-for-sending.md)): it survives the process that took it
+  until it lapses, and is then taken up again. Idempotence under a client-minted id is what pays for
+  the double send.
 - **A failed read is reported, not swallowed** (2026-08-25): per collection, so a cache that cannot
   be read does not cost the outbox, and through a seam rather than a `console` the package chose on
   a shell's behalf.
@@ -1402,20 +1378,15 @@ that logic out of the one place it is meant to live.
 - **A surface the pool has not answered for is the cache, not an empty list** (2026-08-26): the
   alternative was to keep the surfaces empty until a read lands, which is what made a durable store
   invisible to the person holding it. The cost is that a surface changes shape when the first page
-  arrives. *Amended 2026-08-26*: the shell used to name that in the register and no longer does —
-  the chrome's offline mark carries it, and what the surface holds is not by itself a thing worth
-  saying out loud ([shell.md](shell.md)).
-- **Reachability is the client's, not the transport's** (2026-08-26): the plan for this work put it
-  on the `Transport` port, on the grounds that a native shell may know it from the platform. It sits
-  in the client instead — every request already passes through the client's own api layer, which is
-  the only place that distinguishes a pool that said no from one that said nothing, and the probe is
-  a `/v1` route the client has typed. One implementation and one backoff, rather than one per
-  adapter. The argument for the port was never that a shell *could* compute it too — it is that a
-  native platform signal answers **without a round trip**, where the probe costs a request per
-  backoff tick. That is the condition to revisit under, and nothing else is. *Amended 2026-08-26*:
-  that cost is now six requests a minute while a shell is being read, which makes the condition
-  worth watching rather than merely worth stating. It is paid to a daemon on the same machine or
-  the same network, and it buys a mark that is right without being asked.
+  arrives. The chrome's offline mark carries that, and what the surface holds is not by itself a
+  thing worth saying out loud ([shell.md](shell.md)).
+- **Reachability is the client's, not the transport's** (2026-08-26): every request already passes
+  through the client's own api layer, which is the only place that distinguishes a pool that said no
+  from one that said nothing, and the probe is a `/v1` route the client has typed. One
+  implementation and one backoff, rather than one per adapter. A native platform signal would answer
+  **without a round trip**, where the probe costs six requests a minute while a shell is being read;
+  that is the condition to revisit under. The cost is paid to a daemon on the same machine or the
+  same network, and it buys a mark that is right without being asked.
 - **The cache is capped and the working set is not** (2026-08-26): a browser may evict the database
   under storage pressure anyway, so the cache is treated as a cache. What is capped is history,
   because it is the part a re-read replaces for free.
@@ -1434,24 +1405,9 @@ that logic out of the one place it is meant to live.
 - [ ] 2026-08-17 — Whether the shared client is one package or splits — a headless core and a
       Svelte-binding layer — once a second shell (Tauri) actually exists. Not decided while there is
       one shell; the seam is designed so the split is cheap if wanted.
-- [x] 2026-08-17 — The `Transport` port's shape in detail, settled with the code that first
-      implements it. *Answered 2026-08-26*: it is what it was. `ClientStore` was settled on
-      2026-08-25 by the durable adapter that first implemented it, and reachability — the one thing
-      still thought to be owed here — turned out to belong to the client rather than to the port
-      (above). The transport stays a way to reach `/v1` and to say where an asset's bytes are.
 - [ ] 2026-08-17 — Whether a shell should surface the outbox to the person — pending, draining,
       refused — as a visible list, or keep it invisible until something fails. The offline slice,
       where a drain can be long, is what forces the question.
-- [x] 2026-08-17 — How an `edit` operation still in the outbox coalesces with a later `edit` of the
-      same item, once edits can queue offline. *Answered 2026-08-26*: it does not. Two edits of one
-      item are two operations, drained in order, and the pool decides what each one is — the second
-      may amend what the first amended, or revise what it revised. Coalescing would mint one
-      identity for words written twice and lose whichever answer the pool gave the first, and
-      nothing about a queue that drains slowly makes that better.
-- [x] 2026-08-17 — **How a client reads its store back on start.** *Answered 2026-08-25*: hydration
-      runs before anything may touch what it reads, re-applies nothing, and drains as soon as it
-      lands; a refusal with no reversal to run is settled by re-reading the item
-      ([ADR 24](../adr/0024-a-refusal-after-a-restart-is-settled-from-the-pool.md)).
 - [ ] 2026-08-17 — **What a non-browser shell puts behind `Transport.assetUrl`.** The port asks the
       shell where an asset's bytes are, which is the seam; what a native shell answers with — a custom
       protocol, an object URL and the lifetime that implies, a local cache path — is for the shell that
@@ -1476,7 +1432,7 @@ that logic out of the one place it is meant to live.
 - An edit of an item that turns out to have been processed since is shown as a revision, matching
   what the pool recorded, not as the in-place amendment the client optimistically drew.
 - An amended item stays where it was drawn in the queue, and an edit retried after a lost response
-  leaves one revision rather than two — **within a session**, until the outbox survives a reload.
+  leaves one revision rather than two, across a reload as within a session.
 - Archiving is available with the pool unreachable; routing and marking-processed-by-hand are not,
   and the interface says why rather than queuing them.
 - A tag added on one device and the same tag removed on another resolve to whichever the person did

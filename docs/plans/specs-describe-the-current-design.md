@@ -114,13 +114,14 @@ the glossary lands in core.md.
 
 Depends on Phases 1 and 2.
 
-- [ ] Each spec's Phase 2 findings resolved and its dated asides taken out
-- [ ] Notes in http-v1.md that version a route ("since 2026-11-19 it also answers…") become
-      plain statements of what the route answers. The live pool constrains stored data, not the
-      HTTP surface.
-- [ ] Opus side-by-side review
-- [ ] Verify: `pnpm check` green; both baseline lines deleted
-- [ ] `git commit`, PR
+- [x] Rewritten by one Opus agent per spec from the review's findings; http-v1.md gains a
+      `### Sessions and access tokens` section for routes the spec never described _(2026-12-14)_
+- [x] Opus side-by-side review: five points, all fixed by hand, among them client.md still saying
+      the client holds no credential, and a wrong claim that a second queued edit revises a
+      revision (it is refused `not-head`) _(2026-12-14)_
+- [x] Verify: `check-docs` and prettier green; both baseline lines deleted _(2026-12-14)_
+- [x] `git commit` _(2026-12-14)_
+- [ ] PR
 
 ### Phase 6: mirror, security, sync, cli
 
