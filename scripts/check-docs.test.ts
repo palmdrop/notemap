@@ -9,6 +9,7 @@ import {
   checkAdrNumbers,
   checkDocs,
   checkLinks,
+  checkMap,
   checkPlacement,
   checkPlan,
   checkReview,
@@ -323,6 +324,50 @@ describe("checkPlacement", () => {
       ],
       [],
     );
+  });
+});
+
+describe("checkMap", () => {
+  const agents = (rows: string) =>
+    `# A\n\n## Map\n\n| Package | Owns | Start at |\n| --- | --- | --- |\n${rows}\n## Next\n`;
+  const exists = (path: string) => path === "packages/a/src/index.ts";
+
+  it("flags a package with no row", () => {
+    assert.deepEqual(
+      checkMap(
+        agents("| `packages/a` | a | `index.ts` |"),
+        ["packages/a", "apps/b"],
+        exists,
+      ).map((p) => p.message),
+      ["apps/b has no row in the map"],
+    );
+  });
+
+  it("flags a row whose package or file is gone", () => {
+    assert.deepEqual(
+      checkMap(
+        agents(
+          "| `packages/a` | a | `main.ts` |\n| `apps/gone` | g | `index.ts` |",
+        ),
+        ["packages/a"],
+        exists,
+      ).map((p) => p.message),
+      ["packages/a/src/main.ts does not exist", "apps/gone is not a package"],
+    );
+  });
+
+  it("leaves a matching map alone, and flags a missing one", () => {
+    assert.deepEqual(
+      checkMap(
+        agents("| `packages/a` | a | `index.ts` |"),
+        ["packages/a"],
+        exists,
+      ),
+      [],
+    );
+    assert.deepEqual(rules(checkMap("# A\n", ["packages/a"], exists)), [
+      "map-missing",
+    ]);
   });
 });
 

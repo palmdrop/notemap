@@ -218,6 +218,59 @@ export function checkSpec(file: string, text: string): Problem[] {
   ];
 }
 
+/** Every package has a row in AGENTS.md's map, and every row names a package and a file that exist. */
+export function checkMap(
+  agents: string,
+  packages: readonly string[],
+  exists: (path: string) => boolean,
+): Problem[] {
+  const file = "AGENTS.md";
+  const section = agents.match(/^## Map\n([\s\S]*?)(?=^## )/m)?.[1];
+  if (section === undefined) {
+    return [
+      { file, rule: "map-missing", message: "there is no `## Map` section" },
+    ];
+  }
+  const rows = [
+    ...section.matchAll(/^\|\s*`([^`]+)`\s*\|.*\|\s*`([^`]+)`\s*\|\s*$/gm),
+  ].map((match) => ({ dir: match[1]!, start: match[2]! }));
+  const problems: Problem[] = [];
+  const say = (rule: string, message: string) =>
+    problems.push({ file, rule, message });
+  for (const dir of packages) {
+    if (!rows.some((row) => row.dir === dir)) {
+      say("map-missing-package", `${dir} has no row in the map`);
+    }
+  }
+  for (const { dir, start } of rows) {
+    if (!packages.includes(dir)) {
+      say("map-stale-row", `${dir} is not a package`);
+    } else if (!exists(`${dir}/src/${start}`)) {
+      say("map-stale-row", `${dir}/src/${start} does not exist`);
+    }
+  }
+  return problems;
+}
+
+/** Every directory holding a `package.json` under `apps/`, `packages/` and `tests/`, two levels deep at most. */
+function packagesIn(root: string): string[] {
+  const below = (folder: string, depth: number): string[] =>
+    !existsSync(join(root, folder))
+      ? []
+      : readdirSync(join(root, folder), { withFileTypes: true })
+          .filter(
+            (entry) => entry.isDirectory() && entry.name !== "node_modules",
+          )
+          .flatMap((entry) => {
+            const path = `${folder}/${entry.name}`;
+            if (existsSync(join(root, path, "package.json"))) return [path];
+            return depth > 1 ? below(path, depth - 1) : [];
+          });
+  return ["apps", "packages", "tests"]
+    .flatMap((folder) => below(folder, 2))
+    .sort();
+}
+
 export function checkAdrNumbers(files: readonly string[]): Problem[] {
   const byNumber = new Map<string, string[]>();
   for (const file of files) {
@@ -356,6 +409,13 @@ export function checkDocs(
       existsSync(join(root, index)) ? read(index) : undefined,
     ),
   );
+  if (existsSync(join(root, "AGENTS.md"))) {
+    problems.push(
+      ...checkMap(read("AGENTS.md"), packagesIn(root), (path) =>
+        existsSync(join(root, path)),
+      ),
+    );
+  }
   const linked = [
     ...markdownUnder(root, "docs"),
     ...["AGENTS.md", "README.md", "CONTEXT.md"].filter((file) =>

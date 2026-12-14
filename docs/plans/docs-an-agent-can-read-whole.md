@@ -97,18 +97,18 @@ Depends on nothing.
 
 Depends on nothing.
 
-- [ ] A section listing each package and app: one line saying what it owns, plus its entry file.
-      There are 21 of them, plus 4 under `tests/`.
-- [ ] The two main flows, one line each:
-      capture → tag → fire → job → delivery → destination;
-      shell → client → HTTP route → core.
-      Words from CONTEXT.md.
-- [ ] At most about 35 lines. AGENTS.md is loaded into every session.
-- [ ] `check-docs`: every directory with a `package.json` under `apps/`, `packages/` and `tests/`
-      appears in the map, and every entry file the map names exists
-- [ ] Test: a package missing from the map fails, and a stale entry file fails
-- [ ] Verify: `pnpm check-docs` green; the tests fail with the rule reverted
-- [ ] `git commit`
+- [x] A table listing each package and app: one line saying what it owns, plus its entry file.
+      25 rows: 21 packages and apps, and 4 under `tests/`. _(2026-12-14)_
+- [x] The two main flows, Leaving and Asking, in CONTEXT.md's words, naming the folders each
+      passes through _(2026-12-14)_
+- [-] At most about 35 lines _(dropped — 44 with the table, which is one row per package; the
+      flows and the table are what an agent arriving cold reads first)_
+- [x] `check-docs`: every directory with a `package.json` under `apps/`, `packages/` and `tests/`
+      has a row, and every row names a package and an entry file that exist _(2026-12-14)_
+- [x] Test: a package missing from the map fails, a stale row fails, and the tests fail with the
+      rule reverted _(2026-12-14)_
+- [x] Verify: `pnpm check-docs` green _(2026-12-14)_
+- [x] `git commit` _(2026-12-14)_
 
 ### Phase 6: `docs/todo.md` cut to one-liners
 
