@@ -140,7 +140,7 @@ delivery would most likely choose, which is indicative, as every preview is.
 
 ## More information
 
-- Plan: [attachments-only](../plans/attachments-only.md).
+- Plan: [attachments-only](../plans/done/attachments-only.md).
 - Spec: [core.md](../specs/core.md), [shell.md](../specs/shell.md).
 
 Revisit if a delivery should carry some of a capture's attachments rather than all of them. That is

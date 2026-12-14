@@ -9,7 +9,7 @@
 ## Context and problem statement
 
 The routing composer is being rebuilt around one typed line
-([plan](../plans/typed-routing-composer.md)): a person types `projects/notemap/notes/decisions.md`
+([plan](../plans/done/typed-routing-composer.md)): a person types `projects/notemap/notes/decisions.md`
 and commits, and nothing asks them whether that is a note to make or a note to add to. The answer
 is read off the vault's own listing and said in one word above the button.
 
@@ -78,7 +78,7 @@ true.
 never added to — it is what `⇧⏎` stores when somebody explicitly means *make a new one beside it*,
 and its refusal on a taken name is the guarantee, not a bug.
 
-*Superseded in part, 2026-10-16 ([plan](../plans/path-picking-and-enter.md)):* the composer no
+*Superseded in part, 2026-10-16 ([plan](../plans/done/path-picking-and-enter.md)):* the composer no
 longer stores `create` for *make a new one beside it*. The chord, now `⌘/ctrl+⇧⏎`, writes the free
 name into the line and commits nothing, and the line goes as `create-or-append`. A stray chord
 routing straight away was the cost that outweighed the guarantee. A note made under that name between

@@ -3,7 +3,7 @@
 **Date**: 2026-10-06
 **Status**: Open
 **Scope**: `apps/relay-arena/` (`git diff main...HEAD`, PR #92)
-**Plan**: `docs/plans/arena-relay-sources-and-channels.md`
+**Plan**: `docs/plans/done/arena-relay-sources-and-channels.md`
 
 ---
 

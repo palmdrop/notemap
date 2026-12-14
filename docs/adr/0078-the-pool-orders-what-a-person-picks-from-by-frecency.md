@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-05
 **Status**: Accepted. Reverses the "facts and not an order" line of `/remembered`
-([typed-routing-composer](../plans/typed-routing-composer.md)).
+([typed-routing-composer](../plans/done/typed-routing-composer.md)).
 **Deciders**: palmdrop, with Claude
 
 ---
@@ -100,6 +100,6 @@ tell a relay from a capture box either.
 
 ## More information
 
-The plan, [frecency-ordering](../plans/frecency-ordering.md);
+The plan, [frecency-ordering](../plans/done/frecency-ordering.md);
 [http-v1.md](../specs/http-v1.md). Revisit the half-life once somebody has lived with it. Make it
 a pool setting if it turns out wrong in both directions.

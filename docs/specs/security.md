@@ -106,7 +106,7 @@ in practice (UUIDv4 for the ones notemap mints), and that remains obscurity rath
 The deployment notemap is actually run in is a container: a published image, one compose service
 holding the pool, the mirror and the assets in one volume, and the reverse proxy that already fronts
 the other self-hosted apps on that machine (`docker/compose/`,
-[the run story](../plans/run-story.md)).
+[the run story](../plans/done/run-story.md)).
 
 **There the daemon binds every interface, and the section above does not describe it.** A container
 that binds `127.0.0.1` is reachable from nothing at all — not from the proxy, not from the host.
@@ -478,7 +478,7 @@ that a leak is noticed, so it is not a thing a leaked token may do to them first
 
 **Authorization is deferred, not decided.** The day two credentials should be able to
 do different things, this section is the list of what has to be answered, and `Agent` growing a
-name (see [the login plan](../plans/login-and-access-tokens.md)) is the same trigger from the
+name (see [the login plan](../plans/done/login-and-access-tokens.md)) is the same trigger from the
 other direction.
 
 ### The session cookie is as narrow as the origin allows

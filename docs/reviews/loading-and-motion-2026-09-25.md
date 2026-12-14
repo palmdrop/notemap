@@ -3,7 +3,7 @@
 **Date**: 2026-09-25
 **Status**: Partially addressed
 **Scope**: branch `agent/loading-and-motion` against `main` (PR #78): `apps/ui/src/lib/{motion.ts,moving.svelte.ts,log.svelte.ts,outputs.ts}`, `apps/ui/src/components/**`, `apps/ui/src/styles/*`, `apps/ui/vite.config.ts`, `docs/specs/shell.md`, ADR 0046, `CONTEXT.md`
-**Plan**: `docs/plans/loading-and-motion.md`
+**Plan**: `docs/plans/done/loading-and-motion.md`
 **Spec**: `docs/specs/shell.md`
 
 ---
@@ -86,7 +86,7 @@ two easings. The plan is **Done**, so by the review rule this is lost history.
 
 ### 4. The plan's *Decisions taken* now contradicts the code and the spec
 
-`docs/plans/loading-and-motion.md:20-63` — its preamble says "Two turned out otherwise". More did,
+`docs/plans/done/loading-and-motion.md:20-63` — its preamble says "Two turned out otherwise". More did,
 and the section still states them as decided:
 
 - `:56` "Overlays — … the tag chooser … — do not move." The tag chooser now widens and unrolls
@@ -267,7 +267,7 @@ Checked 2026-12-12 against this branch. Paths are under `apps/ui/src/` unless th
 1. **Fixed.** `components/process/Process.test.ts:464` ("a template whose destination cannot describe itself leaves nothing applied, and asks nothing"); `applied` no longer exists in `Process.svelte`.
 2. **Fixed.** `lib/motion.ts` has no `growing`. `following` (`:313`) turns a box from wherever it stands when a change lands mid-way.
 3. **Fixed.** `docs/specs/shell.md:379-395` now covers the one 72rem measure, the two easings, the tag chooser, the ruled picture section and the log's fade.
-4. **Fixed.** `docs/plans/loading-and-motion.md:50,61,67,105` strike the reversed lines and point at the phase that reversed them.
+4. **Fixed.** `docs/plans/done/loading-and-motion.md:50,61,67,105` strike the reversed lines and point at the phase that reversed them.
 5. **Unverified.** `lib/log.svelte.ts:257` now ties `turning` to `chosen && loading && !answered`, and `raced()` restarts without choosing (`:360`), which answers the first half. The second half (the log mounting the previous reading's rows) I could not settle: `components/log/Log.svelte:46` seeds `drawn` from `untrack(() => log.rows)` while its comment says held rows are not held.
 6. **Fixed.** One helper, `following`, handles a change mid-way. `growing` is gone.
 7. **Fixed.** `components/primitives/marks/Pending.svelte:10-21` waits from `since`, the time the work began, not from mount.
@@ -275,9 +275,9 @@ Checked 2026-12-12 against this branch. Paths are under `apps/ui/src/` unless th
 9. **Still open.** `components/queue/Queue.test.ts:2236` still asserts the class `.font-normal`. The other class and CSS-string assertions the review lists no longer appear in the tree. I did not re-check the listed gaps (tag panel retargeting, `Unfolding`, a heard `LogRow`).
 10. **Fixed.** `loading…` appears nowhere under `apps/ui/src`.
 11. **Fixed.** `lib/moving.svelte.ts:31` counts a fill only while the surface is not yet answered (`held === 0 && size > 0 && !settled`).
-12. **Unverified.** `docs/plans/loading-and-motion.md:240,248` say the foot fades with the rule it covers, measured in a browser. I did not read `components/item/Row.svelte` against it.
-13. **Won't fix.** `docs/plans/loading-and-motion.md:58`: the capture box's picture "comes as a row does, sliding and fading over `long`", by decision. `Capture.svelte:306,327` match it.
-14. **Unverified.** `docs/plans/loading-and-motion.md:248` says Destinations' `+ add` behaves as its siblings. `components/settings/Destinations.svelte` has been rewritten and I did not trace it.
+12. **Unverified.** `docs/plans/done/loading-and-motion.md:240,248` say the foot fades with the rule it covers, measured in a browser. I did not read `components/item/Row.svelte` against it.
+13. **Won't fix.** `docs/plans/done/loading-and-motion.md:58`: the capture box's picture "comes as a row does, sliding and fading over `long`", by decision. `Capture.svelte:306,327` match it.
+14. **Unverified.** `docs/plans/done/loading-and-motion.md:248` says Destinations' `+ add` behaves as its siblings. `components/settings/Destinations.svelte` has been rewritten and I did not trace it.
 15. **Unverified.** `components/process/ProcessPage.svelte:36` still keys on `item.id` and `Process.svelte:208` still rises in. I did not check whether the spec now names previous and next.
 16. **Fixed.** `components/primitives/controls/TagSet.svelte:336,348`: `panel` is typed `HTMLElement | null` and guarded with `panel !== null`.
 17. **Still open.** The font URL is still written twice: `apps/ui/src/app.html:34` and `styles/tokens.css:209`. The rest are done: `easing` is no longer exported (`lib/motion.ts`), `grow`'s comment describes `following` and the tag panel (`:249-256`), and `wide:max-w-measure` is gone from `Process.svelte`.

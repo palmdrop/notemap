@@ -2,7 +2,7 @@
 
 **Status**: Draft — capture, feed, assets, the action log, the queue, the archive, classification,
 editing, destinations, routing to one, pool settings, unfurling, storage and health are settled; the rest is stub
-**Last updated**: 2026-12-12
+**Last updated**: 2026-12-14
 
 ---
 
@@ -107,7 +107,7 @@ discovered: [security.md](security.md).
   request carrying neither is `401 unauthenticated` in this document's own refusal envelope. A
   daemon nobody has set a password on asks for nothing and behaves exactly as it did before. The
   rest of this document still describes the undefended daemon in places; see
-  [the login plan](../plans/login-and-access-tokens.md).
+  [the login plan](../plans/done/login-and-access-tokens.md).
 - Every intake path produces the same capture envelope: a typed payload, the source, the
   source's own identifier, and the capture time ([standards.md](../standards.md)).
 - A capture is identified by a client-generated id; submitting it twice has no additional
@@ -215,7 +215,7 @@ rather than the one the client wrote.
 ### Logging
 
 The daemon says what it did and what went wrong on stdout, one levelled line per event, for the
-person reading `docker logs` (added 2026-09-20, [plan](../plans/daemon-logging.md)).
+person reading `docker logs` (added 2026-09-20, [plan](../plans/done/daemon-logging.md)).
 
 - **Every action the pool records is a line**, heard from core after the transaction that
   appended it commits ([core.md](core.md#the-action-log)), so the log says exactly what the action
@@ -1357,7 +1357,7 @@ now.
 }
 ```
 
-- **The item is not changed.** Rewriting the capture is what `PUT /v1/items/{id}` does; this
+- **The item is not changed.** Rewriting the capture is what `POST /v1/items/{id}/edit` does; this
   rewrites one delivery and nothing else, so the same item may be routed twice in two wordings and
   each record says which it sent. The record carries the words in its `target`, beside the
   arguments and remembered for the same reason: a delivery that has not landed is attempted again

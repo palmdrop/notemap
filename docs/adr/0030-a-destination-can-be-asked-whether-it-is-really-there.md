@@ -134,7 +134,7 @@ delivery path is unchanged.
 
 ## More information
 
-Plan: [destination-checks-and-accounts.md](../plans/destination-checks-and-accounts.md), phases 4
+Plan: [destination-checks-and-accounts.md](../plans/done/destination-checks-and-accounts.md), phases 4
 through 6. The route, the client method and the settings row are built there.
 
 Revisit if a kind arrives whose "is it there" question cannot be answered without writing, or if the

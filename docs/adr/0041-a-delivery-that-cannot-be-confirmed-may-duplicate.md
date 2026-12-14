@@ -133,7 +133,7 @@ for the same reasons; what changes is how often it can be reached, which the kin
 
 ## More information
 
-Written for the are.na destination ([plan](../plans/arena-destination.md)), the first kind whose
+Written for the are.na destination ([plan](../plans/done/arena-destination.md)), the first kind whose
 protocol offers no way to make a write repeatable.
 
 Revisit if are.na gains an idempotency key or a conditional create — at which point that kind can

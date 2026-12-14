@@ -3,7 +3,7 @@
 **Date**: 2026-09-21
 **Status**: Open
 **Scope**: `git diff main...HEAD` (PR #70, branch `agent/daemon-logging`)
-**Plan**: `docs/plans/daemon-logging.md`
+**Plan**: `docs/plans/done/daemon-logging.md`
 **Spec**: `docs/specs/core.md`, `docs/specs/http-v1.md`
 
 ---

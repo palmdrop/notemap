@@ -172,7 +172,7 @@ was never about the order a reader is allowed to ask for.
 
 ## More information
 
-Plan: [feed-reading-options.md](../plans/feed-reading-options.md). Specified in
+Plan: [feed-reading-options.md](../plans/done/feed-reading-options.md). Specified in
 [core.md](../specs/core.md#the-pool-and-the-feed), [http-v1.md](../specs/http-v1.md#the-feed),
 [client.md](../specs/client.md) and [shell.md](../specs/shell.md). Extends the position table of
 [ADR 14](0014-pagination-by-domain-position.md) by one row: a feed read by `processed` continues

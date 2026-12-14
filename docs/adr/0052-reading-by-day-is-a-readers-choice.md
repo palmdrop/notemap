@@ -105,7 +105,7 @@ The choice is held in the browser, per device, and `auto` is the default.
 
 ## More information
 
-- Plan: [rows-by-day](../plans/rows-by-day.md).
+- Plan: [rows-by-day](../plans/done/rows-by-day.md).
 - Design: turn 4 of `Days.dc.html` in the Claude Design project *notemap shell — redrawn*. 4c is
   by day below `narrow`, 4d is by day above it, and 4e is the setting.
 - Spec: [shell.md](../specs/shell.md#the-shape-of-the-shell).

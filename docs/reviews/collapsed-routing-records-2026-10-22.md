@@ -3,7 +3,7 @@
 **Date**: 2026-10-22
 **Status**: Partially addressed
 **Scope**: `agent/collapsed-routing-records` against `main` (34192f3c, b1ccd1c0, 6c3647a2) — `apps/ui/src/components/record/Block.svelte`, `apps/ui/src/components/item/Item.svelte`, `apps/ui/src/components/log/LogRow.svelte`, their tests, `docs/specs/shell.md`, `docs/todo.md`
-**Plan**: `docs/plans/collapsed-routing-records.md`
+**Plan**: `docs/plans/done/collapsed-routing-records.md`
 **Spec**: `docs/specs/shell.md`
 
 ---
@@ -74,7 +74,7 @@ A separate prop for "the line stays when open", or drawing the head's name as pl
 
 ### 7. The plan's Goal contradicts its own decision
 
-`docs/plans/collapsed-routing-records.md:12`: the Goal says the line reads "destination / place, what was done and `via <template>`". *Decisions already made* removed `via` from the line, and the code follows the decision. The plan is Done, so the stale sentence is the only record that contradicts the decision.
+`docs/plans/done/collapsed-routing-records.md:12`: the Goal says the line reads "destination / place, what was done and `via <template>`". *Decisions already made* removed `via` from the line, and the code follows the decision. The plan is Done, so the stale sentence is the only record that contradicts the decision.
 
 ### 8. Known issue made more visible: `Says`'s rule past an ellipsis
 
@@ -107,5 +107,5 @@ Checked 2026-12-12. The review's Status names `474e8217`, so its diff was read f
 4. **Unverified.** `474e8217` adds assertions that a log line offers no `cancel` (`log.test.ts`, `Block.test.ts`) and 28 lines to `Item.test.ts`. I could not tell from the diff whether the other three gaps (a `cancel` press on the folded line, a press on the `Says` link not toggling, more than one record folded) were taken. The test file is gone, so they cannot be checked in the tree.
 5. **Fixed.** `474e8217` gives the end group `max-w-full min-w-0` in `LogRow.svelte`, so the fact can shrink.
 6. **Fixed.** All four in `474e8217`: the `flow-root` comment now says why the box is its own, the second sentence of the excerpt comment is cut, the callers are gone from the docblock, and `{#if fact !== undefined}` is removed around `factLine`.
-7. **Fixed.** `docs/plans/collapsed-routing-records.md:12` reads "destination / place and what was done", with no `via`.
+7. **Fixed.** `docs/plans/done/collapsed-routing-records.md:12` reads "destination / place and what was done", with no `via`.
 8. **Fixed.** `474e8217` changes `Says.svelte` from `border-b border-ink` to `underline`; `apps/ui/src/components/log/Says.svelte:39` has no border rule now.

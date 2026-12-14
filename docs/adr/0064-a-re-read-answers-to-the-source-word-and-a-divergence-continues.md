@@ -138,4 +138,4 @@ would deliver both sides of it.
 ## More information
 
 Specified in [core.md](../specs/core.md#editing) and [http-v1.md](../specs/http-v1.md). Planned in
-[relay-re-reads-and-local-edits](../plans/relay-re-reads-and-local-edits.md).
+[relay-re-reads-and-local-edits](../plans/done/relay-re-reads-and-local-edits.md).

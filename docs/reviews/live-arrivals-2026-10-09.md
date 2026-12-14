@@ -3,7 +3,7 @@
 **Date**: 2026-10-09
 **Status**: Open
 **Scope**: `main..agent/live-arrivals` (PR #99) — `apps/daemon/src/routes/{items,definitions}.ts`, `packages/adapters/store-sqlite/src/pool-store.ts`, `packages/core/src/types/api/{pool,ports}.ts`, `packages/client/src/{client.ts,state/state.ts,actions/watching.ts}`, `apps/ui/src/lib/action-log.ts`, `apps/ui/src/components/status/StatusLine.svelte`, `tests/full-stack/src/arrivals.test.ts`
-**Plan**: `docs/plans/live-arrivals.md`
+**Plan**: `docs/plans/done/live-arrivals.md`
 **Spec**: `docs/specs/http-v1.md`, `docs/specs/client.md`, `docs/specs/shell.md`
 
 ---

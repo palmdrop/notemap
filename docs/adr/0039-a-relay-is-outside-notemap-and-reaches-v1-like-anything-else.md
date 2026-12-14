@@ -141,7 +141,7 @@ here is that yet: a relay's configuration is its own TOML file, beside its own b
 
 ## More information
 
-Built with [the memos relay plan](../plans/memos-relay.md), whose second decision —
+Built with [the memos relay plan](../plans/done/memos-relay.md), whose second decision —
 [ADR 38](0038-text-and-image-collapse-into-one-payload-type.md) — is what makes one upstream thing
 map to one payload type for life, without which none of this could sync at all.
 

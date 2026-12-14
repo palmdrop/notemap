@@ -125,7 +125,7 @@ beside **Binding**.
 
 ## More information
 
-Plan: [keyboard-commands](../plans/keyboard-commands.md). `chord → id` was considered for the
+Plan: [keyboard-commands](../plans/done/keyboard-commands.md). `chord → id` was considered for the
 bindings table and dropped: *what key is this?* is a display question a palette or a settings page
 asks by looking a chord up, not by the table being shaped that way, and `id → chord` is also what
 lets a chord move without the id it names moving with it.

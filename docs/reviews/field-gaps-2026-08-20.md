@@ -67,7 +67,7 @@ session, does not. Same clause, same place.
 
 `mergeStateStatus: DIRTY`, `mergeable: CONFLICTING`. The branch's parent is `fea611f`; main is
 `68ccfe2`, a squash of that same port *plus* the fixes from
-`docs/reviews/shell-design-port-2026-08-20.md`. So the branch and main both created about twelve
+`docs/reviews/done/shell-design-port-2026-08-20.md`. So the branch and main both created about twelve
 files in `apps/ui` independently — add/add conflicts on `Feed.test.ts`, `FeedRow.svelte`,
 `Tags.svelte`, `TagSet.svelte`, `controls.test.ts`, `Queue.test.ts`, `QueueRow.svelte`,
 `lineage.ts`, `routing.ts`, `+layout.svelte`, and on `CONTEXT.md`, `shell.md`, `client.md`.

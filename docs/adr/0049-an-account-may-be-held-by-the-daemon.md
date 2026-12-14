@@ -131,7 +131,7 @@ also serve as the account form.
 
 ## More information
 
-Plan: [accounts-in-the-auth-db](../plans/accounts-in-the-auth-db.md). Specs:
+Plan: [accounts-in-the-auth-db](../plans/done/accounts-in-the-auth-db.md). Specs:
 [http-v1](../specs/http-v1.md), [security](../specs/security.md), [shell](../specs/shell.md).
 
 Revisit if scoped access tokens arrive, since a scope might safely admit a token to these routes,

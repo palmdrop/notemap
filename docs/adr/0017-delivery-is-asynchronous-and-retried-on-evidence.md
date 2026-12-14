@@ -184,7 +184,7 @@ Decided in the grilling session of 2026-08-13, together with
 [ADR 18](0018-a-jobs-subject-names-what-it-is-about.md), which the delivery job kind forced. The
 model is written up in [core.md](../specs/core.md); the terms **delivery** and **routing record**
 are in [CONTEXT.md](../../CONTEXT.md). Implemented by
-[delivery-machinery.md](../plans/delivery-machinery.md).
+[delivery-machinery.md](../plans/done/delivery-machinery.md).
 
 Revisit if a destination appears whose delivery is genuinely idempotent and expensive to abandon —
 a content-addressed store, or an API with an idempotency key. The evidence rule is deliberately

@@ -159,7 +159,7 @@ host paging the same read has no use for a URL.
 ## More information
 
 Decided in the grilling session of 2026-08-07/08 and implemented by
-[docs/plans/http-v1-subset-and-positions.md](../plans/http-v1-subset-and-positions.md). The wire
+[docs/plans/done/http-v1-subset-and-positions.md](../plans/done/http-v1-subset-and-positions.md). The wire
 form is in [http-v1.md](../specs/http-v1.md); the term is in
 [CONTEXT.md](../../CONTEXT.md).
 

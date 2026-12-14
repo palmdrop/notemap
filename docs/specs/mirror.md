@@ -1,7 +1,7 @@
 # Spec: The mirror on disk
 
 **Status**: Draft
-**Last updated**: 2026-12-13
+**Last updated**: 2026-12-14
 
 ---
 
@@ -217,7 +217,7 @@ bug in it must not keep material out of the mirror.
 **A record without its rendering is therefore a state the mirror can be in** (stated 2026-08-11),
 and an expected one: an abandoned rendering leaves it so indefinitely. It is not drift and it is
 not a torn write — the record is complete and a rebuild reads only the record. Verify reports the
-missing rendering, and a repair rewrites the pair. The reverse — a rendering with no record — is
+missing rendering, and a repair rewrites the pair; neither is built. The reverse — a rendering with no record — is
 a stray, because nothing ever writes one in that order.
 
 ### The markdown is a rendering
@@ -449,7 +449,7 @@ a mirror file that disagrees is rewritten, never read back.
 ### Disabling the mirror
 
 A pool may be wired without a mirror writer, in which case nothing enqueues mirror jobs.
-Re-enabling is one repair run, which enqueues a write for every item.
+Re-enabling is one repair run, which enqueues a write for every item. Repair is not built.
 
 Two consequences, stated plainly because they are easy to acquire without noticing: the SQLite
 file becomes the only copy of everything, and the drop-and-rebuild migration path of

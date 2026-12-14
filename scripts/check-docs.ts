@@ -171,6 +171,40 @@ export function checkPlan(file: string, text: string): Problem[] {
   ];
 }
 
+const CLOSED = {
+  plans: /^(done|invalid)\b/i,
+  reviews: RESOLVED,
+} as const;
+
+/** A closed plan or review sits in its folder's `done/`, and an open one does not. */
+export function checkPlacement(
+  file: string,
+  kind: keyof typeof CLOSED,
+  text: string,
+): Problem[] {
+  const closed = CLOSED[kind].test(statusOf(text) ?? "");
+  const filed = file.startsWith(`docs/${kind}/done/`);
+  if (closed && !filed) {
+    return [
+      {
+        file,
+        rule: "closed-outside-done",
+        message: `Status is closed; move it to docs/${kind}/done/ and rewrite the links to it`,
+      },
+    ];
+  }
+  if (!closed && filed) {
+    return [
+      {
+        file,
+        rule: "open-in-done",
+        message: `Status is not closed, and the file is in docs/${kind}/done/`,
+      },
+    ];
+  }
+  return [];
+}
+
 export function checkSpec(file: string, text: string): Problem[] {
   if (!/^(\*\*Shipped\*\*:|\*\*Shipped:\*\*|Shipped:)/m.test(prose(text)))
     return [];
@@ -182,6 +216,59 @@ export function checkSpec(file: string, text: string): Problem[] {
         "a spec describes the system as it is; what shipped is git history, not a Shipped list",
     },
   ];
+}
+
+/** Every package has a row in AGENTS.md's map, and every row names a package and a file that exist. */
+export function checkMap(
+  agents: string,
+  packages: readonly string[],
+  exists: (path: string) => boolean,
+): Problem[] {
+  const file = "AGENTS.md";
+  const section = agents.match(/^## Map\n([\s\S]*?)(?=^## )/m)?.[1];
+  if (section === undefined) {
+    return [
+      { file, rule: "map-missing", message: "there is no `## Map` section" },
+    ];
+  }
+  const rows = [
+    ...section.matchAll(/^\|\s*`([^`]+)`\s*\|.*\|\s*`([^`]+)`\s*\|\s*$/gm),
+  ].map((match) => ({ dir: match[1]!, start: match[2]! }));
+  const problems: Problem[] = [];
+  const say = (rule: string, message: string) =>
+    problems.push({ file, rule, message });
+  for (const dir of packages) {
+    if (!rows.some((row) => row.dir === dir)) {
+      say("map-missing-package", `${dir} has no row in the map`);
+    }
+  }
+  for (const { dir, start } of rows) {
+    if (!packages.includes(dir)) {
+      say("map-stale-row", `${dir} is not a package`);
+    } else if (!exists(`${dir}/src/${start}`)) {
+      say("map-stale-row", `${dir}/src/${start} does not exist`);
+    }
+  }
+  return problems;
+}
+
+/** Every directory holding a `package.json` under `apps/`, `packages/` and `tests/`, two levels deep at most. */
+function packagesIn(root: string): string[] {
+  const below = (folder: string, depth: number): string[] =>
+    !existsSync(join(root, folder))
+      ? []
+      : readdirSync(join(root, folder), { withFileTypes: true })
+          .filter(
+            (entry) => entry.isDirectory() && entry.name !== "node_modules",
+          )
+          .flatMap((entry) => {
+            const path = `${folder}/${entry.name}`;
+            if (existsSync(join(root, path, "package.json"))) return [path];
+            return depth > 1 ? below(path, depth - 1) : [];
+          });
+  return ["apps", "packages", "tests"]
+    .flatMap((folder) => below(folder, 2))
+    .sort();
 }
 
 export function checkAdrNumbers(files: readonly string[]): Problem[] {
@@ -205,6 +292,15 @@ export function checkAdrNumbers(files: readonly string[]): Problem[] {
     );
 }
 
+/** `docs/specs/{core,shell}.md` names two files. */
+function expandBraces(path: string): string[] {
+  const group = path.match(/\{([^{}]+)\}/);
+  if (!group) return [path];
+  return group[1]!
+    .split(",")
+    .flatMap((part) => expandBraces(path.replace(group[0], part.trim())));
+}
+
 export function checkLinks(
   file: string,
   text: string,
@@ -216,12 +312,14 @@ export function checkLinks(
   for (const match of body.matchAll(
     /`(docs\/(?:plans|adr|reviews|specs)\/[^`<>*\s]+?\.md)`/g,
   )) {
-    if (!exists(resolve(root, match[1]!))) {
-      problems.push({
-        file,
-        rule: "spec-broken-link",
-        message: `names ${match[1]}, which does not exist`,
-      });
+    for (const path of expandBraces(match[1]!)) {
+      if (!exists(resolve(root, path))) {
+        problems.push({
+          file,
+          rule: "broken-link",
+          message: `names ${path}, which does not exist`,
+        });
+      }
     }
   }
   for (const match of body.matchAll(
@@ -231,12 +329,34 @@ export function checkLinks(
     if (!exists(target)) {
       problems.push({
         file,
-        rule: "spec-broken-link",
+        rule: "broken-link",
         message: `links to ${match[1]}, which does not exist`,
       });
     }
   }
   return problems;
+}
+
+/** Every numbered ADR has a row in the index, which links it by file name. */
+export function checkAdrIndex(
+  files: readonly string[],
+  index: string | undefined,
+): Problem[] {
+  const file = "docs/adr/README.md";
+  if (index === undefined) {
+    return [
+      { file, rule: "adr-index-missing", message: "there is no ADR index" },
+    ];
+  }
+  return files
+    .map((adr) => adr.split("/").at(-1)!)
+    .filter((name) => /^\d+-/.test(name) && !/^0+-/.test(name))
+    .filter((name) => !index.includes(`](${name})`))
+    .map((name) => ({
+      file,
+      rule: "adr-missing-from-index",
+      message: `${name} has no row`,
+    }));
 }
 
 function markdownIn(root: string, folder: string): string[] {
@@ -248,6 +368,21 @@ function markdownIn(root: string, folder: string): string[] {
     .map((name) => `${folder}/${name}`);
 }
 
+/** Every markdown file below `folder`, templates aside. */
+function markdownUnder(root: string, folder: string): string[] {
+  const dir = join(root, folder);
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .flatMap((entry) => {
+      const path = `${folder}/${entry.name}`;
+      if (entry.isDirectory()) return markdownUnder(root, path);
+      return entry.name.endsWith(".md") && !entry.name.startsWith("_")
+        ? [path]
+        : [];
+    });
+}
+
 export function checkDocs(
   root: string,
   baseline: readonly Known[] = BASELINE,
@@ -255,21 +390,39 @@ export function checkDocs(
   const read = (file: string) => readFileSync(join(root, file), "utf8");
   const problems: Problem[] = [];
 
-  for (const file of markdownIn(root, "docs/reviews")) {
+  for (const file of markdownUnder(root, "docs/reviews")) {
     problems.push(...checkReview(file, read(file)));
+    problems.push(...checkPlacement(file, "reviews", read(file)));
   }
-  for (const file of markdownIn(root, "docs/plans")) {
+  for (const file of markdownUnder(root, "docs/plans")) {
     problems.push(...checkPlan(file, read(file)));
+    problems.push(...checkPlacement(file, "plans", read(file)));
   }
+  const adrs = readdirSync(join(root, "docs/adr"))
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => `docs/adr/${name}`);
+  problems.push(...checkAdrNumbers(adrs));
+  const index = "docs/adr/README.md";
   problems.push(
-    ...checkAdrNumbers(
-      readdirSync(join(root, "docs/adr"))
-        .filter((name) => name.endsWith(".md"))
-        .map((name) => `docs/adr/${name}`),
+    ...checkAdrIndex(
+      adrs,
+      existsSync(join(root, index)) ? read(index) : undefined,
     ),
   );
-  const specs = [...markdownIn(root, "docs/specs"), "CONTEXT.md"];
-  for (const file of specs) {
+  if (existsSync(join(root, "AGENTS.md"))) {
+    problems.push(
+      ...checkMap(read("AGENTS.md"), packagesIn(root), (path) =>
+        existsSync(join(root, path)),
+      ),
+    );
+  }
+  const linked = [
+    ...markdownUnder(root, "docs"),
+    ...["AGENTS.md", "README.md", "CONTEXT.md"].filter((file) =>
+      existsSync(join(root, file)),
+    ),
+  ];
+  for (const file of linked) {
     problems.push(...checkLinks(file, read(file), existsSync, root));
   }
   const template = "docs/specs/_template.md";

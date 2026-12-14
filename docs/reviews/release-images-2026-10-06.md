@@ -3,7 +3,7 @@
 **Date**: 2026-10-06
 **Status**: Partially addressed
 **Scope**: `git diff main` on `agent/release-images` — `.github/workflows/`, `Dockerfile.relay-*`, `apps/relay-*/README.md`, `docker/compose/`, `docs/running.md`
-**Plan**: `docs/plans/release-images.md`
+**Plan**: `docs/plans/done/release-images.md`
 
 ---
 

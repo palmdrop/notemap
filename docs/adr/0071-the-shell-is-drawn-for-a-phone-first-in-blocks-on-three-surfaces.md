@@ -143,10 +143,10 @@ A wide window's layout is not decided here.
 
 - Design: [`docs/design/mobile/`](../design/mobile/), shots in
   [`docs/design/mobile/shots/`](../design/mobile/shots/).
-- Reviews: [2026-11-09](../reviews/mobile-design-review-2026-11-09.md),
-  [2026-11-13](../reviews/mobile-design-review-2026-11-13.md). Audit of the shell as it was:
-  [2026-10-30](../reviews/mobile-rethink-audit-2026-10-30.md).
-- Plan: [mobile-first-rethink](../plans/mobile-first-rethink.md).
+- Reviews: [2026-11-09](../reviews/done/mobile-design-review-2026-11-09.md),
+  [2026-11-13](../reviews/done/mobile-design-review-2026-11-13.md). Audit of the shell as it was:
+  [2026-10-30](../reviews/done/mobile-rethink-audit-2026-10-30.md).
+- Plan: [mobile-first-rethink](../plans/done/mobile-first-rethink.md).
 
 Revisit when a wide layout is drawn. If the beige stops reading as pressable once it shares a
 screen with the wide layout's panels, the three surfaces need another look. Revisit Dark too, which

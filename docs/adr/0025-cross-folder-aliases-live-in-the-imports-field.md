@@ -105,8 +105,8 @@ would shadow. Whoever owns resolution names the alias.
 
 ## More information
 
-Reviews: [import-aliases-2026-08-27.md](../reviews/import-aliases-2026-08-27.md) and
-[import-aliases-pr-2026-08-27.md](../reviews/import-aliases-pr-2026-08-27.md). The convention
+Reviews: [import-aliases-2026-08-27.md](../reviews/done/import-aliases-2026-08-27.md) and
+[import-aliases-pr-2026-08-27.md](../reviews/done/import-aliases-pr-2026-08-27.md). The convention
 this serves — reach across an aliased folder through its alias, relative otherwise — is in
 AGENTS.md.
 

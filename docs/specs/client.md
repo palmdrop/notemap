@@ -1160,7 +1160,7 @@ a surface holding no rows the pool gave it is **drawn from the cache** instead o
 
 ### How the cache is written
 
-*(2026-12-12, [plan](../plans/client-cache-and-catching-up.md).)* Two things write the pool's
+*(2026-12-12, [plan](../plans/done/client-cache-and-catching-up.md).)* Two things write the pool's
 answer into the cache, and they follow different rules.
 
 - **An operation's own answer is settled.** The pool replied to something this client sent, so
@@ -1259,7 +1259,7 @@ be redrawn by a stamp that moved, which is the shell's to arrange and not the cl
 no time is not known yet** *(2026-11-27)*, and a shell says so by saying nothing about reach.
 
 **The probe waits three seconds, not the request timeout** *(2026-11-27,
-[plan](../plans/offline-first-start.md))*. A network that swallows a request rather than refusing
+[plan](../plans/done/offline-first-start.md))*. A network that swallows a request rather than refusing
 it — a VPN on a phone in flight mode — leaves the client optimistic for as long as a request may
 take, and the probe at start is what finds out. Three seconds is long for `GET /v1/health` and short
 for a person looking at a shell that says nothing; a probe that runs out reads as out of reach like

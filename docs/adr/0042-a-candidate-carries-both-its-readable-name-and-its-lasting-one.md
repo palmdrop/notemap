@@ -127,7 +127,7 @@ Chosen: **option 1**, as two independent additions.
 ## More information
 
 Written while making the are.na destination's composer usable
-([plan](../plans/arena-destination.md)). The retitle behaviour was verified by hand on 2026-09-07:
+([plan](../plans/done/arena-destination.md)). The retitle behaviour was verified by hand on 2026-09-07:
 renaming a channel changes its slug.
 
 **Answered 2026-09-09.** The field showing `12345` did grate, and the fix took neither of the

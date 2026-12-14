@@ -120,6 +120,6 @@ going; short enough that a capture whose process died mid-send is not stranded f
 ## More information
 
 [client.md](../specs/client.md), the store section and the outbox;
-[the plan](../plans/client-store-on-a-filesystem.md), phase 3. Revisit if a shell appears where
+[the plan](../plans/done/client-store-on-a-filesystem.md), phase 3. Revisit if a shell appears where
 two long-lived clients share a store and the minute matters, or if the capture endpoint learns to
 deduplicate on the operation's id — at which point the lease is a courtesy rather than a guard.

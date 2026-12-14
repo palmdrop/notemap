@@ -1,7 +1,7 @@
 # Spec: Core
 
 **Status**: Draft
-**Last updated**: 2026-12-13
+**Last updated**: 2026-12-14
 
 ---
 
@@ -75,7 +75,8 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   makes it a queue ([ADR 10](../adr/0010-feed-and-queue-sort-differently.md)).
 - **Capture time comes from the source, never from arrival.** A note written offline and synced
   three days later occupies its true chronological position. A file picked up by an import path
-  is placed at its recording time, read from file metadata or the source's naming pattern.
+  is placed at its recording time, read from file metadata or the source's naming pattern. Not
+  built: no source reads files from an import path.
 - Feed order never changes. Editing, archiving, routing and enrichment do not move an item. That
   holds for the feed read by capture time, which is the default and the only reading the queue,
   the archive and the log have.
@@ -1138,9 +1139,10 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   [ADR 57](../adr/0057-a-capture-can-be-routed-as-its-attachments-alone.md)), with
   `x-notemap-carries: "assets"` at the root of its arguments schema. **Core never reads it**: it is
   said for the surfaces, which offer "attachments only" wherever a destination declares one, and
-  know no capability by name to do it. Three kinds declare one, `place-assets`, and **what its
+  know no capability by name to do it. Every kind declares one, `place-assets`, and **what its
   arguments are is the kind's** (amended 2026-10-10): the file kinds take a folder and the folder
-  mode, the arena kind takes a channel and nothing else, a channel being joined rather than made.
+  mode, the arena kind takes a channel and nothing else, a channel being joined rather than made,
+  and the karakeep kind takes a list.
   It carries every asset the payload references and nothing else of the capture; a capture
   referencing none is **rejected**. On the file kinds an asset lands under the name it was
   uploaded with, made one safe segment and with no digest. Where that name holds different bytes,
@@ -1526,7 +1528,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   The sync protocol — outbox replay, conflict resolution, delta reads, tombstones — is
   specified in [sync.md](sync.md).
 - Intake must not accept a partially written file. A file source waits for the file to be
-  complete before it becomes a capture.
+  complete before it becomes a capture. Not built: there is no file source.
 
 ---
 
@@ -1964,5 +1966,6 @@ Recorded in full under [docs/adr/](../adr/). In brief:
 - A template against a destination with no folders and a fixed set of places saves, expands the
   patterns in the fields that have them, leaves the fixed value untouched, routes and fires from a
   trigger tag, with no change to core.
-- A file that is still being written is not ingested until it is complete.
+- A file that is still being written is not ingested until it is complete. Not built: there is no
+  file source.
 - Core can be instantiated twice over two different pools in one process without interference.

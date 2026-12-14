@@ -76,5 +76,5 @@ Review found the rule looser than the words, and four things are now settled:
 
 ## More information
 
-[Plan](../plans/karakeep-destination.md). Revisit if captures turn up whose words are routinely
+[Plan](../plans/done/karakeep-destination.md). Revisit if captures turn up whose words are routinely
 misplaced by the rule.

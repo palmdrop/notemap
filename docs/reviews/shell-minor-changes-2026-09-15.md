@@ -7,7 +7,7 @@ in 13 were left); 12 partly.
 **Scope**: `packages/core/src/pool/routing/route.ts`, `packages/adapters/store-sqlite/src/mapping.ts`,
 `packages/client/src/state/state.ts`, `apps/ui/src/components/{item,record,process,routing,primitives}/`,
 `docs/specs/{shell,core,http-v1,client}.md`
-**Plan**: `docs/plans/shell-minor-changes.md`
+**Plan**: `docs/plans/done/shell-minor-changes.md`
 **Spec**: `docs/specs/shell.md`
 
 ---

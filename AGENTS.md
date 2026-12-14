@@ -109,16 +109,62 @@ That cuts both ways:
 - `CONTEXT.md` — the glossary. Use these words and avoid the listed alternatives. If a term is
   missing or wrong, fix it there rather than inventing a synonym.
 - `docs/adr/` — decisions and the reasoning behind them, as it stood on the date at the top.
+  `docs/adr/README.md` lists each with its status and the later ADRs that changed it.
 - `docs/specs/` — what each piece is, in observable terms, as it is now. `core.md` is the domain.
   A part that is not built says so where it is described.
 - What shipped, and when, is git history, never a spec: `git log --first-parent --oneline
   <tag>..<tag>`, or `gh release view <tag>`. A PR's plan is named by its branch,
-  `agent/<plan-file-stem>`: `gh pr view <number> --json headRefName`.
+  `agent/<plan-file-stem>`: `gh pr view <number> --json headRefName`. The plan is
+  `docs/plans/<stem>.md` while open and `docs/plans/done/<stem>.md` once Done.
 - `docs/standards.md` — principles, formats, interop contract.
 - `docs/exploration/` — frozen. The design phase these were derived from, kept as rationale.
   Where it disagrees with an ADR, the ADR wins.
 - `README.md`- general information about Notemap, user- or developer-facing. THIS FILE IS WRITTEN
   by hand, by the developer. Do not edit. You may, however, suggest edits and additions.
+
+## Map
+
+Two flows carry most changes:
+
+- **Leaving.** A capture lands in the pool. A person routes it, or a trigger tag fires a routing
+  template (`core/src/pool/templates/`). The route writes a routing record and a job
+  (`core/src/pool/routing/`). The daemon's delivery runner leases the job
+  (`daemon/src/destinations/runner.ts`), and the destination's adapter makes the delivery.
+- **Asking.** A shell draws `@notemap/client`, which writes to its outbox and reads through its
+  cache, and speaks `/v1`. A daemon route (`daemon/src/routes/definitions.ts`) calls core.
+
+Each package, its job, and where to start reading it, relative to its `src/`:
+
+| Package | What it owns | Start at |
+| --- | --- | --- |
+| `packages/core` | The domain: pool, items, tags, routing, jobs, the mirror's model; ports for the rest | `index.ts` |
+| `packages/client` | A shell's view of a pool: cache, outbox, session, sync over `/v1` | `client.ts` |
+| `packages/capture` | Capturing for the CLI and Raycast: words, tags, attachments, the outbox's state | `capturing.ts` |
+| `packages/output-markdown` | A delivery rendered as a markdown note | `index.ts` |
+| `packages/relay` | What every relay shares: reading upstream, capturing over `/v1` | `relay.ts` |
+| `packages/adapters/store-sqlite` | Core's `PoolStore` on SQLite, and its migrations | `index.ts` |
+| `packages/adapters/blob-fs` | Blob storage on disk | `store.ts` |
+| `packages/adapters/mirror-fs` | Writing the mirror to disk | `writer.ts` |
+| `packages/adapters/schema-ajv` | Core's `SchemaValidator` over ajv | `index.ts` |
+| `packages/adapters/destination-fs` | Destination kind: a folder on disk | `index.ts` |
+| `packages/adapters/destination-webdav` | Destination kind: a WebDAV folder | `index.ts` |
+| `packages/adapters/destination-arena` | Destination kind: an are.na account | `index.ts` |
+| `packages/adapters/destination-karakeep` | Destination kind: a Karakeep account | `index.ts` |
+| `packages/plumbing/log` | The logger every app uses | `create.ts` |
+| `packages/plumbing/sqlite` | Opening a database, migrating it, statements | `open.ts` |
+| `packages/plumbing/text` | Folding, matching and clipping words | `index.ts` |
+| `apps/daemon` | The host: config, auth, HTTP routes, runners, wiring | `main.ts` |
+| `apps/ui` | The web shell, SvelteKit | `routes/+layout.svelte` |
+| `apps/cli` | The terminal shell | `main.ts` |
+| `apps/raycast-extension` | The Raycast shell | `capture.tsx` |
+| `apps/relay-arena` | Relay: a watched are.na channel into the queue | `index.ts` |
+| `apps/relay-memos` | Relay: Memos into the queue | `index.ts` |
+| `tests/integration` | Core through real adapters | `fixture.ts` |
+| `tests/full-stack` | The daemon binary driven by a real client (`pnpm test:stack`) | `harness/` |
+| `tests/seed` | A pool filled over `/v1` with states worth looking at | `seed.ts` |
+| `tests/stage` | Fake upstreams for a staged branch | `arena/main.ts` |
+
+`pnpm lint` fails while a package is missing from this table, or a file it names is gone.
 
 ## Coding guidelines
 

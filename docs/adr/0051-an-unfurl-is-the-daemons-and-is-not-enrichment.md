@@ -126,7 +126,7 @@ target the reading device's address — the opposite of what a self-hosted, loca
 The wire: [http-v1.md](../specs/http-v1.md); the guard: [security.md](../specs/security.md); what
 draws: [shell.md](../specs/shell.md).
 
-Plan: [clickable-links-and-link-previews](../plans/clickable-links-and-link-previews.md).
+Plan: [clickable-links-and-link-previews](../plans/done/clickable-links-and-link-previews.md).
 
 Revisit if Open Graph alone answers too little from the sites that matter, which is the case for
 oEmbed, or if the first-read cost of a page of links proves too high to draw automatically.

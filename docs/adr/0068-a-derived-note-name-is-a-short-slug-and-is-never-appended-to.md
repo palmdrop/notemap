@@ -131,7 +131,7 @@ appends, as ADR 31 says. `create` is unchanged: a taken name is refused.
 
 ## More information
 
-Plan: [features from the mobile rethink](../plans/features-from-the-mobile-rethink.md), N1 and N2.
+Plan: [features from the mobile rethink](../plans/done/features-from-the-mobile-rethink.md), N1 and N2.
 
 Revisit if a person wants titles in one vault and slugs in another (the setting), if `-1` siblings
 pile up in practice, or if a forecast drawn in a browser disagrees with the daemon on where to cut a

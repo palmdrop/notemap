@@ -120,6 +120,6 @@ in the output's prose. A record made before this answers `unknown`.
 
 ## More information
 
-Plan: [withdraw-a-routing-record](../plans/withdraw-a-routing-record.md). Revisit if `locate` turns
+Plan: [withdraw-a-routing-record](../plans/done/withdraw-a-routing-record.md). Revisit if `locate` turns
 out to be worth enforcing, e.g. if people withdraw records whose notes are still there by mistake
 often enough that a stronger prompt is wanted.

@@ -25,7 +25,7 @@ Baselines, measured 2026-10-15, as the percentage of **covered** mutants.
 `core` is already done and is the worked example: 76.21% → 93.53%.
 
 The one survivor that is about the code rather than the tests has a plan of its
-own: [the mirror holds only delivered routes](mirror-holds-only-delivered-routes.md).
+own: [the mirror holds only delivered routes](done/mirror-holds-only-delivered-routes.md).
 
 ### 1. The weakest first
 

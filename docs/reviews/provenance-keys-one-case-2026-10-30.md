@@ -5,7 +5,7 @@
 **Scope**: `main..agent/provenance-keys-one-case` — `packages/output-markdown/src/frontmatter.ts`,
 `packages/adapters/mirror-fs/src/frontmatter.ts`, their tests, `docs/standards.md`,
 `docs/specs/core.md`, `docs/specs/mirror.md`, `docs/running.md`
-**Plan**: `docs/plans/provenance-keys-one-case.md`
+**Plan**: `docs/plans/done/provenance-keys-one-case.md`
 **Spec**: `docs/specs/core.md`, `docs/specs/mirror.md`
 
 ---
@@ -125,7 +125,7 @@ which names go in a file. Either align the list or leave it as a known gap for a
 
 ### 9. Plan checks off removing a todo item that never existed
 
-`docs/plans/provenance-keys-one-case.md` Phase 3 — "Remove the todo.md item …" is checked. That text
+`docs/plans/done/provenance-keys-one-case.md` Phase 3 — "Remove the todo.md item …" is checked. That text
 appears in no version of `docs/todo.md` (`git log -S` finds it only in the plan). Harmless, but the
 plan should say there was nothing to remove.
 

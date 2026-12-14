@@ -16,7 +16,7 @@ a bare text input, because nothing has ever told a destination what is actually 
 line 2 asks for exactly this, in the developer's own words: *"Router should be able to advertise
 folders, and keep track of custom tags that exist for auto-routing."*
 
-An earlier version of [destination-targets.md](../plans/destination-targets.md) built this as a
+An earlier version of [destination-targets.md](../plans/done/destination-targets.md) built this as a
 destination answering what it holds **at a path**: entries that were collections or items, walked
 one level at a time. That is a tree walk, and it re-commits a mistake `core.md:611` already
 records making once: a fixed vocabulary that turns out to be filesystem-shaped. A vault's tags
@@ -183,6 +183,6 @@ is one fact to a caller however it was arrived at.
 
 ## More information
 
-Plan: [destination-targets.md](../plans/destination-targets.md), phase 3. The route
+Plan: [destination-targets.md](../plans/done/destination-targets.md), phase 3. The route
 (`GET /v1/destinations/{id}/candidates`), the client's in-memory-only cache, and the composer's
 browser are phases 7 through 9 of the same plan and are not built by this decision.

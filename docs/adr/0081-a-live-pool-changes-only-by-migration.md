@@ -117,7 +117,7 @@ written as a migration. It goes to the developer first, with what would be lost.
 - This revisits the "Neutral" consequence of
   [ADR 9](0009-versioned-api-mutable-until-first-real-pool.md), that "pre-freeze schema migrations
   can be *drop and rebuild from the mirror*". That no longer holds.
-- Plan: [schema-baseline](../plans/schema-baseline.md).
+- Plan: [schema-baseline](../plans/done/schema-baseline.md).
 
 Revisit if:
 

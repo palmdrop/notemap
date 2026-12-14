@@ -1,7 +1,7 @@
 # Spec: Sync and the client contract
 
 **Status**: Stub — to be written properly in a dedicated grilling session
-**Last updated**: 2026-12-13
+**Last updated**: 2026-12-14
 
 ---
 
@@ -58,7 +58,8 @@ this spec is unwritten.
   of order.
 - Purge propagates as a minimal tombstone — `(id, purged_at)` and nothing else — which is
   itself removed after a retention window
-  ([ADR 4](../adr/0004-purge-leaves-a-minimal-tombstone.md)).
+  ([ADR 4](../adr/0004-purge-leaves-a-minimal-tombstone.md)). Not built: purge is not built, so
+  nothing writes a tombstone.
 - An in-place amendment arriving from a client that could not know whether the item had been
   processed since is re-evaluated on arrival and recorded as a revision if it has been
   ([ADR 21](../adr/0021-an-item-is-editable-until-it-is-processed.md)), unless all that processed

@@ -81,7 +81,7 @@ Consequences worth stating:
   > a split along no line anyone would set policy on. Items captured before keep the sources they
   > were stamped with; a source is discovered from the items, so both still appear among the
   > sources for as long as the pool holds one.
-  > ([plan](../plans/attachments-of-any-kind.md))
+  > ([plan](../plans/done/attachments-of-any-kind.md))
 
 ### The rule this leaves behind
 
@@ -128,7 +128,7 @@ question has no answer anyone can check, and it is the one that produced `image`
 
 ## More information
 
-The collapse landed with the relay work ([plan](../plans/memos-relay.md)), but stands on its own:
+The collapse landed with the relay work ([plan](../plans/done/memos-relay.md)), but stands on its own:
 the config, the glossary and `standards.md` disagreed with each other before any relay existed.
 
 `note` names a payload's shape. **Item**'s avoid-list still stands — it is the wrong word for an
