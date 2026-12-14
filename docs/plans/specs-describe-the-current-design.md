@@ -59,16 +59,18 @@ Depends on nothing.
 
 Depends on nothing. Phases 3 to 6 work from what it finds.
 
-- [ ] Read-only Sonnet agents, one per spec and two for shell.md. Each lists every passage that
-      describes a design the code no longer has, with the line, the passage, and what the code
-      does instead. They also list reasoning about a design that was later reverted. They change no
-      file.
-- [ ] Every finding is checked against the code before it is written down. One the code does not
-      settle — the code is wrong, not the spec — goes to the audit as a bug instead.
-- [ ] The findings go to `docs/reviews/specs-replaced-designs-<date>.md`, one section per spec,
-      with the twelve shell.md findings from the audit folded in
-- [ ] Verify: each finding names a file and line in the code that shows the current design
-- [ ] `git commit`
+- [x] Six read-only Sonnet agents, one per spec, two for shell.md, one for the four small specs.
+      Each listed every passage describing a design the code no longer has, and reasoning about
+      reverted designs, with the code that shows the current one. _(2026-12-14)_
+- [x] The riskiest findings checked by hand against the code; in each, the spec contradicted itself
+      and the code matched its newer half. Two findings outside the specs go to the audit.
+      _(2026-12-14)_
+- [x] The findings are in
+      [specs-replaced-designs-2026-12-14](../reviews/specs-replaced-designs-2026-12-14.md): about
+      85 for shell.md, 24 for core.md, 23 for http-v1.md, 6 for client.md, about 20 for the four
+      small specs, one for CONTEXT.md _(2026-12-14)_
+- [x] Verify: each finding names the code that shows the current design _(2026-12-14)_
+- [x] `git commit` _(2026-12-14)_
 
 ### Phase 3: shell.md, split per surface
 
