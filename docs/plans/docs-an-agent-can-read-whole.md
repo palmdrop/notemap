@@ -1,0 +1,179 @@
+# Docs an agent can read whole
+
+**Date**: 2026-12-14
+**Status**: In progress
+**Spec**: the specs Phase 7 marks; listed there as it runs
+**Closed**:
+
+---
+
+## Goal
+
+> An agent arriving cold finds the package it needs from AGENTS.md, an ADR's status from one
+> index, live plans and reviews without wading through finished ones, and specs that say where a
+> part is not built. Every link in `docs/` resolves, and `pnpm check-docs` keeps it that way.
+
+Phase 4 of [the December audit](audit-2026-12.md), apart from the shell.md split and the CONTEXT.md
+trim, which get their own plans. It also takes the audit's open item on sweeping the specs for parts
+that are not built.
+
+---
+
+## Tasks
+
+### Phase 1: small removals
+
+Depends on nothing.
+
+- [x] Create branch `agent/docs-an-agent-can-read-whole` _(2026-12-14)_
+- [x] `.ignore` at the root naming `packages/client/src/api/generated.d.ts`. The audit wrote
+      `client/src/…`; the file is under `packages/`. _(2026-12-14)_
+- [x] Delete `.claude/RESUME.md` (2026-08-24, a rate-limit checkpoint). It was never tracked:
+      `.git/info/exclude` kept it out, so the deletion is local and no commit carries it.
+      _(2026-12-14)_
+- [x] Verify: `rg -l paths packages/client/src/api` does not list `generated.d.ts`;
+      `rg --no-ignore -l paths packages/client/src/api` does. `pnpm check` green, which shows
+      tsc, eslint and prettier do not read `.ignore`. _(2026-12-14)_
+- [x] `git commit` _(2026-12-14)_
+
+### Phase 2: links checked in every doc
+
+Depends on nothing. Phase 3 depends on it: it is what proves the move broke no link.
+
+- [ ] `checkLinks` in `scripts/check-docs.ts` runs over every markdown file under `docs/`, plus
+      `AGENTS.md`, `README.md` and `CONTEXT.md`. Today it covers the specs and CONTEXT.md only.
+      `docs/exploration/` is frozen: its broken links are listed as known, not fixed.
+- [ ] The rule is renamed from `spec-broken-link` to `broken-link`
+- [ ] Fix the links this finds outside `docs/exploration/`. A link to a file that no longer
+      exists is pointed at what replaced it, or turned into plain text.
+- [ ] Test: a broken link in a plan, a review and an ADR each fail the check
+- [ ] Verify: `pnpm check-docs` green; the new tests fail with the wider scope reverted
+- [ ] `git commit`
+
+### Phase 3: finished plans and reviews moved out of the way
+
+Depends on Phase 2. **Needs the developer's decision first** (see Unknowns).
+
+- [ ] Plans with Status `Done` move to `docs/plans/done/`. Reviews with a closing status
+      (`Resolved`, `Addressed`, `Closed`, `Reconciled`, `Invalid`) move to `docs/reviews/done/`.
+      Anything else stays.
+- [ ] The trailing-space and free-text variants of Status are normalised first, so the sort is
+      by exact value
+- [ ] Every link to a moved file is rewritten: relative markdown links, and the backticked
+      `docs/plans/…` / `docs/reviews/…` paths. The rewrite is a one-off script, not tracked.
+- [ ] `check-docs` scans the `done/` folders too. Its two hard-coded review exemptions follow
+      their files.
+- [ ] New rule: a plan in `done/` whose Status is not Done fails, and so does a Done plan outside
+      it. Same for reviews and their closing statuses.
+- [ ] Notemap's plan and review templates say the file moves to `done/` when it closes
+- [ ] AGENTS.md: a PR's plan is `docs/plans/<stem>.md` or `docs/plans/done/<stem>.md`
+- [ ] Test: each direction of the new rule fails on a misplaced file
+- [ ] Verify: `pnpm check-docs` green; `ls docs/plans` lists only the open plans and the template
+- [ ] `git commit`
+
+### Phase 4: an ADR index
+
+Depends on nothing.
+
+- [ ] `docs/adr/README.md`: one row per ADR, with number, title (linked), status, and what
+      amends or supersedes it. Titles are already one-sentence decisions, so the title is the
+      one-line summary. No separate summary column.
+- [ ] `check-docs`: every ADR file has a row and every row has a file
+- [ ] Test: an ADR missing from the index fails, and a row with no file fails
+- [ ] Verify: `pnpm check-docs` green; the tests fail with the rule reverted
+- [ ] `git commit`
+
+### Phase 5: a map in AGENTS.md
+
+Depends on nothing.
+
+- [ ] A section listing each package and app: one line saying what it owns, plus its entry file.
+      There are 21 of them, plus 4 under `tests/`.
+- [ ] The two main flows, one line each:
+      capture → tag → fire → job → delivery → destination;
+      shell → client → HTTP route → core.
+      Words from CONTEXT.md.
+- [ ] At most about 35 lines. AGENTS.md is loaded into every session.
+- [ ] `check-docs`: every directory with a `package.json` under `apps/`, `packages/` and `tests/`
+      appears in the map, and every entry file the map names exists
+- [ ] Test: a package missing from the map fails, and a stale entry file fails
+- [ ] Verify: `pnpm check-docs` green; the tests fail with the rule reverted
+- [ ] `git commit`
+
+### Phase 6: `docs/todo.md` cut to one-liners
+
+Depends on Phase 3, since the links it rewrites point into the `done/` folders.
+
+- [ ] Each open item becomes one line. An item whose reasoning lives in a plan or review links
+      it. An item whose reasoning lives nowhere else keeps at most three lines.
+- [ ] The two done items are removed
+- [ ] The rxjs item is corrected: the browser build tree-shakes, and the cost falls on the Node
+      builds (CLI, Raycast)
+- [ ] **The developer reads the cut before it is committed.** This is their list.
+- [ ] Verify: `pnpm check-docs` green; the developer approves the diff
+- [ ] `git commit`
+
+### Phase 7: specs swept for parts that are not built
+
+Depends on nothing. Last, because it is the only phase that reads code.
+
+- [ ] For each spec — shell, cli, http-v1, client, sync, security, mirror, core — compare what
+      it describes with the code. Mark every part that does not exist "Not built" where the spec
+      describes it, as `mirror.md` and `core.md` already do.
+- [ ] A part that exists but behaves differently from the spec is not fixed here. It is written
+      into [the audit](audit-2026-12.md) as a finding.
+- [ ] One Sonnet agent per spec may do the reading. Every "Not built" it proposes is checked
+      against the code before it is written.
+- [ ] Each swept spec is listed in **Spec** above, with its Last updated date bumped
+- [ ] Verify: for each mark, a search for the described behaviour finds nothing in the code
+- [ ] `git commit`
+
+### Closing
+
+- [ ] The audit plan: Phase 4's items ticked, apart from the two with their own plans, and the
+      open sweep item ticked; each links here
+- [ ] Status Done, Closed set
+
+---
+
+## Unknowns
+
+- **Move or index (Phase 3).** Moving makes `ls docs/plans` show live work, and makes a path say
+  "history" before the file is opened. It costs about 150 rewritten links, and every
+  artifact-server URL for a moved file changes. An index costs nothing to links, but grep and `ls`
+  stay as noisy as now. Recommendation: move. If the developer prefers the index, Phase 3 becomes
+  one `docs/plans/README.md` and one `docs/reviews/README.md`, each checked by `check-docs` like
+  the ADR index.
+- **Statuses that do not sort cleanly.** "Partially addressed", "Addressed on the branch", "Draft"
+  and "Open" stay where they are. Seven reviews are partially addressed, and some are probably
+  finished in fact. Their status is corrected only where the audit or a later review shows it; the
+  rest stay put.
+- **Existing broken links (Phase 2).** Their number is not known. If it is large, the fix is split
+  out of Phase 2: known breaks are listed as a baseline, as `check-docs` already does for older
+  review problems, and burned down in a later commit.
+- **`refs/claude/checkpoint-*`.** There are six local refs from old rate-limit checkpoints, one of
+  them RESUME.md's. They are not in the repo's history, and deleting them is the developer's call.
+  They are not touched here.
+
+---
+
+## Testing
+
+ALWAYS CREATE TESTS for the behavior implemented, unless appropriate tests already exist.
+
+Every new `check-docs` rule has a failing case, and that case fails with the rule reverted.
+
+---
+
+## Notes
+
+DO NOT IMPLEMENT until clearly stated by the developer.
+
+When told to implement, create a branch named after the plan and work there. Once a phase — or any
+sensible set of changes — is done, check off the relevant tasks, `git commit`, and describe what was
+added.
+
+When the plan is implemented, fully or partially, set **Status** to `Done` or `In progress`.
+**Every spec listed above is updated in the same change to describe what landed**: the system as it
+now is, not a log of the change. A plan marked Done whose spec does not describe what it built is an
+error the `review` skill will flag.
