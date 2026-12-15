@@ -1,0 +1,8 @@
+2829a406f941516951b56f0e0aca986e340ba213:apps/daemon/src/testing/tls/unfurl.test.key:private-key:1
+3466299fdaddc62608500c83152ad53a7f29fb13:apps/daemon/src/testing/tls/unfurl.test.key:private-key:1
+7e27b7cd4311d098e3e5b848f98a12e98344720b:apps/ui/src/components/settings/tokens.test.ts:generic-api-key:91
+7e27b7cd4311d098e3e5b848f98a12e98344720b:packages/client/src/tokens/tokens.test.ts:generic-api-key:12
+fcc733c1a69e831655256737df9f20650a8306de:packages/client/src/tokens/tokens.test.ts:generic-api-key:12
+fcc733c1a69e831655256737df9f20650a8306de:apps/ui/src/components/settings/tokens.test.ts:generic-api-key:91
+74206eb9669585691ab504b6a1b59b3b6cf05d57:docs/research/are-na-openapi.json:generic-api-key:1
+9ce8685422fbb59f54e053b1dbd7f8f075e068fc:docs/research/are-na-openapi.json:generic-api-key:1

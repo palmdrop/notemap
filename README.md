@@ -55,6 +55,8 @@ mkdir -p ~/.config/notemap && cp apps/daemon/config.example.toml ~/.config/notem
 pnpm dev
 ```
 
+A pre-commit hook blocks commits that add secrets. It needs [gitleaks](https://github.com/gitleaks/gitleaks); enable it once per clone with `git config core.hooksPath .githooks`. Known false positives in history are listed by fingerprint in `.gitleaksignore`.
+
 ---
 
 Very WIP, more to come, etc.
