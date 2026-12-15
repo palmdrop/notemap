@@ -1,16 +1,16 @@
 # Spec: What is undefended
 
 **Status**: Draft
-**Last updated**: 2026-11-27
+**Last updated**: 2026-12-14
 
 ---
 
 ## Outcome
 
 Someone deciding where to run notemap can tell, without reading the code, what reaching the
-daemon gets an attacker and what it does not. Nothing here is a promise to defend; it is the
-list of what is deliberately open, so that a decision to widen the bind, or to add
-authentication, is made against facts rather than against a feeling.
+daemon gets an attacker and what it does not: what the door closes, what it leaves open on
+purpose, and what is left to the network and the proxy in front of it, so that a decision to widen
+the bind is made against facts rather than against a feeling.
 
 ---
 
@@ -21,13 +21,14 @@ authentication, is made against facts rather than against a feeling.
 - What `/v1` permits, to whom, and what it still permits to a caller carrying nothing.
 - The exposure a wider bind address adds, and the exposure a browser adds.
 - What uploaded bytes can and cannot do once they are served from the daemon's origin.
-- The list authentication has to close when it is built.
+- What authentication closes, and what it leaves open.
 
 ### Out of scope
 
-- **The design of authentication itself** — credentials, sessions, tokens, the Micropub OAuth2
-  relationship. That is [http-v1.md](http-v1.md)'s open question, and this document is the
-  requirement list it has to satisfy, not a proposal.
+- **The design of authentication itself** — credentials, sessions, tokens
+  ([ADR 27](../adr/0027-the-daemon-authenticates-and-core-does-not.md),
+  [http-v1.md](http-v1.md#standing-rules)), and how a Micropub adapter's OAuth2 relates to it,
+  which is [http-v1.md](http-v1.md#open-questions)'s open question.
 - Multi-user and multi-tenant operation, which nothing in notemap models
   ([core.md](core.md#scope)).
 - Encryption at rest. The pool is a file on a machine the user owns; disk encryption is the
@@ -41,25 +42,22 @@ authentication, is made against facts rather than against a feeling.
 
 ### The door is the boundary, and the network is the layer under it
 
-*Revised 2026-09-01. Until then there was no authentication at all, and everything below said so;
-what that sentence used to mean is kept in [Prior decisions](#prior-decisions).*
-
 **The daemon authenticates.** A password mints a session for a browser, an access token is carried
 by everything else, and every `/v1` route takes one or the other ([ADR
-27](../adr/0027-the-daemon-authenticates-and-core-does-not.md)). Reaching the address and port is no
-longer the whole of it.
+27](../adr/0027-the-daemon-authenticates-and-core-does-not.md)). Reaching the address and port is
+not the whole of it.
 
-Two things that has not changed:
+Two limits stand:
 
-- **A daemon nobody has set a credential on is open**, exactly as before, and says so on startup.
-  That is not a default nobody chose — it is what keeps a loopback daemon on one person's laptop as
-  easy as it was — but a deployment that reaches further and never runs `notemap-daemon password set` or
-  sets `NOTEMAP_PASSWORD` is the old story unchanged.
+- **A daemon nobody has set a credential on is open**, and says so on startup. That is not a
+  default nobody chose — it is what keeps a loopback daemon on one person's laptop easy to run — but
+  a deployment that reaches further and never runs `notemap-daemon password set` or sets
+  `NOTEMAP_PASSWORD` answers anyone who reaches the port.
 - **Authentication answers *who*, and nothing answers *what*.** One credential, and tokens carrying
   what it carries, with two containment rules standing in for authorization
   ([below](#authentication-answers-who-and-nothing-answers-what)).
 
-So the network is no longer the whole of the defence, and it is still a layer worth having: it
+So the network is not the whole of the defence, and it is still a layer worth having: it
 decides who may *ask*, and the door decides who is *answered*. The sections that follow are what
 each one covers, and what neither does.
 
@@ -76,7 +74,7 @@ knocking.
   as that account, from reading the pool over HTTP — but this is the shape where the door adds
   least.
 - **A LAN address.** Every device on the subnet can reach the port, including ones nobody
-  administers: a guest phone, a television. They now meet a `401` rather than the feed. What the
+  administers: a guest phone, a television. They meet a `401` rather than the feed. What the
   bind still decides is that they can *knock*, which is worth something: an unauthenticated caller
   can still fill logs, and the login is the one route that does real work
   ([throttled](#the-login-is-throttled-and-nothing-else-is)).
@@ -92,10 +90,8 @@ knocking.
   with it.
 - **A container network, with a proxy on it.** The section below.
 
-**A wider bind is no longer a decision to trust a whole network segment with everything.** It is a
-decision about who may reach the door, on a daemon whose credential had better be set — which is
-worth stating plainly because the old version of this document said the opposite, and a reader who
-remembers it would take the wrong lesson.
+**A wider bind is not a decision to trust a whole network segment with everything.** It is a
+decision about who may reach the door, on a daemon whose credential had better be set.
 
 What the door does not do, on any of these: it does not stop enumeration by a *signed-in* caller,
 because there is nothing to enumerate past — one credential reaches everything. Ids are unguessable
@@ -123,11 +119,11 @@ Two compose files ship, and the difference between them is exactly this boundary
 - **`compose.proxy.yaml` publishes nothing** and joins one named external network instead. The
   daemon is then on no address the host publishes, and the proxy reaches it by service name.
   Anything else on that network reaches `/v1` and meets the same door a browser does — so what
-  putting notemap on the proxy's network now costs is that every other container the proxy fronts
-  may knock, and may spend the login's one attempt at a time. Before the door it was the whole
-  pool; it is not that any more, and it is still not a network to join carelessly. It is the smallest network that still
-  has the proxy on it, not a safe one, and it is named rather than defaulted so that it is never
-  quietly the network every container on the host shares.
+  putting notemap on the proxy's network costs is that every other container the proxy fronts may
+  knock, and may spend the login's one attempt at a time. It is still not a network to join
+  carelessly. It is the smallest network that still has the proxy on it, not a safe one, and it is
+  named rather than defaulted so that it is never quietly the network every container on the host
+  shares.
 
 Merging the two — `docker compose -f compose.yaml -f compose.proxy.yaml up` — publishes the port
 *and* joins the network, which is the union of what each exposes rather than the intersection.
@@ -145,9 +141,9 @@ One thing, and it is not negotiable:
   — and why an origin that says `http:` on a reachable address costs the cookie its `Secure` and
   earns a warning on startup.
 
-**Authentication is no longer the proxy's**, as of 2026-08-31. Whatever the proxy carries for the
-apps behind it is now a second lock rather than the only one, and is worth keeping for exactly that
-reason: it stops an unauthenticated caller before the daemon spends a scrypt hash on them. What it
+**Authentication is the daemon's, not the proxy's.** Whatever the proxy carries for the apps behind
+it is a second lock rather than the only one, and is worth keeping for exactly that reason: it
+stops an unauthenticated caller before the daemon spends a scrypt hash on them. What it
 cannot do is tell one client from another — that is what an access token is for, and why revoking
 one client does not mean changing every client.
 
@@ -180,7 +176,7 @@ destination's settings are a path, and nothing about that is sensitive; the next
 API somewhere — arrive wanting a password or a token in the same field, and this says they may not
 have one there.
 
-Two things make it a rule rather than a preference, both verified 2026-08-26:
+Two things make it a rule rather than a preference:
 
 - **`GET /v1/destinations` answers `settings` verbatim**, to any authenticated caller. That
   includes an access token handed to a script, which authorization does not narrow
@@ -194,33 +190,32 @@ Two things make it a rule rather than a preference, both verified 2026-08-26:
 So a destination that needs a credential holds a **reference** to one — a name the daemon resolves
 out of its own configuration — and never the credential itself.
 
-**Settled 2026-09-01, and it went further than a reference to the secret**
+**It goes further than a reference to the secret**
 ([ADR 28](../adr/0028-a-remote-destination-names-a-credential-profile-not-a-url.md)). The host's
 config declares named **accounts** under `[[accounts]]`, each naming the destination kind that
 speaks to it and carrying a base URL, a username and where its secret is read from, resolved
 together; a destination's settings name an account and a path within it, and have nowhere to put
 either a URL or a password. The block is not named after any kind — the daemon reads accounts and
 secrets, and an adapter picks out its own by `kind` — so a second kind needing a credential adds no
-config code. The second half is what decided the shape. A
-destination is created over `/v1`, so a URL in `settings` is an address the daemon will then send a
-credential to — another container, a loopback service, a host of somebody's choosing — repeatedly,
-on the delivery runner's own timer. That is request forgery with credential disclosure at the end
-of it, and it did not exist before only because every kind was local. The set of addresses the
-daemon will authenticate to is now fixed by a file only the operator writes.
+config code. The second half is what decides the shape. A destination is created over `/v1`, so a
+URL in `settings` would be an address the daemon then sends a credential to — another container, a
+loopback service, a host of somebody's choosing — repeatedly, on the delivery runner's own timer.
+That is request forgery with credential disclosure at the end of it. The set of addresses the daemon
+will authenticate to is fixed by the operator instead.
 
 Two more that are one line each to get wrong and invisible afterwards: **a redirect is never
 followed with a credential attached**, and TLS verification is never disabled.
 
-**A plain-HTTP base URL is warned about, not refused** (settled 2026-09-02). Where the address is
+**A plain-HTTP base URL is warned about, not refused.** Where the address is
 not private — not loopback, not a private or link-local address, not a single-label name, which is
 what a container on the same network is called — the daemon names that account on startup and says
 its password crosses the network in the clear. Then it delivers.
 
-It was written as a refusal at load and that was wrong twice over. It refused the ordinary
-deployment, notemap and the server it delivers to as siblings on one container network reached as
-`http://nextcloud`, where there is no loopback and no certificate to be had. And refusing at load
-meant one account nothing should be sent to stopped the daemon from capturing at all, in a restart
-loop. Whether plain HTTP is acceptable beyond that is not a thing the daemon can know — a private
+A refusal would refuse the ordinary deployment, notemap and the server it delivers to as siblings
+on one container network reached as `http://nextcloud`, where there is no loopback and no
+certificate to be had. Refusing at load would also mean one account nothing should be sent to stops
+the daemon from capturing at all, in a restart loop. Whether plain HTTP is acceptable beyond that is
+not a thing the daemon can know — a private
 VLAN, a tunnel and a mesh interface all look like the open internet from here — so it is the
 operator's call, made in a file only they can write, and the daemon's job is that nobody makes it
 unknowingly.
@@ -230,36 +225,35 @@ two profiles under one name, an account that does not fit the shape its kind dec
 warning is a warning about the *transport*; nothing about it relaxes the rule above, which is that
 the secret and the address are the host's and never a destination's.
 
-**What an account of a given kind must carry is that kind's own** (narrowed 2026-09-08,
-[ADR 40](../adr/0040-a-destination-kind-declares-the-shape-of-its-own-account.md)). The three
+**What an account of a given kind must carry is that kind's own**
+([ADR 40](../adr/0040-a-destination-kind-declares-the-shape-of-its-own-account.md)). The three
 fields above are Basic authentication's shape, and are.na has none of them: a bearer token, no
-username, and an address that was then a constant of the service. So each adapter publishes an account
-schema, the daemon validates every block against its kind's at startup and refuses to run on one
-that fails, and the checks left in the config reader are the ones that hold for every kind — no
-inline secret, exactly one source for it, no two accounts under one kind and name. Nothing about
-the property changes: neither core nor the pool ever holds a secret, and an account schema is not
-published over `/v1` (until 2026-09-23, below).
+username, and an address that is the service's own unless the account names another. So each
+adapter publishes an account schema, the daemon validates every block against its kind's at startup
+and refuses to run on one that fails, and the checks left in the config reader are the ones that
+hold for every kind — no inline secret, exactly one source for it, no two accounts under one kind
+and name. Neither core nor the pool ever holds a secret.
 
-**An are.na account may name its own address** (added 2026-10-13). An optional `baseUrl`, absent
+**An are.na account may name its own address.** An optional `baseUrl`, absent
 meaning `https://api.are.na`, so an account can point at a stand-in. The token goes to that address
 and nowhere else, so the field is as trusted as the secret beside it, and it lives where the secret
 does: on the account, set in the config file or by a signed-in person, never on a destination.
 The plain-HTTP warning above is WebDAV's and does not cover it.
 
-**An account may also be stored by the daemon** (added 2026-09-23,
-[ADR 49](../adr/0049-an-account-may-be-held-by-the-daemon.md)). A signed-in person can set one
+**An account may also be stored by the daemon**
+([ADR 49](../adr/0049-an-account-may-be-held-by-the-daemon.md)). A signed-in person can set one
 from settings. It goes into `auth.db`, never into the pool or the mirror. Its secret is kept as
 given, because it has to be presented rather than verified, so whoever can read `auth.db` can read
 it. Every account route requires a session, so the set of addresses the daemon authenticates to is
 still fixed by the operator: by the config file, or by the one person signed in at a browser, and
-never by a bearer token. A kind's account schema now covers only the fields beside the secret, and
+never by a bearer token. A kind's account schema covers only the fields beside the secret, and
 it is published over `/v1/account-kinds` so a form can be built from it. The secret, and where a
 config account reads it from, are the host's. A stored account is checked against the kind's schema
 when it is written, and a key naming a secret source is refused.
 
-**A destination may send an item's bytes to an address the service names at runtime**
-(added 2026-09-08). The are.na kind asks for a presigned upload URL and streams the asset to it,
-which is the first time the daemon writes to an address that is not in `config.toml`. It is not the
+**A destination may send an item's bytes to an address the service names at runtime.** The are.na
+kind asks for a presigned upload URL and streams the asset to it,
+an address that is in no account. It is not the
 threat ADR 28 closed: the address comes from an authenticated answer rather than from anything
 `/v1` accepts, **no notemap credential is attached to it** — a presigned URL is its own
 authorisation — and no answer from it is trusted for anything but whether the write succeeded. What
@@ -269,8 +263,8 @@ from such an address is not followed either.
 ### Unfurling
 
 `GET /v1/unfurl` ([http-v1.md](http-v1.md#unfurling-a-link)) is **the one outbound request whose
-address the caller chooses** *(2026-09-24,
-[ADR 51](../adr/0051-an-unfurl-is-the-daemons-and-is-not-enrichment.md))*. Everything else the
+address the caller chooses**
+([ADR 51](../adr/0051-an-unfurl-is-the-daemons-and-is-not-enrichment.md)). Everything else the
 daemon reaches is an account a person configured, or an address such an account's answer named.
 Without a guard it would let any caller make the daemon fetch its own loopback, the network it sits
 on, or a cloud metadata address.
@@ -324,37 +318,28 @@ another origin from reading the pool of a user who happens to be running the dae
 - A page on `evil.example` can *issue* requests to `http://127.0.0.1:4747` — the browser sends
   them — but cannot read the responses, because the same-origin policy withholds them without an
   `Access-Control-Allow-Origin`.
-- **Every write is preflighted, and since 2026-09-01 on purpose** *(amended 2026-08-25 and again
-  2026-09-01)*. A simple `POST` is not preflighted, so a cross-origin page could otherwise cause a
-  write it cannot read the answer to. Every `POST`, `PUT` and `PATCH` under `/v1` has to declare
+- **Every write is preflighted, on purpose.** A simple `POST` is not preflighted, so a
+  cross-origin page could otherwise cause a write it cannot read the answer to. Every `POST`, `PUT` and `PATCH` under `/v1` has to declare
   `application/json` — carrying a body or not — which is not a media type an HTML form can send and
   which a `fetch` can only send after a preflight the daemon answers no `Access-Control-Allow-*` to.
   The upload is the exception and needs none: it is a `PUT` under the asset's own type, and `PUT` is
-  never simple.
-
-  This started as two happy consequences — of the content-type rule and of the id moving to the
-  uploader — rather than a defence anything set out to build, and it was a handful of routes short
-  of holding. The rule used to skip whatever declared no body, which left `.../archive`,
-  `.../unarchive`, `.../mark-processed`, `.../retire`, `.../unretire` and `.../cancel` reachable as
-  a simple cross-site `POST`, with `SameSite=Lax` and an unguessable id the only things in the way.
-  It is now stated as the rule it had been standing in for, and a route added under a media type a
-  form can send is what would reopen it.
-- **The cookie is the other half, and it is a control now rather than a happy accident.** The
+  never simple. A route added under a media type a form can send is what would reopen it.
+- **The cookie is the other half, and it is a control.** The
   session cookie is `SameSite=Lax`, so a cross-*site* `POST` does not carry it whatever the media
   type — and the media-type rule above holds for the cross-origin case Lax does not, a page on a
   sibling of the same registrable domain. Neither alone covers both, which is why both are here and
   why each stands behind an acceptance criterion and a test.
-- **Adding a CORS header is the moment to reconsider authentication**, not a convenience to
-  reach for. Any origin allowed to read is an origin allowed to read everything — and now that
-  there is a credential, an allowed origin is one allowed to spend somebody's cookie.
+- **Adding a CORS header is a decision about the credential**, not a convenience to reach for.
+  Any origin allowed to read is an origin allowed to read everything, and one allowed to send
+  credentials is allowed to spend somebody's cookie.
 - **The client stays same-origin so the header never has to exist.** In production the daemon
   serves the app from its own origin ([http-v1.md](http-v1.md#transport)); in development the app's
   dev server proxies `/v1` to the daemon rather than calling it across origins, so both are
   same-origin and the no-CORS property holds unchanged ([client.md](client.md)). **A shell that
   cannot be same-origin is where this reopens**: a native or mobile build, or a browser build
-  pointed at a remote daemon, is cross-origin to `/v1` by nature and is exactly the wider-bind case
-  above — it needs authentication, not a CORS header, and is the trigger for the open question below
-  rather than a reason to relax this one.
+  pointed at a remote daemon, is cross-origin to `/v1` by nature. It is the trigger for the open
+  question below on how a client that is not a browser renders an asset, rather than a reason to
+  relax this rule.
 
 The playground at `/docs` works because it is same-origin — served by the daemon it calls
 ([http-v1.md](http-v1.md#the-playground)). A playground anywhere else could render the document
@@ -393,7 +378,8 @@ What that leaves:
 ### Quotas and denial of service
 
 - **The only limit is the upload size cap.** There is no cap on the number of assets, the number
-  of items, or the total size of the pool. A client that can reach the daemon can fill the disk.
+  of items, or the total size of the pool. A signed-in caller can fill the disk, and so can any
+  caller of a daemon with no password set.
 - The sweep releases assets no capture ever referenced, after a grace window, and the reclaim
   deletes the blobs nothing names ([core.md](core.md#archive-and-purge)), so unclaimed uploads are
   self-limiting over time — but not within the window, and not at all for uploads a capture *does*
@@ -401,13 +387,14 @@ What that leaves:
 - There is no rate limiting anywhere **except failed sign-ins** (below), and the pool holds a
   write lock for the duration of a transaction, so a caller issuing writes in a loop degrades
   every other caller.
-- None of this matters at the intended deployment — one person, one machine, one daemon — and
-  all of it matters the moment the bind widens.
+- None of this matters at the intended deployment — one person, one credential, one daemon — and
+  all of it matters once a daemon with no password set is bound wider, or a credential is handed
+  to something less trusted.
 
 ### What authentication had to close, answered
 
-This was a list of five things the answer would have to account for. It has one now, so each is
-answered here rather than left to be inferred — including the two that are answered only partly.
+Five things authentication has to account for, each answered here rather than left to be inferred
+— including the two it answers only partly.
 
 1. **Every `/v1` route, including `GET`s. Closed.** One middleware over `/v1` takes a session cookie
    or a bearer token and refuses anything else in the daemon's own envelope. Three routes are open
@@ -433,15 +420,15 @@ answered here rather than left to be inferred — including the two that are ans
    [the CORS section](#no-cors-headers-which-is-load-bearing) says which covers what, and why
    `hono/csrf` was declined rather than added.
 
-4. **The pages the daemon serves itself. Answered, and they stayed open.** The shell's own files
+4. **The pages the daemon serves itself. Open.** The shell's own files
    are the application and not the pool, and something has to be able to draw the login; everything
    they then *ask for* is behind the door, and an unauthenticated shell draws no pool material even
    from its own cache. `/docs` renders a document and calls nothing until a person presses a button,
-   so it stays too — the button meets the same `401` everything else does. `/log` is a static page
+   so it is open too — the button meets the same `401` everything else does. `/log` is a static page
    whose only call is `/v1/actions`, which is closed; gating the page would answer a browser a JSON
    refusal where it asked for HTML.
 
-5. **Whether a wider bind is supported or merely permitted. Supported, with TLS still the proxy's.**
+5. **Whether a wider bind is supported or merely permitted. Supported, with TLS the proxy's.**
    A daemon with a credential set may be bound wider deliberately — that is what the door was for —
    and [the shapes](#where-the-daemon-binds-and-what-that-still-decides) say what each one covers.
    What notemap does **not** take on is transport security: the daemon speaks plain HTTP, is told
@@ -472,8 +459,8 @@ What that does not give:
 This is deliberate for a single-user daemon where every credential belongs to the same person, and
 it is the reason `lastUsedAt` and revocation matter more here than they would in a system with
 scopes: containing a leak means noticing it and revoking, because nothing limits the blast radius
-in advance. There is one more refusal of the same shape, added for the same reason: **an access token may not
-end every session** (`DELETE /v1/sessions`). Signing every browser out is what a person does so
+in advance. There is one more refusal of the same shape, for the same reason: **an access token may
+not end every session** (`DELETE /v1/sessions`). Signing every browser out is what a person does so
 that a leak is noticed, so it is not a thing a leaked token may do to them first.
 
 **Authorization is deferred, not decided.** The day two credentials should be able to
@@ -522,7 +509,7 @@ minimum guards a person against a password worth guessing. Spellings are folded 
 further, so a password chosen as a compatibility variant stays its own.
 
 **The minimum holds when a password is chosen, not when one is presented.** A password stored
-before the rule was raised still opens the door — refusing to weigh it would lock its owner out
+under a shorter minimum still opens the door — refusing to weigh it would lock its owner out
 with nothing said, and a rule about what may be picked has no business deciding what already was.
 
 ### A deployment may arrive with a password
@@ -609,29 +596,30 @@ Said plainly, because an absence reads as an oversight otherwise:
 
 - **No rate limiting beyond the login.** Every other route takes as many requests as a caller cares
   to make, authenticated or not.
-- **No quotas.** The upload size cap is still the only limit; a signed-in caller can fill the disk.
+- **No quotas.** The upload size cap is the only limit; a signed-in caller can fill the disk.
 - **TLS is the proxy's.** The daemon cannot see it, is told rather than left to guess whether a
   session cookie may travel, and serves plain HTTP itself.
 - **Nothing here is multi-user.** One credential, and tokens carrying exactly what it carries.
 - **No `Origin` check beside `SameSite`, and `hono/csrf` declined.** What the middleware would
-  have guarded is closed in the content-type rule instead, which depends on no header surviving a
+  guard is closed by the content-type rule instead, which depends on no header surviving a
   proxy — see the section below.
 
 ### An installed shell is still the same origin
 
-*(2026-11-25, [plan](../plans/installable-shell.md))* Installing the shell from a browser
+Installing the shell from a browser
 ([shell.md](shell.md#installed-on-a-phone)) changes none of the above. It is the same files, served
 by the daemon from its own origin, carrying the same cookie. It reaches `/v1` the way a tab does.
 
 - **The service worker keeps the shell's files and nothing of the pool's.** It passes `/v1`, `/docs`
   and every other origin through untouched, so nothing of the pool's it holds outlives a sign-out or
-  bypasses the door. What is shared into it, like the draft, is the device's and does
-  *(amended 2026-11-25)*. The manifest, the icons and the worker itself are open, as the shell's other files are.
+  bypasses the door. What is shared into it, like the draft, is the device's and does not go with
+  a sign-out. The manifest, the icons and the worker itself are open, as the shell's other files
+  are.
 - **A share is held on the device until it is captured or let go of.** The worker keeps what was
   shared in the browser's own storage for this origin: its words until they are in the draft, its
   files until the capture carrying them is sent, or they are removed, or the draft is cleared. Nothing
   goes to the pool until the person captures it.
-- **The share target is a door any site can knock on** *(2026-11-25)*. It is recognised by method
+- **The share target is a door any site can knock on.** It is recognised by method
   and path, so a form on any page that posts to `/capture` is taken by the worker; `SameSite` plays
   no part, since the post never reaches the daemon. What such a post can do is add words and files
   to the end of the draft, never capture them. Defended: a post that is not a page — a frame inside
@@ -639,11 +627,11 @@ by the daemon from its own origin, carrying the same cookie. It reaches `/v1` th
   `Added what was shared, at the end.` when it lands. Undefended: a site that sends the person to the
   app with a top-level post adds to the draft in plain view, and its size is bounded only by the
   browser's quota for the origin.
-- **Who is signed in is kept on the device, as the last answer the pool gave** *(2026-11-25)*. It
+- **Who is signed in is kept on the device, as the last answer the pool gave.** It
   is not a credential: it decides only whether a start with no pool to ask draws from the store the
   device already holds, and the cookie still decides what the pool answers. A sign-out, or a session
-  found lapsed, replaces it and drops the store as it always has.
-- **Signed out, the installed shell still takes a capture** *(2026-11-27)*. Whoever holds the
+  found lapsed, replaces it and drops the store.
+- **Signed out, the installed shell still takes a capture.** Whoever holds the
   unlocked phone can write one, and it is sent under whoever signs in next, with nothing to say
   who wrote it. Nothing of the pool's is shown to do it: the capture page draws only what is typed
   there. Accepted, for a pool of one person on their own phone, over losing what was written while
@@ -661,22 +649,21 @@ guards an unsafe method whose `Content-Type` is one an HTML form can send —
 reads as `text/plain` — and lets the request through if `Sec-Fetch-Site` says `same-origin` or
 `Origin` matches the daemon's own. Everything else it does not look at.
 
-That window used to be a real gap, and it was not where the plan expected. Every route declaring a
-body already required `application/json`; what was uncovered was the writes declaring **no** body,
-or one that was optional and absent — `POST` on `.../archive`, `.../unarchive`,
-`.../mark-processed`, `.../retire`, `.../unretire` and `.../cancel`. The content-type rule had
-nothing to check on those and waved them through, so they were the one shape a cross-site page could
-put on the wire as a simple `POST`.
+That window would matter most for the writes that read **no** body, or one that is optional and
+absent — `POST` on `.../archive`, `.../unarchive`, `.../mark-processed`, `.../retire`,
+`.../unretire` and `.../cancel`. The content-type rule closes it: every `POST`, `PUT` and `PATCH`
+must say `application/json`, body or not.
 
-**What stood in the way was `SameSite=Lax`, and Lax is same-*site*, not same-*origin*.** A page on a
-sibling of the deployment's registrable domain — `anything.example.com` beside a notemap at
+**`SameSite=Lax` alone does not stop that, because Lax is same-*site*, not same-*origin*.** A page on
+a sibling of the deployment's registrable domain — `anything.example.com` beside a notemap at
 `notes.example.com` — is same-site, so the cookie rides along on its cross-origin `POST`. Past that
-it was an id the page has no way to learn, which is obscurity, which this document does not count.
+there is only an id the page has no way to learn, which is obscurity, which this document does not
+count.
 
-**The rule was tightened rather than a check on `Origin` added**, and that is the decision worth
-recording. Requiring a media type no form can send on *every* `/v1` write, the bodyless ones
-included, closes the same set as `hono/csrf` would — by forcing the preflight the daemon already
-refuses — and it does so in the layer the mistake was made in. It also depends on nothing a
+**The content-type rule covers it rather than a check on `Origin`.** Requiring a media type no form
+can send on *every* `/v1` write, the bodyless ones included, closes the same set as `hono/csrf`
+would — by forcing the preflight the daemon already
+refuses — and it does so in the layer where a route would get it wrong. It also depends on nothing a
 deployment can remove: `hono/csrf` reads `Origin` and `Sec-Fetch-Site`, and a reverse proxy is both
 the intended deployment and the thing its own documentation warns about. A defence a proxy
 configuration can switch off is one nothing observes the loss of.
@@ -701,14 +688,9 @@ that is empty, at the price of a dependency on a header the deployment is allowe
 
 ## Prior decisions
 
-- **[No authentication for now](core.md#constraints)** (2026-08-02) — the daemon binds to
-  localhost and the pool is the boundary. This document is the cost of that decision, written
-  down rather than implied. **Revised 2026-08-31** by
-  [ADR 27](../adr/0027-the-daemon-authenticates-and-core-does-not.md): the daemon authenticates,
-  and core still does not. The decision was affordable while the daemon bound loopback on one
-  person's machine and stopped being affordable once it was deployed anywhere else. It is not
-  erased here, because a reader of the old sections should be able to see what they were the cost
-  of.
+- **[The daemon authenticates, and core does not](../adr/0027-the-daemon-authenticates-and-core-does-not.md)**
+  (2026-08-31) — a password mints a session, an access token carries everything else, and core
+  takes no part in either.
 - **[Assets name, blobs store](../adr/0013-assets-are-named-references-to-content-addressed-blobs.md)**
   — asset ids are minted by the daemon and unguessable in practice, which is not a control but
   does mean an asset URL is not enumerable from a filename.
@@ -724,12 +706,6 @@ that is empty, at the price of a dependency on a header the deployment is allowe
       asset content. Today a stored SVG and the page share an origin, and only the sandbox CSP
       and `attachment` separate them; a second port or a `null`-origin sandbox would separate
       them structurally.
-- [x] 2026-08-12 — Whether `POST /v1/assets` should require a header a cross-origin form cannot
-      send, closing the one unauthenticated write a visited page can currently cause. Answered
-      2026-08-25 by something else entirely: the upload is `PUT /v1/assets/{id}` now, and a `PUT`
-      is preflighted whatever it carries. The header is unnecessary; what remains is that no rule
-      says a `/v1` write must be unreachable by a simple request, so the next route added could
-      lose this again.
 - [ ] 2026-08-12 — Whether a pool should carry a total-size ceiling at all, or whether that
       belongs to the filesystem the way disk encryption does.
 - [ ] 2026-09-01 — **How a client that is not a browser renders an asset.** An `<img src>` carries
@@ -757,8 +733,8 @@ that is empty, at the price of a dependency on a header the deployment is allowe
 - The standalone compose file publishes on `127.0.0.1` only, and the proxy compose file publishes
   no port at all and names the network it joins rather than defaulting to one.
 - The container's config binds `0.0.0.0`, and that address is in the file rather than in the image.
-- An access token is refused with `session-required` on every `/v1/tokens` route and on
-  `DELETE /v1/sessions`, and reaches every other `/v1` route exactly as a session does.
+- An access token is refused with `session-required` on every `/v1/tokens` route, every account
+  route and `DELETE /v1/sessions`, and reaches every other `/v1` route exactly as a session does.
 - `GET /v1/health` omits the pool identity where a password is set and nothing was presented, and
   carries it where one was or where no password is set at all.
 - An unauthenticated `/log` answers the page and no pool material, and the calls it would make
@@ -777,7 +753,8 @@ that is empty, at the price of a dependency on a header the deployment is allowe
 - Both variables set at once, a file that cannot be read, or a password the rules refuse, each stop
   the daemon from starting rather than leaving it open.
 - A client carrying only an access token reaches the pool, captures and routes without ever signing
-  in, and is answered `403 session-required` on every `/v1/tokens` route and on `DELETE /v1/sessions`.
+  in, and is answered `403 session-required` on every `/v1/tokens` route, every account route and
+  `DELETE /v1/sessions`.
 - A revoked token is refused on the next request, with nothing to wait for.
 - An outbox filled while the door was shut lands everything once when it opens, in order, with its
   uploaded bytes.

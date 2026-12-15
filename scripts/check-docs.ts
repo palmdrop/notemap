@@ -12,14 +12,10 @@ export type Problem = {
 export type Known = { readonly file: string; readonly rule: string };
 
 export const BASELINE: readonly Known[] = [
-  { file: "docs/specs/cli.md", rule: "spec-dated-aside" },
   { file: "docs/specs/client.md", rule: "spec-dated-aside" },
   { file: "docs/specs/core.md", rule: "spec-dated-aside" },
   { file: "docs/specs/http-v1.md", rule: "spec-dated-aside" },
-  { file: "docs/specs/mirror.md", rule: "spec-dated-aside" },
-  { file: "docs/specs/security.md", rule: "spec-dated-aside" },
   { file: "docs/specs/shell.md", rule: "spec-dated-aside" },
-  { file: "docs/specs/sync.md", rule: "spec-dated-aside" },
   {
     file: "docs/reviews/editing-and-classification-2026-08-17.md",
     rule: "review-partial-fully-answered",
