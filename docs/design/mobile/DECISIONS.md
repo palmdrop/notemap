@@ -9,8 +9,8 @@ them; what is left open, and what the plan has to carry into the notemap repo, i
   something is true. On the left, the newest thing happening or just said: a route in its window,
   counting, or a passing message such as "Routed to todo.md in Vault". On the right, what is true,
   counted in words, in a fixed order: "2 waiting", then "Offline". Tapping it opens the notices,
-  above it; tapping again closes them. The + floats clear above where the line goes, a few pixels
-  between, and stays there when the line is gone.
+  above it; tapping again closes them. The + sits a few pixels clear of the queue's foot, and is
+  lifted above the line while one is drawn *(amended 2026-12-15)*.
 - **Cancel, not Undo,** for a route still in its window; Undo stays for a discard or a manual mark
   just made. The control is quiet: underlined text, not a pill. Cancelling needs the pool, so
   offline nothing offers it: not the line, not the row, not the notices.
@@ -41,13 +41,14 @@ them; what is left open, and what the plan has to carry into the notemap repo, i
   destination's reason. A delivery the destination turned down is "Rejected by Vault"; one given
   up on after retries is "Not delivered", abandoned on the record. A destination of a kind the
   pool no longer has is "unusable", and a template pointing at it is "stranded".
-- **Offline is not a failure.** It is said in ink, with when the pool last answered; a state read
+- **Offline is not a failure.** It is said in ink, with when the pool last answered (`offline 12:31` in the
+  drawer's and the menu's foot, the whole of it on hover *(amended 2026-12-15)*); a state read
   before it went out of reach says "as of 12:31".
 - **Green** means delivered or available, nothing else. A route in its window, a pending record,
   a fresh token: grey, the box colour.
 - **Spinner** for anything under way: a route in its window, sending, retrying. The pending mark
   is the dot. The spec's stepping and quartered squares are dropped.
-- **Leaving an edit** with changes asks "lose your changes?": Keep editing / Lose changes. The same in
+- **Leaving an edit** with changes asks "lose your changes?": Keep editing / Lose changes / Save *(amended 2026-12-15)*. The same in
   the item view and in settings forms, and for the system's back, the commonest way out on a phone.
 - **Item view.** Edit stays in the ⋯ menu and on a double tap on the words: no pencil in the
   header. The edit field has a ruled edge and the bar has Attach. Its Previous and Next keep the
@@ -62,7 +63,9 @@ them; what is left open, and what the plan has to carry into the notemap repo, i
   bar says why ("Name it to save.", "Pick a destination to save.").
 - **Route page.** No trail of steps at the foot: the header says which step of how many, the bar
   is Back and Next (Route at the check). A question's answers move on as they are tapped, with a
-  chevron; Next is there only for a typed answer. Every fact on the check opens its step; a place
+  chevron; Next is there only on a step with something typed in it: a typed answer, the place, a
+  how with a typed field *(amended 2026-12-15)*. Every fact on the check opens its step, where it has one — an
+  action with no how, and a template's shape and folder mode, are inert *(amended 2026-12-15)*; a place
   a template fixes can be changed for one route, which then carries on by hand. The check edits
   the item's tags. The rewrite for one route is "Edit", under the preview. Routing replaces the
   check in history: back leaves for where the route began, and only Cancel, inside the window,
@@ -84,7 +87,7 @@ them; what is left open, and what the plan has to carry into the notemap repo, i
 - **Batch.** Selecting starts by holding a row, said once the first time ("Hold a row to select
   several"); there is no menu for it. Round checkboxes in the time column; the bar becomes "n
   selected"; Discard, Tag and Route dock at the foot. Route offers only templates with a trigger
-  tag, asks its question once, confirms ("route 3 with todo, list Next?"), then counts the batch
+  tag, asks its question once, confirms ("Route 3 items?", then "With Todo, list Next." *(amended 2026-12-15)*), then counts the batch
   down on one line with one Cancel. Tag opens a sheet of every tag the rows have or could have,
   each on all, on some (a dash) or on none. The feed's bar has Undiscard.
 - **The log** draws a batch as one row, which opens in place to what it did, and reads by it
@@ -93,14 +96,16 @@ them; what is left open, and what the plan has to carry into the notemap repo, i
   orders by when it was processed too. The queue's has a templates band. Search marks what it
   found.
 - **A long list** says how much is shown, with Load more; out of reach, the rest is with the pool.
-- **Settings forms.** A choice left unset shows the kind's default as picked; there is no "default (x)"
+- **Settings forms.** A choice left unset shows its default as picked, in a destination's form and
+  a template's alike *(amended 2026-12-15)*; there is no "default (x)"
   option. A field picked from a destination is a Browse row that opens its list in place. Save is
   always "Save".
 - **Access.** Revoke stays inline on each token, a beige box in red; Sign out is a beige box in
-  the session's line. A pool with no password says so, with Set a password. Sign in is a page of
+  the session's line. A pool with no password says so, and how to set one where the daemon runs: nothing sets a
+  password over HTTP *(amended 2026-12-15)*. Sign in is a page of
   its own.
 - **Lone actions** in a page (Check again, Reclaim, Edit under a preview, More options) are beige
-  boxes in the page, not alone in a bar. Check again has a refresh glyph and is off offline.
+  boxes in the page, not alone in a bar. Check again has a refresh glyph; Server's is live offline, being the probe itself *(amended 2026-12-15)*.
 - **Blocks** for actions and choices. An action bar is beige, docked at a page's foot under a rule: the
   main action a wide filled block, the others icon over word, no box. One choice of a few is a
   beige segmented row, the chosen part filled. Choices that can all be on (filter tags, Ask each time)
@@ -121,7 +126,7 @@ them; what is left open, and what the plan has to carry into the notemap repo, i
 - **Queue order** defaults to oldest first, as CONTEXT says. The feed and the log default to
   newest first.
 - **The display face** is Syne, upright, for headings, bands and titles only. The others are gone.
-- **Appearance** keeps only the theme. Dark is offered and not drawn yet.
+- **Appearance** keeps the theme and the hand *(amended 2026-12-15)*. Dark is offered and not drawn yet.
 - **Out of scope here.** Accessibility depth (a section of the plan, built in rather than added
   later: focusable rows, focus styles, reduced motion, a 3:1 edge on controls, 44px targets), and
   anything about the correctness of data.
@@ -139,7 +144,7 @@ phone's; what changes is a handful of pieces, each with a phone form and a wide 
 | The item, full screen | The item across the window beside the menu, its actions docked at its foot *(amended 2026-11-18; it was beside the list. Amended 2026-11-19: its actions were at its head)* |
 | A docked bar at a page's foot | At the foot of the pane it acts on, the height of the menu's foot *(amended 2026-11-19; it was a toolbar at the head)*; a route's own foot keeps Route |
 | A bottom sheet | Filter and notices as panels at the right, a quick route as a dialog |
-| Hold to select, swipe to route | Ctrl/cmd-click and shift-click select; Route and the circle on hover |
+| Hold to select, swipe to route | Ctrl/cmd-click and shift-click select; Copy, Manual, Discard, Route and the circle on hover *(amended 2026-12-15)* |
 | The batch bar | The batch's actions in the head, beside the count |
 | The route page, one step at a time | One surface: the item on the left, every step at once on the right |
 
@@ -148,8 +153,8 @@ phone's; what changes is a handful of pieces, each with a phone form and a wide 
   the end of the queue", Show), as on the phone.
 - **Rows** keep a readable measure, and Route stays beside the words rather than at the window's
   edge. With an item open, the row's Route goes: the pane has its own.
-- **Amended 2026-11-18, after the developer used the built app.** A click on a row opens its item
-  across the window; the row's time selects it in place for the keys. The row last opened is
+- **Amended 2026-11-18, after the developer used the built app.** A first click on a row selects
+  it and a second opens its item across the window *(amended 2026-12-15)*; the row's time selects it in place for the keys. The row last opened is
   marked when the list is come back to. A row under the pointer offers + tag. Selecting for a
   batch tints and ticks the row, with no gutter, and every row is tall enough for its circle. The
   log's order and views are in its filter. A settings section's add is a row at the end of its
@@ -167,8 +172,10 @@ phone's; what changes is a handful of pieces, each with a phone form and a wide 
   selects, `J` `K` select as they walk; `/` search; `f` filter; `n` notices; `k` on the first row
   goes up into the box. A button with a key says it in its tooltip.
 - **The status line** runs under the list only.
-- **Not drawn, the same at every width:** settings, a record, the log's rows, sign in. They take
+- **Not drawn, the same at every width:** a record, the log's rows, sign in. They take
   the menu column and keep the phone's page in a readable column.
+- **Settings** draws its list of sections as a column beside the open section, as ADR 76's
+  amendment of 2026-11-18 has it *(amended 2026-12-15)*.
 
 ## For the plan
 

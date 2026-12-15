@@ -61,7 +61,8 @@ changes, by its Cancel or the system's back, asks **lose your changes?** — Kee
 changes. A field is labelled in the route's words — place, shape, if missing — or in lowercase
 words (`base URL`), never by its schema name.
 
-**In a destination's form, a choice left unset is drawn with the kind's default as picked**
+**In a destination's form and a template's, a choice left unset is drawn with its default as
+picked**
 ([ADR 75](../../adr/0075-a-setting-left-unset-is-drawn-as-its-default.md)). The field stays unset — nothing is sent for it — until another value is picked;
 picking the default again after that pins it.
 

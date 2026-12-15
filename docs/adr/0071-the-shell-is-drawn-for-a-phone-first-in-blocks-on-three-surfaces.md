@@ -5,6 +5,7 @@
 on type, colour, grid and chrome. Its processing tiers are superseded by
 [ADR 72](0072-processing-is-a-quick-sheet-and-a-route-in-steps.md).
 Amended by [ADR 76](0076-a-wide-window-draws-the-same-views-with-a-wide-form-of-each-piece.md) on a wide window.
+Amended 2026-12-15: eight type sizes, not five (see [Amendment](#amendment-2026-12-15)).
 **Deciders**: palmdrop, with Claude
 
 ---
@@ -151,3 +152,12 @@ A wide window's layout is not decided here.
 Revisit when a wide layout is drawn. If the beige stops reading as pressable once it shares a
 screen with the wide layout's panels, the three surfaces need another look. Revisit Dark too, which
 is offered and not yet drawn.
+
+## Amendment, 2026-12-15
+
+Settled with the developer while the specs were rewritten against the built shell, where the code and this record disagreed.
+
+**Eight sizes, by role, not five.** Title, weekday, body, time and small are the five for everything
+drawn in a list. Three more each do one job: `read`, a step larger, for an item read on its own;
+`figure`, for a figure read at a glance; and `badge`, for a count on an icon. Each is a role rather
+than a size reached for, so the rule this ADR set holds: no component names a size of its own.

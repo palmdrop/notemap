@@ -17,8 +17,8 @@ Capture has two forms, chosen by width
 phone writes on a page of its own, and a wide window writes in a box at the top of the queue.
 
 **Below 900px, the + and the capture page.** A round + floats at the queue's lower right — lower
-left for a left hand, chosen under Appearance — clear of where the status line goes with a few
-pixels between, and stays there when the line is gone. While rows are selected for a batch the foot
+left for a left hand, chosen under Appearance — a few pixels clear of the queue's foot, and
+lifted above the status line while one is drawn. While rows are selected for a batch the foot
 is the batch's, and the + is not drawn. It opens **`/capture`**, a page titled `capture` in the
 header: the field fills it and takes the caret as the page opens, with **no placeholder and no
 clock**, since the capture is stamped when it is sent. Pictures are above the field and other files

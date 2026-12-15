@@ -48,8 +48,9 @@ carries a tag or is selected ([Marking rows for a batch](actions.md#marking-rows
 Taking a tag on and off is [Tagging](tagging.md#tagging)'s.
 
 **A selected row** is tinted `picked`, and nothing is drawn under it: the row draws no actions.
-**A tap or a click on the selected row opens its item** ([An item has an address](#an-item-has-an-address));
-when wide, the row's time selects it in place, for the keys. A row under the pointer when wide
+**A first tap or click on a row selects it, and a second, on the selected row, opens its item**
+([An item has an address](#an-item-has-an-address)), on a phone and when wide alike; when wide, the
+row's time selects it in place too, for the keys. A row under the pointer when wide
 offers Route beside its words, at the end of a readable measure rather than at the window's edge,
 with what else [Actions](actions.md#actions) lists. **The row last opened** is drawn in the hover
 grey when its list is come back to, so the reader finds their place; it is not selected, and

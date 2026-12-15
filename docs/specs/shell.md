@@ -777,8 +777,8 @@ role belongs, a duration, delay or easing of its own, or any of the retired role
   a dialog or the drawer. `chip`, the one chip grey left, for the + button.
 - **Faces.** `font-display`, Syne, for headings, bands and titles. `font-text`, Arimo, for
   everything else.
-- **Sizes, five, by role.** `text-title`, `text-weekday`, `text-body`, `text-time` and
-  `text-small`, each with its line height; `text-read`, a step larger, for an item read on its own;
+- **Sizes, eight, by role.** `text-title`, `text-weekday`, `text-body`, `text-time` and
+  `text-small`, each with its line height, for everything drawn in a list; `text-read`, a step larger, for an item read on its own;
   `text-figure` for a figure read at a glance, the drawer's two squares; and `text-badge` for a
   count on an icon. `tracking-caps` is for a label in small capitals, the log's kinds.
 - **Spacing.** `gutter`; `time`, the time column, which holds a row's round check while selecting;
@@ -865,7 +865,7 @@ where it has one:
 - **Under way** is the spinner (`marks/Spinner`); **waiting to send** is the dot (`marks/Dot`).
 
 **Type.** Syne, upright, at one weight, for headings, bands and titles; Arimo, which has Arial's
-metrics, for everything else. Five sizes by role, and the few for one job each that the tokens list.
+metrics, for everything else. Eight sizes by role: five for everything in a list, and three for one job each.
 Both faces are self-hosted from `static/fonts/`, with their licences (SIL OFL 1.1), and served
 beside the app, so they are exactly as offline as the app. **Faces are asked for in the page's head
 and never swapped in**: a fallback laid out first and replaced would move every line on the page

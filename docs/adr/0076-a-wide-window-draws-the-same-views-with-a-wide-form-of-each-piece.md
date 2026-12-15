@@ -7,6 +7,7 @@
 window).
 Amended 2026-11-18: the item opens across the window beside the menu, not beside its list
 (see [Amendment](#amendment-2026-11-18)).
+Amended 2026-12-15: the route page's item carries Discard and Manual at its foot (see [Amendment](#amendment-2026-12-15)).
 **Deciders**: palmdrop, with Claude
 
 ---
@@ -150,3 +151,10 @@ Save in view on a long form, which was the reason the forms' bar had moved to th
 before, and leaves the top of a page to its content. Many desktop apps dock their actions so. The
 cost is the reach from the top of a tall window to its foot, which keys answer for the item.
 
+## Amendment, 2026-12-15
+
+Settled with the developer while the specs were rewritten against the built shell, where the code and this record disagreed.
+
+**The route page's item carries Discard and Manual at its foot**, as every pane's actions are since
+the amendment of 2026-11-19. The route page section above says Discard and Done: Done is Manual,
+the name the decision has throughout, and the head toolbar is the foot's bar.
