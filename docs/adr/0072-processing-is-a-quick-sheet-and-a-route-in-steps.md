@@ -5,7 +5,7 @@
 [ADR 46](0046-the-shell-is-one-face-one-size-ink-on-white-and-processing-is-a-surface.md): the
 row's ruled strip and the process surface as one page.
 Amended by [ADR 76](0076-a-wide-window-draws-the-same-views-with-a-wide-form-of-each-piece.md): on a wide window the route page is one surface.
-Amended 2026-12-15: a first tap selects a row; Next where something is typed; a fact with no step is inert (see [Amendment](#amendment-2026-12-15)).
+Amended 2026-12-15: a first tap selects a row; Next where something is typed or there is more than one choice; a fact with no step is inert (see [Amendment](#amendment-2026-12-15)).
 **Deciders**: palmdrop, with Claude
 
 ---
@@ -140,8 +140,9 @@ Settled with the developer while the specs were rewritten against the built shel
 
 - **A first tap selects a row, and a second opens its item**, on a phone and when wide alike, rather
   than a tap opening the item.
-- **Next is on any step with something typed in it**: a question's typed answer, the place line,
-  and a how step holding a typed field. A step that is only picked from moves on as it is picked,
-  and draws no Next.
+- **Next is on a step where something is typed, or that holds more than one choice**: a
+  question's typed answer, the place line or a field typed in, a how step with more than one
+  choice, a place step with more than one field. A step holding a single pick moves on as it is
+  picked, and draws no Next.
 - **A fact on the check opens the step that set it, where there is one.** An action with no how
   step, and a template's shape and folder mode, have no step to open and are inert.

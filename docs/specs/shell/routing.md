@@ -101,7 +101,11 @@ the steps. What the steps do is the same at every width.
 **The header** says which step of how many on a phone (`where  1 of 4`), with the item's time and
 first words under it. A template's questions are steps of their own (`question  2 of 3`), whose
 answers move on as they are tapped on a phone and are radio rows when wide, picked and stayed on; a
-typed answer has **Next**, and Next is otherwise only on how and place. **A picked template or
+typed answer has **Next**. **On a phone Next is on a step where something is typed or that holds more
+than one choice**: a typed answer, the place line, a field typed in or browsed, a how step with more
+than one choice, a place step with more than one field. A step holding a single pick — a how step of
+one segmented row, a place step of one field drawn as rows — draws no Next and moves on as it is
+picked. A place step with nothing to ask keeps Next, having nothing to pick. **A picked template or
 destination folds to one row** with its icon, its name, a line under it — `template: todo.md in
 Vault`, or `destination, 14 routed, last today`, read off the places the pool remembers for it — and
 **Change**, which gives the line and the bands back. **How** holds the output (Everything or

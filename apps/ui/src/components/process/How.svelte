@@ -34,7 +34,10 @@
               { value: "everything", word: "Everything" },
               { value: "assets", word: "Attachments only" },
             ]}
-            onchoose={(one) => decision.output(one === "assets")}
+            onchoose={(one) => {
+              decision.output(one === "assets");
+              steps.picked();
+            }}
           />
         </div>
       {/if}
@@ -53,6 +56,7 @@
             onchoose={(one) => {
               decision.capability = one;
               decision.args = {};
+              steps.picked();
             }}
           />
         </div>
@@ -75,7 +79,10 @@
               value: one,
               word: wordFor(field.name, labelOf(field, one)),
             }))}
-            onchoose={(one) => decision.give(field.name, one)}
+            onchoose={(one) => {
+              decision.give(field.name, one);
+              steps.picked();
+            }}
           />
         </div>
       {/each}

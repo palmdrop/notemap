@@ -332,6 +332,13 @@ export class Decision {
       (this.offersOutput || this.chooses || this.howFields.length > 0),
   );
 
+  /** How many choices the how step holds. */
+  readonly howChoices = $derived(
+    (this.offersOutput ? 1 : 0) +
+      (this.chooses ? 1 : 0) +
+      this.howFields.length,
+  );
+
   /** A template's place stands until it is changed for one route. */
   readonly templated = $derived(this.applied !== undefined && !this.placing);
 
@@ -382,6 +389,17 @@ export class Decision {
     (this.lined ? this.#beside : this.fields).filter(
       (one) => !this.isHow(one) && !OWN_ARGUMENTS.includes(one.name),
     ),
+  );
+
+  /**
+   * The place step holds one choice, drawn as rows to pick from: no line, no
+   * browser and no field to type in.
+   */
+  readonly placePicked = $derived(
+    !this.lined &&
+      this.placeFields.length === 1 &&
+      this.placeFields[0]?.options !== undefined &&
+      !this.placeFields[0].listable,
   );
 
   /** Whether every argument the capability requires has a value: what a preview waits for. */

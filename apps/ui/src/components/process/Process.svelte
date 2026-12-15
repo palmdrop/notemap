@@ -350,7 +350,7 @@
               command="route"
               onclick={() => void sending.send()}
             />
-          {:else if steps.step === "how" || steps.step === "place" || typedHere !== ""}
+          {:else if steps.offersNext}
             <BarAction
               icon="next"
               label="Next"

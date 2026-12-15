@@ -4913,6 +4913,98 @@ const onScreen = () =>
     .filter((one) => !one.classList.contains("hidden"))
     .map((one) => one.getAttribute("data-step"));
 
+/** A capability whose arguments are only these, each a fixed set of values. */
+function picking(properties: Record<string, Record<string, unknown>>) {
+  return {
+    kind: "described",
+    capabilities: [
+      {
+        name: "create",
+        accepts: ["text"],
+        argumentsSchema: { type: "object", properties },
+      },
+    ],
+  };
+}
+
+const ENUM = { type: "string", enum: ["full", "none"] };
+const COLUMN = {
+  type: "string",
+  enum: ["Inbox", "Later"],
+  "x-notemap-path": true,
+};
+
+const next = () => screen.queryByRole("button", { name: "Next" });
+
+test("on a phone a how step holding one choice draws no Next, and moves on as it is picked", async () => {
+  viewport(390);
+  serving([aDestination()], {
+    kind: "described",
+    capabilities: [CREATE_WITH_ENUM],
+  });
+  draw();
+
+  await choose("Vault");
+  await vi.waitFor(() => expect(onScreen()).toEqual(["how"]));
+  expect(next()).toBeNull();
+
+  await choose("none");
+  expect(onScreen()).toEqual(["place"]);
+  expect(next()).not.toBeNull();
+  viewport(1024);
+});
+
+test("on a phone a how step holding more than one choice draws Next, and stays as one is picked", async () => {
+  viewport(390);
+  serving([aDestination()], picking({ frontmatter: ENUM, shape: ENUM }));
+  draw();
+
+  await choose("Vault");
+  await vi.waitFor(() => expect(onScreen()).toEqual(["how"]));
+  expect(next()).not.toBeNull();
+
+  await fireEvent.click(
+    within(screen.getByRole("radiogroup", { name: "shape" })).getByRole(
+      "radio",
+      { name: "none" },
+    ),
+  );
+  expect(onScreen()).toEqual(["how"]);
+  viewport(1024);
+});
+
+test("on a phone a place step holding one pick draws no Next, and moves on as it is picked", async () => {
+  viewport(390);
+  serving([aDestination()], picking({ column: COLUMN }));
+  draw();
+
+  await choose("Vault");
+  await vi.waitFor(() => expect(onScreen()).toEqual(["place"]));
+  await screen.findByRole("radio", { name: "Later" });
+  expect(next()).toBeNull();
+
+  await choose("Later");
+  expect(onScreen()).toEqual(["check"]);
+  viewport(1024);
+});
+
+test("on a phone a place step holding more than one pick draws Next", async () => {
+  viewport(390);
+  serving(
+    [aDestination()],
+    picking({ column: COLUMN, lane: { ...COLUMN, enum: ["Top", "Bottom"] } }),
+  );
+  draw();
+
+  await choose("Vault");
+  await vi.waitFor(() => expect(onScreen()).toEqual(["place"]));
+  expect(next()).not.toBeNull();
+
+  await choose("Later");
+  expect(onScreen()).toEqual(["place"]);
+  viewport(1024);
+});
+
 test("on a phone the steps come one at a time: where, then the place, then the check", async () => {
   viewport(390);
   serving([aDestination()]);

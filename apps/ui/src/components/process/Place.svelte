@@ -77,7 +77,7 @@
     {/if}
   {:else}
     {#each decision.placeFields as field (field.name)}
-      <Control {decision} {field} {onrelease} />
+      <Control {decision} {field} {onrelease} onpicked={() => steps.picked()} />
     {/each}
   {/if}
 </section>

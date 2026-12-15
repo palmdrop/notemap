@@ -163,6 +163,28 @@ export class Steps {
     await this.goTo("place");
   }
 
+  /**
+   * Whether the step on screen draws Next: where something is typed in it, or
+   * it holds more than one choice. A step holding a single pick moves on as
+   * it is picked instead.
+   */
+  readonly offersNext = $derived.by(() => {
+    const step = this.step;
+    if (step === undefined || step === "where" || step === "check") {
+      return false;
+    }
+    if (step.startsWith("ask:")) {
+      return (this.typedAnswer[step.slice(4)] ?? "").trim() !== "";
+    }
+    if (step === "how") return this.#decision.howChoices !== 1;
+    return !this.#decision.placePicked;
+  });
+
+  /** A choice taken on a step that holds no other moves on, on a phone. */
+  picked(): void {
+    if (this.onPhone && !this.offersNext) this.forward();
+  }
+
   /** An answer taken: on a phone it moves on, when wide it is picked and stays. */
   answer(field: string, value: string): void {
     this.#decision.give(field, value);

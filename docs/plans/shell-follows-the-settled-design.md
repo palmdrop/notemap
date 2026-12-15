@@ -50,16 +50,13 @@ Depends on nothing. Small and independent.
 
 Depends on nothing. Both are in `components/process/`.
 
-- [ ] **Next only where something is typed**: on a question's typed answer, the place line, and a
+- [x] **Next only where something is typed**: on a question's typed answer, the place line, and a
       how step holding a typed field; a step only picked from draws none
       (`Process.svelte:335-385`, `steps.svelte.ts`). The steps already know each field's kind;
       what makes a how step "typed" is decided from that, not from the step's name.
-      _Stopped 2026-12-15: a how step never holds a typed field. `Decision.isHow` takes only a
-      field with `options` (an enum or a flag), and output and action are segmented rows, so by
-      the rule every how step draws no Next and has to move on as it is picked. A how step can
-      hold several picked rows at once (output, action, shape), each with its default already
-      drawn as picked; which pick moves it on is not settled. Nor is a place step with no line
-      whose only field is picked from (an offered-only browse, an enum's rows)._
+      Decided by the developer 2026-12-15, a how step never holding a typed field: Next is on a
+      step where something is typed or that holds more than one choice (a how step, a place step
+      with more than one field); a step with a single pick moves on as it is picked. _(2026-12-15)_
 - [x] **Cancel inside the window goes back into the steps**: Cancel on the routed state, while the
       window is open, calls the route off and returns to the check with the decision intact, so it
       can be changed and routed again (`Process.svelte:323`, `process/sending.svelte.ts`
@@ -68,15 +65,13 @@ Depends on nothing. Both are in `components/process/`.
 - [x] Cancel offered while the pool retries (after the window) still only calls the route off: the
       decision has reached the pool and there is no step to go back to. Its state row then says
       `Routing cancelled` rather than falling through to `Sending to X`. _(2026-12-15)_
-- [ ] Spec: `routing.md`, the bar on each step and what Cancel does _(what Cancel does
-      2026-12-15; the bar on each step waits on Next)_
-- [ ] Tests:
+- [x] Spec: `routing.md`, the bar on each step and what Cancel does _(2026-12-15)_
+- [x] Tests:
   - a picked-only step draws no Next, and a typed one does;
   - Cancel in the window lands on the check with every fact as it was, and Route sends again;
-  - Cancel while retrying stays on the routed state.
-  _(the two Cancel tests 2026-12-15; the Next test waits on Next)_
-- [ ] Verify: `pnpm --filter @notemap/ui test` green; each new test fails with its change reverted
-- [ ] `git commit`
+  - Cancel while retrying stays on the routed state. _(2026-12-15)_
+- [x] Verify: `pnpm --filter @notemap/ui test` green; each new test fails with its change reverted _(2026-12-15)_
+- [x] `git commit` _(2026-12-15)_
 
 ### Phase 3: link previews and `copied` (18, 19)
 
@@ -126,6 +121,8 @@ Depends on nothing.
   in jsdom; the staging check on a phone has not been made._
 - **What counts as typed in a how step.** A how step can hold a mix of fields. Next is drawn if
   any field is typed. If that reads wrong in use, raise it rather than guess further.
+  _Resolved 2026-12-15 by the developer: a how step holds only picks, so Next follows from how many
+  choices a step holds, as Phase 2's first task says._
 
 ---
 

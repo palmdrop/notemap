@@ -15,7 +15,14 @@
     decision,
     field,
     onrelease,
-  }: { decision: Decision; field: Field; onrelease: () => void } = $props();
+    onpicked,
+  }: {
+    decision: Decision;
+    field: Field;
+    onrelease: () => void;
+    /** A value taken from the rows. */
+    onpicked?: () => void;
+  } = $props();
 
   const title = $derived(labelFor(field));
 </script>
@@ -57,7 +64,10 @@
         ? {}
         : { line: lineFor(field.name, one) }),
     }))}
-    onchoose={(one) => decision.give(field.name, one)}
+    onchoose={(one) => {
+      decision.give(field.name, one);
+      onpicked?.();
+    }}
   />
 {:else}
   <label class="block border-b border-rule px-gutter py-3">
