@@ -941,10 +941,8 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   completing a place while the destination behind it is not there. It answers **facts** — each
   distinct value, how many records used it, when the last one was — in the order of
   [lists a person picks from](http-v1.md#lists-a-person-picks-from). **Per destination, never pool-wide**: a place in one vault means nothing in another.
-  What counts as a use is *delivered, or still being tried*: a `delivered` record counts outright,
-  and a `pending` one counts unless its delivery was abandoned — which is the one place this is
-  more than a query over records, since `RoutingRecordState` carries no failure and the answer
-  lives on the job. Capped on `candidates`' own terms, so a pool with thousands of records cannot
+  What counts as a use is *delivered, or still being tried*: every standing record, `delivered` or
+  `pending`. A delivery given up on removes its record, so nothing abandoned is left to count. Capped on `candidates`' own terms, so a pool with thousands of records cannot
   make it unbounded.
 - **A destination can be asked whether it is really there**
   ([ADR 30](../adr/0030-a-destination-can-be-asked-whether-it-is-really-there.md)), through a third

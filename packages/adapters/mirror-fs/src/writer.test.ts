@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -315,6 +316,46 @@ describe("the rendering", () => {
       kind: "failed",
       retryable: false,
       detail: { code: "renderer-threw" },
+    });
+  });
+});
+
+describe("when a write will not serialise", () => {
+  it("reports a record that will not serialise as work not worth retrying", async () => {
+    const { root: where, writer } = mirror();
+    const written = record();
+    const unserialisable = {
+      ...written,
+      item: {
+        ...written.item,
+        payload: { ...written.item.payload, content: { count: 1n } },
+      },
+    } as unknown as ItemMirrorRecord;
+
+    const outcome = await writer.write(unserialisable).catch(asWorkOutcome);
+
+    expect(outcome).toMatchObject({
+      kind: "failed",
+      retryable: false,
+      detail: { code: "unserialisable" },
+    });
+    expect(existsSync(where)).toBe(false);
+  });
+
+  it("reports frontmatter that will not serialise as work not worth retrying", async () => {
+    const { writer } = mirror({
+      [TEXT]: () => ({
+        body: "a thought",
+        frontmatter: new Map([["when", (() => "later") as unknown as string]]),
+      }),
+    });
+
+    const outcome = await writer.write(record()).catch(asWorkOutcome);
+
+    expect(outcome).toMatchObject({
+      kind: "failed",
+      retryable: false,
+      detail: { code: "unserialisable" },
     });
   });
 });

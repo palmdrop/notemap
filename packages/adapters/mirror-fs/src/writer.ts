@@ -51,7 +51,7 @@ export function createFilesystemMirrorWriter(
       if (record.kind === "destination") {
         await writeAtomically(
           destinationPathFor(config.root, record.destination.id),
-          serialiseMirrorRecord(record),
+          serialised(record),
         );
         return;
       }
@@ -59,7 +59,7 @@ export function createFilesystemMirrorWriter(
       if (record.kind === "template") {
         await writeAtomically(
           templatePathFor(config.root, record.template.id),
-          serialiseMirrorRecord(record),
+          serialised(record),
         );
         return;
       }
@@ -67,7 +67,7 @@ export function createFilesystemMirrorWriter(
       if (record.kind === "pool-setting") {
         await writeAtomically(
           poolSettingPathFor(config.root, record.setting),
-          serialiseMirrorRecord(record),
+          serialised(record),
         );
         return;
       }
@@ -76,7 +76,7 @@ export function createFilesystemMirrorWriter(
 
       // Material before presentation: a renderer is host-supplied code, and a
       // bug in it must not keep material out of the mirror.
-      await writeAtomically(paths.record, serialiseMirrorRecord(record));
+      await writeAtomically(paths.record, serialised(record));
       await writeAtomically(
         paths.rendering,
         render(renderers, record, { directory: paths.directory }),
@@ -111,6 +111,24 @@ export function createFilesystemMirrorWriter(
   };
 }
 
+/** Non-retryable, like a renderer's throw: the same state fails the same way every time. */
+function unserialisable(what: string, cause: unknown): MirrorWriteFailure {
+  return new MirrorWriteFailure(
+    "unserialisable",
+    `${what} would not serialise: ${cause instanceof Error ? cause.message : String(cause)}`,
+    false,
+    { cause },
+  );
+}
+
+function serialised(record: MirrorRecord): string {
+  try {
+    return serialiseMirrorRecord(record);
+  } catch (cause) {
+    throw unserialisable(`the ${record.kind} record`, cause);
+  }
+}
+
 function render(
   renderers: Renderers,
   record: ItemMirrorRecord,
@@ -137,7 +155,14 @@ function render(
       entries.set(key, value);
   }
 
-  return `${toYaml(entries)}\n${rendered.body}`;
+  let frontmatter: string;
+  try {
+    frontmatter = toYaml(entries);
+  } catch (cause) {
+    throw unserialisable(`the rendering of ${record.item.id}`, cause);
+  }
+
+  return `${frontmatter}\n${rendered.body}`;
 }
 
 /**

@@ -259,8 +259,9 @@ action log.
   indefinitely with capped backoff. The work is genuinely still owed and will eventually
   succeed, and a bounded limit would abandon every pending job at once the first time a synced
   folder went away for a day.
-- A **non-retryable** failure — a renderer that throws — is abandoned on the first attempt. It will fail identically on every attempt, and retrying forever
-  would keep it off the surface that exists to say something needs a person.
+- A **non-retryable** failure — a renderer that throws, or a record or rendering that will not
+  serialise — is abandoned on the first attempt. It will fail identically on every attempt, and
+  retrying forever would keep it off the surface that exists to say something needs a person.
 
 **An unrecognised failure is retryable.** That default is deliberate: giving up on work that is
 genuinely still owed loses material until someone runs a repair, where retrying something

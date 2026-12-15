@@ -22,6 +22,7 @@ import { provisionCredential } from "./auth/provision";
 import { createLoginThrottle } from "./auth/throttle";
 import { createLogger } from "@notemap/log";
 import { createUnfurler, pinnedFetch, systemResolve } from "./unfurl";
+import { stopping } from "./shutdown";
 import { createStorage, deploymentOf } from "./storage";
 
 async function start(): Promise<void> {
@@ -165,7 +166,7 @@ async function start(): Promise<void> {
   );
 
   /** A runner holds a lease while it works; stopping it first gives it back. */
-  const close = async () => {
+  const stop = async () => {
     clearInterval(forgetting);
     await storage.stop();
     await mirror?.stop();
@@ -241,6 +242,12 @@ async function start(): Promise<void> {
     },
   );
 
+  const { close, shutdown } = stopping(server, stop, {
+    log,
+    graceMs: SHUTDOWN_GRACE_MS,
+    exit: (code) => process.exit(code),
+  });
+
   server.on("error", (error: NodeJS.ErrnoException) => {
     if (error.code === "EADDRINUSE") {
       log.error(
@@ -252,28 +259,6 @@ async function start(): Promise<void> {
     }
     void close().then(() => process.exit(1));
   });
-
-  /**
-   * `close()` waits for every connection, and a browser holds an idle
-   * keep-alive socket long after it has finished asking for things. Idle
-   * sockets go at once; work in flight gets a moment.
-   */
-  const shutdown = () => {
-    log.info("shutting down");
-    const sockets = server as {
-      closeIdleConnections?: () => void;
-      closeAllConnections?: () => void;
-    };
-
-    server.close(() => {
-      void close().then(() => process.exit(0));
-    });
-    sockets.closeIdleConnections?.();
-    setTimeout(
-      () => sockets.closeAllConnections?.(),
-      SHUTDOWN_GRACE_MS,
-    ).unref();
-  };
 
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);

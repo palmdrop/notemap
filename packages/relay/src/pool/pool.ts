@@ -1,4 +1,9 @@
 import type { Bytes, PoolTarget } from "../types";
+import {
+  deadline,
+  REQUEST_DEADLINE_MS,
+  TRANSFER_DEADLINE_MS,
+} from "../deadline";
 
 /** Enough of an `Item` to carry on with; the rest is the pool's business. */
 export type Item = { readonly id: string };
@@ -138,7 +143,7 @@ export function poolAt(target: PoolTarget) {
       const route = `/v1/assets/${encodeURIComponent(id)}`;
       const response = await request(
         route,
-        { method: "GET", ...(signal === undefined ? {} : { signal }) },
+        { method: "GET", signal: deadline(REQUEST_DEADLINE_MS, signal) },
         [200, 404],
       );
 
@@ -170,7 +175,7 @@ export function poolAt(target: PoolTarget) {
           // Node refuses a streamed body without it, and `RequestInit` has no
           // field for it — which is what the cast below is for.
           duplex: "half",
-          ...(signal === undefined ? {} : { signal }),
+          signal: deadline(TRANSFER_DEADLINE_MS, signal),
         } as RequestInit,
         [200, 201],
       );
@@ -189,7 +194,7 @@ export function poolAt(target: PoolTarget) {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(envelope),
-          ...(signal === undefined ? {} : { signal }),
+          signal: deadline(REQUEST_DEADLINE_MS, signal),
         },
         [200, 201, 409],
       );
@@ -226,7 +231,7 @@ export function poolAt(target: PoolTarget) {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(envelope),
-          ...(signal === undefined ? {} : { signal }),
+          signal: deadline(REQUEST_DEADLINE_MS, signal),
         },
         [200],
       );

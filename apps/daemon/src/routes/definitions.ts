@@ -1185,7 +1185,7 @@ export const destinationRememberedRoute = createRoute({
   path: "/v1/destinations/{id}/remembered",
   summary: "Read what a field has already held on one destination",
   description:
-    "The same question `/candidates` asks, answered from the other side: `/candidates` says what the destination offers, this says what the pool's own routing records have used, with how often and when last. **Nothing goes and looks**, so it answers whether or not the destination can be reached — which is most of what makes a place still typeable against an unmounted drive. By frecency unless read by name, so a caller draws them as they come. Per destination, never pool-wide, because a place in one vault means nothing in another. A `delivered` record counts outright; a `pending` one counts unless its delivery was abandoned. Capped rather than paginated, on the same terms `/candidates` is.",
+    "The same question `/candidates` asks, answered from the other side: `/candidates` says what the destination offers, this says what the pool's own routing records have used, with how often and when last. **Nothing goes and looks**, so it answers whether or not the destination can be reached — which is most of what makes a place still typeable against an unmounted drive. By frecency unless read by name, so a caller draws them as they come. Per destination, never pool-wide, because a place in one vault means nothing in another. Every standing record counts, `delivered` or `pending`: a delivery given up on removes its record. Capped rather than paginated, on the same terms `/candidates` is.",
   request: { params: destinationId, query: rememberedQuery },
   responses: {
     200: {

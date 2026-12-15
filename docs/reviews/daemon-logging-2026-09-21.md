@@ -160,4 +160,10 @@ has an answer on record.
 
 ## Resolution
 
-Not yet addressed.
+Partly addressed. The rest is not yet addressed.
+
+- **Bug 2**, 2026-12-15 (branch `agent/audit-2026-12`). The daemon's observer already caught
+  every throw when #70 merged, so the daemon could not die from one, but nothing tested it, and a
+  throwing log also kept `heard` from running. The observer moved to
+  `apps/daemon/src/log/observing.ts`: the log and the reaction are guarded apart, a reaction that
+  throws is logged, and a log that throws is dropped. Tests beside it.

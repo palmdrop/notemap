@@ -1,4 +1,9 @@
-import type { Bytes } from "@notemap/relay";
+import {
+  deadline,
+  REQUEST_DEADLINE_MS,
+  TRANSFER_DEADLINE_MS,
+  type Bytes,
+} from "@notemap/relay";
 
 import { ARENA_API, PER_PAGE } from "../constants";
 import { pacer, resetOf, systemClock } from "./pace";
@@ -46,7 +51,7 @@ export function arenaAt(target: ArenaTarget) {
     await pace.wait(signal);
     const response = await send(`${base}${route}`, {
       headers: { authorization: `Bearer ${target.token}` },
-      ...(signal === undefined ? {} : { signal }),
+      signal: deadline(REQUEST_DEADLINE_MS, signal),
     });
     pace.heard(response.headers);
 
@@ -111,7 +116,9 @@ export function arenaAt(target: ArenaTarget) {
         );
       }
 
-      const response = await send(link, signal === undefined ? {} : { signal });
+      const response = await send(link, {
+        signal: deadline(TRANSFER_DEADLINE_MS, signal),
+      });
       if (!response.ok || response.body === null) {
         throw new ArenaRefused(
           response.status,

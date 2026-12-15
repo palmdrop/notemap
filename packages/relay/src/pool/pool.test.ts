@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { REQUEST_DEADLINE_MS, TRANSFER_DEADLINE_MS } from "../deadline";
+import { deadlines, hanging } from "../testing";
 import { notThisItem, poolAt, PoolRefused, PoolUnreachable } from "./pool";
 
 function reaching(send: typeof globalThis.fetch) {
@@ -26,6 +28,39 @@ describe("a pool that never answered", () => {
     const pool = reaching(() => Promise.reject(stopped));
 
     await expect(pool.asset("a-1")).rejects.toBe(stopped);
+  });
+});
+
+describe("a pool that never says anything", () => {
+  let timers: ReturnType<typeof deadlines>;
+  afterEach(() => timers.restore());
+
+  it("is unreachable once a request's deadline passes", async () => {
+    timers = deadlines();
+    const asking = reaching(hanging).asset("a-1");
+
+    await vi.waitFor(() =>
+      expect(timers.asked()).toContain(REQUEST_DEADLINE_MS),
+    );
+    timers.lapse(REQUEST_DEADLINE_MS);
+
+    await expect(asking).rejects.toBeInstanceOf(PoolUnreachable);
+  });
+
+  it("gives an upload the longer deadline bytes are given", async () => {
+    timers = deadlines();
+    const uploading = reaching(hanging).upload("a-1", {
+      filename: "a.png",
+      mime: "image/png",
+      body: new Blob(["x"]).stream(),
+    });
+
+    await vi.waitFor(() =>
+      expect(timers.asked()).toEqual([TRANSFER_DEADLINE_MS]),
+    );
+    timers.lapse(TRANSFER_DEADLINE_MS);
+
+    await expect(uploading).rejects.toBeInstanceOf(PoolUnreachable);
   });
 });
 

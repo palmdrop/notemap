@@ -361,9 +361,7 @@ export interface PoolReads {
   routingRecord(id: RoutingRecordId): Promise<RoutingRecord | undefined>;
   /**
    * What one field of one capability has held on this destination, with how
-   * often and when last. A `delivered` record counts outright; a `pending` one
-   * counts unless its delivery was abandoned, which is why this reaches the job
-   * and is not a query over records alone.
+   * often and when last. Every standing record counts, delivered or pending.
    */
   remembered(
     request: RememberedRequest,

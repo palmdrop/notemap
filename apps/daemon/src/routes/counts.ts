@@ -1,7 +1,8 @@
 import type { Context } from "hono";
 
-import type { Pool, Timestamp } from "@notemap/core";
+import type { Pool } from "@notemap/core";
 
+import { instant, toTimestamp } from "../schemas/timestamp";
 import { json, refuse } from "../utils/responses";
 
 export function countsHandler(pool: Pool) {
@@ -9,11 +10,9 @@ export function countsHandler(pool: Pool) {
     const since = context.req.query("since");
     if (since === undefined) return json(await pool.views.counts(), 200);
 
-    const at = Date.parse(since);
-    if (Number.isNaN(at)) return refuse({ kind: "bad-since", since });
-    return json(
-      await pool.views.counts(new Date(at).toISOString() as Timestamp),
-      200,
-    );
+    if (!instant.safeParse(since).success) {
+      return refuse({ kind: "bad-since", since });
+    }
+    return json(await pool.views.counts(toTimestamp(since)), 200);
   };
 }

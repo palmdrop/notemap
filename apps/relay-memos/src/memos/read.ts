@@ -1,4 +1,9 @@
-import type { Bytes } from "@notemap/relay";
+import {
+  deadline,
+  REQUEST_DEADLINE_MS,
+  TRANSFER_DEADLINE_MS,
+  type Bytes,
+} from "@notemap/relay";
 
 import { PAGE_SIZE } from "../constants";
 import type { Memo, MemoPage, MemosAttachment, MemosTarget } from "./types";
@@ -22,10 +27,14 @@ export function memosAt(target: MemosTarget) {
   const send = target.fetch ?? globalThis.fetch;
   const base = target.url.replace(/\/+$/, "");
 
-  async function ask(route: string, signal?: AbortSignal): Promise<Response> {
+  async function ask(
+    route: string,
+    signal?: AbortSignal,
+    ms: number = REQUEST_DEADLINE_MS,
+  ): Promise<Response> {
     const response = await send(`${base}${route}`, {
       headers: { authorization: `Bearer ${target.token}` },
-      ...(signal === undefined ? {} : { signal }),
+      signal: deadline(ms, signal),
     });
 
     if (!response.ok) {
@@ -104,8 +113,11 @@ export function memosAt(target: MemosTarget) {
           ? await ask(
               `/file/${attachment.name}/${encodeURIComponent(attachment.filename)}`,
               signal,
+              TRANSFER_DEADLINE_MS,
             )
-          : await send(link, signal === undefined ? {} : { signal });
+          : await send(link, {
+              signal: deadline(TRANSFER_DEADLINE_MS, signal),
+            });
 
       if (!response.ok || response.body === null) {
         throw new MemosRefused(

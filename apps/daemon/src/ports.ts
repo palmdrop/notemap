@@ -34,7 +34,6 @@ import {
   createPool,
   destinationRegistry,
   type Action,
-  type ActionObserver,
   type BlobStore,
   type Clock,
   type Destinations,
@@ -50,7 +49,7 @@ import {
 
 import { createAccounts, type AccountKinds, type Accounts } from "./accounts";
 import type { Logger } from "@notemap/log";
-import { logAction } from "./log/actions";
+import { observing } from "./log/observing";
 import { destinationRenderers } from "./destinations/renderers";
 import { renderersFor } from "./mirror/renderers";
 import { createAuth } from "./auth";
@@ -107,28 +106,6 @@ export type OpenPool = {
    */
   readonly warnings: readonly string[];
 };
-
-/**
- * The one failure that cannot be logged is the log's own, and core rethrows an
- * observer's throw as an uncaught exception — so it is dropped here rather than
- * taking the daemon down over a line nobody will read anyway.
- */
-function observing(
-  log: Logger | undefined,
-  heard: ((action: Action) => void) | undefined,
-): ActionObserver | undefined {
-  if (log === undefined && heard === undefined) return undefined;
-  return {
-    action: (action) => {
-      try {
-        if (log !== undefined) logAction(log, action);
-        heard?.(action);
-      } catch {
-        // Nowhere left to say so.
-      }
-    },
-  };
-}
 
 export function openPool(options: OpenPoolConfig): OpenPool {
   const blobs = createFilesystemBlobStore({ root: options.assetRoot });

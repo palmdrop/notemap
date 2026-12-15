@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { REQUEST_DEADLINE_MS, TRANSFER_DEADLINE_MS } from "@notemap/relay";
+import { deadlines, hanging } from "@notemap/relay/testing";
 
 import { memosAt, MemosRefused } from "./read";
 import type { Memo } from "./types";
@@ -156,5 +159,42 @@ describe("reading a Memos server", () => {
       // Somewhere else's address: the Memos token proves nothing there.
       { url: "https://bucket.example.com/two.png", token: null },
     ]);
+  });
+});
+
+describe("a Memos server that never answers", () => {
+  let timers: ReturnType<typeof deadlines>;
+  afterEach(() => timers.restore());
+
+  const memos = () =>
+    memosAt({ url: "https://m.example.com", token: "t", fetch: hanging });
+
+  it("gives up on a read once its deadline passes", async () => {
+    timers = deadlines();
+    const reading = all(memos().mine());
+
+    await vi.waitFor(() =>
+      expect(timers.asked()).toContain(REQUEST_DEADLINE_MS),
+    );
+    timers.lapse(REQUEST_DEADLINE_MS);
+
+    await expect(reading).rejects.toMatchObject({ name: "TimeoutError" });
+  });
+
+  it("gives an attachment's bytes the longer deadline", async () => {
+    timers = deadlines();
+    const opening = memos().open({
+      name: "attachments/2",
+      filename: "two.png",
+      type: "image/png",
+      externalLink: "https://bucket.example.com/two.png",
+    });
+
+    await vi.waitFor(() =>
+      expect(timers.asked()).toEqual([TRANSFER_DEADLINE_MS]),
+    );
+    timers.lapse(TRANSFER_DEADLINE_MS);
+
+    await expect(opening).rejects.toMatchObject({ name: "TimeoutError" });
   });
 });

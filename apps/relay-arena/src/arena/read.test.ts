@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { REQUEST_DEADLINE_MS, TRANSFER_DEADLINE_MS } from "@notemap/relay";
+import { deadlines, hanging } from "@notemap/relay/testing";
 
 import type { Clock } from "./pace";
 import { arenaAt, ArenaRateLimited, ArenaRefused } from "./read";
@@ -319,5 +322,51 @@ describe("reading a channel from are.na", () => {
     await expect(arena.open(block(1))).rejects.toThrow(
       /has no image or attachment/,
     );
+  });
+});
+
+describe("are.na never answering", () => {
+  let timers: ReturnType<typeof deadlines>;
+  afterEach(() => timers.restore());
+
+  const arena = () =>
+    arenaAt({
+      token: "t",
+      fetch: hanging,
+      baseUrl: "https://x.example",
+      clock: still(),
+    });
+
+  it("gives up on a page once its deadline passes", async () => {
+    timers = deadlines();
+    const reading = all(arena().pages("a-channel"));
+
+    await vi.waitFor(() =>
+      expect(timers.asked()).toContain(REQUEST_DEADLINE_MS),
+    );
+    timers.lapse(REQUEST_DEADLINE_MS);
+
+    await expect(reading).rejects.toMatchObject({ name: "TimeoutError" });
+  });
+
+  it("gives a block's file the longer deadline", async () => {
+    timers = deadlines();
+    const opening = arena().open(
+      block(1, {
+        type: "Image",
+        image: {
+          filename: "a.png",
+          content_type: "image/png",
+          src: "https://images.example.com/a.png",
+        },
+      }),
+    );
+
+    await vi.waitFor(() =>
+      expect(timers.asked()).toEqual([TRANSFER_DEADLINE_MS]),
+    );
+    timers.lapse(TRANSFER_DEADLINE_MS);
+
+    await expect(opening).rejects.toMatchObject({ name: "TimeoutError" });
   });
 });

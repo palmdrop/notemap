@@ -8,11 +8,7 @@ import type {
 
 export type OperationId = string;
 
-/**
- * The whole mutation vocabulary, though only `capture`, `archive` and
- * `unarchive` have a route to encode against today. The rest are declared so
- * that giving one a wire is an encoder, not a reshape of the engine.
- */
+/** The whole mutation vocabulary a shell can queue for the pool. */
 export type Operation =
   | { readonly kind: "capture"; readonly envelope: CaptureEnvelope }
   | {

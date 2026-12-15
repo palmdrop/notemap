@@ -155,19 +155,10 @@ const ROUTING_COLUMNS = `
 const STANDS = `withdrawn_at IS NULL`;
 
 /**
- * Whether routing record `r` is a use of what it names. A `delivered` record
- * counts outright; a `pending` one counts unless its delivery was abandoned — a
- * reservation still being retried is a place somebody is using, and one that
- * was given up on is not. That is the whole reason this reaches `jobs` rather
- * than reading records alone.
+ * Whether routing record `r` is a use of what it names: delivered, or still
+ * being tried. A delivery given up on takes its record with it.
  */
-const COUNTS_AS_USE = `r.${STANDS}
-  AND (r.state = 'delivered'
-       OR NOT EXISTS (SELECT 1 FROM jobs j
-                       WHERE j.kind = 'delivery'
-                         AND j.subject_kind = 'routing-record'
-                         AND j.subject_id = r.id
-                         AND j.abandoned_at IS NOT NULL))`;
+const COUNTS_AS_USE = `r.${STANDS}`;
 
 /**
  * One use's weight in a frecency, binding `now` and the half-life in that
