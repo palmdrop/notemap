@@ -1,9 +1,9 @@
 # Specs describe only the current design
 
 **Date**: 2026-12-14
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/shell.md`, `docs/specs/core.md`, `docs/specs/client.md`, `docs/specs/http-v1.md`, `docs/specs/mirror.md`, `docs/specs/security.md`, `docs/specs/sync.md`, `docs/specs/cli.md`
-**Closed**:
+**Closed**: 2026-12-15
 
 ---
 
@@ -17,13 +17,13 @@ The specs carry history in their prose the way they carried it in their Shipped 
 dated asides ("*Added 2026-09-29*", "amended 2026-10-10", "decided 2026-08-06") and about 1,000
 dates in all. Where a design was replaced, the old one often survives beside the new, and an agent
 cannot tell which is current. The sweep of 2026-12-14 found a dozen such passages in the second
-half of shell.md alone ([audit](audit-2026-12.md), Phase 4). Nobody has looked for them in the other
+half of shell.md alone ([audit](../audit-2026-12.md), Phase 4). Nobody has looked for them in the other
 specs.
 
 This plan carries out the audit's two Phase 4 items that were marked for their own plans: the
 shell.md split, and the CONTEXT.md trim.
 
-Builds on [docs-an-agent-can-read-whole](done/docs-an-agent-can-read-whole.md) (#154, merged): its
+Builds on [docs-an-agent-can-read-whole](docs-an-agent-can-read-whole.md) (#154, merged): its
 link check and its `done/` folders.
 
 ---
@@ -66,7 +66,7 @@ Depends on nothing. Phases 3 to 6 work from what it finds.
       and the code matched its newer half. Two findings outside the specs go to the audit.
       _(2026-12-14)_
 - [x] The findings are in
-      [specs-replaced-designs-2026-12-14](../reviews/specs-replaced-designs-2026-12-14.md): about
+      [specs-replaced-designs-2026-12-14](../../reviews/done/specs-replaced-designs-2026-12-14.md): about
       85 for shell.md, 24 for core.md, 23 for http-v1.md, 6 for client.md, about 20 for the four
       small specs, one for CONTEXT.md _(2026-12-14)_
 - [x] Verify: each finding names the code that shows the current design _(2026-12-14)_
@@ -76,23 +76,25 @@ Depends on nothing. Phases 3 to 6 work from what it finds.
 
 Depends on Phases 1 and 2. The largest phase. If it does not fit one PR, it splits by surface.
 
-- [ ] The split, agreed 2026-12-14: `shell.md` keeps what crosses surfaces — the shape of the shell, reachable/pending/refused,
+- [x] The split, agreed 2026-12-14: `shell.md` keeps what crosses surfaces — the shape of the shell, reachable/pending/refused,
       the status line, draining, content, installed, tokens and visual direction. One file per
       surface goes under `docs/specs/shell/`: capture, the row and the item, actions and batch,
-      tagging, settings, the log.
-- [ ] Each passage the Phase 2 review lists for shell.md is rewritten as the current design, or
-      removed where the current design is already stated
-- [ ] Dated asides come out. A date stays only where it is a fact the reader needs, such as "a
-      pool written before X reads Y". Reasoning follows the rule under Decisions.
-- [ ] Acceptance criteria follow their section into the new files, and the ones for replaced
-      designs go
-- [ ] Every link into shell.md, from the repo's 176 files that name it, is rewritten to the
-      section's new home. The anchor check proves it.
-- [ ] An Opus review agent reads the old and the new side by side and lists any current behaviour
-      the rewrite dropped. Each item is restored or justified.
-- [ ] Verify: `pnpm check` green; shell.md's baseline line deleted; every Phase 2 finding for
-      shell.md resolved in the review
-- [ ] `git commit`, PR
+      tagging, settings, the log. A seventh, `routing.md`, holds the quick route, the route page and
+      the place, which would otherwise have doubled the row's file _(2026-12-15)_
+- [x] Each passage the Phase 2 review lists for shell.md is rewritten as the current design, or
+      removed where the current design is already stated _(2026-12-15)_
+- [x] Dated asides come out. A date stays only where it is a fact the reader needs, such as "a
+      pool written before X reads Y". Reasoning follows the rule under Decisions. _(2026-12-15)_
+- [x] Acceptance criteria follow their section into the new files, and the ones for replaced
+      designs go _(2026-12-15)_
+- [x] Every link into shell.md, from the repo's 176 files that name it, is rewritten to the
+      section's new home. The anchor check proves it. Three links carried an anchor that moved; the rest name the
+      file _(2026-12-15)_
+- [x] Opus review agents, one per file or two, reads the old and the new side by side and lists any current behaviour
+      the rewrite dropped. Each item is restored or justified. About forty points, all fixed by hand _(2026-12-15)_
+- [x] Verify: `pnpm check` green; shell.md's baseline line deleted; every Phase 2 finding for
+      shell.md resolved in the review _(2026-12-15)_
+- [x] `git commit`, PR _(2026-12-15)_
 
 ### Phase 4: core.md and CONTEXT.md
 
@@ -139,10 +141,10 @@ Depends on Phases 1 and 2. Small, so one PR.
 
 ### Closing
 
-- [ ] The audit's Phase 4 shell.md and CONTEXT.md items are ticked and link here
-- [ ] The spec template says a spec states the current design, undated, and where the reasoning
-      lives
-- [ ] Status Done, Closed set, plan moved to `done/`
+- [x] The audit's Phase 4 shell.md and CONTEXT.md items are ticked and link here _(2026-12-15)_
+- [x] The spec template says a spec states the current design, undated, and where the reasoning
+      lives _(2026-12-15)_
+- [x] Status Done, Closed set, plan moved to `done/` _(2026-12-15)_
 
 ---
 

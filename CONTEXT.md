@@ -41,8 +41,7 @@ _Avoid_: original, raw note
 
 **Draft**:
 What a capture box holds before its capture commits — the words, the tags and the attachments.
-Kept by the shell, on the device, and never sent: the pool has no draft. The Raycast form keeps one
-too, across launches, without its attachments: its process ends with the form.
+Kept by the shell, on the device, and never sent: the pool has no draft.
 _Avoid_: unsaved, pending *(the outbox's word, for a capture that has committed and not landed)*
 
 **Share**:
@@ -724,16 +723,13 @@ one, and it belongs to the person running the daemon — there is nothing to reg
 _Avoid_: account (for this), user, login (as a noun), identity
 
 **Session**:
-What a person holds after signing in: a secret in an `HttpOnly` cookie, and a row the daemon keeps
-the digest of. Expires on its own and ends when someone signs out, when the password is set, or
-when every session is ended at once. Belongs to a browser; anything else carries an access token
+What a person holds after signing in: a secret in an `HttpOnly` cookie. Belongs to a browser; anything else carries an access token
 instead.
 _Avoid_: login, cookie, ticket, JWT
 
 **Access token**:
 A credential issued to something that is not a browser — a script, a headless client, a machine
-with nobody at it. Named when it is minted so it can be told apart later, and kept only as a
-digest. Reaches everything a session does except the routes that manage access tokens and end
+with nobody at it. Named when it is minted so it can be told apart later. Reaches everything a session does except the routes that manage access tokens and end
 sessions.
 _Avoid_: API key, PAT, bearer, secret
 

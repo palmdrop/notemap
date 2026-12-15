@@ -12,7 +12,6 @@ export type Problem = {
 export type Known = { readonly file: string; readonly rule: string };
 
 export const BASELINE: readonly Known[] = [
-  { file: "docs/specs/shell.md", rule: "spec-dated-aside" },
   {
     file: "docs/reviews/editing-and-classification-2026-08-17.md",
     rule: "review-partial-fully-answered",
@@ -427,15 +426,6 @@ export function checkAdrIndex(
     }));
 }
 
-function markdownIn(root: string, folder: string): string[] {
-  const dir = join(root, folder);
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir)
-    .filter((name) => name.endsWith(".md") && !name.startsWith("_"))
-    .sort()
-    .map((name) => `${folder}/${name}`);
-}
-
 /** Every markdown file below `folder`, templates aside. */
 function markdownUnder(root: string, folder: string): string[] {
   const dir = join(root, folder);
@@ -501,7 +491,7 @@ export function checkDocs(
     problems.push(...checkLinks(file, read(file), existsSync, root, anchorsIn));
   }
   const template = "docs/specs/_template.md";
-  for (const file of [...markdownIn(root, "docs/specs"), template]) {
+  for (const file of [...markdownUnder(root, "docs/specs"), template]) {
     if (existsSync(join(root, file)))
       problems.push(...checkSpec(file, read(file)));
   }

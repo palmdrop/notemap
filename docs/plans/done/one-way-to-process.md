@@ -14,7 +14,7 @@ it answers *what became of this*: a configured destination, `manual`, or `discar
 costs two gestures and is undone from the corner. The composer opens whether or not the pool is
 reachable. `copy`, `edit`, `open` and `unarchive` are untouched.
 
-Specified in [shell.md](../../specs/shell.md#one-way-out-of-the-queue) and
+Specified in [shell/actions.md](../../specs/shell/actions.md#one-way-out-of-the-queue) and
 [the composer is for processing](../../specs/shell.md); the two words
 are fixed in `CONTEXT.md` under **Archive** and **Processed**. Nothing on the wire changes.
 

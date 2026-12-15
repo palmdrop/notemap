@@ -6,6 +6,7 @@
 counted at its left, the queue's size on its right. Kept from ADR 54: one place for the shell's
 voice, the panel of this session's notices, firings drawn as work in flight, the countdown, and a
 refused capture held until someone decides.
+Amended 2026-12-15: the + is lifted only while the line is drawn (see [Amendment](#amendment-2026-12-15)).
 **Deciders**: palmdrop, with Claude
 
 ---
@@ -111,3 +112,10 @@ under the header, said once. The row says it too, and the panel keeps it. Nothin
   One popup.
 
 Revisit if the waiting count is missed on pages with a docked bar.
+
+## Amendment, 2026-12-15
+
+Settled with the developer while the specs were rewritten against the built shell, where the code and this record disagreed.
+
+**The + sits a few pixels clear of the queue's foot, and is lifted above the status line while one
+is drawn**, rather than standing where the line would go whether it is there or not.

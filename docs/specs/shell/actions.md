@@ -1,0 +1,258 @@
+# Spec: The web shell — actions and batch
+
+**Status**: Implemented
+**Last updated**: 2026-12-15
+
+Part of [the web shell](../shell.md), which holds what every surface shares.
+
+---
+
+## Behavior
+
+### Actions
+
+**A click or a tap on a row selects it**, and **one on the selected row opens its item**; ctrl or
+cmd and shift select for a batch ([below](#marking-rows-for-a-batch)), and when wide the row's time
+selects it in place. When wide the selection is where the keys reach; on a phone it is where the
+row's `+` is, so a tag goes on without opening the item and coming back. A row draws no actions
+of its own, selected or not: what an item offers is drawn by the item's own surface, offered on a
+row under the pointer when wide, uncovered by a swipe on a phone, and reached by a key on the
+selected row.
+
+What an item offers falls in two groups.
+
+**The decisions**: **Route**, **Manual** and **Discard**. Route opens the quick route
+([routing](routing.md#the-quick-route)), whose More options leads to the route page. Manual and
+Discard need no destination and act at once. **Undiscard** is offered on a discarded item instead:
+not processing — it puts the item back rather than sending it away.
+
+**Working with the item**: **Edit**, **Copy**, **Follow link**, and **Open** on a row or
+**History** on the item's own surface. None of them is a way out of the queue.
+
+Where each is drawn:
+
+- **On the item's own surface** the bar docked at its foot holds Discard, Manual and Route, at
+  every width. A routed or discarded item is past Manual and Discard, and its bar holds Route alone,
+  as **Route again** on a routed one. A discarded item says `Discarded` in a box over the bar, with
+  **Undiscard**; a manual mark says `Manual: processed by hand`, with **Undo**. The header's ⋯ menu
+  holds Edit, Copy and History, each where the item offers it. Manual and Discard taken here move
+  on to the next item in its list, and the line over the next item's bar says what was just done,
+  with Undo.
+- **On a queue row under the pointer, when wide**, Copy, Manual and Discard are icons named on
+  hover beside **Route**, which carries its word. The column beside the words is held wide enough
+  for all of them on every row, so a hover moves nothing. **A feed row under the pointer offers
+  Copy** alone, in a column one box wide held on every row, words or none. Neither is offered while
+  the row is being edited or rows are being marked.
+- **On a phone**, a swipe left on a queue or feed row opens the quick route, and a swipe right on a
+  queue row stands it open on Manual and Discard ([The quick route](routing.md#the-quick-route)).
+- **On the selected row of the queue or the feed**, every command is reached by its key
+  ([below](#a-command-is-what-a-key-and-a-button-both-reach)), and the row draws nothing for them.
+
+**Manual calls the pool at once**, with no note, and the status line says so with `undo`, which cancels the record the mark made.
+**Discard calls the pool at once too**, and the status line says so with `undo`, which
+unarchives. **Neither notice is an alarm, and neither stands**: both linger as a confirmation that
+offers something does ([the status line](../shell.md#the-status-line)), held while somebody is at
+them, since the way back is also on the item. On the queue both leave the row held in place, so
+the decision can be looked at after it is made. Manual cannot be taken while the pool is out of
+reach or where the item is already marked, and Discard where the item is already discarded; each
+is then drawn disabled, saying why in its title.
+
+**Edit** is offered on an unprocessed item, and on a processed one only where a surface revises:
+the item's own and the feed, never the queue. **A sealed item is edited as a revision**: the bar's
+line says `Sealed: saving makes a revision, and what was routed stays as it was.`, and the pool
+makes the revision a capture of its own. A discarded item is undiscarded first. On a phone the
+words are edited on the item's own surface, never in a row. **Open** goes to the item's own
+surface, and is last, so the gesture that selects a row in place is never the one that leaves it;
+on the item's own surface the same command is History, the log read for that item.
+
+**Copy is the one action that has to say so.** It takes the capture's text, and everything else
+here either changes the row or takes you somewhere — this puts nothing on the screen at all. So it
+speaks in the status line, naming what it took rather than saying *copied* into the air. It uses
+`navigator.clipboard` and nothing else, which needs a secure context: HTTPS, or `localhost`.
+**Where that is missing the action is not drawn**: reached over plain HTTP at a LAN address — a
+plausible way to reach a self-hosted daemon from a phone — the browser hands over no clipboard at
+all, and a control that can only fail is worse than an absent one. **Nor is it drawn where there is
+nothing to take**: a note captured with a picture and no prose says nothing, and copying it would
+put an empty string on the clipboard and then claim in the status line to have taken something.
+
+#### A command is what a key and a button both reach
+
+Every deed above is a **command**: an id, the word a person reads, the deed itself, and why it
+cannot be taken where it cannot. The item's bar, its ⋯ menu and the header's icons draw from the
+commands; a **binding** names one command's key; and both read the same definition, so a button
+and a key can never learn two different answers about what a person may do.
+
+**A surface publishes what it offers, and only while it is on screen.** A command closes over the
+row that is selected, so there is no table of them anywhere. The queue and the feed publish a
+register's four, the selected row's, marking's, and their own filter, search and view; the queue
+adds the capture box's while the box is selected. The item's own surface publishes one item's, and
+its header back, previous and next. The route page publishes its own five. The status line
+publishes `notices`, and its panel, while open, publishes `close` over every surface. A chord
+reaches the most deeply nested surface that published one, so the same key means the nearest
+thing: `esc` deselects a row on the queue and leaves the surface on the route page, and neither has
+to know about the other. Between two surfaces neither of which is inside the other, the one drawn
+most recently has it — which is what a page arriving over the one it replaces wants.
+
+**A key is spelled the way it is pressed.** A printable character *is* the binding — `D`, `+`, `[`
+— and shift is never named beside it; only a named key takes a prefix, as `mod+enter`, where `mod`
+is ⌘ or ctrl depending on the keyboard. **A command with a refusal has no key**, the same refusal
+that greys its button.
+
+**An editable shape publishes its own way out.** A capture being edited publishes `close` on `esc`
+and `save` on `mod+⏎` for as long as it is drawn — so the shape is what `esc` leaves, wherever it
+was opened, and asking first where it holds changes. `save` fires from inside the field too, the
+capture box's own chord, and `⏎` and `⇧⏎` stay new lines. While it is drawn the item's own
+commands are its tags alone, its foot drawing no decision. Being drawn inside that surface is what
+puts it first. Once it is left the next press is the surface's own: deselecting on a register, and
+leaving the item on the item's own surface.
+
+**A press while a dialog is open is the dialog's**: no chord reaches past it, wherever the focus
+is, so its `esc` stays its own.
+
+**Whatever has the press keeps it.** No chord fires while a field has the caret unless its command
+says otherwise, and `esc` in a field leaves the field rather than reaching anything (the place line
+steps back a segment first, [the place is one line you type](routing.md#the-place-is-one-line-you-type)),
+so `esc` is the way from writing to working. The same rule covers a control reached by tab: a
+field that kept the press, or a button the browser is about to click, has answered for the press,
+and a command taking it too would act twice on one of them.
+
+**What a command could not do is said in the status line**, never under the row. A deed a key took
+may have no row on screen to draw a failure beneath, which is why discarding and marking manual
+speak there, and why a failed `copy` and a failed `undiscard` do too.
+
+**The bindings are not configurable, and are printed only in a wide window's tooltips**, beside the
+button that has one, and in the capture box as `Ctrl+Enter`. A page for changing them, and a palette that lists every command a surface
+published, are both the same seam read a second way — neither exists.
+
+#### One way out of the queue
+
+**Route, Manual and Discard are the one group of decisions.** What a person has is one question
+with several answers: *this item is finished with, and here is what became of it*. The answers
+that need no destination, Manual and Discard, are taken at once; the one that does, routing, is
+the quick route's, and the route page's behind it ([routing](routing.md#the-process-surface)).
+Where an unprocessed item's actions are drawn in full — the item's bar, and the queue row's
+hover — the three are drawn together.
+
+**Edit, Copy and Open do not fold in.** None of them is a way out of the queue. On the item's own surface they are in the ⋯ menu, apart from the bar.
+
+**Undiscard stays apart from the decisions**, in the discarded item's own box and on `u`, and in a batch's bar beside Discard, Tag
+and Route.
+Processing is what sends an item away; undiscarding brings it back, and a door that means both
+means neither.
+
+**An item may still be processed more than once.** An item both carried onward by hand and then
+discarded is two visits — which is what it is, two decisions. A routed item offers Route again. The
+pool refuses neither ([http-v1.md](../http-v1.md#marking-an-item-processed)).
+
+### Marking rows for a batch
+
+On the queue and the feed, many rows can be tagged, untagged, discarded or undiscarded at once, and
+routed by a template with a trigger tag. The shell says **selected** for marked
+([CONTEXT.md](../../../CONTEXT.md)).
+
+**Marking is a mode, on for as long as anything is marked.**
+
+- **On a phone, holding a row selects it** and starts selecting, and a tap then selects more; a
+  tap that ends a hold is not a second press. **Holding selects at any width** for a finger or a
+  pen, a tablet held wide having no ctrl and no hover. Until a row has first been held on this
+  device, the queue on a phone says `Hold a row to select several.` over its rows, and over the
+  skeleton too while the first page is read, so the rows do not land under it.
+- **When wide**, a round circle shows under a row's time on hover, and a press on it marks the
+  row. A click with `mod` held marks a row, or unmarks it.
+- A click with `shift` held marks every row from the selected one, or from the cursor, to the row
+  clicked, and selects no text on the way.
+- **At most 500 rows are marked**, the most one batch takes. Past that nothing more is marked, and
+  the header says so.
+- `space` marks or unmarks the cursor's row. `J` and `K` walk the list as `j` and `k` do, and mark
+  both the row they leave and the row they reach.
+- Entering the mode with a row already selected marks that row as well. The person was already
+  pointing at it.
+- While the mode is on, a plain click or tap, or `⏎`, marks or unmarks a row without letting go of
+  the others.
+- The mode ends when the last row is unmarked, leaving nothing selected; and on `esc` and on the
+  header's ×, leaving the cursor's row selected.
+- `⌘space` is not bound: macOS keeps it for itself.
+
+**In the mode there is no selected row, only a cursor.** `j`, `k` and the arrows move it, and it
+is not part of the batch unless it is marked itself. What one row is given — Route, Manual,
+Discard, Edit, Copy, Open, a swipe, the hovered icons — is neither drawn nor reached by a key, and
+a double tap opens nothing.
+
+**The row says what is marked.** While the mode is on every row shows a round check in its time
+column, ticked when marked. A row's tints: under the pointer the lightest, selected for the keys
+the box grey, marked the strongest, with its tick and nothing more. The cursor is an outline round
+the whole row, drawn only while the keys are what is being used. A marked row's stamp is bold, and
+every other row's is not, even where the day's heading makes every time bold out of the mode. **An
+index line** is tinted and outlined the same way, with no check, and is marked by a click with
+`mod` or `shift` held and by the keys.
+
+**Every row is at least `--spacing-row` tall**, its time and its circle, so the circle showing on
+hover moves nothing. **Every row keeps its tag line's height when wide**, tags or none, so the
+`+ tag` a hovered row offers moves nothing. **On a phone a row with no tags draws no tag line**
+until it is selected and draws its `+`: nothing hovers there. **The view, rows or index, is one
+choice** for the queue and the feed.
+
+**A marked row's tags are every marked row's.** A tag added on one goes on every marked row that
+lacks it. One taken off comes off every marked row that has it, and leaves the rest as they are. A
+trigger tag asks what its template asks, once, and every row gets the same values. That is how a
+batch is filed into one note, or under one heading. A marked row offers its `+` where the pointer
+is over it, or where it is the cursor's, and `t` opens it there. While the mode is on, an unmarked
+row's tags are drawn but are not controls.
+
+**While rows are marked the header is the batch's**, in place of the title, search and filter: ×
+to end the mode, `n selected`, **All**, which marks every row the surface holds, up to 500 — what
+it has read, not what the pool holds — and, once 500 are marked, that this is the most one batch
+takes. Beside them are the batch's actions: **Discard**, where something marked is not discarded;
+**Undiscard**, where something is; **Tag**; and **Route**. When wide they sit in the header beside
+the count; on a phone they dock at the foot, and the + stands aside.
+
+A row that leaves the surface, because a filter took it off or the queue let it go, is unmarked.
+
+**Tag** opens a sheet with **a field at its head**, `Add a tag`, drawn as the place field is, the
+caret in it; under it the tags the rows carry, and the offer always beneath those. The tags keep
+the order the sheet opened with, the most carried first, and a tag put on since goes at the end;
+on a phone, with the keyboard up, they are one row that scrolls sideways, as the phone's tag sheet
+has them. A press on a tag keeps the caret in the field, so the tags stay where they were pressed;
+leaving the field moves nothing, but on a phone the keyboard going down lets the row wrap. `esc`
+empties the field, and on an empty one closes the sheet. The offer keeps the order it opened in,
+and a tag taken off stays in it to be put back: a tag typed or picked goes on every row at once,
+and its × takes it off every one, as a row's own tags do. A tag on only some of the rows is drawn
+dashed with how many (`2/5`), and a press puts it on the rest. Trigger tags are left to Route.
+**Done** closes the sheet.
+
+**Route** offers only templates with a trigger tag, each with where it files. One that asks asks
+once, for every item, its answers moving on as they are tapped and a typed one taken by Next.
+Routing a batch is applying that template's trigger tag to every marked row.
+
+**Only what processes is asked first**: a discard, and a trigger tag. The question is asked in the
+dialog every other question is asked in, its focus starting on **Back**. It counts the items, names
+the template, and says what its values put them under. Under the question it says what will not
+go as asked, counted from the rows this shell holds:
+
+- how many the template already filed, or that are already discarded, which are left as they are;
+- how many are already processed, which a template files again.
+
+Back sends nothing and keeps the marks. **Route**, or **Discard**, sends and leaves the mode. An ordinary tag, an untag and an
+undiscard are sent at once, since each is undone the way it was done.
+
+**A batch is one operation**, so it waits in the outbox like any other while the pool is out of
+reach ([client.md](../client.md#the-outbox)), drawn on the rows as each row's own operation would
+be.
+
+**The status line says a batch once.** Its routes in their windows count down as one line,
+`Routing 4 items by **Todo**`, with one Cancel that calls them all off in one
+`POST /v1/routing/cancel`. The panel still lists each item, with its own cancel. Once every item
+has settled, one notice counts the items it changed, and under that what came of the rest:
+`3 items routed`, by Todo, with `1 refused`, or `1 item untagged`, abc, with `2 not tagged`. The
+notice is in the accent where anything failed or was refused. Nothing is said item by item. **The
+notice opens the log read by that batch**, where what it counts is named
+([the log](log.md#the-log)).
+
+---
+
+## Acceptance criteria
+
+- Discarding a queued item is one press, says so in the status line, and is put back by one press
+  on what the line says — and the line holds one such offer however many rows were discarded.
+- `manual` is taken once: an item whose routing summary names the person draws Manual disabled,
+  with the reason it cannot be taken, wherever a row offers it, and its own bar does not draw it.

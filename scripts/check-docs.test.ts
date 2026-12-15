@@ -502,14 +502,15 @@ describe("checkDocs", () => {
     assert.deepEqual(rules(checkDocs(fixed, [known])), ["baseline-stale"]);
   });
 
-  it("checks every spec, and the template, for a Shipped list", () => {
+  it("checks every spec, at any depth, and the template, for a Shipped list", () => {
     const root = tree({
       "docs/specs/s.md": "# Spec\n\n**Shipped**:\n",
+      "docs/specs/shell/t.md": "# Spec\n\n**Shipped**:\n",
       "docs/specs/_template.md": "# Spec\n\n**Shipped**:\n",
     });
     assert.deepEqual(
       checkDocs(root, []).map((problem) => problem.file),
-      ["docs/specs/s.md", "docs/specs/_template.md"],
+      ["docs/specs/s.md", "docs/specs/shell/t.md", "docs/specs/_template.md"],
     );
   });
 

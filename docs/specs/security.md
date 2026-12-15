@@ -45,7 +45,9 @@ the bind is made against facts rather than against a feeling.
 **The daemon authenticates.** A password mints a session for a browser, an access token is carried
 by everything else, and every `/v1` route takes one or the other ([ADR
 27](../adr/0027-the-daemon-authenticates-and-core-does-not.md)). Reaching the address and port is
-not the whole of it.
+not the whole of it. A session lasts ten days from signing in, and ends sooner when someone signs
+out, when the password is set, or when every session is ended at once. The daemon keeps a session's
+secret and an access token only as a hash; the cookie and the token string are the only copies.
 
 Two limits stand:
 

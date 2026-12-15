@@ -2,6 +2,7 @@
 
 **Date**: 2026-11-13
 **Status**: Accepted. Supersedes [ADR 52](0052-reading-by-day-is-a-readers-choice.md).
+Amended 2026-12-15: Appearance keeps the hand too; a row's tags come before its record lines (see [Amendment](#amendment-2026-12-15)).
 **Deciders**: palmdrop, with Claude
 
 ---
@@ -80,3 +81,12 @@ follows the capture in the body: link preview, record lines, tags and state.
 - Design: `queue.html`, `feed.html` and `log.html` in [`docs/design/mobile/`](../design/mobile/).
 
 Revisit when the wide layout is drawn.
+
+## Amendment, 2026-12-15
+
+Settled with the developer while the specs were rewritten against the built shell, where the code and this record disagreed.
+
+- **Appearance keeps the theme and the hand.** The hand is the side a phone's + stands on, and the
+  side the queue's swipe shelf opens from; it is a setting of the device, like the theme.
+- **In a row's body the tags come before the record lines**: the capture, then the tags, then what
+  became of it. The item page reads the same way, so a row and its item are read in one order.

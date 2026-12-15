@@ -3,6 +3,7 @@
 **Date**: 2026-11-13
 **Status**: Accepted. Supersedes the blank option of `shell.md`'s Settings, "named as what it comes
 out as" (`default (none)`, 2026-09-16), and the destination form's `default (no)`.
+Amended 2026-12-15: the template form draws an unset choice as its default too (see [Amendment](#amendment-2026-12-15)).
 **Deciders**: palmdrop, with Claude
 
 ---
@@ -84,3 +85,11 @@ sent for the field until someone picks another value.
 
 Revisit if pinned defaults turn out to cause trouble, for example if a kind's default changes and
 pinned destinations are left behind.
+
+## Amendment, 2026-12-15
+
+Settled with the developer while the specs were rewritten against the built shell, where the code and this record disagreed.
+
+**The template form follows the destination form.** A choice left unset is drawn with its default
+as picked, with no give-back and no hollow mark, so the two forms read alike. The Neutral
+consequence above, that the template form keeps its own rule, no longer holds.
