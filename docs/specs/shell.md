@@ -25,7 +25,9 @@ fills in. The values behind the roles are in `apps/ui/src/styles/tokens.css`.
 - The surfaces: **the queue**, whose head is capture; **the feed**; **the log**; **settings**, a
   menu of sections, each a page; **an item** at `/items/{id}`, and **one of its routing records**
   at `/items/{id}/records/{recordId}`; and **the route page**, `/items/{id}/process`, where an item
-  is routed in steps. On a phone, capture also has a page of its own, `/capture`.
+  is routed in steps, with **the quick route**, a sheet, in front of it. Capture also has a page of
+its own, `/capture`, which a phone's + opens and a share arrives at. Signed out, **sign-in** is
+drawn in place of every page.
 - **The row**: one design serving the queue and the feed.
 - **The chrome**: the header, navigation (the drawer on a phone, the menu when wide), **the status
   line** at the foot of the lists, the notices, and the one popup.
@@ -105,9 +107,9 @@ drawn as they come into view; every row walked is built. Capture is not a surfac
 of the queue ([capture](shell/capture.md)).
 
 **A wide window** (900px and wider) draws the same views, and a handful of pieces take a wide form.
-**The menu is a column**, always there, from 1200px, holding the same as the drawer, with
+**The menu is a column**, always there, from 1200px, holding what the drawer does, with
 `notemap` at its head going to the queue; **from 900 to 1199px it is a rail of icons**, each with
-its count as a small figure and its word as its label, and at its foot a dot for whether the pool
+its word as its label and the queue's with its count as a small figure, and at its foot a dot for whether the pool
 answers — green, or a ring while it does not. The header loses its menu icon, and the search is a
 line always open at its right, beside the filter and the notices. The route page takes the whole
 window, with no menu beside it. The status line runs under the list only. The other pieces' wide
@@ -136,11 +138,12 @@ each list's filter; the palette is a preference and sits in settings.
 
 Three conditions, and each of them is drawn as itself.
 
-- **Unreachable** is stated **once**, in the status line, as `Offline`. It is not repeated on every
-  row, and no surface repeats it either: a read that never reached the pool draws no failure, and
-  the only other place it is said at all is the foot of a surface with more to read, which is where
-  a page would have been offered (below), and the foot of the drawer or the menu. Settings is the exception: a section the pool must answer
-for says, over its list, that it can be read but not changed. Actions that need
+- **Unreachable** is stated **once** for the shell, in the status line, as `Offline`. It is not
+  repeated on every row, and a list read that never reached the pool draws no failure. Elsewhere it
+  is said only where an answer would have stood: the foot of a surface with more to read, where a
+  page would have been offered (below); the foot of the drawer or the menu; over a settings
+  section's list, which can be read but not changed; the item's records, the record page and the
+  quick sheet, which have nothing kept to draw. Actions that need
   the daemon are visibly unavailable and read as unavailable, not as broken. Capture, tagging,
   editing and discarding stay live, because they replay from the outbox.
 - **Pending** is quiet, and it is two marks answering two questions. The status line's `N waiting`
@@ -170,7 +173,8 @@ request timeout.
 **Asking is a fourth, and the quietest.** A request the shell has put to the pool and holds no
 answer to — a read, a description, a preview, a route, a save — is drawn as **the spinner**, in
 ink. It is never pending's mark, being about nothing the outbox holds, and it is never a word on
-screen: `loading` is said only to a reader that cannot see it. **Nothing is drawn for the first
+screen, `loading` being said only to a reader that cannot see it, except a destination's facts,
+which read `asking…` while it is described. **Nothing is drawn for the first
 250ms**, since the cache answers first and most waits are over before then, and the mark goes the
 moment the answer lands. **It takes the place the answer will, from the start**: hidden until it is
 due, so appearing moves nothing. On an action the spinner stands where the action's icon is, and the
@@ -492,8 +496,9 @@ could ever explain, and it is why this exists. It also says **why** and **where*
 to **Vault**`, the reason, `back in the queue` — and it takes the place of the failure notice it
 ends, so one run of attempts at one record reads as one notice ([above](#the-status-line)).
 
-**A notice leads to where the whole of it can be read**: the item it happened to, or the log plain
-where the work was about no item. The item is the better address for the question a notice raises —
+**A notice leads to where the whole of it can be read**: the item it happened to, the feed for
+several arrivals, the log filtered to a batch for a batch's, or the log plain where the work was
+about no item. The item is the better address for the question a notice raises —
 what happened to this capture — because it draws the record itself rather than the log's line about
 it. **However it was raised**: a decision the shell reports from the gesture that made it leads to
 the item just as one read out of the log does. It is a statement and stays one — it says where to go
@@ -522,7 +527,7 @@ giving up on the step — unless the reader has moved or let go in the meantime.
 it is how the keyboard asks without walking, and how a read that failed is asked for again, since
 scrolling never retries one. While a page is read the spinner stands in `Load more`, centred in the
 foot with `n shown` under it. **The drained queue is one line where the rows were** — `Queue is
-empty.` — at the queue's left, with no room above it beyond the list's own. The empty list stays
+empty.` — centred and muted, with room above it, as a list with nothing in it reads. The empty list stays
 under it, so the last row out slides out and the first capture into it slides in, as any other.
 Reaching the end is what the queue is for, so it is said once and quietly: no paragraph, no `zero`,
 and not as a notice.
@@ -937,16 +942,17 @@ elsewhere — so the reader's eye goes to the one thing that changed.
 
 - **Skeletons where there is nothing to draw.** *2026-11-23.* Where the cache answers, it draws,
   and nothing changes there. On a phone on a slow link the cold read is the first thing seen and the
-  records are never cached: a list read cold went from the mark's one line to its rows in a jump,
-  and every routed row on the feed grew a line as its records came. A skeleton guessing wrong moves
+  records are never cached, so without a skeleton a list read cold would jump from the mark's one
+  line to its rows, and every routed row on the feed would grow a line as its records came. A
+  skeleton guessing wrong moves
   the page, so it guesses only shapes that do not vary: a list's rows under a band, an item's first
   lines, and a place's one line. Its grey is the band's.
 
 - **Green is a result, never an intention.** *2026-08-24.* Spending green on what came back —
   delivered, available — leaves it doing one job on every surface, and leaves a control that creates
   something in ink, which is honest, since pressing it has produced nothing yet.
-- **Red is spent on failure and destruction, not on structure.** When red was the line-work it
-  stopped meaning anything; ink carries structure and red is reserved for what has gone wrong or
+- **Red is spent on failure and destruction, not on structure.** Red that drew lines would stop
+  meaning anything; ink carries structure and red is reserved for what has gone wrong or
   cannot be undone.
 - **Unreachability is stated once.** Forty rows repeating one global fact is noise; the fact is
   true of the shell, so it lives in the chrome.
@@ -1004,8 +1010,7 @@ elsewhere — so the reader's eye goes to the one thing that changed.
 - An item carrying only a PDF draws a line with the filename in bold and the size, no media type
   and no rule, and the name downloads it; one carrying words, three pictures and a PDF draws the
   first two pictures above the words, and two lines under them behind a short rule.
-- With the daemon unreachable: the status line says `Offline` once, no row and no surface repeats
-  it, capture, tagging, editing and discarding remain operable, and what needs the pool reads as
+- With the daemon unreachable: the status line says `Offline` once, no row repeats it, capture, tagging, editing and discarding remain operable, and what needs the pool reads as
   unavailable rather than as broken.
 - A refused operation is distinguishable from a pending one without reading either, is said once
   as a notice, and leaves the outbox.
