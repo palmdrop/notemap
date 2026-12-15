@@ -646,7 +646,7 @@ it ([ADR 60](../adr/0060-a-driver-answers-how-much-it-holds-and-the-host-owns-th
 - **`unused` is bytes the database holds and is not using** — SQLite's free pages, which explain why
   a pool that lost items did not shrink. Answered and **drawn by nothing**: no operation returns
   them to the disk, so a surface stating them beside a figure a person can act on would read as a
-  second thing to reclaim ([shell.md](shell.md#settings)). It is here for whoever is diagnosing
+  second thing to reclaim ([shell/settings.md](shell/settings.md#settings)). It is here for whoever is diagnosing
   rather than for whoever is reading a screen.
 - **`count` and `bytes` under `assets` are the registry's**, summed over every asset the pool holds,
   so two assets naming one blob are counted twice. **`saved` is what holding them once saved** — the
