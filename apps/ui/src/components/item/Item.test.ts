@@ -855,6 +855,34 @@ test("draws the words without a time column, and the tags after them, each with 
       Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
 });
+test("draws its tags above its first record line, as a row does", async () => {
+  const at = new Date(2026, 7, 19, 9, 30).toISOString();
+  pool((request) => {
+    switch (routeOf(request)) {
+      case "GET /v1/items/routed":
+        return json(
+          200,
+          anItem("routed", {
+            ...ROUTED,
+            tags: [{ name: "design", by: { kind: "person" }, addedAt: at }],
+          }),
+        );
+      case "GET /v1/items/routed/routing":
+        return json(200, { values: [RECORD] });
+      default:
+        return json(200, { values: [] });
+    }
+  });
+
+  render(Item, { id: "routed" });
+  const box = await screen.findByRole("list", { name: "Routing records" });
+
+  const tag = screen.getByRole("button", { name: "remove design" });
+  expect(
+    tag.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
+
 test("a routed item offers Route again, and a discarded one says so with Undiscard", async () => {
   pool(routed([RECORD]));
   const first = render(Item, { id: "routed" });

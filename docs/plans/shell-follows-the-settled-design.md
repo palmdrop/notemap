@@ -1,7 +1,7 @@
 # The shell follows the settled design
 
 **Date**: 2026-12-15
-**Status**: Todo
+**Status**: In progress
 **Spec**: `docs/specs/shell.md`, `docs/specs/shell/row.md`, `docs/specs/shell/routing.md`, `docs/specs/shell/log.md`, `docs/specs/shell/actions.md`
 **Closed**:
 
@@ -21,30 +21,30 @@ in PR #160. This plan covers the six settled in the design's favour.
 
 ## Tasks
 
-- [ ] Create branch `agent/shell-follows-the-settled-design`
+- [x] Create branch `agent/shell-follows-the-settled-design` _(2026-12-15)_
 
 ### Phase 1: words and order (4, 5)
 
 Depends on nothing. Small and independent.
 
-- [ ] **The item page draws tags before record lines**, as a row does: words, tags, then where it
+- [x] **The item page draws tags before record lines**, as a row does: words, tags, then where it
       went (`components/item/Item.svelte`, around 229–296, and its comment at 233). ADR 73's
-      amendment settles the order.
-- [ ] **Manual everywhere**:
+      amendment settles the order. _(2026-12-15)_
+- [x] **Manual everywhere**:
   - the log draws a manual mark's entry as `manual`, not `done` (`components/log/LogRow.svelte:47-50`);
   - its cancellation reads `manual undone` rather than `undone` (`LogRow.svelte:138-141, 167-170`,
     `lib/said.ts:78`);
-  - the manual command's label is `Manual` (`lib/command/item.ts:83`).
-- [ ] Specs:
+  - the manual command's label is `Manual` (`lib/command/item.ts:83`). _(2026-12-15)_
+- [x] Specs:
   - `row.md` states the body's order (route in its window, rejected line, state word, tags, record
     lines) for the row and the item;
-  - `log.md` names the manual mark's words.
-- [ ] Tests:
+  - `log.md` names the manual mark's words. _(2026-12-15)_
+- [x] Tests:
   - the item draws its tags above its first record line;
   - a manual mark's log row and its cancellation read `manual` and `manual undone`;
-  - the command's label is Manual.
-- [ ] Verify: `pnpm --filter @notemap/ui test` green; each new test fails with its change reverted
-- [ ] `git commit`
+  - the command's label is Manual. _(2026-12-15)_
+- [x] Verify: `pnpm --filter @notemap/ui test` green; each new test fails with its change reverted _(2026-12-15)_
+- [x] `git commit` _(2026-12-15)_
 
 ### Phase 2: the route page's Next and Cancel (12, 13)
 

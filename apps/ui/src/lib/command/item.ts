@@ -84,7 +84,7 @@ export function commandsFor(item: Item, at: Surroundings): readonly Command[] {
     },
     {
       id: MANUAL,
-      label: "Done",
+      label: "Manual",
       refusal: refusalFor(MANUAL, item, offline),
       run: () => void manual(item),
     },

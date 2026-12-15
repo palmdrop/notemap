@@ -75,7 +75,7 @@ export const OUTPUT_UNREADABLE = "What was sent could not be read.";
 export const CALLED_OFF = "called off";
 
 /** A mark made by hand and taken back, in the log's block. */
-export const UNDONE = "undone";
+export const MANUAL_UNDONE = "manual undone";
 
 /** A delivery that kept no copy of what it sent: ordinary, and said in two words. */
 export const NOTHING_KEPT = "nothing kept";

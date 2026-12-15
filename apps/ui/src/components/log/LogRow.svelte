@@ -12,7 +12,7 @@
   import { described, readingHeld } from "$lib/described.svelte";
   import { recordsOf } from "$lib/records.svelte";
   import { following, slide } from "$lib/motion";
-  import { CALLED_OFF, UNDONE } from "$lib/said";
+  import { CALLED_OFF, MANUAL_UNDONE } from "$lib/said";
 
   import Detail from "./Detail.svelte";
   import FactSaid from "./FactSaid.svelte";
@@ -45,7 +45,7 @@
   /** A manual mark is routed to the person, and reads as what it is. */
   const kind = $derived(
     action.kind === "routed" && action.detail["target"] === "user"
-      ? "done"
+      ? "manual"
       : kindWord(action.kind),
   );
   const fact = $derived(factOf(action.kind, action.detail, naming));
@@ -137,7 +137,7 @@
       ? (failure ?? "delivery failed")
       : action.kind === "delivery-cancelled"
         ? action.detail["target"] === "user"
-          ? UNDONE
+          ? MANUAL_UNDONE
           : CALLED_OFF
         : undefined,
   );

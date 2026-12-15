@@ -37,10 +37,10 @@
   import { walkOf } from "./walk.svelte";
 
   /**
-   * The item read on its own: a route in its window, where it went as a box
-   * of rows each opening its record, the words whole, its tags, and its
-   * actions in a bar. Manual and Discard move on to the next item in its list,
-   * whose bar then says what was done, with Undo.
+   * The item read on its own: the words whole, its tags, where it went as a
+   * box of rows each opening its record, and its actions in a bar. Manual and
+   * Discard move on to the next item in its list, whose bar then says what was
+   * done, with Undo.
    */
   let { id }: { id: string } = $props();
 
@@ -230,7 +230,7 @@
     : ''}"
 >
   {#if item !== undefined}
-    <!-- Read as a row reads: the words, where it went, then its tags. -->
+    <!-- Read as a row reads: the words, its tags, then where it went. -->
     <div
       class="flex max-w-read flex-col gap-4 {framing ? 'min-h-0 flex-1' : ''}"
     >
@@ -257,6 +257,16 @@
         </p>
       {/if}
 
+      <div class="flex flex-wrap items-center gap-1">
+        <Tags
+          bind:this={tags}
+          {item}
+          {editing}
+          addable={item.archived === undefined}
+          stacked={false}
+        />
+      </div>
+
       <!-- Framed for editing, the field takes this room. -->
       {#if !framing}
         <!-- A route in its window is said on its record's line; the box only
@@ -281,16 +291,6 @@
           {/if}
         {/if}
       {/if}
-
-      <div class="flex flex-wrap items-center gap-1">
-        <Tags
-          bind:this={tags}
-          {item}
-          {editing}
-          addable={item.archived === undefined}
-          stacked={false}
-        />
-      </div>
     </div>
   {:else if read !== undefined}
     {#if refused !== undefined}

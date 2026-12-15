@@ -109,6 +109,11 @@ test("offers copy only with a clipboard and something for it to take", () => {
   expect(ids(bare)).not.toContain("copy");
 });
 
+test("labels the manual mark Manual", () => {
+  const manual = commandsFor(anItem("one"), at).find((c) => c.id === "manual");
+  expect(manual?.label).toBe("Manual");
+});
+
 test("goes to the address it is given, and to the log where it has none", () => {
   const item = anItem("one");
 
