@@ -12,14 +12,6 @@ export type Problem = {
 export type Known = { readonly file: string; readonly rule: string };
 
 export const BASELINE: readonly Known[] = [
-  { file: "docs/specs/shell.md", rule: "spec-dated-aside" },
-  { file: "docs/specs/shell/actions.md", rule: "spec-dated-aside" },
-  { file: "docs/specs/shell/capture.md", rule: "spec-dated-aside" },
-  { file: "docs/specs/shell/log.md", rule: "spec-dated-aside" },
-  { file: "docs/specs/shell/routing.md", rule: "spec-dated-aside" },
-  { file: "docs/specs/shell/row.md", rule: "spec-dated-aside" },
-  { file: "docs/specs/shell/settings.md", rule: "spec-dated-aside" },
-  { file: "docs/specs/shell/tagging.md", rule: "spec-dated-aside" },
   {
     file: "docs/reviews/editing-and-classification-2026-08-17.md",
     rule: "review-partial-fully-answered",
