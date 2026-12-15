@@ -47,10 +47,9 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 ### Out of scope
 
 - Any user interface: the web queue UI, a mobile app, an Obsidian plugin.
-- **Authentication and authorization.** Not core's, and still not — a host authenticates or does
-  not, and core gains no user either way. *Clarified 2026-08-31*: the daemon now has a door
-  ([ADR 27](../adr/0027-the-daemon-authenticates-and-core-does-not.md)); this line was and remains
-  true **of core**.
+- **Authentication and authorization.** Not core's: a host authenticates or does not, and core
+  gains no user either way. The daemon has a door
+  ([ADR 27](../adr/0027-the-daemon-authenticates-and-core-does-not.md)); core does not.
 - Multi-user and multi-pool operation.
 - Transcription, formatting, tagging and embedding **providers** — the port exists, no
   implementation ships.
@@ -70,9 +69,9 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - Every capture entering the pool becomes an **item** and is never lost. Routing, archiving and
   classification are all non-destructive.
 - The feed presents every item chronologically by capture time, complete, including archived
-  items and the items revisions were made from. **Which end it starts from is the reader's** (decided 2026-08-06):
-  the feed takes an order, newest first by default. The queue does not — oldest first is what
-  makes it a queue ([ADR 10](../adr/0010-feed-and-queue-sort-differently.md)).
+  items and the items revisions were made from. **Which end it starts from is the reader's**:
+  the feed takes an order, newest first by default. The queue takes one too, oldest first by
+  default ([ADR 10](../adr/0010-feed-and-queue-sort-differently.md), [the queue](#the-queue)).
 - **Capture time comes from the source, never from arrival.** A note written offline and synced
   three days later occupies its true chronological position. A file picked up by an import path
   is placed at its recording time, read from file metadata or the source's naming pattern. Not
@@ -80,27 +79,26 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - Feed order never changes. Editing, archiving, routing and enrichment do not move an item. That
   holds for the feed read by capture time, which is the default and the only reading the queue,
   the archive and the log have.
-- **The feed may be read by when each item was processed instead** (added 2026-10-21,
-  [ADR 65](../adr/0065-the-feed-may-be-read-by-when-each-item-was-processed.md)). A read names its key, capture time or processed at, beside its order.
+- **The feed may be read by when each item was processed instead**
+  ([ADR 65](../adr/0065-the-feed-may-be-read-by-when-each-item-was-processed.md)). A read names its key, capture time or processed at, beside its order.
   An item is **processed at** its latest processing decision: the decision time of each routing
   record it holds (a pending reservation and a mark by hand included), its archive time while it is
   archived, and the capture time of each revision made from it. An unprocessed item's is its
   capture time. An edit, classification, deciding a suggestion, enrichment and a delivery landing
   are not decisions and move nothing. Read that way the feed still holds every item and hides
   none; only the order differs.
-- **Processed at is derived, and moves backwards when a decision is undone** (added 2026-10-21). A
+- **Processed at is derived, and moves backwards when a decision is undone**. A
   cancelled reservation, an abandoned delivery, a withdrawn record or an unarchive takes away the
   fact that set it, and
   it falls back to the latest one left. The pool answers it on every item as `processedAt`, so a
   caller can rank an item under either key from the item alone, and the store is expected to index
   it for keyset paging rather than compute it per page. A rebuild recomputes it from what it
   restores ([mirror.md](mirror.md#rebuild)).
-- **A read by processed at continues from a processed-at time and an id** (added 2026-10-21). A
+- **A read by processed at continues from a processed-at time and an id**. A
   position is the key of the read it came from. One taken from a read by capture time and handed to
   a read by processed at is compared as an instant on that key, which is a valid read of a
   different place.
-- **Keyset paging by processed at is sound for every item whose key holds still** (added
-  2026-10-21). A decision moves an item to the newest end: a reader walking newest first who had not
+- **Keyset paging by processed at is sound for every item whose key holds still**. A decision moves an item to the newest end: a reader walking newest first who had not
   reached it does not meet it again in this walk, and one walking oldest first meets it at the end.
   A key falling back is a return, on the queue's terms ([the queue](#the-queue)). No row is
   skipped or repeated except one whose key changed during the walk, and a fresh read shows that one
@@ -109,7 +107,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   model.
 - Every item carries the identity of the source it came from and that source's own id for it,
   so re-reading a source cannot produce a duplicate.
-- **The pool answers which pool it is** (decided 2026-08-25). A **pool identity** is minted with
+- **The pool answers which pool it is**. A **pool identity** is minted with
   the pool, stable for as long as it exists, and opaque — it names a pool without describing one,
   so nothing may be read out of it, its age included. It is a read on the pool rather than
   something a host asks the store for, and it is not among the ids a generator mints, which are
@@ -120,13 +118,13 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - **An item is editable in place while it is unprocessed, and revised once it is sealed.**
   Processed means routed, archived or revised, and every processed item is sealed but one: an item
   whose only routing records are **reservations nothing has tried**, pending with a delivery never
-  claimed or attempted, is still amended in place (amended 2026-09-30,
-  [ADR 53](../adr/0053-a-reservation-nothing-has-tried-does-not-seal-a-capture.md)). In practice
-  that is a trigger tag's reservation inside its window, since a composer route attempts once
-  before it answers and a mark by hand is born delivered. So everything in the queue is a person's
-  to change, and outside it only an item nothing has yet been sent from. A **withdrawn** record
-  seals nothing (amended 2026-10-26), so an item whose deliveries were all withdrawn is in the
-  queue and amended in place.
+  claimed or attempted, is still amended in place
+  ([ADR 53](../adr/0053-a-reservation-nothing-has-tried-does-not-seal-a-capture.md)). In practice
+  that is a decision inside its window — the undo window for a decision by hand or from a composer,
+  the trigger window for one a tag fired — since every route reserves a delivery due a window later
+  and a mark by hand is born delivered. So everything in the queue is a person's to change,
+  and outside it only an item nothing has yet been sent from. A **withdrawn** record seals nothing,
+  so an item whose deliveries were all withdrawn is in the queue and amended in place.
 - **An edit to an untried reservation's item is what the delivery carries.** The delivery reads the
   item when it is tried, and a reservation's arguments expand from nothing an edit changes, so it
   stays valid. Whether a reservation is untried is read in the edit's own transaction, against its
@@ -144,8 +142,8 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   and it is the only thing that distinguishes a revision from anything else that arrives. A
   revision is not a newer version of what it names and does not replace it: the item it came from
   was delivered or set aside and stays exactly as it was.
-- Tags carry over to a revision, keeping their attribution, **except trigger tags** (amended
-  2026-10-20, [ADR 64](../adr/0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md)).
+- Tags carry over to a revision, keeping their attribution, **except trigger tags**
+  ([ADR 64](../adr/0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md)).
   A trigger tag on an item says that it filed the item, which a revision it did not file would
   contradict. Adding it to the revision fires it. A `route/` tag no template declares is an
   ordinary tag and carries over like one. **Routing records, archive state and
@@ -154,12 +152,14 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - Nothing that triggers routing carries over either. A proposed destination is a **suggestion**,
   not a tag ([ADR 6](../adr/0006-enrichment-splits-into-suggestions-and-artifacts.md)), and
   pending suggestions attach to one item: rules re-propose against the revision's tags.
-- **Only the head of a line is revised** (amended 2026-10-20, [ADR 64](../adr/0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md)). An edit that
+- **Only the head of a line is revised**
+  ([ADR 64](../adr/0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md)). An edit that
   would revise an item that has been revised or continued since is refused `not-head`, naming the
   head, so revisions form a chain and a line never forks. An amendment is not refused: it changes
   an item in place and adds nothing to the line. What the item a revision came from says about it
   is `revisedInto`, derived from the links and never stored, and it is what processes that item.
-  An item holding more than one revision from before this rule resolves to the latest.
+  An item holding more than one revision, which an older release could write, resolves to the
+  latest.
 - **A revision does not sit where its ancestor sits.** It carries its own capture time, so the
   feed places it when the person wrote it and the queue does the same. A surface wanting to draw a
   revision beside what it came from groups on the link, which is interface policy and not core's.
@@ -177,7 +177,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   payload type the host does not know is not among them, since a type differing from the item's
   own is already refused as `payload-type-changed`.
 - **The pool decides which outcome an edit gets, and the caller reads it off the answer.** A
-  caller can usually predict it now, everything the seal derives from riding on the item it
+  caller can usually predict it, everything the seal derives from riding on the item it
   already holds, but another client may have routed that item since. Deciding server-side is what
   keeps an edit made against a stale view a quiet revision rather than a refusal, and a refusal
   needs a person where a revision does not.
@@ -220,33 +220,29 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   second tag beside `"kind/quote"`. One that trims to nothing is refused; one a **capture**
   carried is dropped instead, since a whole capture is not lost over a stray tag.
 - Every tag records **which agent added it** — a person, or the named provider whose suggestion
-  was accepted. **Removing one records an agent too** (decided 2026-08-17): who classified is a
+  was accepted. **Removing one records an agent too**: who classified is a
   fact about the pool, and core does not get to assume that only a person ever untags merely
   because only a person does today.
 - Classifying an item does not remove it from the queue.
-- **The pool answers which tags are in use** (added 2026-08-20), each with the number of items
-  carrying it, by **frecency** unless asked by name *(amended 2026-12-05; it was most used first)*,
-  on the terms of [lists a person picks from](http-v1.md#lists-a-person-picks-from). Not paginated
+- **The pool answers which tags are in use**, each with the number of items carrying it, by
+  **frecency** unless asked by name, on the terms of [lists a person picks from](http-v1.md#lists-a-person-picks-from). Not paginated
   and not narrowed by a prefix: the set is small, and a caller completing a tag holds the whole of it and filters that
   itself, which is what keeps completion working while the pool is out of reach. **Every item that
-  exists is counted** (amended 2026-08-24), archived and revised alike. Tags do carry over to a
-  revision, so a tag is counted once for the item it came from and once for the revision, which is
-  correct: those are two items and both carry it. The exclusion this replaces was for a revision
-  chain, where the same note counted once per link, and there is no chain any more. This is a
+  exists is counted**, archived and revised alike. Tags do carry over to a revision, so a tag is
+  counted once for the item it came from and once for the revision, which is correct: those are two
+  items and both carry it. This is a
   reading of what classification has already produced, never a vocabulary: a tag no item carries
   does not exist, and nothing here constrains what may be written.
-- **Each tag in use also says how many of its items are unprocessed** (added 2026-09-28), so the
+- **Each tag in use also says how many of its items are unprocessed**, so the
   queue can say what it holds under a tag and the feed what the pool does, from one reading. It is
   never read through a filter: a person may put any set of tags on a surface, including one no item
   carries all of, so the whole set is what they choose from.
-- **Any item that exists may be classified** (decided 2026-08-24), including a processed one.
-  Classification is not content, so nothing that seals a capture reaches it, and re-filing a note
-  after sending it is an ordinary thing to want. This reverses the 2026-08-17 refusal of both
-  halves on a revised item, whose argument was that the tag would land where nobody reads it: the
-  item a revision was made from is a real item in the feed carrying its own routing records, and a
-  tag on it is read exactly where it was put. A revision still does not inherit a tag that arrives
+- **Any item that exists may be classified**, including a processed one. Classification is not
+  content, so nothing that seals a capture reaches it, and re-filing a note after sending it is an
+  ordinary thing to want. That holds for an item a revision was made from: it is a real item in the
+  feed carrying its own routing records, and a tag on it is read exactly where it was put. A revision still does not inherit a tag that arrives
   after it was made, being a separate capture.
-- **Both halves are idempotent** (decided 2026-08-17). Adding a tag an item already carries leaves
+- **Both halves are idempotent**. Adding a tag an item already carries leaves
   the attribution and time it has; removing one it does not carry changes nothing. Neither absorbed
   call appends an action or owes the mirror a write, because nothing changed. This is the opposite
   call to archiving's, and what separates them is what the caller supplies: an archive carries a
@@ -254,8 +250,8 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   given. A tag's name is the whole of the request, and `by` is not something the caller chooses over
   again — so the first agent there stands, and a person's tag is not silently reattributed to the
   provider whose suggestion arrives after it.
-- **A tag under `route/` may have an effect** (added 2026-09-07,
-  [ADR 34](../adr/0034-a-routing-template-is-a-saved-decision-and-a-tag-applies-it.md)). The
+- **A tag under `route/` may have an effect**
+  ([ADR 34](../adr/0034-a-routing-template-is-a-saved-decision-and-a-tag-applies-it.md)). The
   namespace is **reserved**: only a routing template may declare a trigger tag, and only under it.
   A tag under `route/` that no template declares is an ordinary tag and does nothing — the
   namespace marks where an effect *may* live, so nobody meets one by surprise, and it is not itself
@@ -265,8 +261,8 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   one. So an absorbed re-tag fires nothing, a revision does not carry a trigger tag to fire,
   and a tag drained from a client's outbox fires when it arrives, by the same path any tag takes.
   **Untagging does not unroute**: the record exists, and it is cancelled where cancelling lives.
-- **A trigger tag that filed an item cannot be taken off while what it filed still stands** (added
-  2026-09-07). It sits among ordinary tags in the same chooser, one keystroke from being removed,
+- **A trigger tag that filed an item cannot be taken off while what it filed still stands**. It
+  sits among ordinary tags in the same chooser, one keystroke from being removed,
   and putting it back would file a **second copy** rather than undo the first — firing being on the
   tagging, and the tag having nothing to say about the record it already made. So the removal is
   refused for as long as a record from that template is on the item, pending or delivered. The way
@@ -286,7 +282,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   deliberately is not used: a capture arriving from an inbox already tagged `route/research` and
   filing itself is the point rather than an accident of it. What it costs is that a system outside
   notemap can cause a delivery.
-- **A trigger tag whose template cannot route is refused, not applied** (added 2026-09-07). A route
+- **A trigger tag whose template cannot route is refused, not applied**. A route
   refused for anything but being unable to *reach* the destination means a stale or misconfigured
   template — one whose destination was deleted or retired, whose capability is no longer declared,
   or whose expanded arguments no longer fit — and that is the person's to go and fix. Since tagging
@@ -298,8 +294,8 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - **A capture's trigger tag is dropped rather than the capture refused**, on the rule this section
   already sets for a tag that trims to nothing: a whole capture is not lost over a tag, and there
   is nobody there to be told. Landing it would be worse than dropping it, for the reason above.
-- **A trigger tag may carry values for its template's asked arguments** (added 2026-10-19,
-  [ADR 63](../adr/0063-a-template-may-ask-for-an-argument-each-time-it-is-applied.md)), given
+- **A trigger tag may carry values for its template's asked arguments**
+  ([ADR 63](../adr/0063-a-template-may-ask-for-an-argument-each-time-it-is-applied.md)), given
   beside it rather than written into it, so the tag is the same tag in use whatever it was given.
   A tag given nothing takes the template's defaults, and one that has none is refused, or dropped
   from a capture, as any trigger tag whose template cannot route. An absorbed re-tag ignores the
@@ -310,9 +306,9 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - **Archiving** hides an item from the queue without deleting it. The item stays in the feed and
   remains fully processable from the archive; archiving hides, and ends nothing.
 - Archiving is always an explicit decision, and may carry a reason. **Unarchiving is likewise an
-  explicit action** (decided 2026-08-03): an archived item returns to the queue, at its
+  explicit action**: an archived item returns to the queue, at its
   unchanged position, since archiving never moved it.
-- **The archive excludes nothing** (decided 2026-08-17): every archived item is in it, revised or
+- **The archive excludes nothing**: every archived item is in it, revised or
   routed alike. It holds one axis, which is the one archiving acts on. The queue's exclusions
   say what is not worth working on now; the archive is not a work list but the record of what was
   set aside, and an item dropped from it for having a revision would be reachable from the feed
@@ -322,55 +318,51 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - **Purge** is the only destructive operation, and is not built. It removes one item, its
   enrichment, its routing records, its mirror files and its assets — an asset only when no remaining
   item references it, and the blob beneath it only when no remaining asset does.
-- **Purge takes one item and no more** (decided 2026-08-24). A revision made from the purged item
+- **Purge takes one item and no more**. A revision made from the purged item
   is a capture in its own right, which may since have been tagged, routed and revised again, so
   taking it along would destroy work nobody asked to lose. Its `revisionOf` is left pointing at the
   tombstone ([ADR 4](../adr/0004-purge-leaves-a-minimal-tombstone.md)), which is enough to say the
-  thing it came from was purged. This replaces removing the whole revision chain, which was right
-  while a chain was one note spread over several rows.
+  thing it came from was purged.
 - **Core does not warn, and does not refuse an entangled item.** Every fact a person needs before
   purging rides on the item already — `revisedInto`, and the routing summary saying how many places
   it reached — so a shell can say what will be left behind and what will not, in its own words.
   Making core refuse without an acknowledgement would put interface policy in the one place that
   holds none.
-- **A job's subject may outlive the item it names** (decided 2026-08-11), which closes the open
-  question of 2026-08-06. Removing an item's mirror files is work about an item that no longer
+- **A job's subject may outlive the item it names**. Removing an item's mirror files is work about an item that no longer
   exists, so purge deletes the item's outstanding jobs explicitly and enqueues a mirror-removal
   job carrying the bare id. The alternative — deleting the files outside the transaction — leaves
   a failed unlink with nothing recording that removal is owed and nothing retrying, while purge
   reports success; for the one destructive operation that is the wrong trade
   ([ADR 4](../adr/0004-purge-leaves-a-minimal-tombstone.md)). The store therefore places no
   foreign key on a job's subject, following the action log, which already carries a subject
-  without one for the same reason. *Amended 2026-08-13*: a subject now says **what kind of thing**
-  it names as well as which one ([ADR 18](../adr/0018-a-jobs-subject-names-what-it-is-about.md)),
-  so mirror removal naming a departed item stops being a special note about a column and becomes an
-  ordinary consequence of subjects naming things that may be gone.
+  without one for the same reason. A subject says **what kind of thing** it names as well as which
+  one ([ADR 18](../adr/0018-a-jobs-subject-names-what-it-is-about.md)), so mirror removal naming a
+  departed item is an ordinary consequence of subjects naming things that may be gone.
 - **Purge finds an item's jobs by the item each one concerns**, which is not always the thing its
-  subject names (stated 2026-08-17). A delivery job's subject is a routing record, so deleting an
+  subject names. A delivery job's subject is a routing record, so deleting an
   item's outstanding work by subject would walk straight past the deliveries of it — leaving jobs
   pointed at records that were about to cascade away. Every job carries the item it concerns beside
   its subject, resolved when it was enqueued, and that is what purge deletes on.
 - **An asset's reference is taken when the capture referencing it commits**, not when its bytes
-  are stored (decided 2026-08-04). A client that uploads and then crashes leaves an unreferenced
+  are stored. A client that uploads and then crashes leaves an unreferenced
   asset, which is wasted space, rather than a reference to a capture that never arrived, which
   would keep content alive forever. Unreferenced assets are swept after a grace window long
   enough that "just stored" is never mistaken for "abandoned".
-- **An asset's id is the uploader's** (decided 2026-08-25,
-  [ADR 22](../adr/0022-the-uploader-mints-the-asset-id.md)), as a capture's is. Storing under an id
+- **An asset's id is the uploader's**
+  ([ADR 22](../adr/0022-the-uploader-mints-the-asset-id.md)), as a capture's is. Storing under an id
   the pool already holds answers that asset where the blob, the filename and the media type all
   agree, and is refused otherwise: all three, because an asset is a named reference and the name
   and media type are both served back. This is what lets a capture with an attachment be written
-  whole before its bytes move, and what makes an upload idempotent — the one mutation that was not.
-- **Which assets exist is pool state** (decided 2026-08-11,
-  [ADR 16](../adr/0016-the-asset-registry-is-pool-state.md)). An asset — its id, filename, media
+  whole before its bytes move, and what makes an upload idempotent.
+- **Which assets exist is pool state**
+  ([ADR 16](../adr/0016-the-asset-registry-is-pool-state.md)). An asset — its id, filename, media
   type, blob hash and size — is held by the store beside the item references that count it, so
   releasing one moves both counts in a single transaction and the reference is enforced rather
   than merely observed. The port beneath it is a **blob store** keyed by hash, which knows
-  nothing about names. Before this, no side held the registry, and the sweep's real subject — an
-  asset no item *ever* referenced, because its capture never arrived — could not be named by
-  either.
-- **A picture's dimensions are read from its bytes** (decided 2026-10-08,
-  [ADR 56](../adr/0056-the-pool-measures-a-picture-from-its-bytes.md)). Storing an asset whose media type is `image/*` copies the first 512 KiB
+  nothing about names. The store can therefore name the sweep's real subject: an asset no item
+  *ever* referenced, because its capture never arrived.
+- **A picture's dimensions are read from its bytes**
+  ([ADR 56](../adr/0056-the-pool-measures-a-picture-from-its-bytes.md)). Storing an asset whose media type is `image/*` copies the first 512 KiB
   aside as the bytes go to the blob store, and the asset carries `dimensions: { width, height }`
   read from them, a JPEG's EXIF orientation applied so they are the picture's as it is drawn;
   absent where the bytes could not say, and for a HEIC or an AVIF, whose turn is not read. They are
@@ -391,12 +383,10 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   since nobody asked for it — naming the assets it released rather than one action per asset. A
   sweep collecting four hundred orphans must not bury the log it shares with captures. A reclaim
   deletes bytes nothing names, which no item and no person ever saw.
-- **The sweep releases assets; the reclaim takes blobs** (decided 2026-10-09,
-  [ADR 58](../adr/0058-a-reclaim-walks-the-blob-store-and-a-naming-transaction-checks-its-blob.md)).
-  *Until then* the sweep deleted each blob that lost its last asset, after its transaction
-  committed, and left every blob no asset ever named to a deep verify that does not exist. Bytes
-  are written before the transaction that names them, so an upload of the same bytes between the
-  sweep's commit and its delete named a file the sweep then removed. Now
+- **The sweep releases assets; the reclaim takes blobs**
+  ([ADR 58](../adr/0058-a-reclaim-walks-the-blob-store-and-a-naming-transaction-checks-its-blob.md)).
+  Bytes are written before the transaction that names them, so a blob deleted after a commit could
+  be one an upload of the same bytes had just named. The sweep deletes no bytes;
   `maintenance.reclaimUnnamedBlobs` lists the blob store and passes over, without the write lock,
   each blob put within the sweep's grace window or named by an asset or a routing record's
   output. The rest it asks about again in a transaction of its own — named, and when it was last
@@ -418,46 +408,37 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - Purge leaves a record of the identity and time of the deletion, and nothing else, so that
   anything holding a copy learns it is gone. That record is itself removed after a retention
   window.
-- **Purge does not clear the action log by default** (decided 2026-08-04). The pool is private
+- **Purge does not clear the action log by default**. The pool is private
   and local-first, so the log is already the user's own; erasing the trace of what happened is
   a separate wish from erasing the material. Clearing a purged item's log entries, or the whole
   log, is offered as its own operation.
 - Purge does not reach material already delivered to a destination. Where routing records
   exist, the user is told specifically what may still exist elsewhere before the purge
-  proceeds. **Core does not enforce that warning** (decided 2026-08-03): it exposes an item's
+  proceeds. **Core does not enforce that warning**: it exposes an item's
   routing records, and the host or client asks. Core is a primitive API; a confirmation ritual
   is interface policy and belongs where the interface is.
-- **A delivery that lands after its item is purged leaves the trace and not the state** (added
-  2026-08-13; since 2026-11-01 the delivery is always a job, and one whose item is gone finds nothing
-  to carry out). Delivery happens outside any transaction, so an item can be purged between the
-  attempt and the write that records it. The routing record is item state and dies with the item,
-  which is what purge already does to routing records; the action is a trace, and the action log
-  carries no foreign key to items precisely so it outlives them. So the `routed` entry is appended
-  — the only remaining record that bytes left the machine — no record is written, and the call is
-  refused as purged.
+- **A delivery whose item is purged carries nothing out and records nothing.** The routing record
+  is item state and dies with the item, which is what purge does to routing records. Every delivery
+  is a job: one whose item is gone finds nothing to carry out, and a landing whose record is gone
+  appends nothing.
 
 ### The queue
 
 - The queue presents the items that are unprocessed, ordered by capture time. Unprocessed is the
   whole of it: an archived item, a routed one and one that has been revised are all processed, and
   each is excluded by the same clause rather than by a list of exceptions.
-- **Which end the queue starts from is the reader's** (decided 2026-08-17), oldest first by
-  default. This reverses "the queue does not take an order" and supersedes that clause of
-  [ADR 10](../adr/0010-feed-and-queue-sort-differently.md), on the argument that ADR already made
-  for the feed and then declined to follow one surface further: what a client shows first is
-  interface policy, and core imposes none. A person clearing a backlog may reasonably want the
+- **Which end the queue starts from is the reader's**, oldest first by default. What a client
+  shows first is interface policy, and core imposes none. A person clearing a backlog may reasonably want the
   newest captures first, and refusing them buys the domain nothing. What makes it a queue is the
   **key**, and that the queue drains.
-- **The key is capture time** (decided 2026-08-24), the same one the feed uses, so the queue, the
-  feed and the archive are one ordering read three ways. Nothing an item undergoes moves it: not
-  classification, routing, archiving or enrichment, and not editing either. This replaces last
-  touch, which existed so a revised item resurfaced where it would be met and is no longer needed
-  for it, a revision now being a new capture that arrives at the newest end by its own time.
-  `content_updated_at` survives as a record of when content last changed, read by the mirror's
+- **The key is capture time**, the same one the feed uses, so the queue, the feed and the archive
+  are one ordering read three ways. Nothing an item undergoes moves it: not classification,
+  routing, archiving or enrichment, and not editing either. A revision is a new capture, and
+  arrives at the newest end by its own time. `content_updated_at` is a record of when content last changed, read by the mirror's
   rendering and by any surface that wants to say so, and orders nothing.
 - A third timestamp, `modified_at`, records the last change of any kind — content or state —
   and exists for sync delta reads only ([sync.md](sync.md)). It never affects ordering.
-- **The feed, the queue and the archive may each be read through a filter** (added 2026-09-28): a
+- **The feed, the queue and the archive may each be read through a filter**: a
   set of tags, every one of which an item must carry to be read. It is a condition a reader adds
   and not what makes the surface — the queue is still every unprocessed item, and a filter on it
   answers the unprocessed items carrying the tags. Each tag is trimmed as tagging trims, the same
@@ -465,7 +446,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   item carries is an empty read rather than a refusal, a filter being a question and not a claim
   that the tag exists. The key and the position are the surface's own, so a filtered read pages
   on the same terms and a position continues from where it names whatever the filter.
-- **The filter also takes words** (added 2026-11-01, [ADR 70](../adr/0070-a-filter-may-name-words.md)), on the feed, the queue and the
+- **The filter also takes words** ([ADR 70](../adr/0070-a-filter-may-name-words.md)), on the feed, the queue and the
   archive. An item's words are every string its payload's content holds and its attachments'
   filenames; they and the filter's are folded alike — lower-cased, accents dropped, a final sigma
   made medial, whitespace made one space — and the filter's split into terms, every one of which
@@ -474,7 +455,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   holds each item's folded words beside it, written with the item, and answers the condition
   behind its port; the fold is one function, `@notemap/text`'s, which the client applies over its
   cache by the same rule.
-- **The feed's filter also takes states, destinations and sources** (added 2026-10-20). A state is
+- **The feed's filter also takes states, destinations and sources**. A state is
   `unprocessed`, `routed` (holding a routing record, pending included and withdrawn not), `archived` or `revised`
   (something was revised from it), on the same clauses that make an item processed. A destination
   is matched by any routing record naming it, pending included and withdrawn not; a source by the source an item was
@@ -482,33 +463,30 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   and archived and "routed or archived" is the useful question; tags stay every one of. The kinds
   named all hold at once. A destination or source nothing names is an empty read, on the terms an
   unknown tag is. `unprocessed` on the feed reads the queue's items in the feed's key and order,
-  and that is allowed. The queue and the archive take tags and sources *(sources amended
-  2026-10-21)*, a source being as good a question of a work list as a tag; a state on either would
+  and that is allowed. The queue and the archive take tags and sources, a source being as good a question of a work list as a tag; a state on either would
   restate or contradict the surface, and a destination on the queue could match nothing.
 - An item is **processed** when it has been routed, archived or revised. Being **marked processed
   by hand** — the user carried its content onward themselves — is routing: it appends a routing
   record whose destination is the user, with an optional note of where it went. Passing over
   an item changes nothing and is a skip.
-- **It is the decision that processes an item, not the arrival** (added 2026-08-13). A routing
+- **It is the decision that processes an item, not the arrival**. A routing
   record exists from the moment a person routes, so an item leaves the queue even when its
   delivery is still pending, and returns to it if that delivery is abandoned
   ([ADR 17](../adr/0017-delivery-is-asynchronous-and-retried-on-evidence.md)). Otherwise the queue
   would report on whether a destination happened to be reachable rather than on what has been
   decided.
-- **Processed is derived, never stored** (added 2026-08-13, third clause added 2026-08-24):
-  archived, holding at least one routing record, or holding at least one revision. This is the
+- **Processed is derived, never stored**: archived, holding at least one routing record, or holding at least one revision. This is the
   treatment `revisedInto` already gets, and for the same reason — the routing log is authoritative
   about deliveries, and a column agreeing with it is a column that can one day disagree. The cost is an anti-join per queue page, which the store is expected to index
   for rather than denormalise around.
-- **Keyset pagination is sound although the queue reorders under the reader** (added 2026-08-13).
+- **Keyset pagination is sound although the queue reorders under the reader**.
   The feed gets this for free, its order never changing; the queue's does, which is the point.
-  Nothing moves an item within the queue at all now that the key is capture time, so the only
-  events are arrivals and removals. An arrival, whether a capture or a revision, carries a capture
+  Nothing moves an item within the queue, the key being capture time, so the only events are arrivals and removals. An arrival, whether a capture or a revision, carries a capture
   time of *now* and lands ahead of a reader walking oldest-first. A removal, whether routing,
   archiving or being revised, hides an item a reader who had not reached it was never meant to
   see. Neither can make a page skip a row or repeat one.
 - **An item returned to the queue behind a reader is seen on that reader's next pass, not this
-  one** (added 2026-08-17). Returning is a third kind of event, neither a move nor a removal: it
+  one**. Returning is a third kind of event, neither a move nor a removal: it
   puts an item back at the capture time it left with, which may be behind a reader who has already
   paged past that position, and the rest of that reader's walk will not carry it. Unarchiving is
   one such event and an abandoned or cancelled delivery is another. A fresh read always shows it,
@@ -525,7 +503,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - Enrichment produces **suggestions** — proposals that mean nothing until accepted or rejected —
   and **artifacts**, durable outputs such as a transcript that stand on their own and are never
   accepted or rejected. Correcting an artifact is not an edit of the capture and produces no
-  revision.
+  revision. Enrichments are unordered and may run concurrently.
 - Enrichment never mutates a capture. Its output sits beside the item, attributed to the agent
   that produced it.
 - **Accepting a suggestion writes real state carrying its attribution.** Rejecting one is
@@ -538,7 +516,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   requested, or its inputs will never exist), **pending**, **running**, **failed** (will be tried
   again), **abandoned** (will not) or **done**.
   These are distinguishable from outside, so a client can always say whether anything is coming.
-- **Retrying is bounded** (decided 2026-08-04). A failing enrichment is retried with backoff up
+- **Retrying is bounded**. A failing enrichment is retried with backoff up
   to a limit, after which it is **abandoned** and stops being claimed. A worker may also report a
   failure as not worth retrying — a provider rejecting a file that is not audio will reject it
   identically five times — and that abandons it immediately. Without a terminus, an item could
@@ -548,26 +526,25 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   many attempts have been made; the change bumps the item's `modified_at`, so a syncing client
   learns about it without polling every item; and every **failed** attempt is an entry in the
   action log ([ADR 12](../adr/0012-core-keeps-an-append-only-action-log.md)) — a successful one is
-  not, per [the action log](#the-action-log) (clarified 2026-08-11). Core additionally exposes
+  not, per [the action log](#the-action-log). Core additionally exposes
   everything currently abandoned as one readable surface, so a client can show "three things
-  need you" without walking the pool. **An abandoned enrichment records when it was abandoned**
-  (added 2026-08-08): that surface is a list a person works through, and a list with no order is
+  need you" without walking the pool. **An abandoned enrichment records when it was abandoned**:
+  that surface is a list a person works through, and a list with no order is
   one they cannot resume, so `abandonedAt` is what it is ordered and paginated by
   ([ADR 14](../adr/0014-pagination-by-domain-position.md)).
-- **That surface covers work, not only enrichment** (amended 2026-08-11). Mirroring is a job like
-  any other and a mirror job that cannot succeed needs the same visibility, so both job kinds
-  report an outcome and the surface is one list of abandoned **work**. A client answers "what needs
-  me" with one read rather than merging two, and a third job kind later adds no third list.
-  *Amended 2026-08-13*: delivery is that third kind, and it adds no list. A row is keyed by its
-  job's subject, which is no longer always an item
+- **That surface covers work, not only enrichment**. Mirroring and delivery are jobs like any
+  other, and a job that cannot succeed needs the same visibility, so every job kind reports an
+  outcome and the surface is one list of abandoned **work**. A client answers "what needs me" with
+  one read rather than merging several, and a new job kind adds no list. A row is keyed by its
+  job's subject, which is not always an item
   ([ADR 18](../adr/0018-a-jobs-subject-names-what-it-is-about.md)) — so a row **also carries the
   item it concerns**, resolved by the store, because a person working this list needs to know which
   capture is stuck and the one-read promise is the whole point of the surface.
-- **An outcome the job cannot have produced is refused** (added 2026-08-17), rather than being read
+- **An outcome the job cannot have produced is refused**, rather than being read
   as a plain success. A pointer reported for a mirror write, or artifacts for a delivery, means a
   host has confused two pieces of work, and the outcome that would be dropped is the one the work
   existed to produce. The lease is left held and the job untouched, so the report can be made again.
-- **Mirror work retries differently, and deliberately** (added 2026-08-11). Bounded retry exists
+- **Mirror work retries differently, and deliberately**. Bounded retry exists
   so an item can answer "is anything still coming?", and for enrichment the answer may honestly
   be no. For mirroring it is always yes: the material exists and is unmirrored, and giving up
   does not change that. A retryable mirror failure — an offline folder, a full disk — therefore
@@ -575,7 +552,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   is abandoned on the first attempt, since it will fail identically forever.
 - **An abandoned enrichment can be requested again by hand**, which resets its attempts. Giving
   up is core's decision about automatic work, never a refusal to try when asked.
-- **Notemap is its own agent for the work it drives** (added 2026-08-11). Every action carries
+- **Notemap is its own agent for the work it drives**. Every action carries
   the agent who performed it, and an attempt at a job nobody asked for — a mirror write that
   failed, work given up on — belongs to no person, provider or source. `Agent` therefore has a
   `notemap` variant, used for that and nothing else: a tag, an artifact or a suggestion is always
@@ -584,9 +561,9 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   invents, consistent with core taking configuration as data but never sourcing it.
 - Whether an enrichment runs automatically or must be requested is policy attached **per intake
   source** — a recording from a voice-memo source may transcribe automatically while an
-  arbitrary uploaded file requires an explicit request. Where that policy is written is open: the
-  configuration block that held it was removed unread
-  ([ADR 43](../adr/0043-config-holds-what-an-install-is.md)), and pool state is where it lands.
+  arbitrary uploaded file requires an explicit request. Where that policy is written is open, beyond
+  that it is pool state and not configuration
+  ([ADR 43](../adr/0043-config-holds-what-an-install-is.md)).
 - Enrichment may be re-run at any time and is never destructive: a new artifact appears beside
   the old one, attributed to its own producer.
 - An item is fully processable while enrichment is pending, unavailable or failed. Capture never
@@ -601,32 +578,31 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   a record of the destination, the time, and a best-effort pointer to where it landed.
 - A pointer may become stale. It records where an item once went, not a guarantee of where it
   is.
-- **An item carries a summary of where it has been** (added 2026-08-20): how many records it
+- **An item carries a summary of where it has been**: how many records it
   holds, how many of those are still pending, and the distinct places they name — a destination
   by id, or the user. Present only where a record exists, and **derived rather than stored**,
   which is the treatment `revisedInto` already gets and for the same reason: the routing log is
   authoritative and a second copy is one that can one day disagree. It is on the item because a
   surface reads a page of them and cannot ask per row — without it a feed can say an item was
   archived and cannot say it was routed. The records themselves are still read one item at a
-  time: a capability, arguments and a pointer are an item's detail, not a row's. *Amended
-  2026-09-15*: it also names the **templates whose records stand**, distinct and in the same
+  time: a capability, arguments and a pointer are an item's detail, not a row's. It also names the
+  **templates whose records stand**, distinct and in the same
   order. A trigger tag cannot come off while what it filed stands
   ([classification](#classification)), and a row drawing the tag has to know that without reading
   the records — so the one fact that refusal turns on rides on the item as the places do.
-- **A destination declares its capabilities** (decided 2026-08-04). Each capability names one
+- **A destination declares its capabilities**. Each capability names one
   thing that destination can do, the payload types it accepts for it, and a schema for the
   arguments a delivery must supply. A delivery names a capability and supplies arguments; core
   refuses one the destination has not declared, or a payload type it does not accept, rather
   than approximating.
-- **Core holds no list of capabilities.** A fixed set — create, append, place — was tried and
-  rejected: it is filesystem-shaped, and a board, a webhook or a Micropub endpoint does not
+- **Core holds no list of capabilities.** A fixed set — create, append, place — is
+  filesystem-shaped, and a board, a webhook or a Micropub endpoint does not
   decompose into it. Capability names and argument shapes belong to the adapter, the way payload
   types already do, so a new kind of destination needs no change in core.
-- **A destination is pool state** (decided 2026-08-17,
-  [ADR 20](../adr/0020-destinations-are-pool-state.md)). One is a row: a minted id, a name a person
-  can change, a **kind**, that kind's settings, and whether it is retired. It was configuration the
-  host read and handed over, which left a routing record's `destination` referring into a text file
-  a person could delete a paragraph from. Creating, editing, retiring and deleting one are
+- **A destination is pool state**
+  ([ADR 20](../adr/0020-destinations-are-pool-state.md)). One is a row: a minted id, a name a person
+  can change, a **kind**, that kind's settings, and whether it is retired. A routing record's
+  `destination` names a row the pool holds, not a paragraph in a file a person could delete. Creating, editing, retiring and deleting one are
   operations like any other, and each appends to the action log.
 - **A kind publishes the schema for its settings**, and core validates against it and refuses with
   facts — the same arrangement as a capability's arguments schema, one level up. Core holds no list of
@@ -648,51 +624,44 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   with a reason, beside described and undescribable. Routing to it is refused. The row is left
   exactly as it is, because the code that understood it may come back and the person who wrote it
   cannot reach the row to fix it otherwise.
-- **An adapter may declare a destination unusable itself** (added 2026-08-31), by throwing
+- **An adapter may declare a destination unusable itself**, by throwing
   `Unusable` from `describe()` or from `candidates()`, and core reports it on exactly the terms
   above. The two checks core makes — a kind nothing speaks, settings that fail the kind's schema —
   are the ones core can make from the outside, and they are not all of them: a filesystem root
   pointed at the daemon's own state satisfies every schema there is and is still a destination
   nothing should be delivered to. Without this an adapter's only way to say so is a throw, which
   core has to read as merely unreachable — a destination that will come back — and retry forever.
-  A kind that throws anything else is unreachable, as it always was.
+  A kind that throws anything else is unreachable.
 - **A deferred delivery resolves its destination when it runs**, not when the decision was made: a
   root corrected after a failure is why the retry succeeds. A destination that has become unusable
   is proof that nothing was delivered, so the job retries on the same terms as `unreachable` and is
   eventually abandoned, handing the decision back.
 - **Retiring a destination does not touch a delivery already decided.** A reservation still lands;
   what retirement stops is the next decision.
-- **Routing records a decision; delivery carries it out** (amended 2026-08-13,
-  [ADR 17](../adr/0017-delivery-is-asynchronous-and-retried-on-evidence.md)). This replaces
-  "routing requires the destination to be reachable and may fail; a failed delivery leaves no
-  routing record", which was written when the only destination in prospect was a local filesystem.
-  Most destinations are remote and unreachable for ordinary reasons, and a decision that evaporates
+- **Routing records a decision; delivery carries it out**
+  ([ADR 17](../adr/0017-delivery-is-asynchronous-and-retried-on-evidence.md)). Most destinations are remote and unreachable for ordinary reasons, and a decision that evaporates
   because a server was restarting is one the person has to remember to make again.
 - A routing record is minted as a **reservation** the moment the decision is made, with a
-  **delivery job** due the **undo window** later *(amended 2026-11-01, [ADR 69](../adr/0069-every-decision-that-makes-a-delivery-waits-a-short-window.md); core attempted
-  delivery once inline, and only a destination genuinely absent became deferred work)*. Nothing is
+  **delivery job** due the **undo window** later
+  ([ADR 69](../adr/0069-every-decision-that-makes-a-delivery-waits-a-short-window.md)). Nothing is
   attempted inline on any path. The call answers the pending record and `until`, when the window
   closes; delivered resolves the reservation and fills in the pointer, and a destination that
   refuses removes it, both when the job runs. A window of `0` makes the job due at once. The window
   is host configuration beside the trigger window, and shorter: a person is looking.
-- **A record's time is when the decision was made**, not when the bytes arrived (stated 2026-08-17).
-  The two were the same thing until a delivery could be deferred, and they are now days apart at the
-  extreme. The decision is what the record exists to remember, and it is what orders an item's
+- **A record's time is when the decision was made**, not when the bytes arrived. The two may be
+  days apart at the extreme. The decision is what the record exists to remember, and it is what orders an item's
   records; where a delivery landed is what the pointer is for. A destination's own idea of when it
   received something is not kept, since no reader was found for it that the pointer does not serve.
-- **A record remembers the arguments the delivery supplied** (added 2026-08-14), beside the
-  destination and the capability. Under the synchronous model the arguments were consumed by the
-  one attempt; a delivery that is carried out later has to be assembled from the record alone, and
-  a reservation that could not say what it was pointed at would be a decision nothing could act on.
+- **A record remembers the arguments the delivery supplied**, beside the destination and the
+  capability. A delivery is carried out later and assembled from the record alone, and a
+  reservation that could not say what it was pointed at would be a decision nothing could act on.
 - **Core imposes no timeout on describing the destination**, the one check a route makes that may
-  go to it. The caller bounds it with the `AbortSignal`. *(Amended 2026-11-01, [ADR 69](../adr/0069-every-decision-that-makes-a-delivery-waits-a-short-window.md):
-  this bounded the inline attempt too.)*
-- *Retired 2026-11-01 ([ADR 69](../adr/0069-every-decision-that-makes-a-delivery-waits-a-short-window.md))*:
-  `delivery-outcome-unknown` as a refusal of the route call, and the known limit of a host dying
-  mid-attempt, both of which belonged to the inline attempt. The reservation and its job are durable
-  before any attempt begins.
-- **Retry is keyed on evidence, not on failure** (narrowed 2026-09-08,
-  [ADR 41](../adr/0041-a-delivery-that-cannot-be-confirmed-may-duplicate.md)). `unreachable` means
+  go to it. The caller bounds it with the `AbortSignal`.
+- **The reservation and its job are durable before any attempt begins**, so a route call has no
+  outcome it cannot know, and a host dying mid-attempt leaves a lease that lapses, read on the terms
+  below.
+- **Retry is keyed on evidence, not on failure**
+  ([ADR 41](../adr/0041-a-delivery-that-cannot-be-confirmed-may-duplicate.md)). `unreachable` means
   the adapter **could not confirm** that anything was delivered, so the job is retried with backoff.
   Whether a retry can duplicate is then **each kind's own promise**, made where it is enforced and
   stated in that kind's README: both file kinds keep the strong one — a retry cannot duplicate,
@@ -704,20 +673,19 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   retrying. A lease that expired with no outcome reported is **no evidence at all**, and is
   abandoned rather than retried: a delivery is not idempotent, the domain cannot tell a retry from a
   genuine second delivery, and the cost of guessing wrong is a duplicate nobody can detect.
-- **A delivery's lease is released only unused** (added 2026-09-30). Releasing hands the job back
+- **A delivery's lease is released only unused**. Releasing hands the job back
   as though nobody had claimed it, and a delivery nobody has tried leaves its item amendable in
   place ([ADR 53](../adr/0053-a-reservation-nothing-has-tried-does-not-seal-a-capture.md)). So a
   host releases a delivery lease only where it has not asked for the delivery under it; one it has
   asked for is completed with an outcome, `unreachable` where it cannot say more.
-  A host running a batch of work — deliveries and mirror jobs alike — performs the jobs in turn
-  (2026-12-12). It releases the leases it has not reached when the batch stops on a throw, being
+  A host running a batch of work — deliveries and mirror jobs alike — performs the jobs in turn.
+  It releases the leases it has not reached when the batch stops on a throw, being
   unused, which a single host can hit: left held, they lapse and its own next claim ends them as
   vanished. It also extends each lease to its full length just before its own attempt, which
   guards against another claimer on the same pool reclaiming a lease that lapsed while the batch
   was still on the jobs ahead of it; a lapsed lease nobody has reclaimed is still its holder's.
-- **An edit arriving inside the window amends** (2026-11-01; until then an edit arriving during an
-  inline attempt amended, a known limit). A reservation nothing has tried does not seal a capture
-  (ADR 53), so the delivery carries the edited words when it runs.
+- **An edit arriving inside the window amends.** A reservation nothing has tried does not seal a
+  capture ([ADR 53](../adr/0053-a-reservation-nothing-has-tried-does-not-seal-a-capture.md)), so the delivery carries the edited words when it runs.
 - **Delivery retries are bounded**, unlike mirror work. Mirroring retries forever because giving up
   does not change the fact that material is unmirrored. Giving up on a delivery does change
   something: it hands the decision back, so the person can repair their configuration or route
@@ -725,30 +693,28 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - **A job's first attempt is the first attempt**, numbered from zero, and the bound counts every
   one. What `maxAttempts` limits is the number of times a destination is handed one item's material,
   which for something that cannot be repeated safely is the number worth bounding. So the count a
-  person reads on the abandoned surface is the count that was made. *(Amended 2026-11-01, [ADR 69](../adr/0069-every-decision-that-makes-a-delivery-waits-a-short-window.md):
-  until then a route made by hand attempted inline, and that attempt was the first; since 2026-09-07
-  a fired template's job started from zero.)*
+  person reads on the abandoned surface is the count that was made.
 - **Every failed attempt at a delivery appends the same kind of entry**, numbered in one sequence. A person reading an item's history is reading one run of
   attempts on one destination; splitting it by which side of the queue it happened on would be
   recording an implementation detail as though it were a fact about the item. Giving up appends
   `work-abandoned` beside the last of them, which is what every kind of work lands on, naming the
-  destination and template as they do *(2026-09-30)*.
+  destination and template as they do.
 - **An abandoned or cancelled reservation is removed, and the item resurfaces in the queue** at its
   unchanged content time. This is not a second exception to the append-only rule: the routing log
   is append-only, and a reservation is not in it yet. A record joins the log when its delivery
   lands, so a record that is not pending means bytes reached somewhere. Removing one that never
   delivered erases no fact.
 - A person may **cancel a pending delivery** before it resolves, by the same path, and is answered
-  the item as it now stands *(2026-11-01)*. The record is removed, so `delivery-cancelled` carries the `destination` and `capability` it was going to, as
-  `routed` does *(2026-10-23; it carried neither, and a log could only call it `by hand`)*.
-- **A mark made by hand is cancelled by the same path** *(added 2026-09-15)*. `markProcessed`
+  the item as it now stands. The record is removed, so `delivery-cancelled` carries the
+  `destination` and `capability` it was going to, as `routed` does.
+- **A mark made by hand is cancelled by the same path**. `markProcessed`
   writes a record born delivered, and a delivered record is otherwise not cancellable — but
   nothing reached anywhere, so there is nothing that already happened to leave standing. Cancelling
   it removes the record, returns the item to the queue, appends `delivery-cancelled` with
   `target: user`, and owes the mirror the item, which a reservation never does: the mark was
   mirrored when it was made.
-- **A delivered record may be withdrawn** *(added 2026-10-26,
-  [ADR 66](../adr/0066-a-delivered-record-may-be-withdrawn.md))*, where a person says what it
+- **A delivered record may be withdrawn**
+  ([ADR 66](../adr/0066-a-delivered-record-may-be-withdrawn.md)), where a person says what it
   delivered no longer stands. The record stays and gains `withdrawnAt`, so the routing log loses no
   fact; `delivery-withdrawn` is appended, naming the destination and capability. A withdrawn record
   counts for nothing an item's routing decides: not processed, not processed at, not the `routed`
@@ -783,7 +749,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   the artifacts, and every asset the payload and artifacts reference, resolved and openable as a
   stream. It carries neither prior routing records — where else an item went is another
   destination's business — nor pending suggestions, which are regenerable and meaningless
-  undecided. It also carries which attempt it is, from 1 *(2026-11-03)*: past the first, what a
+  undecided. It also carries which attempt it is, from 1: past the first, what a
   destination already holds may be this delivery's own earlier write, and only the adapter can
   look.
 - **The delivery is not the mirror record**, although the two carry nearly the same material. The
@@ -799,19 +765,19 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   wants no bytes reads none, and a long recording is never buffered.
 - **Which assets share a filename within one capture is the adapter's problem**, as destination
   layout is, for the same reason a blob's path is the blob driver's.
-- **A destination may reshape an item on its way out, and never reshapes the item** (added
-  2026-08-17, [ADR 19](../adr/0019-a-destination-converts-and-the-delivery-records-what-went.md)).
+- **A destination may reshape an item on its way out, and never reshapes the item**
+  ([ADR 19](../adr/0019-a-destination-converts-and-the-delivery-records-what-went.md)).
   Templates and format conversion — including a local model rewriting a loose capture into a list
   entry — happen inside the delivery, where the dialect already lives. Amending the capture into
   the destination's shape first is not an option: one item may go to three destinations in three
   dialects, so the last to route would win and the original would be gone.
-- **A conversion is named by an argument the kind publishes** (added 2026-10-14,
-  [ADR 61](../adr/0061-a-conversion-is-a-named-argument-a-kind-publishes.md)). A delivery asks
+- **A conversion is named by an argument the kind publishes**
+  ([ADR 61](../adr/0061-a-conversion-is-a-named-argument-a-kind-publishes.md)). A delivery asks
   for a shape the way it asks for front matter: through an argument in the capability's
   `argumentsSchema`, whose `enum` is the whole of what the kind offers. Core validates membership
   and learns none of the names. The markdown kinds publish `conversion` (`block`, `list-item`,
-  `task`) on every capability that writes a note. `block` is the default and what every earlier
-  record meant. The other two write one list item: the first line of the capture's first prose
+  `task`) on every capability that writes a note. `block` is the default, and what a record
+  without the argument means. The other two write one list item: the first line of the capture's first prose
   as the item, the rest of the rendering indented beneath it with no blank lines, the hashtags at
   the end of the item's own line, and no front matter. A divider is dropped, and a block that
   would run into the one above it without a blank line keeps one, loosening that list rather
@@ -819,14 +785,14 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   `- [ ]` alone is not a task. An item landing straight after a bullet list takes that list's
   bullet and joins it. A conversion shapes a **fragment**. One that writes a whole file is not
   part of this.
-- **A delivery may carry its own content, and the reservation holds it** (added 2026-09-10,
-  [ADR 45](../adr/0045-a-delivery-may-carry-its-own-content.md)). A routing request may supply the
+- **A delivery may carry its own content, and the reservation holds it**
+  ([ADR 45](../adr/0045-a-delivery-may-carry-its-own-content.md)). A routing request may supply the
   words this one delivery carries in place of the capture's. Core checks them against the item's
   payload type's own `contentSchema` — the identical check a capture gets, refused as
   `content-invalid` with issues — and substitutes them into the payload it hands the adapter. The
   item is untouched, so one capture reaches two destinations in two wordings and neither overwrites
-  the other. Absent content means the item's own words, which is what every record written before
-  this existed says; there is no flag, and the presence is the fact.
+  the other. Absent content means the item's own words; there is no flag, and the presence is the
+  fact.
 - **A rewrite is refused where an edit is forgiven, and the difference is the schema.** An item
   whose payload type the running config no longer names is refused as `unknown-payload-type` — but
   only where a request carries content, since nothing else on this path reads that schema. Editing
@@ -842,10 +808,9 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   drop a picture.
 - **The routing record carries it, beside the arguments and for the same reason.** A deferred
   delivery is attempted from the record alone, so a reservation that could not say what words it
-  was decided with would replay the capture's on every retry. This narrows the line
-  [ADR 33](../adr/0033-a-lossy-delivery-carries-its-output-and-a-preview-is-indicative.md) drew
-  rather than reversing it: what a reservation may not carry is a **destination's** converted
-  output, which is produced before the destination is reached, goes stale, and cannot be honest for
+  was decided with would replay the capture's on every retry. What a reservation may not carry
+  ([ADR 33](../adr/0033-a-lossy-delivery-carries-its-output-and-a-preview-is-indicative.md)) is a
+  **destination's** converted output, which is produced before the destination is reached, goes stale, and cannot be honest for
   a capability that resolves itself at write time. A person's words are a decision rather than a
   conversion and are as true in six hours as when they were typed.
 - **Amending the capture and cloning it were both refused.** Amendment is
@@ -860,8 +825,8 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   may have nothing meaningful to keep — and it belongs to the delivery rather than the item,
   because two destinations with two templates produce two outputs from one item. Routing records
   are mirrored, so a rebuild restores it.
-- **A conversion that loses something is a delivery, not a refusal** (added 2026-09-04,
-  [ADR 33](../adr/0033-a-lossy-delivery-carries-its-output-and-a-preview-is-indicative.md)). A
+- **A conversion that loses something is a delivery, not a refusal**
+  ([ADR 33](../adr/0033-a-lossy-delivery-carries-its-output-and-a-preview-is-indicative.md)). A
   todo-list destination that inserts one line prefixed `- [ ]` flattens a capture and drops its
   pictures, and it delivered: routing delivers a copy and the item is untouched. `rejected` is kept
   for a capture the destination can make no sense of at all — a payload type it cannot read, a place
@@ -874,17 +839,16 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   content is handed over as a **lazy opener**, the shape a delivered asset already uses, so a large
   output is never buffered in order to be hashed. Core stores it as a **blob**, the store being
   content-addressed already, and the record names the hash, the media type and the note.
-- **A kind confesses what its own rendering left behind** (added 2026-09-10). The markdown kinds
+- **A kind confesses what its own rendering left behind**. The markdown kinds
   drop an item's artifacts always, and that reaches the output's note — a lossy delivery that says
   nothing is indistinguishable from a faithful one, which is the whole reason the note exists. What
   each dialect lost is the dialect's to say: the renderer names its own losses and the note
   assembly names the tags it was asked to write and could not, because neither knows the other's
-  half. *Amended 2026-09-15*: tags the destination's settings left out are **not confessed**. They
-  used to be, on the reasoning above; but a setting is a choice rather than a loss, the output
-  already shows what it holds, and a note saying `its tags did not go` under every delivery to a
-  vault that writes no frontmatter was the confession nobody could act on. A hashtag that could
-  not be made of a tag is still said: that one was asked for. A **trigger tag** left behind is
-  not (2026-09-21), on the same terms: leaving it is the default, and sending it is asked for.
+  half. Tags the destination's settings left out are **not confessed**: a setting is a choice
+  rather than a loss, the output already shows what it holds, and a note saying `its tags did not
+  go` under every delivery to a vault that writes no frontmatter is a confession nobody can act on.
+  A hashtag that could not be made of a tag is said: that one was asked for. A **trigger tag** left
+  behind is not, on the same terms: leaving it is the default, and sending it is asked for.
 - **The note is free text nothing parses**, on the same footing as the `detail` that rides on
   `unreachable` and `rejected`. A machine-readable list of what was dropped is a vocabulary both
   core and every shell would have to learn, and would be wrong the first time a destination lost
@@ -896,11 +860,11 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   phone reading the shell. Both are best-effort and both may be stale.
 - **The reclaim never takes an output a record names.** An output is named by a routing record
   rather than by an asset — the two may be the same bytes, so releasing the last asset that named a
-  blob does not make it the reclaim's. Nothing releases a named output today: only a delivered
+  blob does not make it the reclaim's. Nothing releases a named output: only a delivered
   record carries one, and a delivered record is never removed. An output no record names — written
   for a route that was then refused, or a completion whose lease was lost — is debris like any
   other, and the reclaim takes it.
-- **A destination can be asked what it would write** (added 2026-09-04), through a fourth method,
+- **A destination can be asked what it would write**, through a fourth method,
   **`preview`**. It takes what a delivery takes, answers an output, and touches nothing at the
   destination beyond whatever it had to read to answer. Core builds the delivery and **reserves
   nothing**: no routing record, no job, no lease, nothing appended to the log.
@@ -925,7 +889,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   stops the decision being made, only the seeing of it. Optional on the adapter, with the port
   turning an absent method into `not-offered`, on `candidates`' terms.
 - **What one value a field holds is called is a second question, not the same one**
-  (added 2026-09-09, [ADR 44](../adr/0044-naming-a-value-is-a-second-question-a-destination-answers.md)).
+  ([ADR 44](../adr/0044-naming-a-value-is-a-second-question-a-destination-answers.md)).
   `candidates` asks what a field could hold and answers a capped page; **`naming`** asks what one
   thing it holds is called and answers one entry. They are not one method with an argument: a page
   may be truncated and a lookup may not, a page is slow and a lookup is cheap, and a caller that
@@ -936,33 +900,32 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   refusing would make a value it delivers to look broken. Optional on the adapter, with the port
   turning an absent method into `not-offered` — which is the right answer for a kind whose values
   are their own names, a path being one.
-- **A destination is asked what it can do, and may need to go and look** (added 2026-08-17).
+- **A destination is asked what it can do, and may need to go and look**.
   Describing a destination is asynchronous: a vault whose templates are files, a board whose
   columns come from an API, or another pool cannot answer from a constant fixed at wiring time. A
   destination that cannot describe itself is reported as such rather than omitted silently, since a
   missing destination and an unreachable one are different answers to a person looking for one.
 - **A destination can also be asked what one field of one capability's arguments could hold**
-  (added 2026-08-31, [ADR 26](../adr/0026-a-destination-can-be-asked-what-an-argument-could-hold.md)),
+  ([ADR 26](../adr/0026-a-destination-can-be-asked-what-an-argument-could-hold.md)),
   through its own method, **`candidates`**, rather than `describe()` grown a mode. `describe()`
   answers from a destination's declared shape and stays constant-time and offline-safe; a folder's
   contents, which notes exist, or the tags a vault already uses are current state, and folding them
   in would make every settings screen stall on a destination that is merely asleep. It is optional
-  on the adapter, and asked about **a field** rather than a path: a fixed vocabulary of place-kinds
-  was tried once for capabilities themselves and rejected, and encoding "collection" and "item" for
-  what a field can hold would repeat it the day a board's columns or a vault's tags showed up
-  neither. An answer is entries — a label, and then a value, a scope, or both: what the field may
+  on the adapter, and asked about **a field** rather than a path: core holds no fixed vocabulary of
+  capabilities, and encoding "collection" and "item" for what a field can hold would be one, wrong
+  the day a board's columns or a vault's tags showed up neither. An answer is entries — a label, and then a value, a scope, or both: what the field may
   hold, somewhere to look for more, and no assumption that they are the same thing. Browsing for a
   note descends through folders and is never offered one as a note, which is what an entry with a
   scope and no value says. So a tree is walked by a caller that was never told it is a tree, and
   `truncated` says where the destination held more than it answered. An entry may also carry a
-  **`durable`** form of its value (added 2026-09-08,
-  [ADR 42](../adr/0042-a-candidate-carries-both-its-readable-name-and-its-lasting-one.md)) — the
+  **`durable`** form of its value
+  ([ADR 42](../adr/0042-a-candidate-carries-both-its-readable-name-and-its-lasting-one.md)) — the
   same thing under a name that survives being renamed, where the destination has two for it. Absent
   is the ordinary case and means the value is already the lasting one. Which of the two to take is
   the **asking surface's** business rather than the destination's: a decision made once prefers the
   readable name and reads it back on its record, and one that fires again for months prefers the
   name that cannot rot. Core carries both and reads neither. A request may carry **`given`**
-  (added 2026-10-14, [ADR 62](../adr/0062-a-candidates-request-carries-the-arguments-a-field-depends-on.md)):
+  ([ADR 62](../adr/0062-a-candidates-request-carries-the-arguments-a-field-depends-on.md)):
   the arguments the field's answer depends on, named by the field itself in
   `x-notemap-candidates-given`, as strings. A note's headings are asked about given the note's
   `path`. The route checks that a request carries exactly those, filled, before the destination is
@@ -970,22 +933,21 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   terms `describe()`'s own report already uses. `not-offered` is one answer however it was reached
   — a kind whose adapter implements none of this, and a field an adapter does not answer for, are
   the same fact to a caller: nothing here can be browsed.
-- **The pool can be asked what a field has already held on a destination** (added 2026-09-02).
+- **The pool can be asked what a field has already held on a destination**.
   The same question `candidates` asks — a destination, a capability, a field — answered from the
   routing records the pool already holds rather than from the destination. The two are deliberately
   the same shape and deliberately different reads: one is the destination's answer and can be
   `unreachable`, the other is the pool's own and cannot, which is what lets a surface keep
-  completing a place while the destination behind it is not there. It answers **facts and not an
-  order** — each distinct value, how many records used it, when the last one was — because which to
-  put first is presentation and belongs to whatever draws it; changing that must not be a change to
-  the read. **Per destination, never pool-wide**: a place in one vault means nothing in another.
+  completing a place while the destination behind it is not there. It answers **facts** — each
+  distinct value, how many records used it, when the last one was — in the order of
+  [lists a person picks from](http-v1.md#lists-a-person-picks-from). **Per destination, never pool-wide**: a place in one vault means nothing in another.
   What counts as a use is *delivered, or still being tried*: a `delivered` record counts outright,
   and a `pending` one counts unless its delivery was abandoned — which is the one place this is
   more than a query over records, since `RoutingRecordState` carries no failure and the answer
   lives on the job. Capped on `candidates`' own terms, so a pool with thousands of records cannot
   make it unbounded.
-- **A destination can be asked whether it is really there** (added 2026-09-02,
-  [ADR 30](../adr/0030-a-destination-can-be-asked-whether-it-is-really-there.md)), through a third
+- **A destination can be asked whether it is really there**
+  ([ADR 30](../adr/0030-a-destination-can-be-asked-whether-it-is-really-there.md)), through a third
   method, **`probe`**. `describe()` answers from a declared shape and never leaves the process, so
   it says nothing about an unmounted drive or an account nobody declared — both describe themselves
   cheerfully, and the first evidence either is wrong is a delivery that does not land. A probe goes
@@ -1001,16 +963,16 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   file, which is a note rather than somewhere notes go — and infers the rest from having reached
   the place at all. Nothing consults a probe before a delivery: what a delivery finds out is
   still a delivery's to find out.
-- **A capability may defer its own decision to delivery** (added 2026-09-02,
-  [ADR 31](../adr/0031-the-adapter-decides-create-or-append-at-delivery.md)). A routing decision is
+- **A capability may defer its own decision to delivery**
+  ([ADR 31](../adr/0031-the-adapter-decides-create-or-append-at-delivery.md)). A routing decision is
   recorded against a destination that may be asleep, and the gap before the delivery lands is
   unbounded, so a capability that asks the caller to state what is *already there* is asking about
   a fact nobody at that moment holds. Such a capability instead names the outcome and lets the
   adapter resolve it against the destination as it finds it — the adapter is holding the vault at
   the moment of the write, and it is the only thing that ever knows. A surface may still forecast
   what will happen, from `candidates`, and say so before committing; the forecast is drawn and
-  never stored. Core is unchanged by this: it validates arguments against the declared schema and
-  refuses a capability that was not declared, exactly as before. What the decision settles is a
+  never stored. Core validates arguments against the declared schema and refuses a capability that
+  was not declared, as for any other. What the decision settles is a
   rule about **how a capability should be named** — after the outcome a person wants, not after
   the mechanism that will achieve it — and it is why the kinds that write files offer a capability
   that decides at delivery beside two that are stated up front. `append` promises a *named place*:
@@ -1024,20 +986,18 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   genuinely handles anything. It is a promise rather than a shrug: claiming it trades away the
   refusal core would otherwise make up front, so what would have been an immediate
   `payload-type-unsupported` becomes a delivery that is attempted and rejected.
-- **Nothing delivers that a person did not ask for** (rewritten 2026-09-07,
-  [ADR 34](../adr/0034-a-routing-template-is-a-saved-decision-and-a-tag-applies-it.md)). This
-  replaces *"a rule never delivers on its own"*, which was written when the only thing that could
-  fire was a conditional rule nobody had specified. A routing template is not that: it holds a
-  decision a person made once, and applying it — by taking it in a composer, or by putting its
-  trigger tag on an item — **is** the decision being made again. What the old line was protecting
-  is intact, and is now said directly: nothing in core watches the pool and decides on its own
-  behalf, no condition is evaluated against an item, and every delivery traces to a gesture. A
-  conditional rule table remains unbuilt and would need its own decision.
+- **Nothing delivers that a person did not ask for**
+  ([ADR 34](../adr/0034-a-routing-template-is-a-saved-decision-and-a-tag-applies-it.md)). A routing
+  template holds a decision a person made once, and applying it — by taking it in a composer, or by
+  putting its trigger tag on an item — **is** the decision being made again. Nothing in core
+  watches the pool and decides on its own behalf, no condition is evaluated against an item, and
+  every delivery traces to a gesture. A conditional rule table is not built and would need its own
+  decision.
 
 ### Routing templates
 
-- **A routing template is a saved routing decision** (added 2026-09-07,
-  [ADR 34](../adr/0034-a-routing-template-is-a-saved-decision-and-a-tag-applies-it.md)), held as
+- **A routing template is a saved routing decision**
+  ([ADR 34](../adr/0034-a-routing-template-is-a-saved-decision-and-a-tag-applies-it.md)), held as
   **pool state** beside destinations: an id, a name a person can change, the destination, the
   capability, the arguments **as patterns**, how its folder is treated, and optionally a trigger
   tag. It is configuration rather than history, which is why there is no retire — a destination is
@@ -1053,13 +1013,12 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   reads a template tolerates a destination that is gone, and routing from a stranded one is refused
   as an unknown destination, which needed no new refusal.
 - **The routing record names the template it came from**, optionally — a decision made by hand
-  names none — and says whether **the tagging made it**. Three things want it: `establish` has to
-  know whether it has ever landed, and the log can say a template filed this rather than that
-  somebody took one. It is **no longer what decides whether the tag comes back** *(amended
-  2026-09-09)*: a reservation any template made takes that template's trigger tag with it, the
-  composer having since become a place the tag is written from too.
-- **Arguments are patterns, and core expands them when the decision is made** (added 2026-09-07,
-  [ADR 35](../adr/0035-a-templates-arguments-are-patterns-expanded-when-the-decision-is-made.md)).
+  names none — and says whether **the tagging made it**. `establish` has to know whether a template
+  has ever landed, and the log can say a template filed this rather than that somebody took one.
+  Whether the tag comes back does not turn on it: a reservation any template made takes that
+  template's trigger tag with it, the composer being a place the tag is written from too.
+- **Arguments are patterns, and core expands them when the decision is made**
+  ([ADR 35](../adr/0035-a-templates-arguments-are-patterns-expanded-when-the-decision-is-made.md)).
   The template stores what was typed; the record stores what it came out as. So everything that
   reads a record goes on working with no knowledge that templates exist, and a record is honest
   about the place it actually asked for.
@@ -1070,10 +1029,10 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   refusal at route time and a template that saved will always expand. Expansion applies to string
   values only, at every depth of the arguments, and the result is validated against the
   capability's arguments schema exactly as a hand-made set is.
-  *Amended 2026-10-19*: that holds for every template that asks nothing. A template with an
+  That holds for every template that asks nothing. A template with an
   **asked argument** can be refused at route time over the value it was given, below.
-- **A template may leave a field to be supplied each time it is applied** (added 2026-10-19,
-  [ADR 63](../adr/0063-a-template-may-ask-for-an-argument-each-time-it-is-applied.md)): an **asked
+- **A template may leave a field to be supplied each time it is applied**
+  ([ADR 63](../adr/0063-a-template-may-ask-for-an-argument-each-time-it-is-applied.md)): an **asked
   argument**, named in the template's `asked` with an optional label. Its **default** is what the
   template's arguments hold for it, patterns included; a field they leave out or hold blank has
   none. The folder
@@ -1100,8 +1059,8 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   that carries none is read in a **fallback zone the host names**, an IANA zone on the terms this
   document already sets for operational knobs — never a silent UTC, which would file a person's
   evening in tomorrow.
-- **A folder is created, required, or established once** (added 2026-09-07,
-  [ADR 36](../adr/0036-a-folder-is-created-required-or-established-once.md)). A capability that
+- **A folder is created, required, or established once**
+  ([ADR 36](../adr/0036-a-folder-is-created-required-or-established-once.md)). A capability that
   writes into a folder takes `create` or `require`; the check is the **adapter's**, at delivery,
   because whether a folder is there is a fact only the thing holding the vault ever has. A missing
   folder under `require` is **rejected**, which is abandoned on the first attempt and hands the item
@@ -1114,20 +1073,19 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   mailbox — marks no field and has no folders, which is the ordinary case rather than a gap: there
   is nothing to check, and nothing about a path is inferred for it. Marking a field is the whole of
   what a new kind has to do to be folder-checked, and doing nothing is the whole of what it has to
-  do not to be. *Amended 2026-10-01*: **marking a path field also says the pointer is that path**
+  do not to be. **Marking a path field also says the pointer is that path**
   — the place a delivery hands back is the field's value as it landed, readable as a place. A
   capability that marks none hands back a handle it minted, an are.na block's id, and a surface
   reads the place its decision named instead. A kind whose pointer is not the path it was given
-  marks no field. *Amended 2026-10-02*
-  ([ADR 55](../adr/0055-a-path-field-says-which-part-of-the-path-it-holds.md)): **the mark says
-  which part of the path a field holds.** `true` is the whole path, its last segment the leaf;
+  marks no field. **The mark says which part of the path a field holds**
+  ([ADR 55](../adr/0055-a-path-field-says-which-part-of-the-path-it-holds.md)). `true` is the whole path, its last segment the leaf;
   `"folders"` is a field every segment of which is a folder; `"leaf"` is the segment that completes
   the folders field. A path is held whole in one field or split into folders and an optional leaf,
   and a capability marking two of one role, both shapes, or a leaf with no folders marks no path.
   The folder check walks every literal folder: all of a folders field, all but the leaf of a whole
   path, and never a segment a pattern cuts into.
-- **A capability may say a field holds only something the destination already has** (added
-  2026-09-08, [ADR 42](../adr/0042-a-candidate-carries-both-its-readable-name-and-its-lasting-one.md)).
+- **A capability may say a field holds only something the destination already has**
+  ([ADR 42](../adr/0042-a-candidate-carries-both-its-readable-name-and-its-lasting-one.md)).
   A vault's folder is *made* by the delivery that needs it; an are.na channel is joined, a mailbox
   subscribed to. Both are askable and both take a string, so nothing can tell them apart by looking.
   **Core never reads this one** — it is said for the surfaces, and the fact it carries is that a
@@ -1135,12 +1093,12 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   pattern vocabulary beside such a field is advice that can only ever fail. It says the field *may*
   hold only what was offered, not that a caller must refuse anything else — a browse answers one
   page of what a destination holds, so what it did not name is not thereby wrong.
-- **A capability may say it carries a capture's assets alone** (added 2026-10-08,
-  [ADR 57](../adr/0057-a-capture-can-be-routed-as-its-attachments-alone.md)), with
+- **A capability may say it carries a capture's assets alone**
+  ([ADR 57](../adr/0057-a-capture-can-be-routed-as-its-attachments-alone.md)), with
   `x-notemap-carries: "assets"` at the root of its arguments schema. **Core never reads it**: it is
   said for the surfaces, which offer "attachments only" wherever a destination declares one, and
   know no capability by name to do it. Every kind declares one, `place-assets`, and **what its
-  arguments are is the kind's** (amended 2026-10-10): the file kinds take a folder and the folder
+  arguments are is the kind's**: the file kinds take a folder and the folder
   mode, the arena kind takes a channel and nothing else, a channel being joined rather than made,
   and the karakeep kind takes a list.
   It carries every asset the payload references and nothing else of the capture; a capture
@@ -1154,24 +1112,23 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   `text/plain`, its note naming those already there. On the arena kind every asset becomes its own
   block, uncaptioned, which is one block per file and no text block.
 - **The arena kind makes one block per file, and names the channel where it made several**
-  (added 2026-10-10,
-  [ADR 59](../adr/0059-one-block-per-file-and-a-multi-block-delivery-names-its-channel.md)). A block
+  ([ADR 59](../adr/0059-one-block-per-file-and-a-multi-block-delivery-names-its-channel.md)). A block
   holds one thing, so a capture carrying three files becomes three blocks in slot order rather than
   a refusal, the capture's words captioning the first and no other. One delivery still answers one
   outcome: where it made **one** block the pointer is that block and the `url` follows it, and where
   it made **several** the pointer is the channel, the `url` is absent — a channel has no address the
   adapter can compose — and every block's URL is in the output. The kind makes no promise that a
-  retry cannot duplicate and now cannot: a delivery that landed some of its blocks and failed on a
+  retry cannot duplicate, and cannot: a delivery that landed some of its blocks and failed on a
   later one posts the landed ones again when it is retried
   ([ADR 41](../adr/0041-a-delivery-that-cannot-be-confirmed-may-duplicate.md)). A later block
   **refused**, where earlier ones landed, is `delivered` rather than `rejected`: the record names
   the blocks that went and the output's note says what did not and why. A refusal before anything
   lands is `rejected` as any other is.
-- **The karakeep kind adds to a link it already keeps, and never resaves it** (added 2026-12-09,
-  [ADR 79](../adr/0079-a-link-already-kept-is-appended-to-never-resaved.md)). A link is looked up
-  before anything is written, and sent in a form the lookup can always find (amended 2026-12-09:
-  the lookup sees only stored URLs beginning with its normalised form, so a bare origin, an
-  upper-case or non-ASCII host, or `…/x/?q=1` goes in that normalised form). Where Karakeep already
+- **The karakeep kind adds to a link it already keeps, and never resaves it**
+  ([ADR 79](../adr/0079-a-link-already-kept-is-appended-to-never-resaved.md)). A link is looked up
+  before anything is written, and sent in a form the lookup can always find: the lookup sees only
+  stored URLs beginning with its normalised form, so a bare origin, an upper-case or non-ASCII
+  host, or `…/x/?q=1` goes in that normalised form. Where Karakeep already
   keeps it, the capture's words go below the bookmark's note after a line of `---`, and not at all
   where a block of the note between rules is already exactly them; nothing else on the bookmark
   changes, and no bookmark is made. So for a link this kind made, it keeps the strong promise: a
@@ -1179,8 +1136,8 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   cannot see is never touched, and the delivery makes a second one beside it. A text or file bookmark makes no such promise,
   Karakeep deduplicating nothing but links. A list or a tag refused after the bookmark landed is
   `delivered`, its note saying what did not go, on the terms the arena kind's later block is.
-- **The karakeep kind makes a bookmark per link line and per file** (added 2026-12-09,
-  [ADR 80](../adr/0080-a-capture-becomes-a-bookmark-per-link-and-per-file.md)). Every line that is
+- **The karakeep kind makes a bookmark per link line and per file**
+  ([ADR 80](../adr/0080-a-capture-becomes-a-bookmark-per-link-and-per-file.md)). Every line that is
   one link — a bare URL, `<url>` or `[text](url)` — is a link bookmark, one per link however many
   lines name it, then every image and PDF a file bookmark in slot order, typed by what Karakeep finds
   the bytes to be; any other file is left out and named in the note. Words under a link line are its
@@ -1190,10 +1147,10 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   and the rest are still tried; the delivery is `delivered` where any landed and `rejected` where
   none did. A file is streamed, its length said up front. `place-assets` carries the images and PDFs
   alone, wordless.
-- **A capability may say an argument inherits, and when a field is worth offering** (added
-  2026-09-21). `x-notemap-inherits` on an argument says that, left absent, it takes the
-  destination's setting of the same name — which the markdown kinds' `frontmatter` and `hashtags`
-  always did, and now say. The schema's `default` on such an argument is what the setting means
+- **A capability may say an argument inherits, and when a field is worth offering**.
+  `x-notemap-inherits` on an argument says that, left absent, it takes the
+  destination's setting of the same name, as the markdown kinds' `frontmatter` and `hashtags`
+  do. The schema's `default` on such an argument is what the setting means
   where it too is absent, never a value a form seeds: seeding it would write over the setting.
   `x-notemap-when` on a field is a list of `{ field, is }`, and the field is offered only while
   some entry's field comes out as one of its values — typed, else inherited, else the default,
@@ -1207,7 +1164,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   validator checks it: a condition list with an entry the form could not read would otherwise
   drop that entry, and a field whose every entry was dropped would be offered always — the
   degenerate offer the annotation exists to prevent, arrived at through a typo.
-- **A settings or account field may carry a placeholder** (added 2026-11-12).
+- **A settings or account field may carry a placeholder**.
   `x-notemap-placeholder` is a short, non-empty string: an example of what the field holds, never
   its value. A form draws it in the field while the field is empty, and the placeholder itself is
   never sent. Where blank is a value of its own, the placeholder is what blank comes out as, or
@@ -1227,33 +1184,32 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   different place has not been established, and a **repointed** template is the largest version of
   that move: what was established was established at the destination that is gone. A first delivery
   that was abandoned leaves it unestablished, correctly: nothing landed.
-- **A fired template waits, and never attempts inline** (added 2026-09-07,
-  [ADR 37](../adr/0037-a-fired-template-waits-and-a-route-that-never-landed-gives-the-tag-back.md)).
+- **A fired template waits, and never attempts inline**
+  ([ADR 37](../adr/0037-a-fired-template-waits-and-a-route-that-never-landed-gives-the-tag-back.md)).
   Tagging mints the reservation and enqueues an ordinary delivery job due a **configured window**
   later. Nothing in the work model is new: a job with a future due time and no attempts behind it is
   what a backed-off retry already is, so the wait is a row and a host that dies inside it loses
   nothing. The window is host configuration, beside the retry policy and the sweep's grace. Its
   whole purpose is that a shell can offer a real *cancel* — inline, against a mounted vault, the
   note exists before the notice is on screen.
-  The daemon's default is 10 seconds *(2026-11-03; 15 before, felt as lateness, which ADR 37's
-  revisit note foresaw)*.
-- **A route made by hand keeps the inline attempt.** What is bought here is a window on the gesture
-  that has no review in it; paying for it everywhere would slow every reviewed decision to serve a
-  mistake that surface does not make. *Superseded 2026-11-01 ([ADR 69](../adr/0069-every-decision-that-makes-a-delivery-waits-a-short-window.md))*: a one-tap template route
-  from the item has no review either, so every decision that makes a delivery waits a window. A
-  decision by hand writes a `delivery-held` entry carrying `until`; the landing writes the `routed`
-  entry it always did, carrying the pointer.
+  The daemon's default is 10 seconds.
+- **A route made by hand waits too**
+  ([ADR 69](../adr/0069-every-decision-that-makes-a-delivery-waits-a-short-window.md)), for the
+  undo window. A one-tap template route from the item has no review in it, like a trigger tag, so every decision
+  that makes a delivery waits a window. A decision by hand writes a `delivery-held` entry carrying
+  `until`; the landing writes the `routed` entry, carrying the pointer.
 - **The tag and the reservation commit in one transaction.** There is no I/O to keep out of it,
   because the attempt is a job by construction. So *tagged but not reserved* is a state that cannot
   exist and nothing has to sweep for it — including for a tag that arrived from a client's outbox,
   which is one call like any other.
-- **A tag-fired reservation removed without delivering takes its trigger tag with it**, whether it
-  was cancelled inside the window or abandoned after a failure. Two reasons: tagging is idempotent,
-  so an item that keeps the tag can never be filed by it again and the queue slowly fills with items
-  wearing a tag that does nothing; and the tag is on the item exactly when it filed it somewhere,
-  which is what makes it readable a year later. **Only a tag-fired one** — a template taken in a
-  composer is a decision a person made with the item in front of them, and the tag may be there for
-  their own reasons. A **delivered** record keeps its tag, and untagging still does not unroute.
+- **A reservation a template made, removed without delivering, takes its trigger tag with it**,
+  whether it was cancelled inside the window or abandoned after a failure. Two reasons: tagging is
+  idempotent, so an item that keeps the tag can never be filed by it again and the queue slowly
+  fills with items wearing a tag that does nothing; and the tag is on the item exactly when it filed
+  it somewhere, which is what makes it readable a year later. **Whichever way round** — the tag
+  fired the record, or the composer applied the template and wrote the tag after it — the tag and
+  the record are one act, and undoing half of it strands the other. A **delivered** record keeps
+  its tag until it is withdrawn, and untagging does not unroute.
   The entry recording the removal names the record, so the tag does not read as having removed
   itself.
 - **The pool derives how much of itself a template made** — how many records name it and when the
@@ -1288,7 +1244,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 
 ### What the pool takes on disk
 
-*Added 2026-10-12, [ADR 60](../adr/0060-a-driver-answers-how-much-it-holds-and-the-host-owns-the-paths.md).*
+[ADR 60](../adr/0060-a-driver-answers-how-much-it-holds-and-the-host-owns-the-paths.md).
 
 - **`pool.storage` answers how much the pool has taken**, in two methods split by what they cost.
   `recorded()` reads what the pool has written down — the store's footprint, and how many assets it
@@ -1323,7 +1279,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   by `measure()`, but the walk also counts the blobs routing records' outputs name and the blobs
   nothing names, which the registry never held a row for — so the difference between the two is not
   a saving and nothing may draw it as one.
-- **What content addressing saved is the registry's own answer** *(2026-10-12)*. `recorded().assets`
+- **What content addressing saved is the registry's own answer**. `recorded().assets`
   carries `saved` beside its count and its summed bytes: the sum over every asset less the sum over
   the blobs they name, each counted once. It is one query over the `assets` table, costs no walk,
   and is the only figure that is about those rows alone.
@@ -1333,13 +1289,11 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 ### The mirror
 
 - Every capture is written to disk and never read back during normal operation. **Every mutation
-  that changes mirrored material enqueues a mirror job for that item** (amended 2026-08-11), in
-  the same atomic unit as the mutation itself: a change committed with nothing recording that its
-  mirror is owed would never be written, and nothing would notice. This originally read "each
-  capture enqueues exactly one mirror job" (decided 2026-08-06), which covered only the first of
-  an item's writes — tags, archive state, artifacts and routing records all arrive later and are
-  all mirrored.
-- **Mirror jobs coalesce against pending jobs only** (decided 2026-08-11, amended the same day).
+  that changes mirrored material enqueues a mirror job for that item**, in the same atomic unit as
+  the mutation itself: a change committed with nothing recording that its mirror is owed would
+  never be written, and nothing would notice. A capture is only the first of an item's writes —
+  tags, archive state, artifacts and routing records all arrive later and are all mirrored.
+- **Mirror jobs coalesce against pending jobs only**.
   An abandoned job is not pending: it records a failure for a person, not a write still to come,
   so it holds no slot and a later mutation enqueues afresh. A mutation arriving
   while a pending, unleased job exists adds nothing, because that job will write current state.
@@ -1353,24 +1307,23 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - The mirror carries captures, classification, **artifacts and their corrections** — the
   original transcript and the corrected one both — and routing records. It does not carry
   pending suggestions, which are regenerable by definition.
-- **The record is core's; the bytes are the driver's** (decided 2026-08-11,
-  [ADR 15](../adr/0015-the-mirror-record-is-authoritative-markdown-is-a-rendering.md)). Core
+- **The record is core's; the bytes are the driver's**
+  ([ADR 15](../adr/0015-the-mirror-record-is-authoritative-markdown-is-a-rendering.md)). Core
   defines one item's mirror record, its canonical serialisation and its parse, so losslessness is
   proved once as a property test with no filesystem rather than by each driver. The plain-text
   file beside it is a **rendering that nothing ever parses**, produced by a host-wired renderer —
   which is what lets it be readable for payload types whose content could never round-trip
   through markdown.
-- **Rebuild is its own entry point, not an operation on a live pool** (decided 2026-08-11). Not
+- **Rebuild is its own entry point, not an operation on a live pool**. Not
   built. It takes the mirror reader explicitly and populates an empty pool, so a pool wired for
   capture holds nothing that can read the mirror. It writes items directly, enqueuing no mirror jobs
   and appending no actions, and derives enrichment state from mirrored artifacts so that nothing
   already enriched is enriched again. **A rebuilt pool mints a new identity**, since its
   `modified_at` sequence restarts and every cached delta cursor is therefore void rather than merely
   stale; what a client does about that is [sync.md](sync.md)'s.
-- **The mirror may be disabled by wiring a pool without a mirror writer** (decided 2026-08-11), in
-  which case nothing enqueues mirror jobs. Re-enabling is one verify/repair run, which is not built.
-  The cost is that the database becomes the only copy and ADR 9's drop-and-rebuild migration path
-  stops applying to that pool.
+- **The mirror may be disabled by wiring a pool without a mirror writer**, in which case nothing
+  enqueues mirror jobs. Re-enabling is one verify/repair run, which is not built. The cost is that
+  the database becomes the only copy.
 - The on-disk layout and file formats are specified in [mirror.md](mirror.md).
 - **Media is stored once, and named twice**
   ([ADR 13](../adr/0013-assets-are-named-references-to-content-addressed-blobs.md)). An **asset**
@@ -1379,16 +1332,11 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   under two names give two assets and one blob, and each download returns the name it was given.
   Both the pool and the mirror reference the same blob; the mirror records the filename beside
   it, since the blob itself is named for a machine.
-- **A payload's asset reference names a slot and an asset, and nothing else** (decided
-  2026-08-11). It once carried the blob hash as well, so that a swapped asset would be caught at
-  capture. That was the client copying back a number the server handed it a moment earlier, and
-  every failure it claimed to catch resolves elsewhere: a swept
-  asset is `unknown-asset`, a rebuilt pool restores asset identities so the id still resolves,
-  and a corrupted blob is invisible to it, because the row and the reference agree — both name
-  the same hash, and the disk is what is wrong. Integrity belongs where the two numbers have a
-  wire between them, which is the upload ([http-v1.md](http-v1.md)). *Unchanged by the id becoming
-  the uploader's* (2026-08-25): a client that mints the id does know the hash it would be copying
-  back, and the argument was never about who minted the id.
+- **A payload's asset reference names a slot and an asset, and nothing else.** A hash in the reference would catch nothing: a swept asset is
+  `unknown-asset`, and a rebuilt pool restores asset identities so the id still resolves. Integrity
+  belongs where two numbers have a wire between them, which is the upload
+  ([http-v1.md](http-v1.md)): a hash copied into the reference would agree with the row it came
+  from while the disk beneath both was wrong.
 - A blob's name is its expected content hash, so a change made outside notemap is detected and
   reported rather than silently absorbed.
 - Reading media is the single exception to never reading the mirror's storage area. Text and
@@ -1406,34 +1354,33 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   that disagrees with itself.
 - **An entry's detail carries facts, never a sentence** — the rule a refusal follows, for the
   reason a refusal follows it: core has no locale and no interface, and rendering is the host's.
-- **Archiving and routing are attributed to an anonymous person** (added 2026-08-13), rather than
+- **Archiving and routing are attributed to an anonymous person**, rather than
   taking an agent the way tagging does. A tag needs one because accepting a suggestion writes a tag
   attributed to the provider that suggested it; nothing else can archive or route, since both are
   always an explicit decision. A signature that cannot express an attribution the model forbids is
-  worth more than one that is uniform, and with no authentication an anonymous person is the whole
-  of what a host could supply anyway.
-- **An entry may name the batch it was part of** (added 2026-10-30). `tag` and `archive` take an
+  worth more than one that is uniform, and with no user in core an anonymous person is the whole of
+  what a host could supply anyway.
+- **An entry may name the batch it was part of**. `tag` and `archive` take an
   optional batch id, as do `untag` and `unarchive`. Every entry they write carries it as `batch`:
   `tagged`, `template-fired`, `untagged`, `archived` and `unarchived`. Whoever made the batch made
   the id. Core does not check that the batch exists. A batch is the host's: it calls one of the
   four once per item, and each call lands or is refused on its own
   ([ADR 67](../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md)).
-- **A reservation a batch's tag fired keeps the batch** (added 2026-11-01), on the record's
+- **A reservation a batch's tag fired keeps the batch**, on the record's
   `applied`, beside the template and `firedByTag`. It is what a batch sent again reads to find what
   it reserved the first time. The log never reads the id back.
-- **Every entry a batch's reservation goes on to write carries the batch** (added 2026-11-12),
-  read from the record's `applied`: `routed`, `delivery-failed`, `work-abandoned`,
+- **Every entry a batch's reservation goes on to write carries the batch**, read from the record's `applied`: `routed`, `delivery-failed`, `work-abandoned`,
   `delivery-cancelled`, and the `untagged` that gives the trigger tag back where the reservation
   never landed. A batch is then one thing in the log however long its deliveries took. Withdrawing
   what a batch filed, and putting it back, are gestures of their own and carry none.
-- **`tag` and `untag` say what they did** (added 2026-11-01): the item, whether anything changed,
+- **`tag` and `untag` say what they did**: the item, whether anything changed,
   and for `tag` the reservation it fired where it fired one. An absorbed tag or untag answers
   `changed: false`, so a caller never works it out from a read before and after.
 - **A delivery's entries are subject to the item**, not to the routing record the job names. Core
   resolves the one to the other, so reading an item's log still finds every attempt to deliver it.
 - **The log records arrival.** Capture time comes from the source, so the entry is the only record
   of when the pool actually received something.
-- **Failed attempts at work are logged; successful ones are not** (clarified 2026-08-11). Work
+- **Failed attempts at work are logged; successful ones are not**. Work
   that produces material appears in the log as that material — an artifact added, a delivery
   routed — and an entry beside it would record one event twice. A mirror write is the only success
   with no product, and the file it wrote is its trace.
@@ -1449,7 +1396,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - **State is never derived from the log.** It is a record read by a person tracing something;
   nothing is replayed or rebuilt from it, and nothing in the pool becomes unanswerable if it is
   cleared.
-- **A host may listen** (added 2026-09-20). The ports take an optional observer that core tells
+- **A host may listen**. The ports take an optional observer that core tells
   each action once the transaction that appended it has committed — never before, and never one
   that rolled back, so what the observer hears is exactly what the log holds. What it does with
   an action is the host's business; core keeps no log of its own beyond the store's, and never
@@ -1461,39 +1408,46 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 
 - Every intake path produces the same capture envelope regardless of origin, carrying a typed
   payload, the source, the source's own identifier, the capture time, and any tags the source
-  already knows about. **Source-supplied tags are attributed to that source** (decided
-  2026-08-04), so importing from an already-classified system does not lose its classification.
-- **A source is discovered, never declared** (decided 2026-08-08, tightened 2026-09-09). Any
-  source id is accepted at capture, and capturing under one is the whole of what brings it into
-  existence: the sources that exist are read back off the items themselves. Registration gated
-  nothing an open client could not spell, and refusing a capture for a paperwork reason is the
-  wrong trade for a tool whose first job is that capture always works. The accepted cost: a
+  already knows about. **Source-supplied tags are attributed to that source**, so importing from an already-classified system does not lose its classification.
+- **A source is discovered, never declared.** Any source id is accepted at capture, and capturing
+  under one is the whole of what brings it into existence: the sources that exist are read back off
+  the items themselves. Refusing a capture for a paperwork reason is the wrong trade for a tool whose first job is that capture always works. The accepted cost: a
   typo'd source id mints a parallel identity rather than being caught, which shows up in
   attribution.
+- **A relay holds nothing**
+  ([ADR 39](../adr/0039-a-relay-is-outside-notemap-and-reaches-v1-like-anything-else.md)). It
+  re-reads what it watches each poll — everything, or as far as the first page the pool already has,
+  where an upstream asks not to be read in full every time — and the pool's own dedup makes that
+  harmless, so it needs no job, no lease and no outbox. A failed poll is recovered by polling again.
+  Each relay logs through `@notemap/log` and the daemon's `[log]` table, since a poll on a timer is
+  read after the fact or not at all.
+- **A relay may read a tag foot as tags.** Only the trailing line of nothing but `#tag`s is read: a
+  `#tag` in the middle of a sentence is a word somebody wrote, and a line carrying anything that is
+  not a hashtag is prose. A hashtag runs from a letter or a digit to a letter or a digit, so `#v1.0`,
+  which the markdown kinds can write, is not read back. The relay does this before it captures; the
+  pool only ever sees tags.
 - **A source carries no policy yet, and the policy it will carry is the pool's**
-  ([ADR 43](../adr/0043-config-holds-what-an-install-is.md)). The registry that once declared
-  one lived in configuration and held `autoRequest`, which nothing read, so it went with the
-  other blocks a file could not usefully change. When enrichment exists, per-source policy lands
+  ([ADR 43](../adr/0043-config-holds-what-an-install-is.md)). When enrichment exists, per-source policy lands
   as pool state on the destinations' pattern — with the difference that matters: there is no
   create, because a surface attaching policy lists what has already captured.
-- **Every capture is identified twice: by its own id, and by its source's id for it**
-  (decided 2026-08-04). Both are unique, and they answer different questions. The capture id
+- **Every capture is identified twice: by its own id, and by its source's id for it**.
+  Both are unique, and they answer different questions. The capture id
   makes replay harmless for a client that captured while unreachable. The source identity makes
   re-reading harmless for a source that is read repeatedly — a watched folder, a polled inbox.
 - **A source that cannot remember an id does not supply one.** A client that captures offline
   mints its own id and replays it; a passive source has no capture moment at which to mint one
   and no memory across a restart, so it supplies only its source identity and core mints the
   id. Ids core mints are time-ordered UUIDv7s, and a client is encouraged to mint the same —
-  but any unique id is accepted, not validated for shape (clarified 2026-08-06), so nothing
+  but any unique id is accepted, not validated for shape, so nothing
   in the model may depend on ids sorting by time.
 - Submitting the same capture twice has no additional effect, whichever identity matches, and
   the caller is told which one did. **Resubmitting under an identity that already exists, with
-  content that differs, is refused** — for either identity (clarified 2026-08-04). A source
+  content that differs, is refused** — for either identity. A source
   identity is answered by its line's head, below. An external
   change must not rewrite pool history, and a client whose replay disagrees with what the pool
   holds must be told rather than silently ignored.
-- **A re-read answers to the source's word** (decided 2026-10-20,
-  [ADR 64](../adr/0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md)). A
+- **A re-read answers to the source's word**
+  ([ADR 64](../adr/0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md)). A
   capture matching an identity that a source already captured under resolves to the **head** of
   that identity's **line**, and is compared there. The line is the item holding the identity, the
   revisions made from it, and the continuation made when it diverged. The head is reached by
@@ -1517,7 +1471,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   does not share. The word is only ever compared, never drawn or delivered, so the assets it names
   are ids and nothing holds their bytes for it. One swept since is uploaded again by the source
   that names it, and compares the same.
-- **A divergence continues** (decided 2026-10-20). Notemap does not branch. A source told
+- **A divergence continues**. Notemap does not branch. A source told
   `source-item-diverged` captures afresh, under an identity of its own, naming the head it
   `continues`. The continuation becomes the line's head and is otherwise an ordinary capture: it
   starts unprocessed and processes nothing, and the trigger tags it arrives with stay behind, so
@@ -1534,87 +1488,81 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 
 ## Constraints
 
-- **TypeScript on Node, with pnpm workspaces** (decided 2026-08-02): core, adapters and each
+- **TypeScript on Node, with pnpm workspaces**: core, adapters and each
   host are separate packages, so the dependency direction of
   [ADR 8](../adr/0008-adapters-are-in-process-and-wired-by-the-host.md) is enforced by tooling.
   **Core is idiomatic TypeScript.** A Rust port is not foreclosed, but it
   is not paid for in advance and does not influence how the domain layer is written
-  (amended 2026-08-03, [ADR 5](../adr/0005-typescript-now-rust-later.md)). Explicit state
+  ([ADR 5](../adr/0005-typescript-now-rust-later.md)). Explicit state
   modelling and narrow ports stay, on their own merits: the spec's guarantees are stated as
   states, and a narrow port is what a test can substitute.
 - **Core takes no framework or runtime dependency.** No HTTP, no timers, no configuration
   sourcing, no filesystem or network access. Storage, mirroring, blob storage, the clock,
-  providers and destinations are all ports. *Amended 2026-08-11*: the media port is a **blob
-  store** — `put`, `open`, `verify`, `delete` and the path a blob is at — keyed by hash and
-  holding no names, because which assets exist is pool state
-  ([ADR 16](../adr/0016-the-asset-registry-is-pool-state.md)). *Amended 2026-10-09*: it also
-  lists what it holds, with when each blob was last put, for the reclaim
+  providers and destinations are all ports. The media port is a **blob store** — `put`, `open`,
+  `verify`, `delete` and the path a blob is at — keyed by hash and holding no names, because which
+  assets exist is pool state ([ADR 16](../adr/0016-the-asset-registry-is-pool-state.md)). It also
+  lists what it holds, with when each blob was last put and its **bytes**, for the reclaim
   ([ADR 58](../adr/0058-a-reclaim-walks-the-blob-store-and-a-naming-transaction-checks-its-blob.md)).
-  *Amended 2026-10-12*: a listed blob also carries its **bytes**, and the store and the mirror
-  writer each answer their own **footprint**, because how much a driver holds is a fact only its own
-  layout can be right about
+  The store and the mirror writer each answer their own **footprint**, because how much a driver
+  holds is a fact only its own layout can be right about
   ([ADR 60](../adr/0060-a-driver-answers-how-much-it-holds-and-the-host-owns-the-paths.md)). Where
-  any of them is, and how much room is left there, stay the host's. *Clarified 2026-08-04*: this is a rule about
+  any of them is, and how much room is left there, stay the host's. This is a rule about
   **reaching the outside world**, not a dependency count. Pure computational libraries — a
   schema validator, an id generator — are fine, and core carries `@types/node` so that runtime
   types such as `AbortSignal` are available. **`fs` is therefore importable and is avoided by
-  convention, not by tooling.** The seam is a design rule that review defends; it was never
+  convention, not by tooling.** The seam is a design rule that review defends; it is not
   worth a hand-rolled type to keep a compiler error.
 - **Core takes configuration as data but never sources it.** The host reads config and secrets;
-  core evaluates rules. *Clarified 2026-08-17*: a **destination is not configuration** and never
-  was, really — it is state a person creates, a record refers to and a rebuild restores, so it is
-  the pool's ([ADR 20](../adr/0020-destinations-are-pool-state.md)). *Narrowed 2026-09-09*: what
-  the host reads is what an **install** is — paths, addresses, cadences, limits, and the accounts
-  that carry a password ([ADR 43](../adr/0043-config-holds-what-an-install-is.md)). What it still
-  hands core beyond those is the retry policy, the sweep's grace, the trigger window, the capture
-  zone, and the **payload types**, which are core's own constant rather than anything a file
-  decides.
-- **Core is a primitive API** (decided 2026-08-03). It exposes operations and the facts needed
+  core evaluates rules. A **destination is not configuration**: it is state a person creates, a
+  record refers to and a rebuild restores, so it is the pool's
+  ([ADR 20](../adr/0020-destinations-are-pool-state.md)). What the host reads is what an
+  **install** is — paths, addresses, cadences, limits, and the accounts that carry a password
+  ([ADR 43](../adr/0043-config-holds-what-an-install-is.md)). What it hands core beyond those is
+  the retry policy, the sweep's grace, the trigger and undo windows, the capture zone, and the
+  **payload types** and **pool settings**, which are core's own constants rather than anything a
+  file decides.
+- **Core is a primitive API**. It exposes operations and the facts needed
   to decide on them; it does not impose interface policy. Confirmation prompts, warnings,
   batching and processing rituals belong to the host or client.
-- **Every operation that changes state returns a result that may be a refusal** (decided
-  2026-08-04), whether or not that particular operation has anything to refuse today. Uniformity
+- **Every operation that changes state returns a result that may be a refusal**, whether or not that particular operation has anything to refuse today. Uniformity
   is the point: a caller never has to remember which operations can say no, and an operation
   that gains a refusal later does not change shape. Reads are exempt — absence is absence.
 - **A refusal carries facts, never a sentence.** Core has no locale and no interface, so it
   reports what was wrong in structured terms — the payload type and the list that was accepted,
   the id that was not found — and the host renders that into a message or a status code.
-- **A timestamp is an instant, not a spelling** (decided 2026-08-06). `Timestamp` is RFC 3339
+- **A timestamp is an instant, not a spelling**. `Timestamp` is RFC 3339
   UTC, which admits more than one spelling of one instant, and a store is free to hand a
   timestamp back in its own canonical form. Timestamp equality is therefore instant equality —
   a replay is compared by what time it names, never by the string that names it — and nothing
   compares timestamps as text across the store boundary.
 - **Core is instantiated per pool, never global.** No module-level state, no ambient
   configuration, no singleton connection.
-- **A pool is disposed explicitly, by the host that built it** (decided 2026-08-06). Closing the
-  pool releases every port holding something open, and **only those ports declare `close()`**
-  (amended 2026-08-06): a clock and an id generator have nothing to release, and a method that
+- **A pool is disposed explicitly, by the host that built it**. Closing the pool releases every
+  port holding something open, and **only those ports declare `close()`**: a clock and an id generator have nothing to release, and a method that
   does nothing on most implementations is one a host learns to ignore. Which ports hold
   something open is core's to know — the host wires the ports and closes the pool, and closes
-  nothing else itself. **Closing twice is not an error** (amended 2026-08-18): a host sent the
+  nothing else itself. **Closing twice is not an error**: a host sent the
   same signal twice, or closing on an error path and again on the way out, is stating what it
   already stated, and a port that declares `close()` answers a repeat rather than throwing.
 - **The host wires adapters.** Core imports no adapter. Calls are in-process; there is no IPC.
 - Repository layout separates the domain, the adapters and the hosts.
-- **Core is storage-agnostic** (amended 2026-08-03,
-  [ADR 1](../adr/0001-pool-is-a-database.md)). It states what it requires of a store —
+- **Core is storage-agnostic**
+  ([ADR 1](../adr/0001-pool-is-a-database.md)). It states what it requires of a store —
   all-or-nothing application of a transaction core opens, ordered paginated reads asked for in
   domain terms, unique client-generated capture ids, monotonic `modified_at`,
   an asset registry whose references are counted and enforced, work whose subject may name a
-  purged item — and does not know which store answers. *Amended
-  2026-08-08*: **that includes the continuation.** A paginated read is continued from a
-  **position** — the sort-key fields of the last row handed out, in domain terms — rather than
-  from an opaque cursor the store minted, and `PageCursor` is gone
+  purged item — and does not know which store answers. **That includes the continuation.** A
+  paginated read is continued from a **position** — the sort-key fields of the last row handed
+  out, in domain terms — rather than from an opaque cursor the store minted
   ([ADR 14](../adr/0014-pagination-by-domain-position.md)). The one exception is sync's delta
   cursor, which stays opaque deliberately: it names a store-internal sequence, which is exactly
   what should not be stated in domain terms. SQLite is the
   default driver and the one that ships; another may be wanted for a platform or a hosting
-  arrangement that cannot use it. *Amended 2026-08-06*: core holds a transaction handle and
-  reads and writes inside it, so preconditions are ordinary reads rather than assertions
-  carried on a command. **Core still performs no I/O inside a transaction** — the store holds a
-  write lock for its duration — but that is now a convention review defends rather than a
-  structural impossibility, the same call already made for `fs`.
-- **Dispatch is a port of its own** (decided 2026-08-11). `WorkQueue` — claiming a job, extending
+  arrangement that cannot use it. Core holds a transaction handle and reads and writes inside it,
+  so preconditions are ordinary reads rather than assertions carried on a command. **Core performs
+  no I/O inside a transaction** — the store holds a write lock for its duration — but that is a
+  convention review defends rather than a structural impossibility, the same call made for `fs`.
+- **Dispatch is a port of its own**. `WorkQueue` — claiming a job, extending
   and releasing a lease, and the abandoned-work surface — is separate from `PoolStore`, because
   none of it touches item state. **Enqueue and resolve are not**, and cannot be: they live on the
   transaction handle because a mutation that committed with nothing recording the work it owes is
@@ -1624,31 +1572,30 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - **A pool lives on a local filesystem, never on a network share.** Concurrent hosts are made
   safe by leasing work, not by forbidding it. This is a limit of the SQLite driver, documented
   with it, rather than a requirement core places on storage.
-- The HTTP surface is versioned from the first commit. `/v1` may take breaking changes until the
-  first pool exists that would be upsetting to lose; from then on breaking changes mean a new
-  version and a changelog. The surface itself is specified in [http-v1.md](http-v1.md).
-- **No authentication in core**, which was written as "no authentication for now" on 2026-08-02
-  and meant both things while they were the same thing. They are not since 2026-08-31: the daemon
-  authenticates and core does not, gaining no user, no credential and no notion that a request has
-  an author ([ADR 27](../adr/0027-the-daemon-authenticates-and-core-does-not.md)).
+- The HTTP surface is versioned from the first commit. `/v1` may take breaking changes, every
+  client in this repository updated in the same change, until a client outside this repository
+  depends on it; from then on breaking changes mean a new version and a changelog. What a pool has
+  stored changes only by a migration that keeps it
+  ([ADR 81](../adr/0081-a-live-pool-changes-only-by-migration.md)). The surface itself is specified
+  in [http-v1.md](http-v1.md).
+- **No authentication in core.** The daemon authenticates and core does not, gaining no user, no
+  credential and no notion that a request has an author
+  ([ADR 27](../adr/0027-the-daemon-authenticates-and-core-does-not.md)).
 - Everything that leaves the pool carries identity and provenance, per
   [standards.md](../standards.md) — **where the destination writes it, and in that document's own
-  words wherever it does** (narrowed 2026-09-08). A
+  words wherever it does**. A
   markdown kind can be told to write no frontmatter, as a setting on the destination and as an
   argument on one capture, and a note written that way carries no id, no capture time and no
   `derived_from`. The pool still holds all of it, and the routing record still says where the note
   went; what is given up is the file being traceable on its own. Absent means none, so a
-  destination that never said writes none. **Tags are a second switch beside it** (added
-  2026-09-10), on the same terms. They are not provenance — `standards.md`'s vocabulary does not
-  name them — so where they go is a question about a vault's own conventions rather than about
-  traceability. *Amended 2026-09-21*: the switch is **`hashtags`**, a boolean, where it was a
-  three-way `frontmatter | hashtags | none`. On, the tags go as `#tag` at the foot of the note and
-  out of the block; off, they go among the frontmatter where there is one and nowhere where there
-  is not. The three-way could say `frontmatter` under a block that was switched off, which was
-  `none` under another name, and it could say `none` under a block that was on, which nobody had
-  asked for; a boolean beside the frontmatter switch has no setting that means nothing. A note
+  destination that never said writes none. **Tags are a second switch beside it**, on the same terms. They are not provenance —
+  `standards.md`'s vocabulary does not name them — so where they go is a question about a vault's
+  own conventions rather than about traceability. The switch is **`hashtags`**, a boolean. On, the
+  tags go as `#tag` at the foot of the note and out of the block; off, they go among the
+  frontmatter where there is one and nowhere where there is not. A boolean beside the frontmatter
+  switch has no setting that means nothing. A note
   carrying them in its body still carries none of them in a block it is also writing. **A trigger tag
-  goes with neither unless asked** (added 2026-09-21): it is the pool's record of why the item
+  goes with neither unless asked**: it is the pool's record of why the item
   went where it went rather than anything about the item, and it reads as noise in a vault that
   never heard of the template. Every tag under `route/` is left out, declared or not — the
   namespace is reserved for the purpose and a renderer knows tag names and no templates — and a
@@ -1668,8 +1615,8 @@ Recorded in full under [docs/adr/](../adr/). In brief:
   external edits expensive, and the cost falls on reading files back, not writing them. A
   lossless write-only mirror buys ownership without reconciliation. *Amended 2026-08-03*:
   SQLite is the first driver, not the decision; core is storage-agnostic and states its
-  requirements, including all-or-nothing application per domain operation. *Amended
-  2026-08-06*: core holds a transaction handle; preconditions are gone.
+  requirements, including all-or-nothing application per domain operation, through a transaction
+  handle core holds.
 - **[Core is a host-agnostic library](../adr/0002-core-is-a-host-agnostic-library.md)** — the
   daemon is one host, not the architecture. The seam is nearly free now and expensive later.
 - **[Clients hold an outbox; pools do not replicate](../adr/0003-clients-hold-an-outbox-pools-do-not-replicate.md)**
@@ -1679,8 +1626,7 @@ Recorded in full under [docs/adr/](../adr/). In brief:
   delete that silently doesn't is the worst property a delete can have.
 - **[TypeScript now, Rust later](../adr/0005-typescript-now-rust-later.md)** — iteration cost
   dominates while the model churns; Rust would exclude only JS hosts, and only as owners.
-  *Amended 2026-08-03*: the portability rules are dropped and core is written as idiomatic
-  TypeScript.
+  Core is written as idiomatic TypeScript, without portability rules.
 - **[Suggestions and artifacts](../adr/0006-enrichment-splits-into-suggestions-and-artifacts.md)**
   — only one of the two awaits a decision, and accepting must not discard provenance.
 - **[Enrichments declare their needs](../adr/0007-enrichment-steps-declare-their-needs.md)** — one
@@ -1690,14 +1636,13 @@ Recorded in full under [docs/adr/](../adr/). In brief:
   — direct calls, but the dependency points inward so core stays portable.
 - **[Versioned API, mutable until the first real pool](../adr/0009-versioned-api-mutable-until-first-real-pool.md)**
   — the freeze is triggered by a checkable event, not by a feeling.
+  [ADR 81](../adr/0081-a-live-pool-changes-only-by-migration.md) answers it for what a pool has
+  stored, which changes only by a migration that keeps it; `/v1` stays free until a client outside
+  this repository depends on it.
 - **[Feed and queue sort differently](../adr/0010-feed-and-queue-sort-differently.md)** — each
-  surface gets the order its job requires. *Its key clause is superseded by
-  [ADR 21](../adr/0021-an-item-is-editable-until-it-is-processed.md)*: both surfaces now sort by
-  capture time, and the queue's job is done by what it holds rather than by a second key.
-- **[In-place amendment of the head](../adr/0011-in-place-amendment-of-the-head.md)** — starting
-  a new thought ends the previous one; no timer. *Superseded by
-  [ADR 21](../adr/0021-an-item-is-editable-until-it-is-processed.md)*: what seals a capture is a
-  decision about that capture, not the arrival of an unrelated one.
+  surface's default order is the one its job requires. Both sort by capture time
+  ([ADR 21](../adr/0021-an-item-is-editable-until-it-is-processed.md)), and the queue's job is done
+  by what it holds rather than by a second key.
 - **[An append-only action log](../adr/0012-core-keeps-an-append-only-action-log.md)** — every
   mutation is recorded for tracing; state stays authoritative and nothing is ever derived from
   the log.
@@ -1721,9 +1666,8 @@ Recorded in full under [docs/adr/](../adr/). In brief:
 - **[Delivery is asynchronous, and retried only on
   evidence](../adr/0017-delivery-is-asynchronous-and-retried-on-evidence.md)** — most destinations
   are remote and unreachable for ordinary reasons, and a decision that evaporates because a server
-  was restarting is one the person must make again. One inline attempt keeps interactive feedback;
-  only a destination genuinely not reached becomes a job. Delivery is not idempotent, so an
-  automatic retry needs proof that nothing was delivered.
+  was restarting is one the person must make again. Delivery is not idempotent, so an automatic
+  retry needs proof that nothing was delivered.
 - **[Every decision that makes a delivery waits a short
   window](../adr/0069-every-decision-that-makes-a-delivery-waits-a-short-window.md)** — with one-tap
   template routes from the item there is no review left to stand in for one, and `undo` is honest
@@ -1737,15 +1681,16 @@ Recorded in full under [docs/adr/](../adr/). In brief:
   went](../adr/0019-a-destination-converts-and-the-delivery-records-what-went.md)** — one item goes
   to many destinations in many dialects, so amending the capture into any one of them is a dead
   end. The reshaping belongs to the delivery, which is already asynchronous and leased, and the
-  bytes that landed are recorded so provenance covers *what* and not only *where*. Not built.
+  bytes that landed are recorded so provenance covers *what* and not only *where*.
 - **[An item is editable until it is
   processed](../adr/0021-an-item-is-editable-until-it-is-processed.md)** — immutability is owed to
   the copy that left, so nothing but routing, archiving or being revised fixes a capture. A
   revision stops being a version of an item and becomes an ordinary capture holding a trace, which
-  removes the feed tie, the revision chain and the head rule together. Supersedes ADR 11 and ADR
-  10's key clause. *Its sealing clause is amended by
-  [ADR 53](../adr/0053-a-reservation-nothing-has-tried-does-not-seal-a-capture.md)*: a reservation
-  nothing has tried seals nothing, since nothing could have left.
+  removes the feed tie. Supersedes ADR 11 and ADR 10's key clause. *Its sealing clause is amended
+  by [ADR 53](../adr/0053-a-reservation-nothing-has-tried-does-not-seal-a-capture.md)*: a
+  reservation nothing has tried seals nothing, since nothing could have left.
+  [ADR 64](../adr/0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md) revises
+  only a line's head, so revisions form a chain and a line never forks.
 - **[The feed may be read by when each item was processed](../adr/0065-the-feed-may-be-read-by-when-each-item-was-processed.md)** — a reader's choice of
   key on the feed, beside capture time, which stays the default. It counts processing decisions
   alone and leaves out edits, classification, enrichment and deliveries landing, so it is not
@@ -1779,12 +1724,6 @@ Recorded in full under [docs/adr/](../adr/). In brief:
       destination ever wants a reference instead.
 - [ ] 2026-08-02 — Multiple pools per user, and multi-user operation. Nothing decided forecloses
       either; neither is designed.
-- [x] 2026-08-11 — Whether a unit of work is ever about something other than *an item*.
-      **Closed 2026-08-13**: it is. A delivery job is about a delivery, and a job's subject now says
-      what kind of thing it names ([ADR 18](../adr/0018-a-jobs-subject-names-what-it-is-about.md)).
-      The asset sweep, which prompted the question, is still not modelled as a job — but nothing in
-      the model stops it now, and whether a pool-wide unit of work wants a subject variant of its
-      own or no subject at all is the case that will say.
 - [ ] 2026-08-13 — What a destination names a file, when the domain has no title. A capture is an
       open-JSON payload and nothing in it is a title, so the filesystem destination derives from
       the first line of text and falls back to the item id. Serviceable for text, ugly for
@@ -1806,12 +1745,6 @@ Recorded in full under [docs/adr/](../adr/). In brief:
       kind. [ADR 12](../adr/0012-core-keeps-an-append-only-action-log.md) left it to be decided
       when the log's size becomes noticeable in practice. Nothing prunes it today, and the only
       way to shrink it is the clear operation, which is a decision rather than a policy.
-- [x] 2026-08-08, closed 2026-08-24 — How a revision is ordered against its original in the feed.
-      The question existed because a revision carried its original's capture time, so the two tied
-      and the tie had to be broken by the revision link; the driver answered it by denormalising
-      `root_id` and `revision_depth` into the feed key, which this spec never recorded. Both the
-      question and that answer are gone: a revision carries its own capture time and ties with
-      nothing, so `(created_at, id)` is a total order again and the chain columns come out.
 
 ---
 
@@ -1825,11 +1758,11 @@ Recorded in full under [docs/adr/](../adr/). In brief:
 - Editing a processed item appends a revision: an item with its own id, its own capture time of
   now and its own source identity, appearing at the newest end of the feed and in the queue, while
   the item it came from stays readable and unchanged where it was.
-- Editing an item a trigger tag has reserved, while the window is still open, changes it in place:
-  it stays out of the queue, and the delivery carries the edited words. The same edit once the
+- Editing an item routed or filed by a trigger tag, while the window is still open, changes it in
+  place: it stays out of the queue, and the delivery carries the edited words. The same edit once the
   delivery has been claimed, or after a first attempt failed, appends a revision.
-- Editing that same processed item a second time appends a second revision. Both name it, it names
-  both, and neither is treated as the current one.
+- Editing that same processed item a second time is refused as `not-head`, naming the revision,
+  which is what the next edit goes to.
 - An edit resent after a lost response answers with the revision it already made, and the pool
   holds one revision rather than two.
 - An item that has been routed no longer appears in the queue and still appears in the feed,
@@ -1862,8 +1795,8 @@ Recorded in full under [docs/adr/](../adr/). In brief:
   nothing until the undo window has closed; the delivery job then lands it with a pointer.
 - Cancelling inside the window removes the reservation and returns the item, and nothing reaches the
   destination; cancelling after it landed is refused as `not-pending`.
-- Routing to an unreachable destination leaves the record pending after its first attempt, and the
-  delivery job succeeds once the destination returns.
+- A delivery to a destination unreachable when its job runs leaves the record pending after that
+  first attempt, and the delivery job succeeds once the destination returns.
 - A destination that refuses a delivery abandons it on the first attempt, leaves no routing record,
   and returns the item to the queue.
 - A delivery abandoned after exhausting its retries removes its routing record, returns the item to

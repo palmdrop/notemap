@@ -99,16 +99,19 @@ Depends on Phases 1 and 2. The largest phase. If it does not fit one PR, it spli
 Depends on Phases 1 and 2. CONTEXT.md comes with core.md because most of the behaviour leaving
 the glossary lands in core.md.
 
-- [ ] core.md: the Phase 2 findings resolved and the dated asides taken out, as in Phase 3
-- [ ] CONTEXT.md is cut to each term's definition, its Avoid list, and a sentence of how it
-      relates to its neighbours. Behaviour moves to the spec that owns it. Where that spec already
-      says it, the CONTEXT.md copy goes. Where it does not, the sentence moves.
-- [ ] No term is dropped or renamed. Definitions change only where they described a replaced
-      design.
-- [ ] Opus side-by-side review, as in Phase 3, for both files
-- [ ] Verify: `pnpm check` green; core.md's baseline line deleted; every term in the old
-      CONTEXT.md is still defined
-- [ ] `git commit`, PR
+- [x] core.md rewritten by an Opus agent from the review's findings; an Opus side-by-side review
+      found no current behaviour dropped and five smaller points, all fixed, among them a false
+      "Not built" on ADR 19's entry _(2026-12-14)_
+- [x] CONTEXT.md trimmed by an Opus agent, 851 lines to 747. A behavioural sentence went only where
+      a spec states it. Three moved into core.md (a relay holds nothing, the tag foot, enrichments
+      unordered). Three stay, because the spec that owns them is on another branch: the Raycast
+      draft (client.md), an access token's digest and a session's expiry (security.md).
+      _(2026-12-14)_
+- [x] No term is dropped or renamed. An Opus side-by-side review found one sub-term (**undrained**)
+      and three definitions cut too far or wrong, all restored _(2026-12-14)_
+- [x] Three code findings went to the audit _(2026-12-14)_
+- [x] Verify: `pnpm check` green; core.md's baseline line deleted _(2026-12-14)_
+- [x] `git commit`, PR _(2026-12-14)_
 
 ### Phase 5: http-v1.md and client.md
 
