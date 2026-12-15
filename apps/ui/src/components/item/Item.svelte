@@ -244,7 +244,7 @@
         {#if editing !== undefined}
           <Edit {editing} fills={framing} />
         {:else}
-          <Payload {item} whole />
+          <Payload {item} whole linked />
         {/if}
       </div>
 

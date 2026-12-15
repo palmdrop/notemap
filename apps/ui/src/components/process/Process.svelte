@@ -250,7 +250,7 @@
           attachments={decision.attachments}
           ruled={decision.shownWords !== ""}
         />
-        <Unfurls text={decision.shownWords} />
+        <Unfurls text={decision.shownWords} linked />
       </div>
       <!-- Discard and Manual at the foot of the item, level with Route at
            the foot of the steps. -->

@@ -2472,6 +2472,31 @@ test("Cancel while the pool retries calls the route off and stays on the routed 
   expect(screen.getByRole("status").textContent).toContain("Routing cancelled");
 });
 
+test("the item's link preview is a link beside the steps", async () => {
+  viewport(1024);
+  pool((request) => {
+    switch (routeOf(request)) {
+      case "GET /v1/settings":
+        return json(200, { values: [{ name: "unfurl", value: true }] });
+      case "GET /v1/unfurl":
+        return json(200, {
+          url: "https://a.example/post",
+          reached: true,
+          title: "A post",
+        });
+      default:
+        return json(200, { values: [] });
+    }
+  });
+  await client.settings.load();
+
+  drawAbout({ text: "read https://a.example/post" });
+
+  const preview = (await screen.findByText("A post")).closest("a");
+  expect(preview?.getAttribute("href")).toBe("https://a.example/post");
+  expect(preview?.getAttribute("target")).toBe("_blank");
+});
+
 test("offers nothing once the window has closed, while the delivery is attempted", async () => {
   routedPending(1_200);
   await client.item("one");

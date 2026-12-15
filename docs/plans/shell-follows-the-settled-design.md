@@ -82,19 +82,19 @@ Depends on nothing. Both are in `components/process/`.
 
 Depends on nothing.
 
-- [ ] **A link preview is a link on the item and the route page, and not on a row**
+- [x] **A link preview is a link on the item and the route page, and not on a row**
       (`components/unfurl/Unfurl.svelte:83-84`): the surface that draws it says which. It follows
-      only `http`/`https`, as every link in a capture does.
-- [ ] **`copied` is said on the status line and not kept**: it shows as the line's passing message
+      only `http`/`https`, as every link in a capture does. _(2026-12-15)_
+- [x] **`copied` is said on the status line and not kept**: it shows as the line's passing message
       and does not enter the session's notices (`lib/command/item.ts:42`, `lib/refused.ts:107`).
       `lib/notices.svelte.ts` has no notion of a notice that is not kept, so one is added there
-      rather than special-cased in the line.
-- [ ] Spec: `shell.md`, under Content (the unfurl block) and under the status line and notices
-- [ ] Tests:
+      rather than special-cased in the line. _(2026-12-15)_
+- [x] Spec: `shell.md`, under Content (the unfurl block) and under the status line and notices _(2026-12-15)_
+- [x] Tests:
   - the preview is an anchor on the item and route page, and none on a row;
-  - copying shows `copied` on the line, and the notices panel does not list it.
-- [ ] Verify: `pnpm --filter @notemap/ui test` green; each new test fails with its change reverted
-- [ ] `git commit`
+  - copying shows `copied` on the line, and the notices panel does not list it. _(2026-12-15)_
+- [x] Verify: `pnpm --filter @notemap/ui test` green; each new test fails with its change reverted _(2026-12-15)_
+- [x] `git commit` _(2026-12-15)_
 
 ### Closing
 
@@ -120,6 +120,10 @@ Depends on nothing.
 - **A link preview on the item page and the double tap that edits the words.** The preview sits
   under the words. If a tap on it competes with the edit gesture on a phone, the link wins only on
   the preview itself. Settle this in the browser on staging before the test is written.
+  _Resolved 2026-12-15 from the code, not yet on a phone: the double tap's handler (`doubled` in
+  `lib/pick.ts`) already passes over a press inside an anchor, as it does for a link in the words,
+  so a double tap on the preview is the link's and one elsewhere on the words still edits. Tested
+  in jsdom; the staging check on a phone has not been made._
 - **What counts as typed in a how step.** A how step can hold a mix of fields. Next is drawn if
   any field is typed. If that reads wrong in use, raise it rather than guess further.
 

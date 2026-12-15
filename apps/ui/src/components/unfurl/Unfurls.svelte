@@ -7,9 +7,10 @@
 
   /**
    * What each link in `text` points at, while the pool setting says to read it
-   * and the pool answers.
+   * and the pool answers. Each is a link where the surface says so; on a row a
+   * press opens the item, as a press anywhere on it does.
    */
-  let { text }: { text: string } = $props();
+  let { text, linked = false }: { text: string; linked?: boolean } = $props();
 
   const settings = client.settings.all;
   const pool = reachable();
@@ -23,7 +24,7 @@
 {#if urls.length > 0}
   <div class="flex flex-col">
     {#each urls as url (url)}
-      <Unfurl {url} />
+      <Unfurl {url} {linked} />
     {/each}
   </div>
 {/if}

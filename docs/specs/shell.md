@@ -271,7 +271,9 @@ goes wrong while they are open is seen as it arrives.
 
 **Every notice goes on its own, and none is dismissed.** A success is a glance and leaves after
 four seconds; one that offers something, and anything that went wrong, after ten. Nothing has to be
-cleared, because nothing is lost by going: the notices read back every notice of the session.
+cleared, because nothing is lost by going: the notices read back every notice of the session but
+one. **`copied` is said on the line and not kept**: it passes as any success does, and the notices
+do not read it back, there being nothing in it to go back to.
 **Nothing leaves while the pointer is over the line or focus is inside it**, so nothing vanishes
 under somebody's hand; let go, everything lingers again from the start. A notice rises into the
 line as it arrives.
@@ -645,8 +647,10 @@ shell's links otherwise read as text until pointed at.
 ([ADR 51](../adr/0051-an-unfurl-is-the-daemons-and-is-not-enrichment.md)): under a note, one block
 per distinct followable link, in the order written — a box of the box grey, the page's picture in a
 square at its left, then its title in bold, two lines of its description, and its site name (or the
-host). **The block is not a link**: the address in the words is, and a press on a row opens the
-item, as a press anywhere on it does. It is an **unfurl**, read by the daemon, never by the browser;
+host). **On the item and the route page the block is a link** to the address, opened apart from the
+app and followed only where it is `http` or `https`, as every link in a capture is; a double tap on
+it is the link's, and edits nothing. **On a row it is not a link**: the address in the words is, and
+a press on the block is the row's, as a press anywhere on it is. It is an **unfurl**, read by the daemon, never by the browser;
 only the picture is fetched by the browser, from wherever `og:image` points, on the rule a
 capture's own image already follows, and with no referrer. It is **automatic, everywhere a note's
 links appear** — the rows on the queue and the feed, the item, and the route page. **The picture's

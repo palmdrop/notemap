@@ -14,10 +14,13 @@
     item,
     terms = [],
     whole = false,
+    linked = false,
   }: {
     item: Item;
     /** Drawn whole, never cut: the item's own view. */
     whole?: boolean;
+    /** Its link previews are links, as they are not on a row. */
+    linked?: boolean;
     /** The terms the surface is searched by, highlighted in the words. */
     terms?: readonly string[];
   } = $props();
@@ -39,7 +42,7 @@
 <AttachedLines {attachments} ruled={text !== ""} />
 
 {#if text !== ""}
-  <Unfurls {text} />
+  <Unfurls {text} {linked} />
 {:else if attachments.length === 0}
   <!-- Nothing this shell knows how to draw, which is said by name rather than hidden. -->
   <Figure label={item.payload.type} />

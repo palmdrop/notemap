@@ -6,6 +6,7 @@ import { anItem, json, refusal, routeOf } from "@notemap/client/testing";
 import { client, pool } from "$testing/pool";
 import { published } from "$lib/command/stack.svelte";
 import { firings } from "$lib/firings.svelte";
+import { copy } from "$lib/command/item";
 import { clearDraft, heldFiles, readDraft } from "$lib/draft";
 import { notices } from "$lib/notices.svelte";
 import { tallying } from "$lib/tallies";
@@ -283,6 +284,57 @@ test("a refusal is said as a notice, and the outbox lets it go", async () => {
 
   const panel = await opened();
   expect(panel.textContent).toContain("discard refused");
+});
+
+/** What the browser hands a secure context, which jsdom has none of. */
+function clipboard(): void {
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: vi.fn(() => Promise.resolve()) },
+  });
+}
+
+test("copying is said on the line, and the panel does not keep it", async () => {
+  pool(quiet);
+  clipboard();
+  render(StatusLine);
+
+  await copy(anItem("one"));
+
+  expect((await screen.findByRole("status")).textContent).toContain("copied");
+  const panel = await opened();
+  expect(panel.textContent).not.toContain("copied");
+  Reflect.deleteProperty(navigator, "clipboard");
+});
+
+test("copying a refused capture is said on the line, and the panel does not keep it", async () => {
+  pool((request) =>
+    routeOf(request) === "POST /v1/captures"
+      ? refusal(422, "payload-invalid")
+      : quiet(),
+  );
+  clipboard();
+  render(StatusLine);
+
+  await client.capture({ channel: "web-manual", text: "a thought" });
+  await client.drain();
+  await screen.findByRole("alert");
+
+  const panel = await opened();
+  const held = within(panel).getByRole("list", { name: "refused" });
+  await fireEvent.click(within(held).getByRole("button", { name: "copy" }));
+
+  await vi.waitFor(() => {
+    expect(
+      screen
+        .getAllByRole("status")
+        .some((one) => one.textContent.includes("copied")),
+    ).toBe(true);
+  });
+  expect(
+    within(panel).getByRole("list", { name: "said" }).textContent,
+  ).not.toContain("copied");
+  Reflect.deleteProperty(navigator, "clipboard");
 });
 
 /** Its outbox entry is the only copy of what was written. */
