@@ -108,7 +108,8 @@ was going.
 **The batch's Tag sheet** holds the tags the selected rows carry, the most carried first, in the
 order it opened with. A tag taken goes on every selected row; its `×` takes it off every one. A tag
 on only some of them is drawn dashed and says how many (`2/5`), and pressing it puts it on the rest.
-Trigger tags are neither drawn nor offered there: the batch's Route is where they are.
+No tag under `route/` is drawn or offered there, claimed by a template or not: the batch's Route
+is where trigger tags are.
 
 **A trigger tag that filed an item cannot be taken off** while what it filed still stands
 ([core.md](../core.md#classification)). The chooser draws it so: `RoutingSummary.templates` names,
@@ -183,7 +184,7 @@ says nothing more: where it filed is on the routing line.
 
 - A tag a template declared is drawn as the route icon and its name wherever it is drawn, with the
   template's name beside it in the offer; a tag under `route/` that no template claims is drawn like
-  any other.
+  any other, except in the batch's Tag sheet, which draws none.
 - A trigger tag whose template cannot route reaches the person as a refusal, and the item is left
   carrying neither the tag nor a pending record.
 - The tag field offers what the pool already carries, offers a tag used a moment ago without a

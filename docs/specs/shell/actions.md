@@ -23,7 +23,7 @@ What an item offers falls in two groups.
 
 **The decisions**: **Route**, **Manual** and **Discard**. Route opens the quick route
 ([routing](routing.md#the-quick-route)), whose More options leads to the route page. Manual and
-Discard need no destination and act at once. **Undiscard** stands beside them on a discarded item:
+Discard need no destination and act at once. **Undiscard** is offered on a discarded item instead:
 not processing — it puts the item back rather than sending it away.
 
 **Working with the item**: **Edit**, **Copy**, **Follow link**, and **Open** on a row or
@@ -121,7 +121,7 @@ may have no row on screen to draw a failure beneath, which is why discarding and
 speak there, and why a failed `copy` and a failed `undiscard` do too.
 
 **The bindings are not configurable, and are printed only in a wide window's tooltips**, beside the
-button that has one. A page for changing them, and a palette that lists every command a surface
+button that has one, and in the capture box as `Ctrl+Enter`. A page for changing them, and a palette that lists every command a surface
 published, are both the same seam read a second way — neither exists.
 
 #### One way out of the queue
@@ -130,13 +130,13 @@ published, are both the same seam read a second way — neither exists.
 with several answers: *this item is finished with, and here is what became of it*. The answers
 that need no destination, Manual and Discard, are taken at once; the one that does, routing, is
 the quick route's, and the route page's behind it ([routing](routing.md#the-process-surface)).
-Wherever an item's actions are drawn, the three are drawn together.
+Where an unprocessed item's actions are drawn in full — the item's bar, and the queue row's
+hover — the three are drawn together.
 
-**Edit, Copy and Open do not fold in.** None of them is a way out of the queue, and putting them
-behind Route would make the word mean *do something with this*, which is not a decision anybody
-makes. On the item's own surface they are in the ⋯ menu, apart from the bar.
+**Edit, Copy and Open do not fold in.** None of them is a way out of the queue. On the item's own surface they are in the ⋯ menu, apart from the bar.
 
-**Undiscard stays apart from the decisions**, in the discarded item's own box and on `u`.
+**Undiscard stays apart from the decisions**, in the discarded item's own box and on `u`, and in a batch's bar beside Discard, Tag
+and Route.
 Processing is what sends an item away; undiscarding brings it back, and a door that means both
 means neither.
 
@@ -232,7 +232,7 @@ go as asked, counted from the rows this shell holds:
 - how many the template already filed, or that are already discarded, which are left as they are;
 - how many are already processed, which a template files again.
 
-Back sends nothing and keeps the marks. Sending leaves the mode. An ordinary tag, an untag and an
+Back sends nothing and keeps the marks. **Route**, or **Discard**, sends and leaves the mode. An ordinary tag, an untag and an
 undiscard are sent at once, since each is undone the way it was done.
 
 **A batch is one operation**, so it waits in the outbox like any other while the pool is out of
@@ -256,5 +256,3 @@ notice opens the log read by that batch**, where what it counts is named
   on what the line says — and the line holds one such offer however many rows were discarded.
 - `manual` is taken once: an item whose routing summary names the person draws Manual disabled,
   with the reason it cannot be taken, wherever a row offers it, and its own bar does not draw it.
-- A row being edited offers Attach, Cancel and Save in its foot, the item's editing bar; no key
-  reaches a decision, `enter` included, and its tags stay taken on and off.

@@ -37,7 +37,7 @@ app shares, the page behaves as [Installed on a phone](../shell.md#installed-on-
 the field, `Write, or attach…`, then Attach, the tags, `Ctrl+Enter`, and a filled **Capture**, the
 field and the controls on the rows' words column (`--spacing-words`), and **in the time column the
 time it would be stamped with now**, so the box reads as the row it is about to be. `mod+⏎`
-captures from the field. While an item is open beside the list, the list draws no box.
+captures from the field.
 
 **At every width, a capture says where it landed**, since the queue reads oldest first by default
 and a new one lands out of sight: `Captured, at the end of the queue` (or `at the top`, read
@@ -67,7 +67,7 @@ taken on arrival would type `f`, `n` and `j` into the box instead of doing what 
 **The box is selected the way a row is**. It is the head of the queue, and one thing is selected at
 a time, the box or a row: anything in the box taking the focus selects it and lets go of the
 selected row, which slides out if it was held. **Nothing marks it selected**: the caret in the field
-says where the keys go, and a heavier rule said it twice. `esc` in the field leaves the field and
+says where the keys go. `esc` in the field leaves the field and
 keeps the box selected, so the keys reach it: `t` opens its tag chooser, `enter` or `e` goes back
 into the field, `mod+⏎` commits it, `j` goes down to the first row, and `esc` again lets go of it.
 `k` on the first row comes back up into the field. So the box is walked as the row above the first,
@@ -162,8 +162,8 @@ attachment of its own, named by its filename alone — two files of one name fro
 as two attachments of one name. What is **hidden** inside a folder (a name starting `.`) is left
 out, a hidden folder counting once; a hidden file or folder dropped by name is taken. While the
 walk runs the overlay says `reading` and the folder's name. **A walk stops at 500 files** and
-attaches nothing, saying so on the status line, so a folder dropped by accident is never read,
-nor even listed, whole. A file that cannot be read is named on the status line, and nothing of
+attaches nothing, saying so in a notice, so a folder dropped by accident is never read,
+nor even listed, whole. A file that cannot be read is named in a notice, and nothing of
 that drop is attached.
 
 **What is many or large asks first.** Up to three files, together under 25 MB, attach at once; any
@@ -175,8 +175,8 @@ quotes. Its ways are **Cancel** and **Attach**, **Cancel** taking the focus, sin
 about may have arrived by accident. `esc`, the backdrop and **Cancel** attach nothing. A paste is
 asked about the same way. One arrival is settled at a time: a drop made while a folder is being
 read waits its turn. Where what would take the files closed while they were asked about, nothing is
-attached and the status line says so. Where nothing is asked, the hidden files a folder left out
-are said on the status line.
+attached and a notice says so. Where nothing is asked, the hidden files a folder left out are
+said in a notice.
 
 What arrives goes the way Attach goes: each file the pool would refuse is refused by name in the
 same place, and the rest slide in where Attach would have put them. **The box is brought into
