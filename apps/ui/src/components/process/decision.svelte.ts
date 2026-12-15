@@ -36,6 +36,21 @@ export const LINE_FIELD = "path";
 /** Where a folder mode is carried, which core writes and no adapter names. */
 const FOLDER_MODE = "folder";
 
+/** What a decision held, as `Decision.hold` takes it. */
+export type Held = {
+  readonly applied: RoutingTemplate | undefined;
+  readonly resolved: ResolvedRoutingTemplate | undefined;
+  readonly chosen: string | undefined;
+  readonly described: DestinationDescription | undefined;
+  readonly capability: string | undefined;
+  readonly args: Record<string, string>;
+  readonly places: readonly RememberedPlace[];
+  readonly forecast: "create" | "append" | undefined;
+  readonly placing: boolean;
+  readonly before:
+    { capability: string; args: Record<string, string> } | undefined;
+};
+
 /**
  * A route being decided on the route page: where it goes, by which template
  * if any, what it does there and with which arguments, and the words it
@@ -487,6 +502,36 @@ export class Decision {
     this.forecast = undefined;
     this.opened.place = true;
     this.placing = true;
+  }
+
+  /** Everything `release` lets go of, for `restore` to give back. */
+  hold(): Held {
+    return {
+      applied: this.applied,
+      resolved: this.resolved,
+      chosen: this.chosen,
+      described: this.described,
+      capability: this.capability,
+      args: $state.snapshot(this.args),
+      places: this.places,
+      forecast: this.forecast,
+      placing: this.placing,
+      before: $state.snapshot(this.before),
+    };
+  }
+
+  restore(held: Held): void {
+    this.applied = held.applied;
+    this.resolved = held.resolved;
+    this.chosen = held.chosen;
+    this.described = held.described;
+    this.capability = held.capability;
+    this.args = held.args;
+    this.places = held.places;
+    this.forecast = held.forecast;
+    this.placing = held.placing;
+    this.before = held.before;
+    this.said = "";
   }
 
   /** Nothing chosen, nothing applied: the decision as the surface opened it. */

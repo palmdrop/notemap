@@ -2375,6 +2375,103 @@ function routedPending(after: number) {
   });
 }
 
+/** A pending record the shell routed with a folder, which the pool cancels when asked. */
+function routingToDrafts() {
+  let cancelled = false;
+  const record = {
+    id: "u",
+    item: "one",
+    at: "2026-09-03T10:00:00.000Z",
+    until: new Date(Date.now() + 60_000).toISOString(),
+    state: "pending",
+    target: {
+      kind: "destination",
+      destination: VAULT,
+      capability: "create",
+      arguments: { directory: "drafts" },
+    },
+  };
+  return pool((request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/destinations") {
+      return json(200, { values: [aDestination()] });
+    }
+    if (route.endsWith("/description")) {
+      return json(200, { kind: "described", capabilities: [CREATE] });
+    }
+    if (route === "GET /v1/items/one") return json(200, aCapture());
+    if (route === "POST /v1/items/one/route") return json(200, record);
+    if (route === "GET /v1/items/one/routing") {
+      return json(200, { values: cancelled ? [] : [record] });
+    }
+    if (route === "POST /v1/routing/u/cancel") {
+      cancelled = true;
+      return new Response(null, { status: 204 });
+    }
+    return json(404, { error: { code: "unknown-route" } });
+  });
+}
+
+/** What the check reads back, fact by fact. */
+const checked = () =>
+  [...document.querySelectorAll("[data-step=check] [data-fact]")].map((one) =>
+    one.textContent.replace(/\s+/g, " ").trim(),
+  );
+
+test("Cancel inside the window goes back to the check with every fact as it was, and Route sends again", async () => {
+  viewport(390);
+  const transport = routingToDrafts();
+  await client.item("one");
+
+  draw();
+  await choose("Vault");
+  await vi.waitFor(() => expect(onScreen()).toEqual(["place"]));
+  await fireEvent.input(await described(), { target: { value: "drafts" } });
+  await fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(onScreen()).toEqual(["check"]);
+  const before = checked();
+  expect(before.join(" ")).toContain("drafts");
+
+  await commit();
+  expect(await screen.findByText("and then")).toBeDefined();
+
+  await fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+  await vi.waitFor(() => expect(onScreen()).toEqual(["check"]));
+  expect(asked()).toContain("POST /v1/routing/u/cancel");
+  expect(screen.queryByText("and then")).toBeNull();
+  expect(checked()).toEqual(before);
+
+  await commit();
+  await vi.waitFor(() =>
+    expect(
+      sentTo(transport).filter(
+        (request) => routeOf(request) === "POST /v1/items/one/route",
+      ),
+    ).toHaveLength(2),
+  );
+  viewport(1024);
+});
+
+test("Cancel while the pool retries calls the route off and stays on the routed state", async () => {
+  routedPending(-1_000);
+  await client.item("one");
+
+  draw();
+  await choose(/Vault/);
+  await commit();
+  await vi.waitFor(() =>
+    expect(firings.open.map((one) => one.record)).toEqual(["u"]),
+  );
+  firings.retrying("u");
+
+  await fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+  await vi.waitFor(() => expect(firings.open).toHaveLength(0));
+
+  expect(screen.getByText("and then")).toBeDefined();
+  expect(screen.queryByText(/Sending to Vault/)).toBeNull();
+  expect(screen.getByRole("status").textContent).toContain("Routing cancelled");
+});
+
 test("offers nothing once the window has closed, while the delivery is attempted", async () => {
   routedPending(1_200);
   await client.item("one");

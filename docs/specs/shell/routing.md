@@ -124,7 +124,15 @@ preview, **as it will be written**, with **Edit** under it for the words this ro
 row saying where the route stands (in its window with the seconds to cancel, sending, waiting for
 the destination, delivered, or rejected in the destination's words), and **and then**: Route it
 somewhere else too, Save this as a template (for a route made by hand), Open the item. When wide,
-the item's Discard and Manual go. The bar is **Cancel** while the window is open or the pool is retrying, and **Next item**.
+the item's Discard and Manual go. The bar is **Cancel** while the window is open or the pool is
+retrying, and **Next item**. **Cancel inside the window goes back into the steps**: it calls the
+route off and returns to the check holding the decision as it was sent, every fact as it stood, so
+it can be changed and routed again; `cancel` beside the item's line when wide does the same while the
+routed state stands. Once the window has closed and the pool is retrying, the decision has reached
+the pool and there is no step to go back to: Cancel calls the route off, and the routed state stays,
+its state row saying `Routing cancelled`. Only a route made on this page, its routed state still
+drawn, goes back into the steps; one made on the quick route or by a trigger tag is cancelled where
+it is said, and Route it somewhere else too lets go of the decision it sent.
 The steps are not entries in history, so back after routing leaves for where the route began. **×
 does the same**: it goes back to where the route began rather than pushing the queue, and Next item
 replaces the routed page in history; opened at its address, × replaces it with the queue. Nothing

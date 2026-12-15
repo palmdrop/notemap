@@ -54,18 +54,27 @@ Depends on nothing. Both are in `components/process/`.
       how step holding a typed field; a step only picked from draws none
       (`Process.svelte:335-385`, `steps.svelte.ts`). The steps already know each field's kind;
       what makes a how step "typed" is decided from that, not from the step's name.
-- [ ] **Cancel inside the window goes back into the steps**: Cancel on the routed state, while the
+      _Stopped 2026-12-15: a how step never holds a typed field. `Decision.isHow` takes only a
+      field with `options` (an enum or a flag), and output and action are segmented rows, so by
+      the rule every how step draws no Next and has to move on as it is picked. A how step can
+      hold several picked rows at once (output, action, shape), each with its default already
+      drawn as picked; which pick moves it on is not settled. Nor is a place step with no line
+      whose only field is picked from (an offered-only browse, an enum's rows)._
+- [x] **Cancel inside the window goes back into the steps**: Cancel on the routed state, while the
       window is open, calls the route off and returns to the check with the decision intact, so it
       can be changed and routed again (`Process.svelte:323`, `process/sending.svelte.ts`
       `takeBack`). This also removes the audit's bug where the state row fell through to `Sending
-      to X` after Cancel (`sending.svelte.ts:136-139`).
-- [ ] Cancel offered while the pool retries (after the window) still only calls the route off: the
-      decision has reached the pool and there is no step to go back to.
-- [ ] Spec: `routing.md`, the bar on each step and what Cancel does
+      to X` after Cancel (`sending.svelte.ts:136-139`). _(2026-12-15)_
+- [x] Cancel offered while the pool retries (after the window) still only calls the route off: the
+      decision has reached the pool and there is no step to go back to. Its state row then says
+      `Routing cancelled` rather than falling through to `Sending to X`. _(2026-12-15)_
+- [ ] Spec: `routing.md`, the bar on each step and what Cancel does _(what Cancel does
+      2026-12-15; the bar on each step waits on Next)_
 - [ ] Tests:
   - a picked-only step draws no Next, and a typed one does;
   - Cancel in the window lands on the check with every fact as it was, and Route sends again;
   - Cancel while retrying stays on the routed state.
+  _(the two Cancel tests 2026-12-15; the Next test waits on Next)_
 - [ ] Verify: `pnpm --filter @notemap/ui test` green; each new test fails with its change reverted
 - [ ] `git commit`
 
@@ -104,6 +113,10 @@ Depends on nothing.
   goes back into the steps. Elsewhere Cancel calls it off as it does now. Fallback, if the page
   cannot tell where a route was made: Cancel goes back into the steps only while the page holds
   the decision it sent.
+  _Resolved 2026-12-15 from the code: the route page offers Cancel only for the route it made
+  itself (`Sending.#made`), and goes back into the steps only while its routed state for that
+  route is drawn, which holds the decision as it was sent. Route it somewhere else too lets go of
+  it._
 - **A link preview on the item page and the double tap that edits the words.** The preview sits
   under the words. If a tap on it competes with the edit gesture on a phone, the link wins only on
   the preview itself. Settle this in the browser on staging before the test is written.
