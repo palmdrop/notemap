@@ -12,6 +12,14 @@ export type Problem = {
 export type Known = { readonly file: string; readonly rule: string };
 
 export const BASELINE: readonly Known[] = [
+  { file: "docs/specs/cli.md", rule: "spec-dated-aside" },
+  { file: "docs/specs/client.md", rule: "spec-dated-aside" },
+  { file: "docs/specs/core.md", rule: "spec-dated-aside" },
+  { file: "docs/specs/http-v1.md", rule: "spec-dated-aside" },
+  { file: "docs/specs/mirror.md", rule: "spec-dated-aside" },
+  { file: "docs/specs/security.md", rule: "spec-dated-aside" },
+  { file: "docs/specs/shell.md", rule: "spec-dated-aside" },
+  { file: "docs/specs/sync.md", rule: "spec-dated-aside" },
   {
     file: "docs/reviews/editing-and-classification-2026-08-17.md",
     rule: "review-partial-fully-answered",
@@ -205,17 +213,36 @@ export function checkPlacement(
   return [];
 }
 
+/** The prose where a date is history: outside code, the header, Prior decisions and Open questions. */
+function datedProse(text: string): string {
+  return prose(text)
+    .replace(
+      /^## (?:Prior decisions|Open questions)\b[\s\S]*?(?=^## |(?![\s\S]))/gm,
+      "",
+    )
+    .replace(/`[^`\n]*`/g, "")
+    .replace(/^\*\*(?:Last updated|Date)\*\*:.*$/gm, "");
+}
+
 export function checkSpec(file: string, text: string): Problem[] {
-  if (!/^(\*\*Shipped\*\*:|\*\*Shipped:\*\*|Shipped:)/m.test(prose(text)))
-    return [];
-  return [
-    {
+  const problems: Problem[] = [];
+  if (/^(\*\*Shipped\*\*:|\*\*Shipped:\*\*|Shipped:)/m.test(prose(text))) {
+    problems.push({
       file,
       rule: "spec-shipped-list",
       message:
         "a spec describes the system as it is; what shipped is git history, not a Shipped list",
-    },
-  ];
+    });
+  }
+  const dates = datedProse(text).match(/\b20\d\d-\d\d-\d\d\b/g)?.length ?? 0;
+  if (dates > 0) {
+    problems.push({
+      file,
+      rule: "spec-dated-aside",
+      message: `${dates} date${dates === 1 ? "" : "s"} in the prose; a spec states the design as it is, undated, and a fact that needs a date names a release`,
+    });
+  }
+  return problems;
 }
 
 /** Every package has a row in AGENTS.md's map, and every row names a package and a file that exist. */
@@ -301,11 +328,43 @@ function expandBraces(path: string): string[] {
     .flatMap((part) => expandBraces(path.replace(group[0], part.trim())));
 }
 
+/** A heading's anchor as GitHub writes it: markup dropped, lowercased, punctuation gone, each space a hyphen. */
+function slug(heading: string): string {
+  return heading
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/<[^>]+>/g, "")
+    .replace(/[*`]/g, "")
+    .replace(/(^|[^\p{L}\p{N}])_+|_+(?=[^\p{L}\p{N}_]|$)/gu, "$1")
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\p{M}\p{Pc} -]/gu, "")
+    .replace(/ /g, "-");
+}
+
+/** Every anchor a markdown file offers: its headings, numbered as GitHub numbers repeats, and any `id` or `name` set by hand. */
+export function anchorsOf(text: string): Set<string> {
+  const anchors = new Set<string>();
+  const seen = new Map<string, number>();
+  for (const match of prose(text).matchAll(
+    /^#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$/gm,
+  )) {
+    const base = slug(match[1]!);
+    const count = seen.get(base) ?? 0;
+    seen.set(base, count + 1);
+    anchors.add(count === 0 ? base : `${base}-${count}`);
+  }
+  for (const match of text.matchAll(/<a\s[^>]*(?:id|name)="([^"]+)"/g)) {
+    anchors.add(match[1]!);
+  }
+  return anchors;
+}
+
 export function checkLinks(
   file: string,
   text: string,
   exists: (path: string) => boolean,
   root: string,
+  anchors?: (path: string) => ReadonlySet<string> | undefined,
 ): Problem[] {
   const problems: Problem[] = [];
   const body = prose(text);
@@ -323,14 +382,30 @@ export function checkLinks(
     }
   }
   for (const match of body.matchAll(
-    /\]\((?!https?:|mailto:|#)([^)\s]+?\.md)(?:#[^)\s]*)?\)/g,
+    /\]\((?!https?:|mailto:)([^)\s#]*?\.md)?(?:#([^)\s]*))?\)/g,
   )) {
-    const target = resolve(root, dirname(file), decodeURIComponent(match[1]!));
-    if (!exists(target)) {
+    const [, path, anchor] = match;
+    if (path === undefined && anchor === undefined) continue;
+    const target =
+      path === undefined
+        ? resolve(root, file)
+        : resolve(root, dirname(file), decodeURIComponent(path));
+    if (path !== undefined && !exists(target)) {
       problems.push({
         file,
         rule: "broken-link",
-        message: `links to ${match[1]}, which does not exist`,
+        message: `links to ${path}, which does not exist`,
+      });
+      continue;
+    }
+    if (anchor === undefined || anchor === "" || anchors === undefined)
+      continue;
+    const offered = anchors(target);
+    if (offered !== undefined && !offered.has(decodeURIComponent(anchor))) {
+      problems.push({
+        file,
+        rule: "broken-anchor",
+        message: `links to ${path ?? ""}#${anchor}, a heading that does not exist`,
       });
     }
   }
@@ -416,6 +491,13 @@ export function checkDocs(
       ),
     );
   }
+  const offered = new Map<string, Set<string>>();
+  const anchorsIn = (path: string) => {
+    if (!path.endsWith(".md")) return undefined;
+    if (!offered.has(path))
+      offered.set(path, anchorsOf(readFileSync(path, "utf8")));
+    return offered.get(path);
+  };
   const linked = [
     ...markdownUnder(root, "docs"),
     ...["AGENTS.md", "README.md", "CONTEXT.md"].filter((file) =>
@@ -423,7 +505,7 @@ export function checkDocs(
     ),
   ];
   for (const file of linked) {
-    problems.push(...checkLinks(file, read(file), existsSync, root));
+    problems.push(...checkLinks(file, read(file), existsSync, root, anchorsIn));
   }
   const template = "docs/specs/_template.md";
   for (const file of [...markdownIn(root, "docs/specs"), template]) {

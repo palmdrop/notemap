@@ -15,7 +15,7 @@ costs two gestures and is undone from the corner. The composer opens whether or 
 reachable. `copy`, `edit`, `open` and `unarchive` are untouched.
 
 Specified in [shell.md](../../specs/shell.md#one-way-out-of-the-queue) and
-[the composer is for processing](../../specs/shell.md#the-composer-is-for-processing); the two words
+[the composer is for processing](../../specs/shell.md); the two words
 are fixed in `CONTEXT.md` under **Archive** and **Processed**. Nothing on the wire changes.
 
 ---

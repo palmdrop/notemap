@@ -93,7 +93,7 @@ Chosen: **option 3**, for destinations only.
   key with a value that cannot be honoured still refuses.
 
 **Sources do not move yet.** Declaring a source attaches policy and nothing else
-([core.md](../specs/core.md#intake)), that policy is `autoRequest`, and nothing reads it until
+([core.md](../specs/core.md#intake-and-sync)), that policy is `autoRequest`, and nothing reads it until
 enrichment exists. They follow on the same pattern when it does — discovered rather than created,
 since a source needs no declaration to capture.
 
