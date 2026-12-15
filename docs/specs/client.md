@@ -999,7 +999,9 @@ that kept attached bytes across a restart could lose them. The compose row there
 captures in the same gesture. The web shell's capture box keeps a draft of its words, its tags and
 the values given for what a template asks, and holds its files in memory, unattached, until the
 button: they survive the box being drawn again and not the page, except a shared file, which the
-service worker's cache keeps until the draft lets go of it.
+service worker's cache keeps until the draft lets go of it. The Raycast form keeps a draft too,
+across launches — its words and its tags, without its attachments, since a path may be gone by
+then.
 
 **Closing a client does not revoke the URLs it minted.** They go when the bytes do, and a page that
 goes away takes its own with it — so the leak is bounded by one session. A shell that builds a
