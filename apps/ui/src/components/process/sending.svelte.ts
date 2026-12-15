@@ -15,12 +15,12 @@ import { cancelRouting, routeHere } from "$lib/firing";
 import { firings, left, offerOf, phaseOf } from "$lib/firings.svelte";
 import { notices } from "$lib/notices.svelte";
 import { recordsOf } from "$lib/records.svelte";
-import { keyFor } from "$lib/routing";
+import { cancelledKey, keyFor } from "$lib/routing";
 import { templatable } from "$lib/template-draft";
 import { trail } from "$lib/trail.svelte";
 import type { Fact } from "$lib/vocabulary";
 
-import type { Decision, Held } from "./decision.svelte";
+import type { Decision, Sent } from "./decision.svelte";
 import type { Steps } from "./steps.svelte";
 
 /** The route just made, drawn in the check's place until the next decision. */
@@ -29,7 +29,7 @@ export type Routed = {
   readonly to: string;
   readonly facts: readonly Fact[];
   /** The decision as it was sent, which Cancel inside the window gives back to the steps. */
-  readonly sent: Held;
+  readonly sent: Sent;
 };
 
 /**
@@ -53,9 +53,6 @@ export class Sending {
   #made = $state<RoutedRecord | undefined>(undefined);
 
   routed = $state<Routed | undefined>(undefined);
-
-  /** A route made here and called off while it waited on the pool's retry. */
-  #cancelled = $state<string | undefined>(undefined);
 
   /**
    * The queue in its current order, which is what the surface walks. Kept as
@@ -130,13 +127,9 @@ export class Sending {
       flying !== undefined && phaseOf(flying, firings.now) === "window";
     const cancelled = await cancelRouting(record.id, record.item);
     this.records.reread();
-    if (!cancelled) return;
 
     const routed = this.routed;
-    if (!inWindow || routed?.record.id !== record.id) {
-      this.#cancelled = record.id;
-      return;
-    }
+    if (!cancelled || !inWindow || routed?.record.id !== record.id) return;
     this.#decision.restore(routed.sent);
     this.routed = undefined;
     const steps = this.#steps;
@@ -158,7 +151,7 @@ export class Sending {
     if (turned !== undefined) {
       return { tone: "danger" as const, said: turned.what };
     }
-    if (this.#cancelled === record.id) {
+    if (notices.said(cancelledKey(record.id))) {
       return { tone: "plain" as const, said: "Routing cancelled" };
     }
     const flying = firings.open.find((one) => one.record === record.id);

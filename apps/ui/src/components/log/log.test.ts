@@ -661,7 +661,7 @@ test("draws a cancelled delivery as called off, with nothing to take back", asyn
   expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
 });
-test("draws a manual mark as manual, and its cancellation as manual undone", async () => {
+test("draws a manual mark as manual, and its cancellation as manual mark undone", async () => {
   pool(
     held([
       anAction("one", {
@@ -678,7 +678,8 @@ test("draws a manual mark as manual, and its cancellation as manual undone", asy
   reading();
 
   expect(await screen.findByText("manual")).toBeDefined();
-  expect(screen.getByText("manual undone")).toBeDefined();
+  expect(screen.getAllByText("manual mark undone")).toHaveLength(1);
+  expect(screen.queryByText("delivery cancelled")).toBeNull();
   expect(screen.queryByText("done")).toBeNull();
   expect(screen.queryByText("undone")).toBeNull();
 });

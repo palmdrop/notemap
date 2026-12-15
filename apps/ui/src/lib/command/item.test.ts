@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { anItem, json } from "@notemap/client/testing";
 
+import { clipboard } from "$testing/dom";
 import { pool } from "$testing/pool";
 import { notices } from "$lib/notices.svelte";
 
@@ -9,16 +10,7 @@ import { commandsFor, type Surroundings } from "./item";
 
 afterEach(() => {
   notices.clear();
-  Reflect.deleteProperty(navigator, "clipboard");
 });
-
-/** What the browser hands a secure context, which jsdom has none of. */
-function clipboard(): void {
-  Object.defineProperty(navigator, "clipboard", {
-    configurable: true,
-    value: { writeText: vi.fn(() => Promise.resolve()) },
-  });
-}
 
 const at: Surroundings = {
   onprocess: () => undefined,
@@ -143,12 +135,7 @@ test("publishes tag only where the surface hands one over", () => {
  */
 test("says in the corner what copy could not take", async () => {
   pool(() => json(200, { values: [] }));
-  Object.defineProperty(navigator, "clipboard", {
-    configurable: true,
-    value: {
-      writeText: vi.fn(() => Promise.reject(new Error("no clipboard"))),
-    },
-  });
+  clipboard(vi.fn(() => Promise.reject(new Error("no clipboard"))));
 
   take(
     "copy",

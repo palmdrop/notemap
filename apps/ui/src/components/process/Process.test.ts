@@ -18,6 +18,7 @@ import {
 
 import { keyboard, online, viewport } from "$testing/dom";
 import { asked, client, pool, sent } from "$testing/pool";
+import { cancelRouting } from "$lib/firing";
 import { firings } from "$lib/firings.svelte";
 import { notices } from "$lib/notices.svelte";
 import { NO_PREVIEW_OFFERED } from "$lib/said";
@@ -2375,7 +2376,7 @@ function routedPending(after: number) {
   });
 }
 
-/** A pending record the shell routed with a folder, which the pool cancels when asked. */
+/** A pending record the shell routed, by hand or by a template, which the pool cancels when asked. */
 function routingToDrafts() {
   let cancelled = false;
   const record = {
@@ -2395,6 +2396,16 @@ function routingToDrafts() {
     const route = routeOf(request);
     if (route === "GET /v1/destinations") {
       return json(200, { values: [aDestination()] });
+    }
+    if (route === "GET /v1/templates") {
+      return json(200, { values: [RESEARCH] });
+    }
+    if (route === "GET /v1/items/one/route/resolve") {
+      return json(200, {
+        destination: VAULT,
+        capability: "create",
+        arguments: { directory: "research/2026-09-04" },
+      });
     }
     if (route.endsWith("/description")) {
       return json(200, { kind: "described", capabilities: [CREATE] });
@@ -2416,6 +2427,14 @@ function routingToDrafts() {
 const checked = () =>
   [...document.querySelectorAll("[data-step=check] [data-fact]")].map((one) =>
     one.textContent.replace(/\s+/g, " ").trim(),
+  );
+
+/** Every route the page sent, as the pool was asked it. */
+const routesSent = (transport: ReturnType<typeof pool>) =>
+  Promise.all(
+    sentTo(transport)
+      .filter((request) => routeOf(request) === "POST /v1/items/one/route")
+      .map(async (request) => (await request.clone().json()) as unknown),
   );
 
 test("Cancel inside the window goes back to the check with every fact as it was, and Route sends again", async () => {
@@ -2442,14 +2461,83 @@ test("Cancel inside the window goes back to the check with every fact as it was,
   expect(checked()).toEqual(before);
 
   await commit();
-  await vi.waitFor(() =>
-    expect(
-      sentTo(transport).filter(
-        (request) => routeOf(request) === "POST /v1/items/one/route",
-      ),
-    ).toHaveLength(2),
+  await vi.waitFor(async () =>
+    expect(await routesSent(transport)).toHaveLength(2),
   );
+  const [first, second] = await routesSent(transport);
+  expect(second).toEqual(first);
   viewport(1024);
+});
+
+test("cancel beside the item's line, when wide, goes back into the steps as well", async () => {
+  viewport(1024);
+  const transport = routingToDrafts();
+  await client.item("one");
+
+  draw();
+  await choose("Vault");
+  await fireEvent.input(await described(), { target: { value: "drafts" } });
+  const before = checked();
+
+  await commit();
+  expect(await screen.findByText("and then")).toBeDefined();
+
+  await fireEvent.click(await screen.findByRole("button", { name: "cancel" }));
+  await vi.waitFor(() => expect(screen.queryByText("and then")).toBeNull());
+  expect(asked()).toContain("POST /v1/routing/u/cancel");
+  expect(checked()).toEqual(before);
+
+  await commit();
+  await vi.waitFor(async () =>
+    expect(await routesSent(transport)).toHaveLength(2),
+  );
+  const [first, second] = await routesSent(transport);
+  expect(second).toEqual(first);
+});
+
+test("Cancel inside the window gives a template's route back as the template's", async () => {
+  viewport(1024);
+  const transport = routingToDrafts();
+  await client.item("one");
+
+  draw();
+  await choose("research");
+  await screen.findByRole("button", { name: /for this route$/ });
+  const before = checked();
+  expect(before.join(" ")).toContain("research");
+
+  await commit();
+  expect(await screen.findByText("and then")).toBeDefined();
+
+  await fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+  await vi.waitFor(() => expect(screen.queryByText("and then")).toBeNull());
+  expect(checked()).toEqual(before);
+
+  await commit();
+  await vi.waitFor(async () =>
+    expect(await routesSent(transport)).toHaveLength(2),
+  );
+  const [first, second] = await routesSent(transport);
+  expect(first).toEqual(expect.objectContaining({ template: RESEARCH.id }));
+  expect(second).toEqual(first);
+});
+
+test("a route called off anywhere says so on the routed state, not that it is sending", async () => {
+  routedPending(60_000);
+  await client.item("one");
+
+  draw();
+  await choose(/Vault/);
+  await commit();
+  expect(await screen.findByText("and then")).toBeDefined();
+
+  // As the status line, a row's window or the log would.
+  await cancelRouting("u", "one", "Vault");
+  await vi.waitFor(() => expect(firings.open).toHaveLength(0));
+
+  expect(screen.getByText("and then")).toBeDefined();
+  expect(screen.queryByText(/Sending to Vault/)).toBeNull();
+  expect(screen.getByRole("status").textContent).toContain("Routing cancelled");
 });
 
 test("Cancel while the pool retries calls the route off and stays on the routed state", async () => {

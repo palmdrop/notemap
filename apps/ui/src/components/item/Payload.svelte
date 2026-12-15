@@ -19,7 +19,7 @@
     item: Item;
     /** Drawn whole, never cut: the item's own view. */
     whole?: boolean;
-    /** Its link previews are links, as they are not on a row. */
+    /** Its link previews are links. */
     linked?: boolean;
     /** The terms the surface is searched by, highlighted in the words. */
     terms?: readonly string[];

@@ -58,8 +58,9 @@ than what stands, so it offers no Cancel and no Undo; it is the way into the rec
 record the pool no longer holds opens the log's account of it there. **A record whose place is no
 path** — a channel, a board — is read when its entry is drawn, the entry carrying no arguments, so
 its line names the place rather than an id. **A manual mark is `manual`** where its kind is, and
-draws no line: its kind says all it has. `delivery-failed` draws the failure's own words under the
-line, in alarm; `delivery-cancelled` `called off`, or `manual undone` for a manual mark. **`delivery-held` and `template-fired` draw no row at all**: a route is one row, its
+its cancellation `manual mark undone`, the words the notices say it in; neither draws a line, its
+kind saying all it has. `delivery-failed` draws the failure's own words under the line, in alarm;
+`delivery-cancelled` `called off`. **`delivery-held` and `template-fired` draw no row at all**: a route is one row, its
 landing or its cancellation, whether a hand or a trigger tag made it, since the decision is in
 flight on the status line while it lasts. No view reads either.
 

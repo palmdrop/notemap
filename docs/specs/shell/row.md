@@ -30,9 +30,11 @@ on the queue, a route in its window, in a box of the box grey — a spinner, `Ro
 Next`, the seconds left and **Cancel** ([The quick route](routing.md#the-quick-route)); a delivery
 turned down after its window, in red; a word for a state no record line says; the tags; and the
 record lines, each with the route icon and the end of the path it went to. **The tags come before
-the record lines**, and the item reads in the same order
-([An item has an address](#an-item-has-an-address)). **The waiting dot** sits in the row's corner
-while something about the item is waiting to send.
+the record lines**, on the item as on a row
+([An item has an address](#an-item-has-an-address)); the item draws no rejected line or state word
+in its body, its state being the box over its bar, and says a route in its window on that route's
+record line. **The waiting dot** sits in the row's corner while something about the item is waiting
+to send.
 
 **A delivery turned down after its window is said on the queue row it came back to**, in red under
 the route icon: `Rejected by **Vault**: taken.md is already there`, or `Not delivered to **Vault**`

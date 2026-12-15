@@ -74,8 +74,8 @@ export const OUTPUT_UNREADABLE = "What was sent could not be read.";
 /** A reservation cancelled before its delivery landed, in the log's block. */
 export const CALLED_OFF = "called off";
 
-/** A mark made by hand and taken back, in the log's block. */
-export const MANUAL_UNDONE = "manual undone";
+/** A mark made by hand and taken back, in the log and the notices alike. */
+export const MANUAL_UNDONE = "manual mark undone";
 
 /** A delivery that kept no copy of what it sent: ordinary, and said in two words. */
 export const NOTHING_KEPT = "nothing kept";

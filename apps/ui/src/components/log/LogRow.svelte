@@ -42,11 +42,14 @@
   const naming = $derived(namingIn($templates, $destinations));
 
   const bad = $derived(failed(action.kind));
-  /** A manual mark is routed to the person, and reads as what it is. */
+  const manual = $derived(action.detail["target"] === "user");
+  /** A manual mark is routed to the person, and it and its undoing read as what they are. */
   const kind = $derived(
-    action.kind === "routed" && action.detail["target"] === "user"
+    manual && action.kind === "routed"
       ? "manual"
-      : kindWord(action.kind),
+      : manual && action.kind === "delivery-cancelled"
+        ? MANUAL_UNDONE
+        : kindWord(action.kind),
   );
   const fact = $derived(factOf(action.kind, action.detail, naming));
   const pairs = $derived(known(action.kind) ? [] : flattened(action.detail));
@@ -135,10 +138,8 @@
   const said = $derived(
     action.kind === "delivery-failed"
       ? (failure ?? "delivery failed")
-      : action.kind === "delivery-cancelled"
-        ? action.detail["target"] === "user"
-          ? MANUAL_UNDONE
-          : CALLED_OFF
+      : action.kind === "delivery-cancelled" && !manual
+        ? CALLED_OFF
         : undefined,
   );
 </script>

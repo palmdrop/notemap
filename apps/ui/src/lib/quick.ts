@@ -7,6 +7,7 @@ import { aboutItem } from "./excerpt";
 import { notices } from "./notices.svelte";
 import { DISCARD, MANUAL } from "./processing";
 import { cancelledKey, discardedKey, keyFor } from "./routing";
+import { MANUAL_UNDONE } from "./said";
 
 /**
  * The two decisions that need no destination and no second step, taken from
@@ -68,7 +69,7 @@ export async function manual(item: Item): Promise<void> {
             .cancel(record.id, id)
             .then(() =>
               notices.raise({
-                what: "manual mark undone",
+                what: MANUAL_UNDONE,
                 about,
                 key: cancelledKey(record.id),
               }),

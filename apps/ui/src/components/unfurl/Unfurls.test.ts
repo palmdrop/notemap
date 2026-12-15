@@ -69,10 +69,19 @@ test("a linked preview follows only an http or https address", async () => {
         reached: true,
         title: "A file",
       }),
+    "https://a.example/post": () =>
+      json(200, {
+        url: "https://a.example/post",
+        reached: true,
+        title: "A post",
+      }),
   });
 
+  render(Unfurl, { url: "https://a.example/post", linked: true });
   render(Unfurl, { url: "ftp://a.example/post", linked: true });
 
+  const followed = (await screen.findByText("A post")).closest("a");
+  expect(followed?.getAttribute("href")).toBe("https://a.example/post");
   expect((await screen.findByText("A file")).closest("a")).toBeNull();
 });
 

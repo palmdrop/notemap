@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { anItem, json, refusal, routeOf } from "@notemap/client/testing";
 
+import { clipboard } from "$testing/dom";
 import { client, pool } from "$testing/pool";
 import { published } from "$lib/command/stack.svelte";
 import { firings } from "$lib/firings.svelte";
@@ -286,14 +287,6 @@ test("a refusal is said as a notice, and the outbox lets it go", async () => {
   expect(panel.textContent).toContain("discard refused");
 });
 
-/** What the browser hands a secure context, which jsdom has none of. */
-function clipboard(): void {
-  Object.defineProperty(navigator, "clipboard", {
-    configurable: true,
-    value: { writeText: vi.fn(() => Promise.resolve()) },
-  });
-}
-
 test("copying is said on the line, and the panel does not keep it", async () => {
   pool(quiet);
   clipboard();
@@ -304,7 +297,6 @@ test("copying is said on the line, and the panel does not keep it", async () => 
   expect((await screen.findByRole("status")).textContent).toContain("copied");
   const panel = await opened();
   expect(panel.textContent).not.toContain("copied");
-  Reflect.deleteProperty(navigator, "clipboard");
 });
 
 test("copying a refused capture is said on the line, and the panel does not keep it", async () => {
@@ -334,7 +326,6 @@ test("copying a refused capture is said on the line, and the panel does not keep
   expect(
     within(panel).getByRole("list", { name: "said" }).textContent,
   ).not.toContain("copied");
-  Reflect.deleteProperty(navigator, "clipboard");
 });
 
 /** Its outbox entry is the only copy of what was written. */
@@ -435,7 +426,11 @@ test("counts the work this device holds, and lists it in the panel", async () =>
 
   await client.tag("one", "kind/quote");
 
-  await screen.findByRole("button", { name: "1 waiting" });
+  await screen.findByRole(
+    "button",
+    { name: "1 waiting" },
+    { timeout: 2 * COUNTED_AFTER },
+  );
   expect(screen.getByText("Offline")).toBeDefined();
 
   command("notices").run();

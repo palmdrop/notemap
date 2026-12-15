@@ -36,19 +36,32 @@ export const LINE_FIELD = "path";
 /** Where a folder mode is carried, which core writes and no adapter names. */
 const FOLDER_MODE = "folder";
 
-/** What a decision held, as `Decision.hold` takes it. */
-export type Held = {
+/** A decision as `Decision.hold` takes it: what a route was sent with. */
+export type Sent = {
   readonly applied: RoutingTemplate | undefined;
   readonly resolved: ResolvedRoutingTemplate | undefined;
   readonly chosen: string | undefined;
   readonly described: DestinationDescription | undefined;
   readonly capability: string | undefined;
-  readonly args: Record<string, string>;
+  readonly args: Readonly<Record<string, string>>;
   readonly places: readonly RememberedPlace[];
   readonly forecast: "create" | "append" | undefined;
   readonly placing: boolean;
   readonly before:
     { capability: string; args: Record<string, string> } | undefined;
+};
+
+const NOTHING: Sent = {
+  applied: undefined,
+  resolved: undefined,
+  chosen: undefined,
+  described: undefined,
+  capability: undefined,
+  args: {},
+  places: [],
+  forecast: undefined,
+  placing: true,
+  before: undefined,
 };
 
 /**
@@ -504,8 +517,8 @@ export class Decision {
     this.placing = true;
   }
 
-  /** Everything `release` lets go of, for `restore` to give back. */
-  hold(): Held {
+  /** The decision as it stands, for `restore` to give back. */
+  hold(): Sent {
     return {
       applied: this.applied,
       resolved: this.resolved,
@@ -520,33 +533,23 @@ export class Decision {
     };
   }
 
-  restore(held: Held): void {
-    this.applied = held.applied;
-    this.resolved = held.resolved;
-    this.chosen = held.chosen;
-    this.described = held.described;
-    this.capability = held.capability;
-    this.args = held.args;
-    this.places = held.places;
-    this.forecast = held.forecast;
-    this.placing = held.placing;
-    this.before = held.before;
+  restore(sent: Sent): void {
+    this.applied = sent.applied;
+    this.resolved = sent.resolved;
+    this.chosen = sent.chosen;
+    this.described = sent.described;
+    this.capability = sent.capability;
+    this.args = { ...sent.args };
+    this.places = sent.places;
+    this.forecast = sent.forecast;
+    this.placing = sent.placing;
+    this.before = sent.before;
     this.said = "";
   }
 
   /** Nothing chosen, nothing applied: the decision as the surface opened it. */
   release(): void {
-    this.applied = undefined;
-    this.resolved = undefined;
-    this.chosen = undefined;
-    this.described = undefined;
-    this.capability = undefined;
-    this.args = {};
-    this.said = "";
-    this.places = [];
-    this.forecast = undefined;
-    this.placing = true;
-    this.before = undefined;
+    this.restore(NOTHING);
   }
 
   /**

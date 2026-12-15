@@ -7,8 +7,7 @@
 
   /**
    * What each link in `text` points at, while the pool setting says to read it
-   * and the pool answers. Each is a link where the surface says so; on a row a
-   * press opens the item, as a press anywhere on it does.
+   * and the pool answers, each a link where `linked`.
    */
   let { text, linked = false }: { text: string; linked?: boolean } = $props();
 
