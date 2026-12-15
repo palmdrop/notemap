@@ -1,9 +1,9 @@
 # Review: designs the specs still describe after the code replaced them
 
 **Date**: 2026-12-14
-**Status**: Open
+**Status**: Resolved
 **Scope**: `docs/specs/*.md`, `CONTEXT.md`
-**Plan**: `docs/plans/specs-describe-the-current-design.md`
+**Plan**: `docs/plans/done/specs-describe-the-current-design.md`
 
 ---
 
@@ -22,8 +22,8 @@ are not listed: `spec-dated-aside` finds every one of them.
 **shell.md is the outlier.** Its first half still describes the register-era shell — the rail,
 action strips on rows, the list head with `filter ▾` and `tags ▾`, a process surface in ruled
 regions, a record opened in place. The shell was redrawn phone-first after that
-([ADR 71](../adr/0071-the-shell-is-drawn-for-a-phone-first-in-blocks-on-three-surfaces.md),
-[ADR 72](../adr/0072-processing-is-a-quick-sheet-and-a-route-in-steps.md)), and much of the text was
+([ADR 71](../../adr/0071-the-shell-is-drawn-for-a-phone-first-in-blocks-on-three-surfaces.md),
+[ADR 72](../../adr/0072-processing-is-a-quick-sheet-and-a-route-in-steps.md)), and much of the text was
 never rewritten. Rewriting it means describing the shell from the code and from
 `docs/design/mobile/`, not editing passages one by one.
 
@@ -193,7 +193,7 @@ Replaced designs:
 - `1254-1256` — only a tag-fired reservation gives its tag back — any template-made one does,
   `pool/templates/fire.ts:180-201`; the spec's own `1058-1060` says so
 - `1370-1373` — a pool without a mirror loses ADR 9's drop-and-rebuild path — stored data changes
-  only by migration ([ADR 81](../adr/0081-a-live-pool-changes-only-by-migration.md))
+  only by migration ([ADR 81](../../adr/0081-a-live-pool-changes-only-by-migration.md))
 - `1473-1476` — a source registry in configuration declares `autoRequest` — none exists
 - `234-235`, `1745-1746`, `1831-1832` — there is no revision chain, and a second edit appends a
   second revision — the chain exists, and a second edit is refused `not-head`, `pool/edit.ts:131-133`,
@@ -256,7 +256,7 @@ Reasoning about reverted designs:
 ## mirror.md
 
 - `455-457`, `476-478` — the format is cheap to change before the freeze, and drop-and-rebuild —
-  the pool is live, [ADR 81](../adr/0081-a-live-pool-changes-only-by-migration.md)
+  the pool is live, [ADR 81](../../adr/0081-a-live-pool-changes-only-by-migration.md)
 - Reasoning: `189-193` (abandoned jobs counted as pending), `274-286` and `496` (`asset-missing`)
 
 ## security.md
@@ -274,3 +274,17 @@ Reasoning about reverted designs:
 ## cli.md
 
 None.
+
+---
+
+## Resolution
+
+1. **Fixed.** shell.md, both halves: split into `shell.md` and `docs/specs/shell/`, each file
+   rewritten from the code, `docs/design/mobile/DECISIONS.md` and ADRs 71–76, and reviewed side by
+   side. Where the code and the design disagree the spec says what both agree on, and the
+   disagreement is in the audit's Phase 9. The code findings are in its open items.
+2. **Fixed.** core.md and CONTEXT.md, rewritten and trimmed (#159).
+3. **Fixed.** client.md and http-v1.md (#158).
+4. **Fixed.** mirror.md, security.md, sync.md and cli.md (#157).
+5. **Fixed.** The two findings not about the specs are in the audit's open items; sync.md now says a
+   replayed trigger tag fires its template.

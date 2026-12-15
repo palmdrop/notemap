@@ -31,6 +31,10 @@ Write in observable, non-technical terms. One to three sentences.
 What must this feature or domain do? Write as requirements, not implementation steps.
 User-facing language preferred. Use sub-sections if needed.
 
+State the design as it is now, once, undated. What it replaced is in git and the ADRs, not here.
+Reasoning stays while it explains the current design; reasoning about a design that was replaced
+goes. A part that is not built says so where it is described.
+
 ---
 
 ## Constraints
