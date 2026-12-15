@@ -42,7 +42,7 @@ saying where or what, its state at the right and a chevron where it leads on; a 
 the app is marked `↗`. Red is for what a person has to act on.
 
 **A destination and a template each have a page of their own**, at `?open={id}` on their section:
-where it stands in a box (`Available. Checked 2 min ago.` in green, `Unavailable:` or `Unusable:`
+where it stands in a box where there is something to say (`Available. Checked 2 min ago.` in green, `Unavailable:` or `Unusable:`
 with the destination's reason in red, `Stranded.` for a template whose destination was deleted),
 its facts in ruled rows in the one vocabulary, and its destructive ways in a band of their own,
 each asking in a dialog. Its bar is **Check again** and **Edit**. **A section's add is a row at the
@@ -62,8 +62,7 @@ changes. A field is labelled in the route's words — place, shape, if missing �
 words (`base URL`), never by its schema name.
 
 **In a destination's form, a choice left unset is drawn with the kind's default as picked**
-([ADR 75](../../adr/0075-a-setting-left-unset-is-drawn-as-its-default.md)); there is no `default
-(x)` option. The field stays unset — nothing is sent for it — until another value is picked;
+([ADR 75](../../adr/0075-a-setting-left-unset-is-drawn-as-its-default.md)). The field stays unset — nothing is sent for it — until another value is picked;
 picking the default again after that pins it.
 
 **The shell's words are not the pool's.** `retired` reads **`disabled`**, and `retire` / `unretire`
@@ -79,10 +78,11 @@ this shell has no words for is shown by its name.
 line under the name, and where it stands at the right — `available`, `unavailable`, `unusable`,
 `disabled`, `checking` or `not checked`, the two that need acting on in red. A disabled one is
 drawn muted. Out of reach, the state adds when it was read: `available, as of 12:31`, and a line
-over the list says destinations can be read but not changed.
+over the list says destinations can be read but not changed; Templates and Accounts say the same
+of theirs.
 
 A destination's page draws `actions`, what its kind can do in the one vocabulary, then each setting
-it holds, then `templates`, a link to each template that files there. Its band, **disable or
+it holds (no id among them), then `templates`, a link to each template that files there. Its band, **disable or
 delete**, holds **Disable** (**Enable** on a disabled one), saying what it does, and **Delete…** in
 red, both off while the pool is out of reach. **Deleting is the one thing here that cannot be
 undone**, so it asks in a dialog, `Delete Vault?`, with Keep and Delete: only while no record names
@@ -127,7 +127,8 @@ place. A field the schema fixes is a choice among its values; a path is the path
 destination can be asked about lists what it offers under it, narrowed as it is typed into; anything
 else is typed. What a place can be named from is offered in words — date, month, week, the item's
 words, source — that put their pattern in. Where the capability has folders, **if the folder is
-missing** is radio rows, Make it or Must exist, each with its line. While the name is blank Save is
+missing** is radio rows, Make it, Must exist or Make it once, each with its line; a template page draws
+`not established yet` or `established` and when, under `if missing`, for Make it once. While the name is blank Save is
 held, saying `Name it to save.`
 
 **A template may ask for a field each time it is applied**
@@ -198,8 +199,8 @@ counted in **files**.
 left behind` under them, and **Reclaim** with the size on the line below. The action is drawn
 either way and **inert where there is nothing to take**, so a person meets it before the day the
 figure is large rather than only on it. At zero the figure says it alone. **`reclaimable` is the
-shell's word**: a label that names the action it sits beside cannot be read as a second kind of
-`free`, and *nothing names it* is the pool's own reading of the rule and says nothing to a person.
+shell's word**, naming the action it sits beside; *nothing names it* is the pool's own reading of
+the rule and says nothing to a person.
 Files still inside the grace window are counted beside the action. It says what it took when it
 has run, arriving with the figures that reclaim produced rather than ahead of them, and **a later
 look drops the line**, by which point it would be about blobs nobody is being shown; the section

@@ -139,7 +139,8 @@ Three conditions, and each of them is drawn as itself.
 - **Unreachable** is stated **once**, in the status line, as `Offline`. It is not repeated on every
   row, and no surface repeats it either: a read that never reached the pool draws no failure, and
   the only other place it is said at all is the foot of a surface with more to read, which is where
-  a page would have been offered (below), and the foot of the drawer or the menu. Actions that need
+  a page would have been offered (below), and the foot of the drawer or the menu. Settings is the exception: a section the pool must answer
+for says, over its list, that it can be read but not changed. Actions that need
   the daemon are visibly unavailable and read as unavailable, not as broken. Capture, tagging,
   editing and discarding stay live, because they replay from the outbox.
 - **Pending** is quiet, and it is two marks answering two questions. The status line's `N waiting`
@@ -177,7 +178,8 @@ action cannot be taken again until it is answered. A word joins it only when it 
 screen does not: a wait on something named — a **destination**, the pool's storage — that passes
 three seconds adds `vault is slow to answer`, naming it, because the pool is fine and nothing else
 on screen says which of the things behind it is keeping the reader waiting. Settings, sign-in and
-the pool settings say their waits with the spinner too, and no words.
+the pool settings say their waits with the spinner too; a destination or template being checked
+names it, `Checking Vault…` or `Asking Vault…`.
 
 Where a region is waiting rather than an action, the mark stands on the first line its answer will
 take: an item's routing records, where the first record will be; a link's block, inside its fixed

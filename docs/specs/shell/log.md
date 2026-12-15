@@ -27,7 +27,7 @@ nothing else: no outcome column, and nothing about narrowing.
 and the archive is called what the UI calls it everywhere else: `archived` reads `discarded`,
 `unarchived` reads `undiscarded`; the pool's own kinds are untouched. **The alarm is spent on
 `delivery-failed`, `work-failed` and `work-abandoned`**, which are the same three the status line
-says out loud — the kind is in alarm there, and so is the refusal's code beside it — not on
+spends its accent on — the kind is in alarm there, and so is the refusal's code beside it — not on
 `purged`, `destination-deleted` or `actions-cleared`, which are facts rather than warnings. A log
 where half the rows are red says nothing.
 
@@ -59,15 +59,14 @@ record the pool no longer holds opens the log's account of it there. **A record 
 path** — a channel, a board — is read when its entry is drawn, the entry carrying no arguments, so
 its line names the place rather than an id. A manual mark draws no line: its kind says all it has.
 `delivery-failed` draws the failure's own words under the line, in alarm; `delivery-cancelled`
-`called off`. **`delivery-held` and `template-fired` draw no row at all**: a route is one row, its
+`called off`, or `undone` for a manual mark. **`delivery-held` and `template-fired` draw no row at all**: a route is one row, its
 landing or its cancellation, whether a hand or a trigger tag made it, since the decision is in
 flight on the status line while it lasts. No view reads either.
 
 **Only what the watcher brings moves.** A record heard since the log was read slides in at its head,
 as a capture does on the queue, and grows into what it goes on to hold. Everything a read brings —
 a view chosen, the order turned, a page, a re-read — stands still, and so does all it fills in
-afterwards: a view switched while every row settled its height at once read as motion about
-nothing. **A turned reading fades** — another view, the order, the subject, a reading the person
+afterwards. **A turned reading fades** — another view, the order, the subject, a reading the person
 chose; the watcher's re-read and a retry stand still, and entering the log draws nothing held from
 a reading nobody was looking at: what was drawn fades out over `short` and is held while it does,
 and the answer fades in, so a quick answer is never a frame of empty log. One slower than the fade
@@ -138,8 +137,8 @@ never answered is not one: the status line already says **Offline** once, for th
 no surface repeats it.
 
 `/docs` is the daemon's own page, a vendored Swagger UI, and is left alone: restyling somebody
-else's application is not this design's job. Settings marks the two apart — one of this shell's
-routes, and one the browser leaves for.
+else's application is not this design's job. Settings links it as `reference ↗`, the mark saying
+the browser leaves the app for it.
 
 ---
 
