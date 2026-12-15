@@ -44,12 +44,11 @@ Where each is drawn:
   Copy** alone, in a column one box wide held on every row, words or none. Neither is offered while
   the row is being edited or rows are being marked.
 - **On a phone**, a swipe left on a queue or feed row opens the quick route, and a swipe right on a
-  queue row stands it open on Manual and Discard ([the row](row.md#the-row)).
+  queue row stands it open on Manual and Discard ([The quick route](routing.md#the-quick-route)).
 - **On the selected row of the queue or the feed**, every command is reached by its key
   ([below](#a-command-is-what-a-key-and-a-button-both-reach)), and the row draws nothing for them.
 
-**Manual calls the pool at once**, with no note — the note is offered on the route page, not
-here — and the status line says so with `undo`, which cancels the record the mark made.
+**Manual calls the pool at once**, with no note, and the status line says so with `undo`, which cancels the record the mark made.
 **Discard calls the pool at once too**, and the status line says so with `undo`, which
 unarchives. **Neither notice is an alarm, and neither stands**: both linger as a confirmation that
 offers something does ([the status line](../shell.md#the-status-line)), held while somebody is at

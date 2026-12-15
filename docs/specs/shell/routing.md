@@ -91,7 +91,8 @@ then the check (the facts, the tags, and the preview under the band **body**, si
 edited) — each taking the screen, with a bar docked at the foot: **Back**, and **Next**, or
 **Route** at the check, dashed with the reason over the bar until there is something to send
 (`Pick a destination, and where in it, to route.`, or `Answer “list” to route.`). Picking where
-moves on by itself, and **the system's back takes a step back** before it leaves the page. **At
+moves on by itself, and **the system's back takes a step back** before it leaves the page, where the browser lets a page
+hear it (`CloseWatcher`); elsewhere back leaves the page. **At
 900px and wider it is one surface**: the item, whole, on the left with **Discard** and **Manual** at
 its foot, and every step at once on the right under its own heading, a step that waits on an earlier
 one saying so in a line (`Pick a template or a destination first.`), and Route alone at the foot of
@@ -112,7 +113,8 @@ rows, a folder or a note icon beside each name, the one walked to filled, a note
 `+`, and the note appended to saying `append here`.
 
 **The check** lists the decision's facts in the one vocabulary — destination, template, action, the
-place, shape, if missing — each opening the step that set it, or scrolling to it when wide. A place
+place, shape, if missing — each opening the step that set it where there is one (an action with no how
+step, and a template's shape and folder mode, open nothing), or scrolling to it when wide. A place
 a template fixed says `set by Todo; change it for this route`, and changing it carries the route on
 by hand. Under the facts, the band **tags**, holding the item's own tags and saying they are the
 item's (`The item's own tags: a change here is a change to the item.`), and the band **body**: the
@@ -122,7 +124,7 @@ preview, **as it will be written**, with **Edit** under it for the words this ro
 row saying where the route stands (in its window with the seconds to cancel, sending, waiting for
 the destination, delivered, or rejected in the destination's words), and **and then**: Route it
 somewhere else too, Save this as a template (for a route made by hand), Open the item. When wide,
-the item's Discard and Manual go. The bar is **Cancel** while the window is open, and **Next item**.
+the item's Discard and Manual go. The bar is **Cancel** while the window is open or the pool is retrying, and **Next item**.
 The steps are not entries in history, so back after routing leaves for where the route began. **×
 does the same**: it goes back to where the route began rather than pushing the queue, and Next item
 replaces the routed page in history; opened at its address, × replaces it with the queue. Nothing
@@ -135,7 +137,7 @@ The deep tier is the route page. It is a page, not a modal.
 
 **When wide, the item is drawn whole** on the left. First its stamp; **under it, where the item has
 gone already** — one line, the records as the item's routing names them, cut where the line runs
-out. It is a fact about the item rather than the decision, and it is drawn where the steps'
+out and whole in its title. It is a fact about the item rather than the decision, and it is drawn where the steps'
 scrolling cannot take it out of view, so a second route is made knowing the first. It is read again
 after every route, and when a record on it lands. **The route just made here offers `cancel` beside
 the line** while the status line's route in flight would — in its window, and once the pool is
@@ -255,8 +257,8 @@ mouse to send it being the gesture this page exists to spare. `esc` in a field l
 the next one leaves the page; while the words are being edited, `esc` closes the box. **The place
 line is the exception**: `esc` there steps back one segment — the half-typed name if there is one,
 the last folder taken otherwise, so `seeded/new` becomes `seeded/` and then empty — and only on an
-empty line is it the field's own, as it is while a composition is under way. **Leaving the page asks
-first where something was entered** since it opened or last routed: a destination or template
+empty line is it the field's own, as it is while a composition is under way. **× and `esc` ask before leaving
+the page where something was entered** since it opened or last routed: a destination or template
 chosen, or the words rewritten, and with them any argument, since a destination chosen is already a
 decision begun. It asks _Leave without routing?_ in the one dialog every question is asked in, with
 `The route begun here is not sent.`: **Leave**, in the alarm, goes and drops what was entered;
@@ -266,7 +268,8 @@ once. Tags are not part of it, being applied to the pool when taken.
 **The page opens with the pool out of reach.** A page that refused to would be a queue that cannot
 be drained offline, and discarding is precisely the gesture that survives, replaying from the
 outbox. So every destination and template, and Manual, are drawn unavailable with the reason,
-`pool out of reach`, and Discard is live. Routing and marking processed still reach the pool or do
+`pool out of reach` (or, for a template whose destination is deleted or disabled, that reason),
+and Discard is live. Routing and marking processed still reach the pool or do
 not happen ([client.md](../client.md#the-outbox)); what differs is where the shell says so.
 
 ### The place is one line you type
@@ -344,7 +347,6 @@ name in where.
 
 **A remembered place the listing does not hold is kept out of the ghost.** The greyed continuation
 is the thing a person takes without reading, so a place the vault no longer holds is never it.
-Nothing else says it is gone.
 
 **A destination that cannot be asked refuses nothing.** No tree, no drawn word — there is nothing to
 infer and nothing that needs inferring — but the line is still typed and Route is still live, the
@@ -519,9 +521,8 @@ settles `create-or-append` by, arrived at from the other side.
 
 Both settle **only where nothing else has**. A template carries a capability and applies it in the
 step the description lands in, so a template saved as `create` on a vault keeps `create` and draws
-that capability's form rather than the line. Overwriting it would make the commit read as a
-decision of the person's own: the record would not name the template, and an `establish` template
-would never learn its folder was there.
+that capability's form rather than the line. Left as the template set it, the record names the template, and an
+`establish` template learns its folder is there.
 
 **Attachments only**
 ([ADR 57](../../adr/0057-a-capture-can-be-routed-as-its-attachments-alone.md)). Where the chosen

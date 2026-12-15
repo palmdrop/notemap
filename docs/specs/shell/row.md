@@ -25,8 +25,8 @@ description and its site, its picture beside them where it offers one. A picture
 not drained draws the bytes the client is holding, so the row looks the same before the upload as
 after it. A capture with nothing this shell knows how to draw names its payload type.
 
-**Under the capture, in the body**, are what became of the item and what it carries: a route in
-its window, in a box of the box grey — a spinner, `Routing by **Todo**, Next`, the seconds left and
+**Under the capture, in the body**, are what became of the item and what it carries: on the queue, a route
+in its window, in a box of the box grey — a spinner, `Routing by **Todo**, list Next`, the seconds left and
 **Cancel** ([The quick route](routing.md#the-quick-route)); a word for a state no record line says;
 the tags; and the record lines, each with the route icon and the end of the path it went to.
 **The waiting dot** sits in the row's corner while something about the item is waiting to send.
@@ -37,7 +37,7 @@ for one the pool gave up on. The line and the strip say the same, and the notice
 says it for this session, the shell holding no record of a failure the pool kept none of. **A
 capture the pool refused is a row at the queue's end**, kept on this device: its time, its words,
 `Refused by the pool: why. Kept on this device only, until it is changed or deleted.` with the
-cloud-off icon, and **Copy**, **Edit** (which opens it on the capture page) and **Delete**, which
+cloud-off icon, and **Copy**, **Edit** (which puts it back in the capture) and **Delete**, which
 asks first, it being the only copy. It has no item page: it is not in the pool.
 
 **Tags are small boxes of the box grey** with their `#`; **a trigger tag is the route icon and the
@@ -163,7 +163,7 @@ being attempted — read from the same route in flight the status line draws, so
 disagree. A pending record this shell never saw decided offers Cancel, being one the pool may be
 retrying. A mark by hand's line ends in **Undo**. A delivered one offers nothing there, being
 withdrawn on its page. Cancelling and undoing need the pool, so out of reach nothing offers them.
-An unrouted row carries nothing, the absence being the word. **The only state words** are the ones
+An unrouted row carries nothing, the absence being the word. **The only state words**, on the feed, are the ones
 no line says, each a quiet icon and its word: **Discarded**, **Revised**, and **Revision of an
 earlier capture**. A delivery that failed is the log's and the status line's to say, not the feed's.
 Tags stay editable on every row in the feed, including a discarded one. Nothing is muted: there is
@@ -286,7 +286,7 @@ the rows unmarked.
 
 - **Nothing above the rows says what the list is filtered by.** The filter icon's count says a
   filter is on, and the panel ticks each thing in it.
-- **A row marks the tags it carries that the list is filtered by**, underlined, so the reason it is
+- **A row marks the tags it carries that the list is filtered by**, with an ink edge, so the reason it is
   on the list can be found among its other tags.
 - **No key takes a tag off.** `esc` is pressed too often, and without thinking, to be what
   changes what a list holds; it deselects and does nothing more. Taking tags off is the panel's,
@@ -390,13 +390,12 @@ edited as a revision, the bar's line saying `Sealed: saving makes a revision, an
 stays as it was.` The field has a ruled edge and no handle to drag: **when wide it is as tall as
 its words**, growing as they are typed, so none of them hide behind a scroll of the field's own, and
 the page stays scrolled where it was as it grows; **on a phone the page frames itself around it**,
-the head and the bar held still and the field taking the room between, where the item went set
-aside until the edit closes. The bar is the frame's foot rather than docked over it, so it gives
+the head and the bar held still and the field taking the room between, the records set
+aside and the tags left under the field until the edit closes. The bar is the frame's foot rather than docked over it, so it gives
 back the room it stops taking as it shortens over the keyboard; what is under the field scrolls
 within the frame once it runs past it. The bar becomes **Attach, Cancel and Save**. **Leaving with
 changes asks** `lose your changes?` — Keep editing, Lose changes, Save — and that includes the
-system's back gesture, which reaches the same guard through history. *(Save stays in the question:
-it was there before, and dropping it would lose a way out; DECISIONS.md names only the first two.)*
+system's back gesture, which reaches the same guard through history.
 Everything else an edit does is as [the row's](#the-row).
 
 **It says what it was drawn from, and it is the only surface that does.** Every list says nothing,
@@ -447,7 +446,8 @@ everywhere a row is drawn, and is back in the queue.
 #### The record page
 
 **A record's page** is titled `record`, with Back, and the first words of its item under the title.
-When wide it keeps the phone's page in a readable column beside the menu. It draws, in order:
+When wide its rows run to the pane's edge, as settings' do, what is in them held to the reading
+measure. It draws, in order:
 
 - **A state box**: green, `Delivered to Vault.`, or `Processed by hand.` for a mark by hand; for a
   pending record a spinner and where its route in flight stands — `Routing to Vault, 4s to
@@ -458,7 +458,7 @@ When wide it keeps the phone's page in a readable column beside the menu. It dra
   ([The process surface](routing.md#the-process-surface)): the destination, the place, the template
   where one applied it, by its name and never its id (`a template` where it has since been
   deleted), the action, then every other argument that holds something, named against the
-  capability's own schema where the destination has been described and by its own keys until it
+  capability's own schema where the destination has been described and by its own keys, spoken as words, until it
   has, with anything the record carries that the schema does not name drawn all the same; then
   when it was decided. A capability this shell has no word for is said by its name, which is worse
   than a word and better than silence. A mark by hand says `by hand`, `Manual: processed by hand`
@@ -486,7 +486,12 @@ without a template and not withdrawn, which opens Templates with the form prefil
 cancelled, and **Undo** on a mark by hand, which is the same call — both say so in the status line,
 and the page reads its record again; then, for a delivered record, **Open in Vault** where the
 record carries a URL — followed only where it is `http` or `https`, the shell never guessing whether
-a string is one — or **Copy path** where it carries a pointer and no URL and there is a clipboard.
+a string is one — or **Copy path** where it carries a pointer and no URL and there is a clipboard. The last of
+these is the bar's main action, and **Reinstate** takes its place just after a withdrawal made on
+the page.
+
+While the record is read the asking mark stands. A refused read is said in red, and with the pool
+out of reach and nothing kept the page says `offline; records when the daemon answers`.
 
 **Withdraw** ([ADR 66](../../adr/0066-a-delivered-record-may-be-withdrawn.md)) is for a delivery
 the person has removed from the destination, and it asks first. Pressing it asks the destination
@@ -515,7 +520,7 @@ decision that was cancelled or abandoned leaves none.
 ## Prior decisions
 
 - **A dialog asks before an edit with changes is left.** The shell has no modal workspace —
-  processing left one for a surface of its own
+  processing has a surface of its own
   ([ADR 46](../../adr/0046-the-shell-is-one-face-one-size-ink-on-white-and-processing-is-a-surface.md))
   — and this is not one: a question, asked where the person is. Weighed first: **a hold**, the edit
   refusing to be left, which nobody could tell the reason for; **a draft kept per item**, marked on
@@ -544,8 +549,8 @@ decision that was cancelled or abandoned leaves none.
 
 - `/feed?state=routed&state=archived` draws only rows that were routed or discarded, the filter
   icon counts 2, and the queue's panel draws a source band and no state or destination band.
-- A queue row can be told at a glance to be a revision, to be discarded, or to have work not yet
-  drained, without opening it.
+- A feed row can be told at a glance to be a revision or discarded, and any row to have work not
+  yet drained, without opening it.
 - A row's capture time is the first thing read on it.
 - A row being edited when wide offers Attach, Cancel and Save, the item's editing bar; no key
   reaches a decision, `enter` included, and its tags stay taken on and off.
@@ -566,7 +571,7 @@ decision that was cancelled or abandoned leaves none.
 - Leaving the queue or the feed to read one item and coming back reads the same order at the same
   place, the row last opened marked.
 - A routing record's arguments are readable as the destination names them, and still readable as
-  keys when it cannot be described; its pointer is never a link.
+  its keys, spoken as words, when it cannot be described; its pointer is never a link.
 - A routing record says what happened to the item in a sentence, and names its action by the
   capability's name only where this shell has no word for it.
 - A routing record on the item is one line opening its page, and what it sent is read only there;

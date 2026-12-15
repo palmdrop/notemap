@@ -239,7 +239,8 @@ answers.
   out of sight, **Reload** for a new version, and on the landing of a route made by hand **Save as
   template**.
 
-**Cancel and Undo are underlined words, not buttons.** Cancel is for a route still in its window, or
+**On the status line, in the notices and on a record line, Cancel and Undo are underlined words,
+not buttons.** Cancel is for a route still in its window, or
 one the pool is retrying; Undo is for a decision just made that makes no delivery
 ([CONTEXT.md](../../CONTEXT.md)). **Offline, nothing offers Cancel** — not the line, not the row,
 not the notices — since cancelling needs the pool.

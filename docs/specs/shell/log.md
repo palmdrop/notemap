@@ -153,7 +153,7 @@ routes, and one the browser leaves for.
   goes](../../adr/0073-the-register-is-read-by-day-and-the-rail-goes.md)** — one row to build and
   check; the time keeps a narrow column and everything else follows in the body.
 - **[A delivered record may be withdrawn](../../adr/0066-a-delivered-record-may-be-withdrawn.md)**
-  — the log and the item's records go on showing a withdrawn record.
+  — the log and the record's own page go on showing a withdrawn record; the item view leaves it out.
 - **[A batch is the host's, and the log keeps its
   id](../../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md)** — which is what lets the
   log draw a batch as one row and read by it.
