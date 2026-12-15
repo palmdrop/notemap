@@ -1,9 +1,9 @@
 # The shell follows the settled design
 
 **Date**: 2026-12-15
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/shell.md`, `docs/specs/shell/row.md`, `docs/specs/shell/routing.md`, `docs/specs/shell/log.md`, `docs/specs/shell/actions.md`
-**Closed**:
+**Closed**: 2026-12-15
 
 ---
 
@@ -13,7 +13,7 @@
 > 71–76, and the developer chose the design on 2026-12-15, are drawn as decided. Each has a test
 > that fails with its change reverted, and the spec says what is drawn.
 
-The decisions are listed in [the audit's Phase 9](audit-2026-12.md#phase-9-needs-a-decision). The
+The decisions are listed in [the audit's Phase 9](../audit-2026-12.md#phase-9-needs-a-decision). The
 fourteen settled in the code's favour were recorded as ADR amendments, DECISIONS.md and spec edits
 in PR #160. This plan covers the six settled in the design's favour.
 
@@ -93,11 +93,11 @@ Depends on nothing.
 
 ### Closing
 
-- [ ] `pnpm check` green
-- [ ] The audit's Phase 9 items 4, 5, 12, 13, 18 and 19 ticked and linked here; the audit's open
-      items for the Cancel fall-through and the manual command's `Done` label ticked
-- [ ] Status Done, Closed set, plan moved to `done/`
-- [ ] PR
+- [x] `pnpm check` green _(2026-12-15)_
+- [x] The audit's Phase 9 items 4, 5, 12, 13, 18 and 19 ticked and linked here; the audit's open
+      items for the Cancel fall-through and the manual command's `Done` label ticked _(2026-12-15)_
+- [x] Status Done, Closed set, plan moved to `done/` _(2026-12-15)_
+- [x] PR _(2026-12-15)_
 
 ---
 
