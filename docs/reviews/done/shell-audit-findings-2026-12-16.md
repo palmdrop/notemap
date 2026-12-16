@@ -275,12 +275,28 @@ Addressed on the branch, 2026-12-16:
 6. `Working` holds a slot at the icon's size, hidden until due, for an action without an icon too;
    `shell.md` says so.
 7. The edit bar uses `phaseOf(...) === "window"`; `row.md` says an unknown window is drawn as open.
-8–10. Covered above; `finally` restores fake timers and the viewport.
+8–10. Covered above, short of two gaps the second pass below found; `finally` restores fake timers
+    and the viewport.
 11. `Holding` lets its timer go when its component does.
 12. Comments narrowed.
-13. The gate scans tests again; `motion.test.ts` no longer names an easing or a raw duration class,
-    and only `duration: 0` is allowed.
+13. The gate scans tests again, `lib/motion.test.ts` excepted by name, and only `duration: 0` is
+    allowed.
 
 Not addressed: a save the pool refuses as `not-head` while another device's revision lands can still
 follow that revision, since the shell cannot tell the two revisions apart without the edit's source
 identity, which the client does not expose.
+
+### Second pass
+
+A second review of the fixes, 2026-12-16, found:
+
+- An action without an icon widened on every press, its hidden slot drawn beside the word. The
+  spinner now lies over the word, which keeps its room.
+- The item page's own ways out (×, `[`, `]`) did not ask through `leave`, so Lose changes re-issued
+  a plain navigation, the same defect as finding 1. They now do, tested from `ItemHead.test.ts`.
+- The revision follow's tests passed against the old code. Two now model the answer landing while
+  the save is still handed to the outbox, and fail against it.
+- Untested and now tested: the edit bar with a route whose window is unknown, each way the capture
+  page's drop line clears, Cancel back into the steps then `esc` asking, `Holding` letting go on
+  unmount.
+- Spec wording in `row.md`, `capture.md` and `routing.md` corrected.
