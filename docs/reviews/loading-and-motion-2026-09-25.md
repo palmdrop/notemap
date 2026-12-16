@@ -272,7 +272,7 @@ Checked 2026-12-12 against this branch. Paths are under `apps/ui/src/` unless th
 6. **Fixed.** One helper, `following`, handles a change mid-way. `growing` is gone.
 7. **Fixed.** `components/primitives/marks/Pending.svelte:10-21` waits from `since`, the time the work began, not from mount.
 8. **Fixed.** `components/settings/Access.svelte:35` calls `forgetOutputs()` on sign-out.
-9. **Still open.** `components/queue/Queue.test.ts:2236` still asserts the class `.font-normal`. The other class and CSS-string assertions the review lists no longer appear in the tree. I did not re-check the listed gaps (tag panel retargeting, `Unfolding`, a heard `LogRow`).
+9. **Fixed 2026-12-16.** `components/queue/Queue.test.ts` asserts the stamp's `data-weight` rather than `.font-normal`. The other class and CSS-string assertions the review lists no longer appear in the tree. I did not re-check the listed gaps (tag panel retargeting, `Unfolding`, a heard `LogRow`).
 10. **Fixed.** `loading…` appears nowhere under `apps/ui/src`.
 11. **Fixed.** `lib/moving.svelte.ts:31` counts a fill only while the surface is not yet answered (`held === 0 && size > 0 && !settled`).
 12. **Unverified.** `docs/plans/done/loading-and-motion.md:240,248` say the foot fades with the rule it covers, measured in a browser. I did not read `components/item/Row.svelte` against it.
@@ -280,4 +280,4 @@ Checked 2026-12-12 against this branch. Paths are under `apps/ui/src/` unless th
 14. **Unverified.** `docs/plans/done/loading-and-motion.md:248` says Destinations' `+ add` behaves as its siblings. `components/settings/Destinations.svelte` has been rewritten and I did not trace it.
 15. **Unverified.** `components/process/ProcessPage.svelte:36` still keys on `item.id` and `Process.svelte:208` still rises in. I did not check whether the spec now names previous and next.
 16. **Fixed.** `components/primitives/controls/TagSet.svelte:336,348`: `panel` is typed `HTMLElement | null` and guarded with `panel !== null`.
-17. **Still open.** The font URL is still written twice: `apps/ui/src/app.html:34` and `styles/tokens.css:209`. The rest are done: `easing` is no longer exported (`lib/motion.ts`), `grow`'s comment describes `following` and the tag panel (`:249-256`), and `wide:max-w-measure` is gone from `Process.svelte`.
+17. **Fixed 2026-12-16.** The font URL is still written twice, `apps/ui/src/app.html` and `styles/tokens.css`, and `tokens.test.ts` now fails on a preload no `@font-face` declares or a declared file not served. The rest are done: `easing` is no longer exported (`lib/motion.ts`), `grow`'s comment describes `following` and the tag panel (`:249-256`), and `wide:max-w-measure` is gone from `Process.svelte`.
