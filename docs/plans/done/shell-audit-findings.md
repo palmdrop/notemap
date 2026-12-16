@@ -1,22 +1,22 @@
 # The web shell's audit findings
 
 **Date**: 2026-12-16
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/shell.md`, `docs/specs/shell/capture.md`, `docs/specs/shell/row.md`, `docs/specs/shell/routing.md`, `docs/specs/shell/settings.md`, `docs/specs/shell/actions.md`, `docs/specs/client.md` (Phase 6, if the client changes)
-**Closed**:
+**Closed**: 2026-12-16
 
 ---
 
 ## Goal
 
 > Every finding under "Found rewriting the web shell's specs" in
-> [the audit](audit-2026-12.md#open-items) is fixed, or dropped with a reason here, and an edit
+> [the audit](../audit-2026-12.md#open-items) is fixed, or dropped with a reason here, and an edit
 > saved while its item is being routed always lands the person on their own words. Each fix has a
 > test that fails with it reverted, and the spec says what is drawn.
 
 The findings came from the agent rewriting the shell's specs. Two of them, the Cancel fall-through
 and the manual command's `Done` label, belong to
-[shell-follows-the-settled-design](done/shell-follows-the-settled-design.md) (#161), merged
+[shell-follows-the-settled-design](shell-follows-the-settled-design.md) (#161), merged
 before this plan starts. Its changes to `Process.svelte`, `sending.svelte.ts`, `lib/refused.ts`
 and `lib/notices.svelte.ts` come first.
 
@@ -132,7 +132,7 @@ sometimes returned to the old, unrevised item. Sometimes, once the route goes th
 forwarded from the open item to the revision instead. Which one happens is not predictable.
 
 What the code shows so far. An item inside its window is amended in place
-([core.md](../specs/core.md#editing), ADR 53), but once its delivery is claimed it is sealed, and
+([core.md](../../specs/core.md#editing), ADR 53), but once its delivery is claimed it is sealed, and
 the same edit makes a revision: a new item. The client draws every edit as an amendment
 (`packages/client/src/outbox/kinds/edit.ts`, `apply`). When the pool answers with a revision, the
 settlement takes that guess back and adds the revision (`revised(...)`). The page is still on the
@@ -224,11 +224,11 @@ Depends on Phases 1–5, which touch some of the same files.
 
 ### Closing
 
-- [ ] `pnpm check` green
-- [ ] Each finding in the audit's "Found rewriting the web shell's specs" list ticked or dropped,
+- [x] `pnpm check` green
+- [x] Each finding in the audit's "Found rewriting the web shell's specs" list ticked or dropped,
       linking this plan
-- [ ] Status Done, Closed set, plan moved to `done/`
-- [ ] PR
+- [x] Status Done, Closed set, plan moved to `done/`
+- [x] PR
 
 ---
 
