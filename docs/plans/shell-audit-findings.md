@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-16
 **Status**: Todo
-**Spec**: `docs/specs/shell.md`, `docs/specs/shell/capture.md`, `docs/specs/shell/row.md`, `docs/specs/shell/routing.md`, `docs/specs/shell/settings.md`, `docs/specs/shell/actions.md`
+**Spec**: `docs/specs/shell.md`, `docs/specs/shell/capture.md`, `docs/specs/shell/row.md`, `docs/specs/shell/routing.md`, `docs/specs/shell/settings.md`, `docs/specs/shell/actions.md`, `docs/specs/client.md` (Phase 6, if the client changes)
 **Closed**:
 
 ---
@@ -10,7 +10,8 @@
 ## Goal
 
 > Every finding under "Found rewriting the web shell's specs" in
-> [the audit](audit-2026-12.md#open-items) is fixed, or dropped with a reason here. Each fix has a
+> [the audit](audit-2026-12.md#open-items) is fixed, or dropped with a reason here, and an edit
+> saved while its item is being routed always lands the person on their own words. Each fix has a
 > test that fails with it reverted, and the spec says what is drawn.
 
 The findings came from the agent rewriting the shell's specs. Two of them, the Cancel fall-through
@@ -68,26 +69,29 @@ Depends on #161, which reworks Cancel and Next in `Process.svelte`.
       `Where.svelte` passes `focus={!steps.onPhone}` to `DestinationLine`; `Place.svelte` does the
       same for `PathLine`, which may need the prop added.
 - [ ] **The double-tap handler at `Process.svelte:245` runs only on a phone, in a pane drawn only
-      when wide**, so it never runs. See Unknowns.
+      when wide**, so it never runs. Remove it (decided 2026-12-16): the item page is where words
+      are edited.
 - [ ] Spec: `routing.md`, on leaving the page and on the caret on a phone
 - [ ] Tests:
   - each way out asks while a decision is unsent (table-driven over the ways out);
   - the place line does not take the caret on a phone, and does when wide;
-  - the double tap: per what is decided under Unknowns.
+  - no double tap on the route page edits the words.
 - [ ] Verify: `pnpm --filter @notemap/ui test` green; each new test fails with its change reverted
 - [ ] `git commit`
 
 ### Phase 3: capturing
 
-Depends on nothing, but needs the developer's answer on the refused Edit first (Unknowns).
+Depends on nothing.
 
 - [ ] **Notices raised by a drop on `/capture` reach no line.** Too many files, an unreadable one,
       or hidden files left out are raised, but `routes/+layout.svelte` draws the status line only
       on `/`, `/feed` and `/log`. Draw it on `/capture` too, unless that conflicts with what
       `shell.md` says the capture page is.
 - [ ] **Edit on a refused capture restores the draft and goes to `/`** (`lib/refused.ts`, around
-      94–95). On a phone the queue has no box, so the words show only once the + is pressed. Do
-      what the developer decides (Unknowns).
+      94–95). On a phone the queue has no box, so the words show only once the + is pressed. Go to
+      `/capture` instead (decided 2026-12-16), where the box is, on every width, unless the capture
+      page and the queue's box do not share the draft; then on a phone only, and say why in the
+      spec.
 - [ ] Specs: `shell.md` (where the status line is drawn), `capture.md` (Edit on a refused capture)
 - [ ] Tests:
   - a drop on `/capture` that leaves out a hidden file shows the notice on the line;
@@ -97,25 +101,72 @@ Depends on nothing, but needs the developer's answer on the refused Edit first (
 
 ### Phase 4: working marks and the index view
 
-Depends on nothing. The index item needs the developer's answer (Unknowns).
+Depends on nothing.
 
 - [ ] **`Box` and `BarAction` draw the spinner as soon as `working` is set**
       (`primitives/blocks/Box.svelte`, `BarAction.svelte`), without the wait
       `primitives/marks/Asking.svelte` keeps (`SHOWN_AFTER`, 250ms). Both use that mark, or its
       constant. No second copy of the delay.
 - [ ] **The index view says "Hold a row to select several."** (`queue/Queue.svelte`, around 614),
-      but `queue/IndexLine.svelte` has no hold, so a phone cannot start a batch there. Do what the
-      developer decides (Unknowns).
+      but `queue/IndexLine.svelte` has no hold, so a phone cannot start a batch there. `IndexLine`
+      takes the same hold `Row` does (decided 2026-12-16), through the gesture `Row` already uses,
+      not a copy of it.
 - [ ] Specs: `shell.md` (when a working mark shows), `actions.md` (starting a batch from the index)
 - [ ] Tests:
   - neither `Box` nor `BarAction` draws the spinner before 250ms, and both do after (fake timers);
-  - the index view: holding a line selects it, or the hint is gone, per the decision.
+  - holding an index line selects it, and a second hold adds to the selection, as on a row.
 - [ ] Verify: `pnpm --filter @notemap/ui test` green; each new test fails with its change reverted
 - [ ] `git commit`
 
-### Phase 5: housekeeping
+### Phase 5: editing an item while it is being routed
 
-Depends on Phases 1–4, which touch some of the same files.
+Depends on nothing. Diagnose before fixing; the target behaviour needs the developer's
+confirmation (Unknowns).
+
+Reported by the developer, 2026-12-16: edit an item that is being routed and save, and you are
+sometimes returned to the old, unrevised item. Sometimes, once the route goes through, you are
+forwarded from the open item to the revision instead. Which one happens is not predictable.
+
+What the code shows so far. An item inside its window is amended in place
+([core.md](../specs/core.md#editing), ADR 53), but once its delivery is claimed it is sealed, and
+the same edit makes a revision: a new item. The client draws every edit as an amendment
+(`packages/client/src/outbox/kinds/edit.ts`, `apply`). When the pool answers with a revision, the
+settlement takes that guess back and adds the revision (`revised(...)`). The page is still on the
+old id, so it now shows the old words. The window can close between opening the edit and saving
+it, or between saving and the operation reaching the pool (the outbox). The edit bar's `Sealed:
+saving makes a revision` line (`EditBar.svelte`) reads `editable(item)`, which does not change
+while the edit is open unless the item is re-read. What forwards the page to the revision has not
+been found.
+
+- [ ] **Reproduce both outcomes** in a test: an item in its window, opened for edit; the window
+      closes and the delivery is claimed; then save. Once with the pool amending, once revising.
+      Also a route that lands while the edit is open. Find what forwards the page to the
+      revision. Write what was found here before changing anything.
+- [ ] **The page follows the words**: when a save lands as a revision, the item page moves to the
+      revision and the status line says the words were saved as a revision, and that what was
+      routed stays as it was. When it lands as an amendment, the page stays. Nothing else moves the
+      page; whatever forwards it now, found above, goes.
+- [ ] **The edit bar says it as it happens**: while an edit is open, the bar's sealed line appears
+      the moment the item is sealed, not only when the edit was opened sealed.
+- [ ] **A save that has not reached the pool yet** (offline, queued in the outbox): the page shows
+      the guess, and follows to the revision when the answer comes, if it is still on that item.
+      It does not move a person who has gone elsewhere.
+- [ ] Specs: `row.md` (editing a sealed item, and the save that becomes a revision), `routing.md`
+      (editing inside the window), `client.md` if the client's settlement changes
+- [ ] Tests:
+  - save after the window closed: the page shows the revision with the new words, and the line
+    says so;
+  - save inside the window: the page stays, amended;
+  - the window closing while the edit is open shows the sealed line;
+  - a queued save answered as a revision follows only if the page is still on the item.
+- [ ] Verify: `pnpm --filter @notemap/ui test` and `pnpm --filter @notemap/client test` green; if
+      the client or its settlement changed, `pnpm test:stack`; each new test fails with its change
+      reverted
+- [ ] `git commit`
+
+### Phase 6: housekeeping
+
+Depends on Phases 1–5, which touch some of the same files.
 
 - [ ] **The token gate's duration check skips `lib/`**: `tokens.test.ts` builds its file list
       from `components/`, `routes/` and `styles/`. Add `lib/`, and fix what it then finds.
@@ -153,18 +204,13 @@ Depends on Phases 1–4, which touch some of the same files.
 
 ## Unknowns
 
-Three need the developer's answer before the phase that holds them. Ask; do not guess.
-
-- **Edit on a refused capture, on a phone** (Phase 3). Recommended: go to `/capture`, which has
-  a box, instead of `/`. Alternative: stay on `/` and open the box as the + does. Fallback if no
-  answer comes: leave it, and mark the task dropped "awaiting a decision".
-- **The index view's hold** (Phase 4). Recommended: `IndexLine` takes the same hold `Row` does,
-  so a batch starts the same way in both views. Alternative: drop the hint from the index view.
-  Fallback: drop the hint, since a hint for a gesture that does nothing is the bug.
-- **The route page's double tap** (Phase 2). The handler edits the item's words. Either it was
-  meant for the wide pane, where a double click would edit as it does on the item page, or it is
-  left over. Recommended: remove it; the item page is where words are edited. Ask if the item
-  page's own double tap, settled by #161, suggests otherwise.
+- **Where an edit saved while routing should land** (Phase 5). Proposed above: the page follows
+  the words, to the revision when the pool made one, and says so on the line. Confirm with the
+  developer before implementing; the reproduction may show a different cause.
+- **The forwarding to the revision** (Phase 5). Not found by reading the code. If the
+  reproduction cannot make it happen, stage the branch and ask the developer to show it.
+- **Edit on a refused capture** (Phase 3). Decided: `/capture`. If the capture page and the
+  queue's box do not share one draft, that changes the task, as it says.
 - **Line numbers.** #161 moves code in `Process.svelte`, `refused.ts` and `notices.svelte.ts`.
   Find each finding by what it describes, not by its line.
 
@@ -174,8 +220,8 @@ Three need the developer's answer before the phase that holds them. Ask; do not 
 
 ALWAYS CREATE TESTS for the behavior implemented, unless appropriate tests already exist.
 
-Every change here is the shell's alone (`apps/ui`). Nothing crosses into `@notemap/client` or
-`/v1`, so `pnpm test:stack` is not needed.
+Phases 1–4 and 6 are the shell's alone (`apps/ui`) and need no `pnpm test:stack`. Phase 5 may
+change the client's settlement of an edit, and runs it if so.
 
 ---
 
