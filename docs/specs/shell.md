@@ -224,7 +224,8 @@ all.
 voice from **one ruled line at the foot of the queue, the feed and the log**, the surfaces with no
 docked bar, and **only while it has something to say**. It fades in when something becomes true and
 out when nothing is. A page with a bar docked at its foot — the item, capture, a route, settings —
-has no line, and says what happens there on the page, on the ruled line over its bar. When wide it
+has no line, and says what happens there on the page, on the ruled line over its bar — the capture
+page what a drop on it came to. When wide it
 runs under the list only, not under the menu. It is drawn at `text-small`, ruled along its top,
 `paper` under it, and it clears the phone's home indicator. **One place, with gradations** — a
 second place would be a reader learning where to look to learn nothing more. A **notice** is work
@@ -364,8 +365,9 @@ the only copy of what was written, so a capture the pool refused is said as a no
 and why, its words whole, and how many attachments it carried — until somebody decides. It is
 counted on the bell for as long as it is held, opening the notices not being a decision. **Edit**
 puts it back in the capture draft — its words after whatever the draft holds, its tags beside the
-draft's, and its attachments after the draft's — and lets it go; sending it from there is a new
-capture. It is not let go where it could not be put back: a draft that could not be written, or
+draft's, and its attachments after the draft's — lets it go, and opens the capture page, which draws
+the draft at every width, so a phone shows the words without a further press; sending it from there
+is a new capture. It is not let go where it could not be put back: a draft that could not be written, or
 bytes that could not be read back. **Delete** asks, `delete it for good?`, and then lets it go.
 **Copy** takes its words where the browser offers a clipboard. It is never resent as it was, since
 what refused it would refuse it again.

@@ -33,7 +33,7 @@
     slide,
   } from "$lib/motion";
   import { sorted } from "$lib/picking";
-  import { receives } from "$lib/receiving.svelte";
+  import { receives, type Told } from "$lib/receiving.svelte";
   import { NOTHING_TO_CAPTURE, NOTHING_TO_CAPTURE_YET } from "$lib/said";
   import { fade } from "$lib/motion";
   import { offerable, triggeredBy } from "$lib/templates";
@@ -83,6 +83,8 @@
   let picker: HTMLInputElement;
   let camera = $state<HTMLInputElement | undefined>(undefined);
   const empty = $derived(chosen.length === 0 && text.trim() === "");
+  /** What became of the latest drop, on the page's line, which has no status line under it. */
+  let heard = $state<Told | undefined>(undefined);
   const saying = $derived(
     said === NOTHING_TO_CAPTURE ? NOTHING_TO_CAPTURE_YET : said,
   );
@@ -215,6 +217,9 @@
       edit: false,
       busy: () => busy,
       owns: (target) => target === box,
+      ...(drawn === "page"
+        ? { tell: (notice: Told) => (heard = notice) }
+        : {}),
       take: (files) => {
         add(files);
         if (form === undefined) return;
@@ -249,6 +254,7 @@
   }
 
   async function capture() {
+    heard = undefined;
     if (chosen.length === 0 && text.trim() === "") {
       said = NOTHING_TO_CAPTURE;
       return;
@@ -458,6 +464,9 @@
             role="status"
             class={said === NOTHING_TO_CAPTURE ? "" : "text-danger"}
             >{saying}</span
+          >{:else if heard !== undefined}<span
+            role="status"
+            class={heard.alarm === true ? "text-danger" : ""}>{heard.what}</span
           >{:else if told !== undefined}<span
             role="status"
             class={told.alarm === true ? "text-danger" : ""}>{told.words}</span

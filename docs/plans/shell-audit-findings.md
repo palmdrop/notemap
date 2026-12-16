@@ -83,21 +83,25 @@ Depends on #161, which reworks Cancel and Next in `Process.svelte`.
 
 Depends on nothing.
 
-- [ ] **Notices raised by a drop on `/capture` reach no line.** Too many files, an unreadable one,
+- [x] **Notices raised by a drop on `/capture` reach no line.** Too many files, an unreadable one,
       or hidden files left out are raised, but `routes/+layout.svelte` draws the status line only
       on `/`, `/feed` and `/log`. Draw it on `/capture` too, unless that conflicts with what
       `shell.md` says the capture page is.
-- [ ] **Edit on a refused capture restores the draft and goes to `/`** (`lib/refused.ts`, around
+      _It conflicts: `shell.md` says a page with a docked bar has no status line and speaks on the
+      line over its bar. The drop's notices are kept in the notices as before and also said on the
+      capture page's own line, through the receiver (`tell` on `Receiver`)._
+- [x] **Edit on a refused capture restores the draft and goes to `/`** (`lib/refused.ts`, around
       94–95). On a phone the queue has no box, so the words show only once the + is pressed. Go to
       `/capture` instead (decided 2026-12-16), where the box is, on every width, unless the capture
       page and the queue's box do not share the draft; then on a phone only, and say why in the
       spec.
-- [ ] Specs: `shell.md` (where the status line is drawn), `capture.md` (Edit on a refused capture)
-- [ ] Tests:
+      _They share one draft (`lib/draft.ts`), so `/capture` at every width._
+- [x] Specs: `shell.md` (where the status line is drawn), `capture.md` (Edit on a refused capture)
+- [x] Tests:
   - a drop on `/capture` that leaves out a hidden file shows the notice on the line;
   - Edit on a refused capture on a phone shows the restored words without a further press.
-- [ ] Verify: `pnpm --filter @notemap/ui test` green; each new test fails with its change reverted
-- [ ] `git commit`
+- [x] Verify: `pnpm --filter @notemap/ui test` green; each new test fails with its change reverted
+- [x] `git commit`
 
 ### Phase 4: working marks and the index view
 

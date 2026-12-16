@@ -194,6 +194,53 @@ test("takes a file dropped anywhere on the page, and a picture pasted into its f
   await screen.findByAltText("pasted.png");
 });
 
+/** The capture page has no status line, so what became of a drop is said over its bar. */
+test("a drop on the capture page that leaves out a hidden file says so on the page's line", async () => {
+  stubObjectUrls();
+  pool(() => empty.clone());
+
+  render(Capture, { form: "page" });
+  render(Dropping);
+
+  const inside = [new File(["a"], "a.md"), new File(["b"], ".hidden")];
+  let read = false;
+  const entry = {
+    name: "notes",
+    isDirectory: true,
+    createReader: () => ({
+      readEntries: (ok: (entries: unknown[]) => void) => {
+        ok(
+          read
+            ? []
+            : inside.map((one) => ({
+                name: one.name,
+                isDirectory: false,
+                file: (got: (file: File) => void) => {
+                  got(one);
+                },
+              })),
+        );
+        read = true;
+      },
+    }),
+  };
+  await fireEvent.drop(document.body, {
+    dataTransfer: {
+      types: ["Files"],
+      files: [],
+      items: [
+        { kind: "file", webkitGetAsEntry: () => entry, getAsFile: () => null },
+      ],
+    },
+  });
+
+  const said = await screen.findByText(
+    "1 hidden file or folder left out of notes",
+  );
+  expect(said.getAttribute("role")).toBe("status");
+  expect(said.closest("[data-bar='foot']")).not.toBeNull();
+});
+
 test("scrolls a list of attachments to the newest as one arrives", async () => {
   stubObjectUrls();
   pool(() => empty.clone());

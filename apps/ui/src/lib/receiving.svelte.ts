@@ -12,7 +12,12 @@ export type Receiver = {
   /** The field a paste is the receiver's own in. */
   readonly owns: (target: EventTarget | null) => boolean;
   readonly take: (files: readonly File[]) => void;
+  /** Where the page has no status line, what became of a drop is said on its own. */
+  readonly tell?: (notice: Told) => void;
 };
+
+/** What a drop or a paste came to, in the shell's words. */
+export type Told = { readonly what: string; readonly alarm?: boolean };
 
 let receivers = $state.raw<readonly Receiver[]>([]);
 

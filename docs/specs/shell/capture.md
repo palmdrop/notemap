@@ -165,7 +165,9 @@ out, a hidden folder counting once; a hidden file or folder dropped by name is t
 walk runs the overlay says `reading` and the folder's name. **A walk stops at 500 files** and
 attaches nothing, saying so in a notice, so a folder dropped by accident is never read,
 nor even listed, whole. A file that cannot be read is named in a notice, and nothing of
-that drop is attached.
+that drop is attached. **The capture page has no status line**, so what a drop on it comes to —
+too many files, one unreadable, hidden ones left out — is said on the line over its bar as well as
+kept in the notices.
 
 **What is many or large asks first.** Up to three files, together under 25 MB, attach at once; any
 more, or more bytes, open a dialog — the one dialog every question is asked in — titled *Attach

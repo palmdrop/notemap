@@ -3,7 +3,9 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { anItem, json, refusal, routeOf } from "@notemap/client/testing";
 
-import { clipboard } from "$testing/dom";
+import { goto } from "$app/navigation";
+import Capture from "$components/capture/Capture.svelte";
+import { clipboard, viewport } from "$testing/dom";
 import { client, pool } from "$testing/pool";
 import { published } from "$lib/command/stack.svelte";
 import { firings } from "$lib/firings.svelte";
@@ -362,7 +364,7 @@ test("a refused capture is held, whole, and counted until somebody decides", asy
   expect(screen.getByRole("button", { name: "notices" })).toBeDefined();
 });
 
-test("a refused capture edited goes back to the capture box, and is let go", async () => {
+test("a refused capture edited goes back to the capture page, its words drawn there, and is let go", async () => {
   pool((request) =>
     routeOf(request) === "POST /v1/captures"
       ? refusal(422, "payload-invalid")
@@ -385,7 +387,20 @@ test("a refused capture edited goes back to the capture box, and is let go", asy
     expect(await refusedOf()).toHaveLength(0);
   });
   expect(readDraft()).toEqual({ text: "a thought", tags: ["idea"] });
-  clearDraft();
+  expect(vi.mocked(goto)).toHaveBeenLastCalledWith("/capture");
+
+  // On a phone the page is the only place the draft is drawn, and it is drawn
+  // there as the page opens.
+  viewport(390);
+  try {
+    render(Capture, { form: "page" });
+    expect(
+      (screen.getByLabelText("What to capture") as HTMLTextAreaElement).value,
+    ).toBe("a thought");
+  } finally {
+    viewport(1024);
+    clearDraft();
+  }
 });
 
 test("a refused capture edited puts back what it gave its trigger tags", async () => {
