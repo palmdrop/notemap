@@ -1,4 +1,5 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -8,7 +9,7 @@ import { migrate } from "@notemap/sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { describe as described } from "../../../../scripts/describe-schema";
-import { BASELINE } from "./migrations";
+import { BASELINE, MIGRATIONS } from "./migrations";
 import { createSqlitePoolStore } from "./pool-store";
 
 const AT_37 = readFileSync(
@@ -28,6 +29,13 @@ function poolFile(): string {
   const directory = mkdtempSync(join(tmpdir(), "notemap-baseline-"));
   directories.push(directory);
   return join(directory, "pool.db");
+}
+
+/** The pool's file and any WAL beside it, since a write the close did not checkpoint stays there. */
+function hashOf(file: string): string {
+  const hash = createHash("sha256").update(readFileSync(file));
+  if (existsSync(`${file}-wal`)) hash.update(readFileSync(`${file}-wal`));
+  return hash.digest("hex");
 }
 
 describe("the baseline", () => {
@@ -97,6 +105,31 @@ describe("opening a pool", () => {
       "revision",
       "withdrawn",
     ]);
+  });
+
+  it("writes nothing to one already at the latest version, so its file is byte for byte what it was", async () => {
+    const file = poolFile();
+    const raw = new DatabaseSync(file);
+    raw.exec("PRAGMA journal_mode = WAL");
+    migrate(raw, MIGRATIONS, "pool", BASELINE);
+    raw.exec(
+      `INSERT INTO pool_identity (singleton, identity) VALUES (1, 'live')`,
+    );
+    // Words left unfolded, which any backfill run on opening would fill in.
+    raw.exec(
+      `INSERT INTO items (id, source_id, source_item_id, payload_type,
+         payload_content, payload_metadata, created_at, modified_at)
+       VALUES ('kept', 'web', 'kept', 'note', '{"text":"Kept"}', '{}', 1, 1)`,
+    );
+    raw.close();
+    const before = hashOf(file);
+
+    const pool = createSqlitePoolStore({ file, synchronous: "off" });
+    const kept = await pool.item("kept" as ItemId);
+    await pool.close();
+
+    expect(kept?.payload.content).toEqual({ text: "Kept" });
+    expect(hashOf(file)).toBe(before);
   });
 
   it("refuses one older than the baseline, naming the release to upgrade through", () => {

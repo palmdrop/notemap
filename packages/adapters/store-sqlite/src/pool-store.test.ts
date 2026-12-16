@@ -37,6 +37,7 @@ import {
   markedProcessed,
   mirrorJob,
   putAssets,
+  processedDisagreeing,
   putDestinations,
   reserved,
   revisionOf,
@@ -2653,28 +2654,9 @@ describe("when an item was processed", () => {
 });
 
 describe("whether an item is processed, as the store holds it", () => {
-  /** The rule as core states it, read from the tables rather than the column. */
-  const DERIVED = `
-    SELECT id, processed, (
-      archived_at IS NOT NULL
-      OR EXISTS (SELECT 1 FROM routing_records AS routed
-                 WHERE routed.item_id = items.id AND routed.withdrawn_at IS NULL)
-      OR EXISTS (SELECT 1 FROM items AS revision
-                 WHERE revision.revision_of = items.id)
-    ) AS derived
-    FROM items ORDER BY id
-  `;
-
   it("agrees with the rule after every write that can change it", async () => {
     const { pool: p, raw } = pool();
-    const disagreeing = () =>
-      (
-        raw.prepare(DERIVED).all() as {
-          id: string;
-          processed: number;
-          derived: number;
-        }[]
-      ).filter((row) => row.processed !== row.derived);
+    const disagreeing = () => processedDisagreeing(raw);
 
     await putDestinations(p, destination());
     const [one, two, three] = ["one", "two", "three"].map((id) =>
@@ -2732,5 +2714,21 @@ describe("whether an item is processed, as the store holds it", () => {
       { id: "three", processed: 0 },
       { id: "two", processed: 1 },
     ]);
+  });
+
+  it("is what the queue and its count read, rather than the tables", async () => {
+    const { pool: p, raw, cleanup } = store();
+    try {
+      await minutelyItems(p, 3);
+      raw.exec(`UPDATE items SET processed = 1 WHERE id = 'item-1'`);
+
+      expect(ids((await p.queue(ALL_OLDEST)).values)).toEqual([
+        "item-0",
+        "item-2",
+      ]);
+      expect(await p.counts()).toEqual({ queue: 2 });
+    } finally {
+      await cleanup({ wroteRows: true });
+    }
   });
 });

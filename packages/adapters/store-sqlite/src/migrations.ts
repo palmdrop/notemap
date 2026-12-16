@@ -384,7 +384,11 @@ export const BASELINE: Baseline = {
 export const MIGRATIONS: readonly string[] = [
   // 38: whether an item is processed, held so the queue pages on an index that
   // leaves out everything routed, archived or revised, as processed_at is held
-  // for the feed read by it.
+  // for the feed read by it. The baseline's comments predate this:
+  // items_queue and items_archived no longer cover the table between them,
+  // since an item routed and not archived is in neither, and the revision and
+  // routing anti-joins they name now serve reprocess and the state filters,
+  // not the queue.
   `
   ALTER TABLE items
     ADD COLUMN processed INTEGER NOT NULL DEFAULT 0 CHECK (processed IN (0, 1));
