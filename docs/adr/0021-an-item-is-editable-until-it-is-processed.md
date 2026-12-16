@@ -154,13 +154,16 @@ reopening this for.
 
 ## Amendment, 2026-12-16
 
-The seal is still derived: archived, holding a routing record that stands, or holding a revision,
-and nothing else decides it. But the SQLite store now **holds** the result, as a `processed` column
-beside `processed_at`, worked out again from the tables by the same statement on every write that
-can change it. Without the column the queue walked every unarchived item, every routed one
-included, and asked the routing records and revisions of each, so a page cost grew with everything
-ever routed. No index can leave those rows out without the answer being on the row.
+Whether an item is processed is still derived: archived, holding a routing record that stands, or
+holding a revision, and nothing else decides it. But the SQLite store now **holds** the result, as
+a `processed` column beside `processed_at`, worked out again from the tables by the same statement
+on every write that can change it. Without the column the queue walked every unarchived item, every
+routed one included, and asked the routing records and revisions of each, so a page cost grew with
+everything ever routed. No index can leave those rows out without the answer being on the row. The
+seal is not stored: since [ADR 53](0053-a-reservation-nothing-has-tried-does-not-seal-a-capture.md)
+it is narrower than processed, and nothing pages on it.
 
-What this ADR feared of a stored seal, a column that one day disagrees with the routing log, is
-held off by a test that compares the column with the rule after each write that can change it. A
-record withdrawn or removed puts the item back in the queue in the same transaction, as before.
+What this ADR feared of a stored state, a column that one day disagrees with the routing log, is
+checked rather than assumed: the store's tests compare the column with the rule after every one of
+them, so a write that forgets to work it out again fails whichever test makes it. A record withdrawn
+or removed puts the item back in the queue in the same transaction, as before.

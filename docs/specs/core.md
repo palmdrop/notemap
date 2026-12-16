@@ -474,11 +474,11 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   ([ADR 17](../adr/0017-delivery-is-asynchronous-and-retried-on-evidence.md)). Otherwise the queue
   would report on whether a destination happened to be reachable rather than on what has been
   decided.
-- **Processed is derived**: archived, holding at least one routing record, or holding at least one
-  revision. Nothing records an item as processed; the routing log is authoritative about
-  deliveries, and the state follows from it. A store may hold the result so the queue pages on an
-  index, provided it works it out again from those facts on every write that can change them: the
-  SQLite store does, as it does processed at
+- **Processed is derived**: archived, holding at least one routing record that stands, or holding
+  at least one revision. Nothing else decides it, and no operation sets it; the routing log is
+  authoritative about deliveries, and the state follows from it. A store may hold the result so the
+  queue pages on an index, provided it works it out again from those facts on every write that can
+  change them: the SQLite store does, as it does processed at
   ([ADR 21](../adr/0021-an-item-is-editable-until-it-is-processed.md)).
 - **Keyset pagination is sound although the queue reorders under the reader**.
   The feed gets this for free, its order never changing; the queue's does, which is the point.
