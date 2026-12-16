@@ -4,7 +4,8 @@
 **Status**: Accepted, sealing clause amended by
 [ADR 53](0053-a-reservation-nothing-has-tried-does-not-seal-a-capture.md). Revising an item more
 than once is replaced by [ADR 64](0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md):
-only the head of a line is revised.
+only the head of a line is revised. Amended 2026-12-16: the store holds whether an item is processed
+(see [Amendment](#amendment-2026-12-16)).
 **Deciders**: palmdrop
 
 ---
@@ -148,3 +149,18 @@ invalidation real, which is the assumption holding up the second **Neutral** abo
 discard on every amendment would be the fallback, and it is parity with what a revision does today
 rather than a regression, but it would throw away person-made corrections and that is worth
 reopening this for.
+
+---
+
+## Amendment, 2026-12-16
+
+The seal is still derived: archived, holding a routing record that stands, or holding a revision,
+and nothing else decides it. But the SQLite store now **holds** the result, as a `processed` column
+beside `processed_at`, worked out again from the tables by the same statement on every write that
+can change it. Without the column the queue walked every unarchived item, every routed one
+included, and asked the routing records and revisions of each, so a page cost grew with everything
+ever routed. No index can leave those rows out without the answer being on the row.
+
+What this ADR feared of a stored seal, a column that one day disagrees with the routing log, is
+held off by a test that compares the column with the rule after each write that can change it. A
+record withdrawn or removed puts the item back in the queue in the same transaction, as before.

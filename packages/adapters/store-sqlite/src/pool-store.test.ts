@@ -2651,3 +2651,86 @@ describe("when an item was processed", () => {
     ]);
   });
 });
+
+describe("whether an item is processed, as the store holds it", () => {
+  /** The rule as core states it, read from the tables rather than the column. */
+  const DERIVED = `
+    SELECT id, processed, (
+      archived_at IS NOT NULL
+      OR EXISTS (SELECT 1 FROM routing_records AS routed
+                 WHERE routed.item_id = items.id AND routed.withdrawn_at IS NULL)
+      OR EXISTS (SELECT 1 FROM items AS revision
+                 WHERE revision.revision_of = items.id)
+    ) AS derived
+    FROM items ORDER BY id
+  `;
+
+  it("agrees with the rule after every write that can change it", async () => {
+    const { pool: p, raw } = pool();
+    const disagreeing = () =>
+      (
+        raw.prepare(DERIVED).all() as {
+          id: string;
+          processed: number;
+          derived: number;
+        }[]
+      ).filter((row) => row.processed !== row.derived);
+
+    await putDestinations(p, destination());
+    const [one, two, three] = ["one", "two", "three"].map((id) =>
+      capture({ id }),
+    );
+    for (const each of [one!, two!, three!]) await appendCapture(p, each);
+    expect(disagreeing()).toEqual([]);
+
+    const reservation = reserved(one!);
+    await p.transaction((tx) => tx.insertRoutingRecord(reservation));
+    expect(disagreeing()).toEqual([]);
+
+    await p.transaction((tx) => tx.resolveRoutingRecord(reservation.id, {}));
+    await p.transaction((tx) =>
+      tx.setRoutingRecordWithdrawn(reservation.id, at("2026-08-03T11:00:00Z")),
+    );
+    expect(disagreeing()).toEqual([]);
+
+    await p.transaction((tx) =>
+      tx.setRoutingRecordWithdrawn(reservation.id, undefined),
+    );
+    expect(disagreeing()).toEqual([]);
+
+    const manual = markedProcessed(two!);
+    await p.transaction((tx) => tx.insertRoutingRecord(manual));
+    await p.transaction((tx) => tx.removeRoutingRecord(manual.id));
+    expect(disagreeing()).toEqual([]);
+
+    await p.transaction((tx) =>
+      tx.setArchiveState("three" as ItemId, {
+        archivedAt: at("2026-08-03T12:00:00Z"),
+      }),
+    );
+    expect(disagreeing()).toEqual([]);
+
+    await p.transaction((tx) => tx.setArchiveState("three" as ItemId));
+    expect(disagreeing()).toEqual([]);
+
+    await appendCapture(
+      p,
+      revisionOf(two!, {
+        id: "four",
+        text: "again",
+        at: "2026-08-03T13:00:00Z",
+      }),
+    );
+    expect(disagreeing()).toEqual([]);
+
+    const states = raw
+      .prepare(`SELECT id, processed FROM items ORDER BY id`)
+      .all();
+    expect(states).toEqual([
+      { id: "four", processed: 0 },
+      { id: "one", processed: 1 },
+      { id: "three", processed: 0 },
+      { id: "two", processed: 1 },
+    ]);
+  });
+});

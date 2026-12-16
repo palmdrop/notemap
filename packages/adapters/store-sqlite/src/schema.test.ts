@@ -91,6 +91,26 @@ describe("the row types and the migrations agree", () => {
     }
   });
 
+  it("pages the queue on its own index, reading nothing about routing or revisions", async () => {
+    const opened = store();
+    try {
+      const plan = opened.raw
+        .prepare(
+          `EXPLAIN QUERY PLAN
+           SELECT * FROM items AS item
+           WHERE item.processed = 0
+           ORDER BY created_at DESC, id DESC LIMIT 50`,
+        )
+        .all() as unknown as { detail: string }[];
+      const steps = plan.map((step) => step.detail).join("\n");
+
+      expect(steps).toContain("USING INDEX items_queue");
+      expect(steps).not.toMatch(/routing_records|revision|TEMP B-TREE/);
+    } finally {
+      await opened.cleanup();
+    }
+  });
+
   it("refuses an agent whose name disagrees with its kind", async () => {
     const opened = store();
     try {

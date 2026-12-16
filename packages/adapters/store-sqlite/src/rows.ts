@@ -28,6 +28,8 @@ export type ItemRow = {
   /** The whole payload, as JSON. */
   readonly source_word: string | null;
   readonly processed_at: number;
+  /** 1 where the item is processed, 0 where it is in the queue. */
+  readonly processed: number;
   /** Folded for a search, and read by nothing but one. */
   readonly words: string;
 };
@@ -212,6 +214,7 @@ export const TABLE_COLUMNS = {
     "continues",
     "source_word",
     "processed_at",
+    "processed",
     "words",
   ],
   item_tags: ["item_id", "name", "by_kind", "by_ref", "added_at"],

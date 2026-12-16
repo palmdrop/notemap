@@ -1106,8 +1106,8 @@ A page is a **position** the pool handed back, and a client that has not read th
 a surface holding no rows the pool gave it is **drawn from the cache** instead of being empty:
 
 - **The queue is what the client can see is unprocessed** — no routing records, not archived,
-  nothing revised from it — which is the same three anti-joins the pool's own queue read makes,
-  asked of the rows the client holds. **The feed is everything it holds.** Both rank by capture
+  nothing revised from it — which is the rule the pool's own queue keeps, asked of the rows the
+  client holds. **The feed is everything it holds.** Both rank by capture
   time, in whichever order the surface is being read, the feed by processed at where it is read
   by that, and a **filtered** one holds only what meets its filter.
 - **A page of it, until the pool answers or fails to**. The cache keeps hundreds of items, and a
