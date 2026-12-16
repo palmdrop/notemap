@@ -63,9 +63,10 @@ them; what is left open, and what the plan has to carry into the notemap repo, i
   bar says why ("Name it to save.", "Pick a destination to save.").
 - **Route page.** No trail of steps at the foot: the header says which step of how many, the bar
   is Back and Next (Route at the check). A question's answers move on as they are tapped, with a
-  chevron; Next is there only on a step where something is typed or that holds more than one
-  choice: a typed answer, the place line or a typed field, a how or a place with more than one
-  choice; a single pick moves on as it is picked *(amended 2026-12-15)*. Every fact on the check opens its step, where it has one — an
+  chevron; Next is there only on a step where something is typed, that holds more than one
+  choice, or whose one choice holds a value: a typed answer, the place line or a typed field, a
+  how or a place with more than one choice, a single pick holding a default or a pick; a single
+  pick still moves on as it is picked *(amended 2026-12-15)*. Every fact on the check opens its step, where it has one — an
   action with no how, and a template's shape and folder mode, are inert *(amended 2026-12-15)*; a place
   a template fixes can be changed for one route, which then carries on by hand. The check edits
   the item's tags. The rewrite for one route is "Edit", under the preview. Routing replaces the

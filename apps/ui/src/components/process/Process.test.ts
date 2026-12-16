@@ -4375,6 +4375,11 @@ function aPaper() {
 function servingCarrier(
   template?: Record<string, unknown>,
   resolved?: Record<string, unknown>,
+  capabilities: readonly Record<string, unknown>[] = [
+    CREATE_OR_APPEND,
+    CREATE_SPLIT,
+    PLACE_ASSETS,
+  ],
 ) {
   return pool((request) => {
     const route = routeOf(request);
@@ -4388,10 +4393,7 @@ function servingCarrier(
       return json(200, resolved);
     }
     if (route.endsWith("/description")) {
-      return json(200, {
-        kind: "described",
-        capabilities: [CREATE_OR_APPEND, CREATE_SPLIT, PLACE_ASSETS],
-      });
+      return json(200, { kind: "described", capabilities });
     }
     if (route.endsWith("/candidates")) return json(200, answered([]));
     if (route === "POST /v1/items/one/route") {
@@ -4936,7 +4938,7 @@ const COLUMN = {
 
 const next = () => screen.queryByRole("button", { name: "Next" });
 
-test("on a phone a how step holding one choice draws no Next, and moves on as it is picked", async () => {
+test("on a phone a how step holding one choice draws no Next until it holds a value, and moves on as it is picked", async () => {
   viewport(390);
   serving([aDestination()], {
     kind: "described",
@@ -4950,6 +4952,93 @@ test("on a phone a how step holding one choice draws no Next, and moves on as it
 
   await choose("none");
   expect(onScreen()).toEqual(["place"]);
+  expect(next()).not.toBeNull();
+
+  await fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(onScreen()).toEqual(["how"]);
+  await fireEvent.click(next()!);
+  expect(onScreen()).toEqual(["place"]);
+  viewport(1024);
+});
+
+test("on a phone a how step whose one choice has a default draws Next", async () => {
+  viewport(390);
+  serving(
+    [aDestination()],
+    picking({ frontmatter: { ...ENUM, default: "full" } }),
+  );
+  draw();
+
+  await choose("Vault");
+  await vi.waitFor(() => expect(onScreen()).toEqual(["how"]));
+  await fireEvent.click(next()!);
+  expect(onScreen()).toEqual(["place"]);
+  viewport(1024);
+});
+
+test("on a phone the arrows change a one-choice how step's pick without moving on", async () => {
+  viewport(390);
+  serving([aDestination()], {
+    kind: "described",
+    capabilities: [CREATE_WITH_ENUM],
+  });
+  draw();
+
+  await choose("Vault");
+  await vi.waitFor(() => expect(onScreen()).toEqual(["how"]));
+  await fireEvent.keyDown(
+    screen.getByRole("radiogroup", { name: "frontmatter" }),
+    {
+      key: "ArrowRight",
+    },
+  );
+
+  expect(onScreen()).toEqual(["how"]);
+  expect(
+    screen.getByRole("radio", { name: "none" }).getAttribute("aria-checked"),
+  ).toBe("true");
+  expect(next()).not.toBeNull();
+  viewport(1024);
+});
+
+test("on a phone a pick that leaves a how step one choice does not move on", async () => {
+  viewport(390);
+  const shaped = {
+    ...CREATE_OR_APPEND,
+    argumentsSchema: {
+      ...CREATE_OR_APPEND.argumentsSchema,
+      properties: {
+        ...CREATE_OR_APPEND.argumentsSchema.properties,
+        frontmatter: ENUM,
+        shape: ENUM,
+      },
+    },
+  };
+  servingCarrier(undefined, undefined, [shaped, CREATE_SPLIT, PLACE_ASSETS]);
+  draw(aPaper());
+
+  await choose(/Vault/);
+  await vi.waitFor(() => expect(onScreen()).toEqual(["how"]));
+  expect(screen.getAllByRole("radiogroup")).toHaveLength(3);
+  expect(next()).not.toBeNull();
+
+  await choose("Attachments only");
+  expect(onScreen()).toEqual(["how"]);
+  expect(next()).not.toBeNull();
+  viewport(1024);
+});
+
+test("on a phone a single browsed place field keeps Next, though it holds a fixed set", async () => {
+  viewport(390);
+  serving(
+    [aDestination()],
+    picking({ column: { ...COLUMN, "x-notemap-candidates": true } }),
+  );
+  draw();
+
+  await choose("Vault");
+  await vi.waitFor(() => expect(onScreen()).toEqual(["place"]));
+  await screen.findByRole("combobox", { name: "column" });
   expect(next()).not.toBeNull();
   viewport(1024);
 });
@@ -4973,7 +5062,7 @@ test("on a phone a how step holding more than one choice draws Next, and stays a
   viewport(1024);
 });
 
-test("on a phone a place step holding one pick draws no Next, and moves on as it is picked", async () => {
+test("on a phone a place step holding one pick draws no Next until it holds a value, and moves on as it is picked", async () => {
   viewport(390);
   serving([aDestination()], picking({ column: COLUMN }));
   draw();
@@ -4984,6 +5073,11 @@ test("on a phone a place step holding one pick draws no Next, and moves on as it
   expect(next()).toBeNull();
 
   await choose("Later");
+  expect(onScreen()).toEqual(["check"]);
+
+  await fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(onScreen()).toEqual(["place"]);
+  await fireEvent.click(next()!);
   expect(onScreen()).toEqual(["check"]);
   viewport(1024);
 });

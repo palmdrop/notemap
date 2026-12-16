@@ -33,7 +33,8 @@ record lines, each with the route icon and the end of the path it went to. **The
 the record lines**, on the item as on a row
 ([An item has an address](#an-item-has-an-address)); the item draws no rejected line or state word
 in its body, its state being the box over its bar, and says a route in its window on that route's
-record line. **The waiting dot** sits in the row's corner while something about the item is waiting
+record line, a box of the box grey standing in where the records box is until the record has been
+read. **The waiting dot** sits in the row's corner while something about the item is waiting
 to send.
 
 **A delivery turned down after its window is said on the queue row it came back to**, in red under

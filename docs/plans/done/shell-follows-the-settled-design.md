@@ -56,7 +56,9 @@ Depends on nothing. Both are in `components/process/`.
       what makes a how step "typed" is decided from that, not from the step's name.
       Decided by the developer 2026-12-15, a how step never holding a typed field: Next is on a
       step where something is typed or that holds more than one choice (a how step, a place step
-      with more than one field); a step with a single pick moves on as it is picked. _(2026-12-15)_
+      with more than one field); a step with a single pick moves on as it is picked. On 2026-12-16
+      the developer added that a single-pick step draws Next once it holds a value, a default or a
+      pick, so a step already answered can be moved past. _(2026-12-15)_
 - [x] **Cancel inside the window goes back into the steps**: Cancel on the routed state, while the
       window is open, calls the route off and returns to the check with the decision intact, so it
       can be changed and routed again (`Process.svelte:323`, `process/sending.svelte.ts`

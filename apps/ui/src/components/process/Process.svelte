@@ -186,13 +186,6 @@
       run: () => sending.walk(sending.around.next),
     },
   ]);
-
-  /** A typed answer to the question on screen, which Next takes as a tap would. */
-  const typedHere = $derived(
-    steps.step?.startsWith("ask:") === true
-      ? (steps.typedAnswer[steps.step.slice(4)] ?? "").trim()
-      : "",
-  );
 </script>
 
 {#if confirming}
@@ -359,7 +352,7 @@
               onclick={() => {
                 const step = steps.step;
                 if (step?.startsWith("ask:") === true) {
-                  steps.answer(step.slice(4), typedHere);
+                  steps.answer(step.slice(4), steps.typedHere);
                   return;
                 }
                 steps.forward();

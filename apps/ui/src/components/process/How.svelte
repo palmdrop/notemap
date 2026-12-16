@@ -34,10 +34,11 @@
               { value: "everything", word: "Everything" },
               { value: "assets", word: "Attachments only" },
             ]}
-            onchoose={(one) => {
-              decision.output(one === "assets");
-              steps.picked();
-            }}
+            onchoose={(one, by) =>
+              steps.pick(
+                () => decision.output(one === "assets"),
+                by === "press",
+              )}
           />
         </div>
       {/if}
@@ -53,11 +54,11 @@
               value: one.name,
               word: actionOf(one.name),
             }))}
-            onchoose={(one) => {
-              decision.capability = one;
-              decision.args = {};
-              steps.picked();
-            }}
+            onchoose={(one, by) =>
+              steps.pick(() => {
+                decision.capability = one;
+                decision.args = {};
+              }, by === "press")}
           />
         </div>
       {/if}
@@ -79,10 +80,8 @@
               value: one,
               word: wordFor(field.name, labelOf(field, one)),
             }))}
-            onchoose={(one) => {
-              decision.give(field.name, one);
-              steps.picked();
-            }}
+            onchoose={(one, by) =>
+              steps.pick(() => decision.give(field.name, one), by === "press")}
           />
         </div>
       {/each}

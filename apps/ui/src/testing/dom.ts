@@ -80,7 +80,7 @@ stubDialogs();
 
 /**
  * What the browser hands a secure context, which jsdom has none of, for one
- * test. Hands back what is written to it.
+ * test. Hands back the writer, to be asked what it was given.
  */
 export function clipboard(
   writeText: (text: string) => Promise<void> = vi.fn(() => Promise.resolve()),

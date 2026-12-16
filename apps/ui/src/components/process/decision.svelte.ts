@@ -22,6 +22,7 @@ import { placeNamed, readingOf } from "$lib/routing";
 import {
   effectiveOf,
   fieldsOf,
+  impliedOf,
   offered,
   presetsFrom,
   valuesFrom,
@@ -36,7 +37,7 @@ export const LINE_FIELD = "path";
 /** Where a folder mode is carried, which core writes and no adapter names. */
 const FOLDER_MODE = "folder";
 
-/** A decision as `Decision.hold` takes it: what a route was sent with. */
+/** What a decision holds, as `Decision.hold` makes it and `restore` gives it back. */
 export type Sent = {
   readonly applied: RoutingTemplate | undefined;
   readonly resolved: ResolvedRoutingTemplate | undefined;
@@ -332,11 +333,27 @@ export class Decision {
       (this.offersOutput || this.chooses || this.howFields.length > 0),
   );
 
-  /** How many choices the how step holds. */
   readonly howChoices = $derived(
     (this.offersOutput ? 1 : 0) +
       (this.chooses ? 1 : 0) +
       this.howFields.length,
+  );
+
+  /** A choice drawn as a row or rows holds a value: one given, or what it comes out as. */
+  #holds(field: Field | undefined): boolean {
+    return (
+      field !== undefined &&
+      ((this.args[field.name] ?? "") !== "" ||
+        impliedOf(field, this.inherited) !== undefined)
+    );
+  }
+
+  /** The how step's one choice holds a value. */
+  readonly howHolds = $derived(
+    this.offersOutput ||
+      (this.chooses
+        ? this.capability !== undefined
+        : this.#holds(this.howFields[0])),
   );
 
   /** A template's place stands until it is changed for one route. */
@@ -401,6 +418,9 @@ export class Decision {
       this.placeFields[0]?.options !== undefined &&
       !this.placeFields[0].listable,
   );
+
+  /** The place step's one field holds a value. */
+  readonly placeHolds = $derived(this.#holds(this.placeFields[0]));
 
   /** Whether every argument the capability requires has a value: what a preview waits for. */
   readonly settledArguments = $derived(
