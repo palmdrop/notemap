@@ -16,9 +16,13 @@ export type Query<Row, Params extends readonly Bindable[] = Bindable[]> = {
   run(...params: Params): void;
 };
 
+/** Bounds what is held, against statement text an `IN` list or a search's terms vary. */
+export const PREPARED_CAP = 256;
+
 /**
  * Statements are prepared lazily and kept, because preparing is the expensive
- * half and the pool issues the same handful of queries forever.
+ * half and the pool issues the same handful of queries forever. Past the cap,
+ * the one least recently asked for goes.
  */
 export function statements(connection: DatabaseSync): {
   query: <Row, Params extends readonly Bindable[] = Bindable[]>(
@@ -29,9 +33,18 @@ export function statements(connection: DatabaseSync): {
 
   const prepare = (sql: string): StatementSync => {
     const existing = prepared.get(sql);
-    if (existing) return existing;
+    if (existing) {
+      prepared.delete(sql);
+      prepared.set(sql, existing);
+      return existing;
+    }
+
     const statement = connection.prepare(sql);
     prepared.set(sql, statement);
+    if (prepared.size > PREPARED_CAP) {
+      const oldest = prepared.keys().next();
+      if (oldest.done !== true) prepared.delete(oldest.value);
+    }
     return statement;
   };
 
@@ -50,9 +63,8 @@ export function statements(connection: DatabaseSync): {
 }
 
 /**
- * Expands to `?, ?, ?` for an `IN` clause. SQLite has no array binding, and the
- * count varies with the page, so the statement text varies with it too — which
- * is why these are not cached to a single prepared statement.
+ * Expands to `?, ?, ?` for an `IN` clause. SQLite has no array binding, so the
+ * statement text varies with the count, and each count is prepared apart.
  */
 export function placeholders(count: number): string {
   return Array.from({ length: count }, () => "?").join(", ");

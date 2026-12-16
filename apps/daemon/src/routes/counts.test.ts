@@ -57,4 +57,20 @@ describe("GET /v1/counts", () => {
     expect(bad.status).toBe(422);
     expect(await bad.json()).toMatchObject({ error: { code: "bad-since" } });
   });
+
+  it.each([
+    ["a date in words", "Aug 8 2026"],
+    ["a bare number", "1700000000000"],
+    ["a date-time with no offset", "2026-08-08T09:00:00"],
+  ])("refuses %s as a time to count from", async (_name, since) => {
+    const app = serving();
+
+    const answer = await app.request(
+      `/v1/counts?since=${encodeURIComponent(since)}`,
+    );
+    expect(answer.status).toBe(422);
+    expect(await answer.json()).toMatchObject({
+      error: { code: "bad-since" },
+    });
+  });
 });

@@ -1,4 +1,10 @@
-import type { Bytes } from "@notemap/relay";
+import {
+  deadline,
+  idleDeadline,
+  REQUEST_DEADLINE_MS,
+  TRANSFER_IDLE_MS,
+  type Bytes,
+} from "@notemap/relay";
 
 import { PAGE_SIZE } from "../constants";
 import type { Memo, MemoPage, MemosAttachment, MemosTarget } from "./types";
@@ -22,10 +28,11 @@ export function memosAt(target: MemosTarget) {
   const send = target.fetch ?? globalThis.fetch;
   const base = target.url.replace(/\/+$/, "");
 
-  async function ask(route: string, signal?: AbortSignal): Promise<Response> {
+  /** `signal` is the request's whole deadline: the caller says how long it may take. */
+  async function ask(route: string, signal: AbortSignal): Promise<Response> {
     const response = await send(`${base}${route}`, {
       headers: { authorization: `Bearer ${target.token}` },
-      ...(signal === undefined ? {} : { signal }),
+      signal,
     });
 
     if (!response.ok) {
@@ -40,7 +47,10 @@ export function memosAt(target: MemosTarget) {
 
   /** The user the token belongs to, as `users/{user}`. */
   async function whoami(signal?: AbortSignal): Promise<string> {
-    const response = await ask("/api/v1/auth/me", signal);
+    const response = await ask(
+      "/api/v1/auth/me",
+      deadline(REQUEST_DEADLINE_MS, signal),
+    );
     const body = (await response.json()) as { user?: { name?: string } };
 
     if (body.user?.name === undefined) {
@@ -74,7 +84,10 @@ export function memosAt(target: MemosTarget) {
         });
         if (token !== "") query.set("pageToken", token);
 
-        const response = await ask(`/api/v1/memos?${query.toString()}`, signal);
+        const response = await ask(
+          `/api/v1/memos?${query.toString()}`,
+          deadline(REQUEST_DEADLINE_MS, signal),
+        );
         const page = (await response.json()) as MemoPage;
 
         yield* page.memos ?? [];
@@ -99,13 +112,14 @@ export function memosAt(target: MemosTarget) {
       signal?: AbortSignal,
     ): Promise<Bytes> {
       const link = attachment.externalLink;
+      const idle = idleDeadline(TRANSFER_IDLE_MS, signal);
       const response =
         link === undefined || link === ""
           ? await ask(
               `/file/${attachment.name}/${encodeURIComponent(attachment.filename)}`,
-              signal,
+              idle.signal,
             )
-          : await send(link, signal === undefined ? {} : { signal });
+          : await send(link, { signal: idle.signal });
 
       if (!response.ok || response.body === null) {
         throw new MemosRefused(
@@ -114,7 +128,7 @@ export function memosAt(target: MemosTarget) {
           response.body === null ? "no bytes" : "",
         );
       }
-      return response.body;
+      return idle.watched(response.body);
     },
   };
 }

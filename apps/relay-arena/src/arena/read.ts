@@ -1,4 +1,10 @@
-import type { Bytes } from "@notemap/relay";
+import {
+  deadline,
+  idleDeadline,
+  REQUEST_DEADLINE_MS,
+  TRANSFER_IDLE_MS,
+  type Bytes,
+} from "@notemap/relay";
 
 import { ARENA_API, PER_PAGE } from "../constants";
 import { pacer, resetOf, systemClock } from "./pace";
@@ -46,7 +52,7 @@ export function arenaAt(target: ArenaTarget) {
     await pace.wait(signal);
     const response = await send(`${base}${route}`, {
       headers: { authorization: `Bearer ${target.token}` },
-      ...(signal === undefined ? {} : { signal }),
+      signal: deadline(REQUEST_DEADLINE_MS, signal),
     });
     pace.heard(response.headers);
 
@@ -111,7 +117,8 @@ export function arenaAt(target: ArenaTarget) {
         );
       }
 
-      const response = await send(link, signal === undefined ? {} : { signal });
+      const idle = idleDeadline(TRANSFER_IDLE_MS, signal);
+      const response = await send(link, { signal: idle.signal });
       if (!response.ok || response.body === null) {
         throw new ArenaRefused(
           response.status,
@@ -119,7 +126,7 @@ export function arenaAt(target: ArenaTarget) {
           response.body === null ? "no bytes" : "",
         );
       }
-      return response.body;
+      return idle.watched(response.body);
     },
   };
 }

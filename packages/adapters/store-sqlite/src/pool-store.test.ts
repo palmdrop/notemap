@@ -2381,10 +2381,6 @@ describe("places a field has already held", () => {
     ).toEqual({ truncated: false, places: [] });
   });
 
-  /**
-   * A reservation still being retried is a place somebody is using. One that
-   * was given up on is not, and that is the only reason this reaches the job.
-   */
   it("counts a pending record whose delivery is still owed", async () => {
     const { pool: p, records } = await held({
       at: "2026-08-03T10:00:00.000Z",
@@ -2398,33 +2394,6 @@ describe("places a field has already held", () => {
     expect((await ask(p)).places).toEqual([
       { value: "notes/a.md", uses: 1, lastAt: "2026-08-03T10:00:00.000Z" },
     ]);
-  });
-
-  it("drops a pending record whose delivery was abandoned", async () => {
-    const { pool: p, records } = await held({
-      at: "2026-08-03T10:00:00.000Z",
-      path: "notes/a.md",
-      state: "pending",
-    });
-    const record = records[0];
-    if (record === undefined) throw new Error("expected a record");
-    await p.transaction((tx) => tx.enqueue([deliveryJob(record)]));
-
-    const [lease] = await p.claim(
-      { kinds: ["delivery"], limit: 1, leaseFor: 60_000 as Duration },
-      at("2026-08-03T10:00:30.000Z"),
-    );
-    if (lease === undefined) throw new Error("expected a lease");
-    await p.transaction((tx) =>
-      tx.resolveJob(lease.id, {
-        kind: "abandoned",
-        attempt: 1,
-        abandonedAt: at("2026-08-03T10:01:00.000Z"),
-        failure: { code: "rejected", detail: "no" },
-      }),
-    );
-
-    expect((await ask(p)).places).toEqual([]);
   });
 
   it("keeps a delivered record whatever became of any job", async () => {

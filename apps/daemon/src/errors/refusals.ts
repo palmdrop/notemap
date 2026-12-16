@@ -134,11 +134,8 @@ export const ROUTING_STATUS = {
 
 /**
  * Routing to a destination. Everything the pool understood and declined is
- * `422`.
- *
- * `unreachable` is here and cannot be raised: a destination that was never
- * reached answers `200` with a pending record. It is part of the union a client
- * parses, so it is part of the table.
+ * `422`. `unreachable` is a destination that could not say what it accepts; one
+ * that cannot be reached to deliver answers `200` with a pending record.
  */
 export const DELIVERY_STATUS = {
   "no-such-item": 404,

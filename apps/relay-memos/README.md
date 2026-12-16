@@ -122,6 +122,11 @@ definition.
 
 A memo that could not be relayed is a `warn` and the scan carries on.
 
+A request that has had no answer in 30 seconds is given up on, and so is a file
+whose bytes have stopped for a minute; a large file still arriving is never cut
+off. Given up on, a memo's file fails that memo, and reading the list of memos
+or a request to the pool ends the poll.
+
 Whether it is running at all is read from the other end —
 `GET /v1/sources`, drawn in notemap's settings, says when each source last
 captured.

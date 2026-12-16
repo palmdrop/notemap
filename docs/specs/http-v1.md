@@ -807,8 +807,8 @@ Both answer `200 OK` with the `Item` as it now stands.
   it was applied. A revision carries its item's tags over, which is not applying them again, so a
   carried tag counts once. For a template, a routing record made from it, whether its tag fired it or a
   person took it by hand. For a destination, a routing record naming it. For a remembered place, a
-  routing record that used the value. A record counts if it is delivered, or pending and not
-  abandoned, and not withdrawn.
+  routing record that used the value. A record counts if it is delivered or pending, and not
+  withdrawn. A delivery given up on removes its record.
 - **`name` ignores case and accents**, and reads a final sigma as a medial one, as a search does.
   It breaks a tie by the exact name and then the id. So `eagle`, `Éclair` and `zeal` come in that
   order.

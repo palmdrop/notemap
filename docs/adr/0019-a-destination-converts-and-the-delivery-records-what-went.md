@@ -2,8 +2,9 @@
 
 **Date**: 2026-08-17
 **Status**: Accepted — extends [ADR 17](0017-delivery-is-asynchronous-and-retried-on-evidence.md)
-and the routing section of [core.md](../specs/core.md). **Not implemented**; recorded while the
-reasoning is fresh, because the alternative it rejects is one that will be proposed again.
+and the routing section of [core.md](../specs/core.md).
+Amended 2026-12-15: built, where this originally read **Not implemented** (see
+[More information](#more-information)).
 
 ---
 
@@ -148,6 +149,7 @@ Decided in discussion on 2026-08-17, alongside the queue gaining an order
 asynchronous. The `todo.md` entries this answers — routing templates, routing edits, routing
 auto-processing — are reworded to point here rather than restating the question.
 
-Nothing here is built. When it is, the open part is what a **preview** looks like: a person
-composing a routing decision with a template will want to see the result before committing, which
-is a third method on the port rather than a change to this decision.
+*Amended 2026-12-15 — built.* This originally read "Nothing here is built", and left a
+**preview** open. A destination converts a copy, a delivery's output is a blob the routing record
+names, and the preview became a method on the destination port
+([ADR 33](0033-a-lossy-delivery-carries-its-output-and-a-preview-is-indicative.md)).

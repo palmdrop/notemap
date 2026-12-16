@@ -1,4 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { REQUEST_DEADLINE_MS, TRANSFER_IDLE_MS } from "@notemap/relay";
+import {
+  cutBy,
+  deadlines,
+  drained,
+  hanging,
+  trickle,
+} from "@notemap/relay/testing";
 
 import { memosAt, MemosRefused } from "./read";
 import type { Memo } from "./types";
@@ -156,5 +165,68 @@ describe("reading a Memos server", () => {
       // Somewhere else's address: the Memos token proves nothing there.
       { url: "https://bucket.example.com/two.png", token: null },
     ]);
+  });
+});
+
+describe("a Memos server that never answers", () => {
+  let timers: ReturnType<typeof deadlines> | undefined;
+  afterEach(() => {
+    timers?.restore();
+    timers = undefined;
+    vi.useRealTimers();
+  });
+
+  const memos = () =>
+    memosAt({ url: "https://m.example.com", token: "t", fetch: hanging });
+
+  it("gives up on a read once its deadline passes", async () => {
+    const made = deadlines();
+    timers = made;
+    const reading = all(memos().mine());
+
+    await vi.waitFor(() => expect(made.asked()).toContain(REQUEST_DEADLINE_MS));
+    made.lapse(REQUEST_DEADLINE_MS);
+
+    await expect(reading).rejects.toMatchObject({ name: "TimeoutError" });
+  });
+
+  it("gives up on a file once its bytes stop for the idle length", async () => {
+    vi.useFakeTimers();
+    const opening = memos().open({
+      name: "attachments/2",
+      filename: "two.png",
+      type: "image/png",
+      externalLink: "https://bucket.example.com/two.png",
+    });
+
+    const settled = opening.catch((cause: unknown) => cause);
+
+    await vi.advanceTimersByTimeAsync(TRANSFER_IDLE_MS);
+
+    expect(await settled).toMatchObject({ name: "TimeoutError" });
+  });
+
+  it("keeps reading a file for as long as its bytes keep moving", async () => {
+    vi.useFakeTimers();
+    const slow = ((_input: string | URL | Request, init?: RequestInit) =>
+      Promise.resolve(
+        new Response(cutBy(init?.signal, trickle(4, TRANSFER_IDLE_MS - 1_000))),
+      )) as typeof globalThis.fetch;
+    const reading = memosAt({
+      url: "https://m.example.com",
+      token: "t",
+      fetch: slow,
+    })
+      .open({
+        name: "attachments/2",
+        filename: "two.png",
+        type: "image/png",
+        externalLink: "https://bucket.example.com/two.png",
+      })
+      .then(drained);
+
+    await vi.advanceTimersByTimeAsync(5 * TRANSFER_IDLE_MS);
+
+    await expect(reading).resolves.toBe(4);
   });
 });
