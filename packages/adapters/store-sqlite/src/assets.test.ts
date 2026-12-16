@@ -82,36 +82,6 @@ describe("a picture's dimensions", () => {
     expect(await p.asset(stored.id)).toEqual(stored);
   });
 
-  it("answers the pictures held without dimensions, in id order after a cursor", async () => {
-    const { pool: p } = pool();
-    await putAssets(
-      p,
-      asset({ id: "asset-1" as AssetId, blob: "blob-1" as BlobHash }),
-      asset({
-        id: "asset-2" as AssetId,
-        blob: "blob-2" as BlobHash,
-        dimensions: { width: 1, height: 1 },
-      }),
-      asset({
-        id: "asset-3" as AssetId,
-        blob: "blob-3" as BlobHash,
-        mime: "application/pdf",
-      }),
-      asset({
-        id: "asset-4" as AssetId,
-        blob: "blob-4" as BlobHash,
-        mime: "Image/PNG",
-      }),
-    );
-
-    const ids = async (after?: string) =>
-      (await p.unmeasuredPictures(after as AssetId | undefined, 10)).map(
-        (one) => one.id,
-      );
-    expect(await ids()).toEqual(["asset-1", "asset-4"]);
-    expect(await ids("asset-1")).toEqual(["asset-4"]);
-  });
-
   it("refuses a width without a height, or a height without a width", async () => {
     const { pool: p, raw } = pool();
     await putAssets(p, asset());
@@ -137,7 +107,6 @@ describe("a picture's dimensions", () => {
       width: 20,
       height: 10,
     });
-    expect(await p.unmeasuredPictures(undefined, 10)).toEqual([]);
   });
 });
 

@@ -5,7 +5,6 @@ import { parseArgs } from "node:util";
 import { serve } from "@hono/node-server";
 
 import { createApp } from "./app";
-import { startMeasuring } from "./assets/measuring";
 import { startReclaiming } from "./assets/reclaiming";
 import { startSweeper } from "./assets/sweeper";
 import { cookieOptionsFor, loadConfig } from "./config/load";
@@ -144,7 +143,6 @@ async function start(): Promise<void> {
 
   const sweeper = startSweeper(pool, config.sweep, log);
   const reclaiming = startReclaiming(pool, config.sweep, log);
-  const measuring = startMeasuring(pool, log);
 
   // Declared rather than inferred, and read once: what a daemon is deployed as
   // does not change while it runs.
@@ -173,7 +171,6 @@ async function start(): Promise<void> {
     await delivery.stop();
     await sweeper.stop();
     await reclaiming.stop();
-    await measuring.stop();
     await pool.close();
     await auth.close();
   };

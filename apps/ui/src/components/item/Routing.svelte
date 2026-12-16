@@ -191,7 +191,7 @@
   }
 </script>
 
-{#snippet went(line: Line)}<span class="font-semibold">{line.name}</span
+{#snippet went(line: Line)}<strong class="font-semibold">{line.name}</strong
   >{#if line.place !== undefined}<span class="ml-[1ch]" title={line.title}
       >{line.place}</span
     >{/if}{#if line.note !== undefined}<span class="ml-[1ch]">{line.note}</span

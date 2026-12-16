@@ -353,8 +353,8 @@ export type LeaseRefusal = {
 };
 
 /**
- * `wrong-outcome` is a caller reporting something the job cannot have produced —
- * a pointer for a mirror write, artifacts for a delivery. Refused rather than
+ * `wrong-outcome` is a caller reporting something the job cannot have produced:
+ * a delivery's outcome for a mirror write. Refused rather than
  * ignored, because the outcome that was dropped is the one the work was for.
  */
 export type CompletionRefusal =

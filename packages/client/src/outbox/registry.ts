@@ -1,12 +1,10 @@
 import type { ItemId } from "#api/types";
-import { Unencodable } from "../errors";
 import type { Applied } from "#state/applied";
 import type { ClientState } from "#state/state";
 import type { Handler, Landed, Sending } from "./handler";
 import { archive } from "./kinds/archive";
 import { batch } from "./kinds/batch";
 import { capture } from "./kinds/capture";
-import { acceptSuggestion, rejectSuggestion } from "./kinds/deferred";
 import { edit } from "./kinds/edit";
 import { tag, untag } from "./kinds/tags";
 import { unarchive } from "./kinds/unarchive";
@@ -25,8 +23,6 @@ const HANDLERS: { readonly [K in OperationKind]: Handler<K> } = {
   tag,
   untag,
   batch,
-  "accept-suggestion": acceptSuggestion,
-  "reject-suggestion": rejectSuggestion,
 };
 
 /** The one place the narrowing is asserted; the table above is what is checked. */
@@ -77,10 +73,7 @@ export function applyOperation(
   operation: Operation,
   at: string,
 ): Applied {
-  const apply = handlerFor(operation).apply;
-  if (apply === undefined) throw new Unencodable(operation.kind);
-
-  return apply(state, operation, at);
+  return handlerFor(operation).apply(state, operation, at);
 }
 
 /**
@@ -91,9 +84,6 @@ export async function sendOperation(
   sending: Sending,
   operation: Operation,
 ): Promise<Landed> {
-  const send = handlerFor(operation).send;
-  if (send === undefined) throw new Unencodable(operation.kind);
-
-  const sent = await send(sending, operation);
+  const sent = await handlerFor(operation).send(sending, operation);
   return typeof sent === "function" ? { settle: sent, next: [] } : sent;
 }

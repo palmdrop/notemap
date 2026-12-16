@@ -30,10 +30,6 @@ export function done(operation: Operation): string {
       return "Unarchive";
     case "edit":
       return "Edit";
-    case "accept-suggestion":
-      return `Accept ${operation.suggestion}`;
-    case "reject-suggestion":
-      return `Reject ${operation.suggestion}`;
     case "batch":
       switch (operation.action.kind) {
         case "tag":

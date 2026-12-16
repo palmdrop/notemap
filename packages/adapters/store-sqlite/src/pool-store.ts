@@ -631,12 +631,6 @@ export function createSqlitePoolStore(
     const namedAsOutput = source.query<{ output_blob: string }, [string]>(
       `SELECT output_blob FROM routing_records WHERE output_blob = ? LIMIT 1`,
     );
-    const unmeasured = source.query<AssetRow, [string, number]>(`
-      SELECT ${ASSET_COLUMNS} FROM assets
-      WHERE mime LIKE 'image/%' AND width IS NULL AND id > ?
-      ORDER BY id
-      LIMIT ?
-    `);
     const queueCount = source.query<{ count: number }, []>(
       `SELECT COUNT(*) AS count FROM items AS item WHERE ${QUEUED}`,
     );
@@ -1070,12 +1064,6 @@ export function createSqlitePoolStore(
         return row === undefined ? undefined : toAsset(row);
       },
 
-      unmeasuredPictures: async (
-        after: AssetId | undefined,
-        limit: number,
-      ): Promise<readonly Asset[]> =>
-        unmeasured.all(after ?? "", limit).map(toAsset),
-
       unreferencedAssets: async (
         olderThan: Timestamp,
         limit: number,
@@ -1240,7 +1228,6 @@ export function createSqlitePoolStore(
       asset: guard(uncommitted.asset),
       unreferencedAssets: guard(uncommitted.unreferencedAssets),
       blobNamed: guard(uncommitted.blobNamed),
-      unmeasuredPictures: guard(uncommitted.unmeasuredPictures),
 
       insertItem: guard(async (record: ItemRecord): Promise<Item> => {
         insertItem.run(...itemParams(record, nextModifiedAt()));

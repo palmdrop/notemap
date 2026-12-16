@@ -273,20 +273,6 @@ the shell's, not the pool's.
 Versions before 2026-10-10 left some: an edit attached as the file was picked, and the Raycast
 extension named its asset wrongly. Opening each shell once takes them.
 
-To look rather than wait — or to clear a store whose shell you would rather not start — there is a
-walk over a store that is a directory, which is the Raycast extension's:
-
-```sh
-pnpm reclaim ~/Library/Application\ Support/com.raycast.macos/extensions/notemap
-pnpm reclaim <that path> --delete
-```
-
-From a clone, on the machine you capture from; the rest of this document needs no toolchain. It
-lists every blob no operation in that outbox names, with its size, holds back anything written in
-the last ten minutes for the same reason the shells do, and deletes only when asked. An outbox
-holding an operation it does not know is a refusal to delete anything, since an operation it cannot
-read may name bytes it would otherwise call an orphan.
-
 Clearing site data clears the browser's store wholesale, and takes the outbox and the cache with it
 — anything captured while the pool was unreachable goes too.
 

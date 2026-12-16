@@ -37,9 +37,6 @@ export function outgoing(operation: Operation): Outgoing {
       return { what: "tag", subject: operation.tag, item: operation.item };
     case "untag":
       return { what: "untag", subject: operation.tag, item: operation.item };
-    case "accept-suggestion":
-    case "reject-suggestion":
-      return { what: "suggestion", item: operation.item };
     case "batch": {
       const { action } = operation;
       const many = `${String(operation.items.length)} notes`;

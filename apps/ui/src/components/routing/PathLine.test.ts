@@ -144,11 +144,13 @@ test("draws the trail the line names in bold, down to the note", async () => {
   const notemap = screen.getByText("notemap/");
   const readme = await screen.findByText("readme.md");
 
-  expect(projects.className).toContain("font-semibold");
-  expect(notemap.className).toContain("font-semibold");
-  expect(readme.className).toContain("font-semibold");
+  const onTrail = (row: HTMLElement) =>
+    row.closest("[role='option']")?.hasAttribute("data-walk");
+  expect(onTrail(projects)).toBe(true);
+  expect(onTrail(notemap)).toBe(true);
+  expect(onTrail(readme)).toBe(true);
   // A sibling off the trail is not bold just for being drawn.
-  expect(journal.className).not.toContain("font-semibold");
+  expect(onTrail(journal)).toBe(false);
 });
 
 test("walking, draws only the row walked to in bold", async () => {
@@ -161,10 +163,12 @@ test("walking, draws only the row walked to in bold", async () => {
 
   const bold = screen
     .getAllByRole("option")
-    .filter((row) => row.className.includes("font-semibold"))
+    .filter((row) => row.hasAttribute("data-walk"))
     .map((row) => row.textContent?.trim());
   expect(bold).toEqual(["readme.md"]);
-  expect(notes.className).not.toContain("font-semibold");
+  expect(notes.closest("[role='option']")?.hasAttribute("data-walk")).toBe(
+    false,
+  );
 });
 
 /**

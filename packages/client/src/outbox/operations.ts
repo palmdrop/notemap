@@ -8,7 +8,7 @@ import type {
 
 export type OperationId = string;
 
-/** The whole mutation vocabulary, routed or not. */
+/** The whole mutation vocabulary. */
 export type Operation =
   | { readonly kind: "capture"; readonly envelope: CaptureEnvelope }
   | {
@@ -41,16 +41,6 @@ export type Operation =
       readonly batch: string;
       readonly items: readonly ItemId[];
       readonly action: BatchAction;
-    }
-  | {
-      readonly kind: "accept-suggestion";
-      readonly item: ItemId;
-      readonly suggestion: string;
-    }
-  | {
-      readonly kind: "reject-suggestion";
-      readonly item: ItemId;
-      readonly suggestion: string;
     };
 
 export type OperationKind = Operation["kind"];

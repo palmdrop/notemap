@@ -522,8 +522,6 @@ export interface MaintenanceApi {
   sweepUnreferencedAssets(): Promise<readonly AssetId[]>;
   /** Answers what it took; stopped, what it had taken by then. */
   reclaimUnnamedBlobs(signal?: AbortSignal): Promise<ReclaimOutcome>;
-  /** Answers how many pictures it measured; stopped, how many it had measured by then. */
-  measurePictures(signal?: AbortSignal): Promise<number>;
 }
 
 /**

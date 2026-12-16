@@ -269,12 +269,8 @@ test("asks before attaching more than a few files, naming the first of them", as
   // What the files are is bold, and what is said of them is not.
   expect(within(dialog).getByText("7 files").tagName).toBe("STRONG");
   expect(within(dialog).getByText("7 bytes").tagName).toBe("STRONG");
-  expect(
-    within(dialog).getByText("4.md").classList.contains("font-semibold"),
-  ).toBe(true);
-  expect(
-    within(dialog).getByText("and 2 more").classList.contains("font-semibold"),
-  ).toBe(false);
+  expect(within(dialog).getByText("4.md").tagName).toBe("STRONG");
+  expect(within(dialog).getByText("and 2 more").tagName).not.toBe("STRONG");
   expect(within(dialog).queryByText("5.md")).toBeNull();
   expect(dialog.textContent).toContain("and 2 more");
   expect(take).not.toHaveBeenCalled();

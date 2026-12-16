@@ -67,21 +67,6 @@ export function keepingHead(bytes: AsyncIterable<Uint8Array>): {
   return { bytes: passing(), head: () => joined(kept, size) };
 }
 
-/** The first `HEAD_BYTES` of a stream, which is let go of once they are in. */
-export async function headOf(
-  bytes: AsyncIterable<Uint8Array>,
-): Promise<Uint8Array> {
-  const kept: Uint8Array[] = [];
-  let size = 0;
-  for await (const chunk of bytes) {
-    const part = chunk.slice(0, HEAD_BYTES - size);
-    kept.push(part);
-    size += part.length;
-    if (size >= HEAD_BYTES) break;
-  }
-  return joined(kept, size);
-}
-
 function joined(parts: readonly Uint8Array[], size: number): Uint8Array {
   const whole = new Uint8Array(size);
   let at = 0;

@@ -121,10 +121,6 @@ export async function complete(
   lease: LeaseId,
   outcome: WorkOutcome,
 ): Promise<Result<void, CompletionRefusal>> {
-  if (outcome.kind === "enriched") {
-    throw new Error("core: recording enrichment output is not implemented yet");
-  }
-
   // Outside the transaction, for the reason `route` stores one outside its own.
   const landed =
     outcome.kind === "delivered" ? await landingFor(ports, outcome) : undefined;

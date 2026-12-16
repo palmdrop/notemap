@@ -30,7 +30,7 @@
           <LinkRow
             title={value}
             label={value}
-            strong={decision.args[field.name] === value}
+            hit={decision.args[field.name] === value}
             onclick={() => steps.answer(field.name, value)}
           />
         {/each}
