@@ -2,7 +2,7 @@
   import type { BatchAction, Item } from "@notemap/client";
 
   import TagSet from "$components/primitives/controls/TagSet.svelte";
-  import { askAhead, askingFor, saidFor, type Supplied } from "$lib/asked";
+  import { askAhead, askingFor, type Supplied } from "$lib/asked";
   import { client } from "$lib/client";
   import { tagged } from "$lib/firing";
   import { offerable, triggeredBy } from "$lib/templates";
@@ -103,8 +103,6 @@
     waiting={(name) => waiting.includes(name)}
     ask={askingFor}
     {askAhead}
-    besides={(name) =>
-      waiting.includes(name) ? saidFor(name, editing?.given[name]) : undefined}
     onadd={take}
     onremove={drop}
   />

@@ -55,7 +55,6 @@
     marked,
     ask,
     askAhead,
-    besides,
     partly,
     field = false,
     addable = true,
@@ -91,8 +90,6 @@
     ask?: (name: string) => Promise<Ask | undefined> | undefined;
     /** As the line opens, so what taking a tag asks is at hand by the time one is taken. */
     askAhead?: () => void;
-    /** Said after a carried tag: where the values it was given put the item. */
-    besides?: (name: string) => string | undefined;
     /**
      * A tag on only some of what the set stands for, said as how many of how
      * many (`2/5`): drawn dashed, and pressing it puts it on the rest.
@@ -550,7 +547,6 @@
     {@const inert = fixed || filed}
     {@const filtered = marked?.(name) === true}
     {@const pending = waiting?.(name) === true}
-    {@const where = besides?.(name)}
     {@const some = partly?.(name)}
     <!-- In a row too long for it, unfolding would let a new tag shrink to
        nothing and be brought into view as that. -->
@@ -617,7 +613,6 @@
           </button>
         {/if}
       </span>
-      {#if where !== undefined}<span class="pr-tag">{where}</span>{/if}
     </span>
   {/each}
 {/snippet}
@@ -901,7 +896,6 @@
         {waiting}
         {marked}
         {ask}
-        {besides}
         {partly}
         field
         {label}

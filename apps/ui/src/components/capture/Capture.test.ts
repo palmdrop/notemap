@@ -824,7 +824,13 @@ test("asks a trigger tag's template for its heading, from the note's own", async
   await fireEvent.keyDown(line, { key: "ArrowDown" });
   await fireEvent.keyDown(line, { key: "Enter" });
 
-  expect(await screen.findByText("list Someday")).toBeDefined();
+  // The tag lands bare: what it was given is the routing record's to say.
+  const tag = await vi.waitFor(() => {
+    const landed = document.querySelector("[data-tag='route/todo']");
+    expect(landed).not.toBeNull();
+    return landed!;
+  });
+  expect(tag.textContent).not.toMatch(/Someday/);
   await capture("buy milk");
 
   await vi.waitFor(() => expect(sent).toHaveLength(1));
@@ -860,7 +866,9 @@ test("an empty line takes the default, which the pool fills in", async () => {
   expect(line.getAttribute("placeholder")).toBe("Inbox");
   await fireEvent.keyDown(line, { key: "Enter" });
 
-  expect(await screen.findByText("list Inbox")).toBeDefined();
+  await vi.waitFor(() =>
+    expect(document.querySelector("[data-tag='route/todo']")).not.toBeNull(),
+  );
   await capture("a thought");
   await vi.waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0]?.["tags"]).toEqual(["route/todo"]);
@@ -1052,7 +1060,6 @@ test("a trigger tag says what it will do once the capture is sent", async () => 
   await fireEvent.keyDown(line, { key: "ArrowDown" });
   await fireEvent.keyDown(line, { key: "ArrowDown" });
   await fireEvent.keyDown(line, { key: "Enter" });
-  await screen.findByText("list Someday");
 
   expect(
     await screen.findByText(

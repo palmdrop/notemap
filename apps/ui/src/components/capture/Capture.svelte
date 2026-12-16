@@ -382,7 +382,6 @@
       fires={(name) => triggeredBy(name)?.name}
       ask={askingFor}
       {askAhead}
-      besides={(name) => saidFor(name, given[name])}
       onadd={(name, supplied) => {
         tags = [...tags, name];
         if (supplied !== undefined) given = { ...given, [name]: supplied };

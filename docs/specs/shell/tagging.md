@@ -173,10 +173,9 @@ leaves every field typed. Describing reaches nothing past the daemon, so opening
 every destination a trigger tag would ask about to describe itself, and by the time one is taken the
 answer is usually there.
 
-**A trigger tag carried with values says them after it** — `route/todo` then `list Next`, label
-then value, a value left out reading as the default it will take — wherever the tag has not yet
-gone: in the capture box, and on a row whose edit holds it until the save. A tag already on an item
-says nothing more: where it filed is on the routing line.
+**A trigger tag carried with values is drawn as the tag alone**, in the capture box, on a row whose
+edit holds it until the save, and on an item. What it was given is the routing record's to say,
+with every argument the delivery took; the routing line says where it filed.
 
 ---
 
