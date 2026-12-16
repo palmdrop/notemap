@@ -125,17 +125,26 @@ test("the duration gate knows a declaration from a directive", () => {
 });
 
 /**
- * The face is preloaded by the page and declared by the stylesheet; a preload
- * of a file the stylesheet no longer names is a download for nothing, and the
- * face then swaps in late.
+ * A face is preloaded by the page and declared by the stylesheet; a preload of a
+ * file the stylesheet no longer names is a download for nothing, and the face
+ * then swaps in late.
  */
-test("the page preloads the face the stylesheet declares", () => {
+test("every face the page preloads is one the stylesheet declares, and is served", () => {
   const page = readFileSync(join(src, "app.html"), "utf8");
   const sheet = readFileSync(join(src, "styles", "tokens.css"), "utf8");
 
-  const preloaded = /rel="preload"[^>]*?href="([^"]+\.woff2)"/s.exec(page)?.[1];
-  const declared = /@font-face[^}]*url\("([^"]+)"\)/s.exec(sheet)?.[1];
+  const preloaded = [
+    ...page.matchAll(/rel="preload"[^>]*?href="([^"]+\.woff2)"/gs),
+  ].map((match) => match[1]);
+  const declared = [...sheet.matchAll(/@font-face[^}]*url\("([^"]+)"\)/gs)].map(
+    (match) => match[1],
+  );
 
-  expect(preloaded).toBeDefined();
-  expect(preloaded).toBe(declared);
+  expect(preloaded.length).toBeGreaterThan(0);
+  expect(declared).toEqual(expect.arrayContaining(preloaded));
+  for (const url of declared) {
+    expect(existsSync(join(process.cwd(), "static", url ?? "")), url).toBe(
+      true,
+    );
+  }
 });

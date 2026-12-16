@@ -23,16 +23,23 @@
     marking?: boolean;
   } = $props();
 
-  const weight = $derived(
-    marking ? (marked ? "font-semibold" : "font-normal") : undefined,
+  const weight = $derived(marking ? (marked ? "bold" : "normal") : undefined);
+  const weightClass = $derived(
+    weight === undefined
+      ? ""
+      : weight === "bold"
+        ? "font-semibold"
+        : "font-normal",
   );
 </script>
 
 {#snippet written()}
   {#if dated}
     <span
-      class="flex tabular-nums {inline ? '' : 'max-wide:flex-col'} {weight ??
-        ''}"
+      data-weight={weight}
+      class="flex tabular-nums {inline
+        ? ''
+        : 'max-wide:flex-col'} {weightClass}"
     >
       <!-- Bold on a selected index line, which must not widen the column: each
          part holds its bold width, and the space between is a normal-weight
@@ -59,7 +66,8 @@
     <time
       datetime={at}
       data-word={timeOf(at)}
-      class="steady-weight whitespace-nowrap tabular-nums {weight ?? ''}"
+      data-weight={weight}
+      class="steady-weight whitespace-nowrap tabular-nums {weightClass}"
       >{timeOf(at)}</time
     >
   {/if}

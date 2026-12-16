@@ -3134,6 +3134,29 @@ test("the preview's head says the destination and the full place it names", asyn
   expect(screen.getByText("Vault / inbox")).toBeDefined();
 });
 
+test("a preview whose arguments name no place heads nothing, rather than an undefined one", async () => {
+  serving([aDestination()], {
+    kind: "described",
+    capabilities: [
+      {
+        name: "create",
+        accepts: ["text"],
+        argumentsSchema: {
+          type: "object",
+          properties: { title: { type: "string" } },
+        },
+      },
+    ],
+  });
+
+  draw();
+  await choose(/Vault/);
+
+  expect(await screen.findByText(/# a thought/)).toBeDefined();
+  expect(screen.queryByText(/Vault \//)).toBeNull();
+  expect(screen.queryByText(/undefined/)).toBeNull();
+});
+
 /** A destination whose place is the typed line, with a preview to head. */
 function servingLinedPreview(entries: readonly Record<string, unknown>[] = []) {
   return pool((request) => {
