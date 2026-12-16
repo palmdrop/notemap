@@ -35,7 +35,7 @@ const FORBIDDEN: readonly { what: string; found: RegExp }[] = [
   {
     what: "a duration, delay or easing of its own",
     found:
-      /\b(?:duration|delay)-(?:\d|\[)|\b(?:ease|animate)-(?:in|out|linear|spin|ping|pulse|bounce|\[)|\b(?:duration|delay):\s*(?!0\b)\d|(?:transition|animation)(?:-duration|-delay|-timing-function)?\s*:(?![^;]*var\()[^;{]*(?:\d(?:ms|s)\b|cubic-bezier\(|steps\()/,
+      /\b(?:duration|delay)-(?:\d|\[)|\b(?:ease|animate)-(?:in|out|linear|spin|ping|pulse|bounce|\[)|\bduration:\s*(?!0\b)\d|\bdelay:\s*\d|(?:transition|animation)(?:-duration|-delay|-timing-function)?\s*:(?![^;]*var\()[^;{]*(?:\d(?:ms|s)\b|cubic-bezier\(|steps\()/,
   },
   // Roles the shell used to have, each a name for something retired.
   ...[
@@ -72,8 +72,7 @@ const shell = [
   ...filesUnder(join(src, "styles")),
 ]
   .map((file) => file.slice(src.length + 1))
-  // A test names what it refuses, forbidden values among them.
-  .filter((file) => file !== DEFINITIONS && !file.endsWith(".test.ts"));
+  .filter((file) => file !== DEFINITIONS);
 
 const ported = shell.filter((file) => !UNPORTED.includes(file));
 

@@ -398,12 +398,14 @@ opened the item ([The row](#the-row)). A discarded item is undiscarded first; a 
 edited as a revision, the bar's line saying `Sealed: saving makes a revision, and what was routed
 stays as it was.` **Sealed is read as it happens**: an item whose every record is a route still in
 its window is amended in place ([core.md](../core.md#editing)), so the line is not drawn, and it
-appears while the edit is open the moment the last of those windows closes. A route this shell
-never saw the window of reads as sealed. **The page follows the words.** Whether a save is an
+appears while the edit is open the moment the last of those windows closes. A route in flight
+whose window this shell was not told is drawn in its window, as the status line draws it; a route
+this shell holds no route in flight for reads as sealed. **The page follows the words.** Whether a save is an
 amendment or a revision is the pool's to answer, since a delivery may be claimed between the edit
 opening and its save reaching the pool. Answered as an amendment the page stays, amended; answered
 as a revision it moves to the revision, in the item's place in history, and the revision's bar says
-`Saved as a revision; what was routed stays as it was.`, kept in the notices too. A save sent while
+`Saved as a revision; what was routed stays as it was.` for as long as that is the latest notice,
+which keeps it. A save sent while
 the pool is out of reach draws the guess, an amendment, and follows to the revision when the answer
 comes only if the page is still on the item; a person who has gone elsewhere is not moved. The field has a ruled edge and no handle to drag: **when wide it is as tall as
 its words**, growing as they are typed, so none of them hide behind a scroll of the field's own, and

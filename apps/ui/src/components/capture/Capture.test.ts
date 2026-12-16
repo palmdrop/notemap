@@ -239,6 +239,17 @@ test("a drop on the capture page that leaves out a hidden file says so on the pa
   );
   expect(said.getAttribute("role")).toBe("status");
   expect(said.closest("[data-bar='foot']")).not.toBeNull();
+
+  // A drop that comes to nothing worth saying takes the line back, and so
+  // does writing.
+  await fireEvent.drop(document.body, {
+    dataTransfer: { types: ["Files"], files: [shot()] },
+  });
+  await vi.waitFor(() =>
+    expect(
+      screen.queryByText("1 hidden file or folder left out of notes"),
+    ).toBeNull(),
+  );
 });
 
 test("scrolls a list of attachments to the newest as one arrives", async () => {

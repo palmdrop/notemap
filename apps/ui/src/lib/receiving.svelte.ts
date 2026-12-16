@@ -12,8 +12,11 @@ export type Receiver = {
   /** The field a paste is the receiver's own in. */
   readonly owns: (target: EventTarget | null) => boolean;
   readonly take: (files: readonly File[]) => void;
-  /** Where the page has no status line, what became of a drop is said on its own. */
-  readonly tell?: (notice: Told) => void;
+  /**
+   * Where the page has no status line, what became of a drop is said on its
+   * own: nothing yet as each drop begins, then whatever it came to.
+   */
+  readonly tell?: (notice: Told | undefined) => void;
 };
 
 /** What a drop or a paste came to, in the shell's words. */

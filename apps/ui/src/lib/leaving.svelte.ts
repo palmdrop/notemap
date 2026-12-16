@@ -61,10 +61,12 @@ export function leave(then: () => void): void {
 }
 
 /**
- * The guard every navigation passes, the shell's own and the browser's: one
- * that would lose something is held and asked about, and once answered goes on
- * the way it would have — back and forward through history, a link out of the
- * app to the browser. Whether it was held is the answer.
+ * For a navigation nothing asked about first — a link, the browser's back, a
+ * tab closing: one that would lose something is held and asked about, and once
+ * answered goes on as near the way it would have as the navigation says —
+ * back and forward through history, a link out of the app to the browser, any
+ * other to its address. Whether it was held is the answer. A way out of the
+ * shell's own that carries history state asks through `leave` before it goes.
  */
 export function held(navigation: BeforeNavigate): boolean {
   if (!unsaved()) return false;

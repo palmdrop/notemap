@@ -37,10 +37,12 @@ keyboard();
  */
 const went = vi.hoisted(() => ({
   to: [] as string[],
+  /** What each navigation in `to` carried: history state, and whether it replaced. */
+  with: [] as unknown[],
   guard: undefined as ((navigation: BeforeNavigate) => unknown) | undefined,
 }));
 vi.mock("$app/navigation", () => ({
-  goto: (url: string | URL) => {
+  goto: (url: string | URL, options?: unknown) => {
     const at = new URL(String(url), "http://localhost");
     let cancelled = false;
     went.guard?.(navigation("goto", at, () => (cancelled = true)));
@@ -48,6 +50,7 @@ vi.mock("$app/navigation", () => ({
       went.to.push(
         typeof url === "string" ? url : `${at.pathname}${at.search}`,
       );
+      went.with.push(options);
     }
     return Promise.resolve();
   },
@@ -102,6 +105,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  went.with = [];
   notices.clear();
   online(true);
   went.to = [];
@@ -2325,14 +2329,17 @@ test("the place line takes the caret when a destination is taken", async () => {
 /** On a phone the caret raises the keyboard over the step it lands in. */
 test("on a phone the place line leaves the caret alone", async () => {
   viewport(390);
-  servingVault([{ label: "notes", scope: "notes" }]);
-  drawAbout({ text: "a note" });
+  try {
+    servingVault([{ label: "notes", scope: "notes" }]);
+    drawAbout({ text: "a note" });
 
-  await choose(/Vault/);
+    await choose(/Vault/);
 
-  const place = await screen.findByRole("combobox", { name: "place" });
-  expect(document.activeElement).not.toBe(place);
-  viewport(1024);
+    const place = await screen.findByRole("combobox", { name: "place" });
+    expect(document.activeElement).not.toBe(place);
+  } finally {
+    viewport(1024);
+  }
 });
 
 test("the destination line takes it back when the place is released", async () => {
@@ -3421,23 +3428,51 @@ const RECORDED = {
 };
 
 /** Every way off the page, which the one guard asks about while a route is begun. */
-const WAYS_OUT: readonly (readonly [string, () => Promise<unknown>])[] = [
-  ["esc", () => fireEvent.keyDown(window, { key: "Escape" })],
-  ["×", async () => heading.current?.out?.run()],
-  ["[", () => fireEvent.keyDown(window, { key: "[" })],
-  ["]", () => fireEvent.keyDown(window, { key: "]" })],
-  ["the menu", () => goto(resolve("/feed"))],
-  ["the system's back", () => Promise.resolve(goneBack())],
+const STEPPED = { state: { trail: { within: false, steps: 1 } } };
+const REPLACED = { replaceState: true };
+
+/**
+ * Every way off the page, which asks while a route is begun, and where Leave
+ * then goes: the same place, carrying what the way itself carried.
+ */
+const WAYS_OUT: readonly (readonly [
+  string,
+  () => Promise<unknown>,
+  { to: string; with: unknown } | "back",
+])[] = [
+  [
+    "esc",
+    () => fireEvent.keyDown(window, { key: "Escape" }),
+    { to: "/", with: REPLACED },
+  ],
+  ["×", async () => heading.current?.out?.run(), { to: "/", with: REPLACED }],
+  [
+    "[",
+    () => fireEvent.keyDown(window, { key: "[" }),
+    { to: "/items/zero/process", with: STEPPED },
+  ],
+  [
+    "]",
+    () => fireEvent.keyDown(window, { key: "]" }),
+    { to: "/items/two/process", with: STEPPED },
+  ],
+  ["the menu", () => goto(resolve("/feed")), { to: "/feed", with: undefined }],
+  ["the system's back", () => Promise.resolve(goneBack()), "back"],
 ];
 
-for (const [way, take] of WAYS_OUT) {
+async function begun() {
+  routing(RECORDED, [anItem("zero"), aCapture(), anItem("two")]);
+  await client.enter("queue");
+  draw();
+  await choose(/Vault/);
+  await screen.findByText(/Append/i);
+  went.to = [];
+  went.with = [];
+}
+
+for (const [way, take, then] of WAYS_OUT) {
   test(`${way} asks before leaving a route begun and not sent`, async () => {
-    routing(RECORDED, [anItem("zero"), aCapture(), anItem("two")]);
-    await client.enter("queue");
-    draw();
-    await choose(/Vault/);
-    await screen.findByText(/Append/i);
-    went.to = [];
+    await begun();
 
     await take();
 
@@ -3447,7 +3482,45 @@ for (const [way, take] of WAYS_OUT) {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(left()).toBeUndefined();
   });
+
+  test(`${way}, answered Leave, goes where it would have`, async () => {
+    const back = vi.spyOn(history, "go").mockImplementation(() => {});
+    try {
+      await begun();
+      await take();
+      await fireEvent.click(
+        await screen.findByRole("button", { name: "Leave" }),
+      );
+
+      await vi.waitFor(() => {
+        if (then === "back") expect(back).toHaveBeenCalledWith(-1);
+        else {
+          expect(left()).toBe(then.to);
+          expect(went.with.at(-1)).toEqual(then.with);
+        }
+      });
+    } finally {
+      back.mockRestore();
+    }
+  });
 }
+
+test("Next item after a route moves on without asking", async () => {
+  routing(RECORDED, [aCapture(), anItem("two")]);
+  await client.enter("queue");
+  draw();
+  await choose(/Vault/);
+  await screen.findByText(/Append/i);
+  await commit();
+  await fireEvent.click(
+    await screen.findByRole("button", { name: "Next item" }),
+  );
+
+  await vi.waitFor(() => {
+    expect(left()).toBe("/items/two/process");
+  });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
 
 test("a decision made on the page moves on without asking", async () => {
   routing(RECORDED, [aCapture(), anItem("two")]);

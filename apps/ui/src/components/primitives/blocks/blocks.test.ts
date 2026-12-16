@@ -280,3 +280,23 @@ test("a box and a bar action draw the spinner only once the work has taken as lo
     vi.useRealTimers();
   }
 });
+
+/** Without an icon to stand in for, the spinner's room is held from the press, so it appears in place. */
+test("a box without an icon holds the spinner's room, hidden, until it is due", async () => {
+  vi.useFakeTimers();
+  try {
+    const { container } = render(Box, {
+      working: true,
+      children: createRawSnippet(() => ({
+        render: () => "<span>Load more</span>",
+      })),
+    });
+    const slot = () => container.querySelector("[data-spinner]")?.parentElement;
+
+    expect(slot()?.classList.contains("invisible")).toBe(true);
+    await vi.advanceTimersByTimeAsync(SHOWN_AFTER);
+    expect(slot()?.classList.contains("invisible")).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
+});

@@ -69,16 +69,23 @@ export class Editing {
 
   readonly item: Item;
   readonly #close: () => void;
-  readonly #onsaved: (() => void) | undefined;
+  readonly #onsaving: (() => (sent: boolean) => void) | undefined;
   readonly #says: string;
   readonly #carries: readonly Held[];
   #saving = false;
 
-  /** `onsaved` hears of new words sent, which the pool may yet make a revision of. */
-  constructor(item: Item, close: () => void, onsaved?: () => void) {
+  /**
+   * `onsaving` hears of new words about to be sent, which the pool may yet
+   * make a revision of, and then whether they were.
+   */
+  constructor(
+    item: Item,
+    close: () => void,
+    onsaving?: () => (sent: boolean) => void,
+  ) {
     this.item = item;
     this.#close = close;
-    this.#onsaved = onsaved;
+    this.#onsaving = onsaving;
     this.#says = client.says(item);
     this.#carries = carriedBy(item);
     this.text = this.#says;
@@ -172,6 +179,7 @@ export class Editing {
       const attached = await this.#attached();
       if (attached === undefined) return false;
 
+      const sent = this.#onsaving?.();
       try {
         await client.edit(
           id,
@@ -181,12 +189,13 @@ export class Editing {
           given,
         );
       } catch (error) {
+        sent?.(false);
         notices.raise({ what: saidBy(error), alarm: true });
         await this.#letGo(attached.fresh);
         return false;
       }
 
-      this.#onsaved?.();
+      sent?.(true);
       this.#sent(id, waiting);
       return true;
     } finally {

@@ -44,7 +44,7 @@
     ondelete,
   }: {
     one: Destination;
-    /** Its kind's schema titles its settings; unread, each is said by its key. */
+    /** Its kind's schema titles its settings; unread, each is labelled from its key. */
     kind?: DestinationKind;
     described?: DestinationDescription;
     probed?: DestinationProbe;

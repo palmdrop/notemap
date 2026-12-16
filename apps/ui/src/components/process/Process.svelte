@@ -16,7 +16,13 @@
   import { publish } from "$lib/command/stack.svelte";
   import { aboutItem } from "$lib/excerpt";
   import { headed } from "$lib/heading.svelte";
-  import { answer, opened, question, type Open } from "$lib/leaving.svelte";
+  import {
+    answer,
+    leave,
+    opened,
+    question,
+    type Open,
+  } from "$lib/leaving.svelte";
   import { rise } from "$lib/motion";
   import { orderFor } from "$lib/order";
   import { DISCARD, MANUAL } from "$lib/processing";
@@ -134,7 +140,7 @@
    * before it, and the queue takes its place.
    */
   function back(): void {
-    trail.leave(resolve("/"));
+    leave(() => trail.leave(resolve("/")));
   }
 
   /** A route begun and not sent, which every way off the page asks about. */
@@ -184,14 +190,14 @@
         sending.around.previous === undefined
           ? "first in the queue"
           : undefined,
-      run: () => sending.walk(sending.around.previous),
+      run: () => leave(() => sending.walk(sending.around.previous)),
     },
     {
       id: "next",
       label: "next item",
       refusal:
         sending.around.next === undefined ? "last in the queue" : undefined,
-      run: () => sending.walk(sending.around.next),
+      run: () => leave(() => sending.walk(sending.around.next)),
     },
   ]);
 </script>

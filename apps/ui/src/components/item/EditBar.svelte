@@ -3,7 +3,7 @@
 
   import ActionBar from "$components/primitives/blocks/ActionBar.svelte";
   import BarAction from "$components/primitives/blocks/BarAction.svelte";
-  import { firings, left } from "$lib/firings.svelte";
+  import { firings, phaseOf } from "$lib/firings.svelte";
   import { sealed } from "$lib/lineage";
 
   import type { Editing } from "./editing.svelte";
@@ -14,10 +14,7 @@
   /** Routes on it still in their windows, as the clock the countdown reads says. */
   const untried = $derived(
     firings.open.filter(
-      (one) =>
-        one.item === item.id &&
-        one.retrying !== true &&
-        left(one, firings.now) !== undefined,
+      (one) => one.item === item.id && phaseOf(one, firings.now) === "window",
     ).length,
   );
 

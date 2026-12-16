@@ -282,7 +282,10 @@ the last folder taken otherwise, so `seeded/new` becomes `seeded/` and then empt
 empty line is it the field's own, as it is while a composition is under way. **Every way off the
 page asks before leaving where something was entered** since it opened or last routed — ×, `esc`,
 `[` and `]`, the menu, a link, and the system's back on the first step — through the one guard
-every navigation passes, the one an edit with changes is asked about through: a destination or template
+an edit with changes is asked about through, and Leave goes the way that was taken, `[` and `]` as
+steps along the queue and × back past them. Reloading or closing the tab asks in the browser's
+words, as it does for an edit, and a newer build waits to load until the route is sent or left. What
+is asked about is a destination or template
 chosen, or the words rewritten, and with them any argument, since a destination chosen is already a
 decision begun. It asks _Leave without routing?_ in the one dialog every question is asked in, with
 `The route begun here is not sent.`: **Leave**, in the alarm, goes and drops what was entered;

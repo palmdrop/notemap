@@ -87,31 +87,27 @@
   });
 
   /**
-   * New words saved here, and how many revisions the item had then. The pool
-   * amends an item it has not sent anywhere and revises one it has, which the
-   * save cannot know; whichever it answers, the page follows the words. Seen
-   * once the outbox holds the save, so its leaving is the answer.
+   * New words saved here, and how many revisions the item had before they
+   * were sent. The pool amends an item it has not sent anywhere and revises
+   * one it has, which the save cannot know; whichever it answers, the page
+   * follows the words. The answer is in once the outbox no longer holds the
+   * item, and a revision it made is past the count.
    */
   let following = $state<
-    | { readonly item: string; readonly revisions: number; seen: boolean }
-    | undefined
+    { readonly item: string; readonly revisions: number } | undefined
   >(undefined);
 
   $effect(() => {
     const at = following;
     if (at === undefined || item === undefined || item.id !== at.item) return;
+    if (undrained.has(at.item)) return;
+    following = undefined;
     const revision = item.revisedInto[at.revisions];
-    if (revision !== undefined) {
-      following = undefined;
-      untrack(() => {
-        notices.raise({ what: SAVED_AS_REVISION, href: itemHref(revision) });
-        void trail.moveOn(itemHref(revision), { revised: at.item });
-      });
-    } else if (undrained.has(at.item)) {
-      at.seen = true;
-    } else if (at.seen) {
-      following = undefined;
-    }
+    if (revision === undefined) return;
+    untrack(() => {
+      notices.raise({ what: SAVED_AS_REVISION, href: itemHref(revision) });
+      void trail.moveOn(itemHref(revision));
+    });
   });
 
   $effect(() => {
@@ -136,12 +132,15 @@
       editing = new Editing(
         item,
         () => (editing = undefined),
-        () =>
-          (following = {
+        () => {
+          const counted = {
             item: saving.id,
             revisions: (item ?? saving).revisedInto.length,
-            seen: false,
-          }),
+          };
+          return (sent) => {
+            if (sent) following = counted;
+          };
+        },
       );
     }
   }

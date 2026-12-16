@@ -66,6 +66,7 @@
     taker: Receiver,
     dropped: readonly (Entry | File)[],
   ): Promise<void> {
+    if (isReceiving(taker)) taker.tell?.(undefined);
     const folders = foldersOf(dropped);
     const [first] = folders.length > 0 ? folders : dropped;
     const what =

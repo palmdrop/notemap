@@ -1175,7 +1175,7 @@ test("a save queued while out of reach follows to its revision once answered, if
   await vi.waitFor(() => expect(went.to).toContain("/items/two"));
 });
 
-test("a save queued while out of reach does not move a person who has gone to another item", async () => {
+test("a save queued while out of reach does not move a person who has gone elsewhere, even back again", async () => {
   const transport = pool(editing("revised"));
   const { rerender } = render(Item, { id: "one" });
   await screen.findByText("as captured");
@@ -1185,12 +1185,35 @@ test("a save queued while out of reach does not move a person who has gone to an
   expect(await screen.findByText("rewritten")).toBeDefined();
   await rerender({ id: "other" });
   await screen.findByText(NO_ITEM_OFFLINE);
+  await rerender({ id: "one" });
+  await screen.findByText("rewritten");
 
   transport.unreachable(false);
   await client.drain();
   expect(read(client.held("two"))).toBeDefined();
   await tick();
   expect(went.to).not.toContain("/items/two");
+});
+
+test("a save the pool amended does not follow a revision made later elsewhere", async () => {
+  let elsewhere = false;
+  pool((request) =>
+    elsewhere && routeOf(request) === "GET /v1/items/one"
+      ? json(200, saying("one", "rewritten", { revisedInto: ["three"] }))
+      : editing("amended")(request),
+  );
+  render(Item, { id: "one" });
+  await rewrite();
+  await client.drain();
+  await tick();
+
+  elsewhere = true;
+  await client.item("one");
+  await vi.waitFor(() =>
+    expect(read(client.held("one"))?.revisedInto).toEqual(["three"]),
+  );
+  await tick();
+  expect(went.to).toEqual([]);
 });
 
 test("an edit opened inside a route's window says it is sealed the moment the window closes", async () => {
@@ -1217,11 +1240,15 @@ test("an edit opened inside a route's window says it is sealed the moment the wi
   }
 });
 
-test("the revision an edit just made says so over its bar", async () => {
+test("the revision an edit just made says so over its bar, while the line still does", async () => {
   pool(holding(saying("two", "rewritten", { revisionOf: "one" })));
-  address.state = { revised: "one" };
+  notices.raise({ what: SAVED_AS_REVISION, href: "/items/two" });
 
   render(Item, { id: "two" });
 
   expect(await screen.findByText(SAVED_AS_REVISION)).toBeDefined();
+  notices.raise({ what: "something else happened" });
+  await vi.waitFor(() =>
+    expect(screen.queryByText(SAVED_AS_REVISION)).toBeNull(),
+  );
 });

@@ -36,6 +36,11 @@
   );
 </script>
 
+{#snippet drawn()}{#if icon !== undefined}<Icon
+      name={icon}
+      class="size-[1.125rem]"
+    />{/if}{/snippet}
+
 {#if href !== undefined && !disabled}
   <a {href} {title} class={look}>
     {#if icon !== undefined}<Icon name={icon} class="size-[1.125rem]" />{/if}
@@ -50,12 +55,11 @@
     {onclick}
     class={look}
   >
-    <Working {working}>
-      {#snippet rest()}{#if icon !== undefined}<Icon
-            name={icon}
-            class="size-[1.125rem]"
-          />{/if}{/snippet}
-    </Working>
+    <Working
+      {working}
+      size="size-[1.125rem]"
+      rest={icon === undefined ? undefined : drawn}
+    />
     {@render children()}
   </button>
 {/if}

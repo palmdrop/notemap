@@ -10,17 +10,19 @@ type HoldingOf = {
 };
 
 /**
- * Holding a row or an index line selects it, and starts selecting: the first
- * time one is held the list says so once. The press that follows the hold is
- * not a tap.
+ * A press held long enough by a finger or a pen, said to `onheld`, and the
+ * first time on this device noted so the list stops offering its hint. The
+ * tap that ends a hold is spent.
  */
 export class Holding {
   #of: HoldingOf;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #held = false;
 
+  /** Made as a component is, and let go with it. */
   constructor(of: HoldingOf) {
     this.#of = of;
+    $effect(() => this.letGo);
   }
 
   start(event: PointerEvent): void {

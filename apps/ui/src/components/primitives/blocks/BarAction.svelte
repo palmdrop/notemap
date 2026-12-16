@@ -67,6 +67,11 @@
   );
 </script>
 
+{#snippet drawn()}{#if icon !== undefined}<Icon
+      name={icon}
+      class="size-5"
+    />{/if}{/snippet}
+
 {#if href !== undefined && !held}
   <a {href} {title} class="inline-flex items-center justify-center {look}">
     {#if icon !== undefined}<Icon name={icon} class="size-5" />{/if}
@@ -87,12 +92,11 @@
     }}
     class="inline-flex min-w-0 items-center justify-center {look}"
   >
-    <Working {working}>
-      {#snippet rest()}{#if icon !== undefined}<Icon
-            name={icon}
-            class="size-5"
-          />{/if}{/snippet}
-    </Working>
+    <Working
+      {working}
+      size="size-5"
+      rest={icon === undefined ? undefined : drawn}
+    />
     <span class={short && !primary && icon !== undefined ? "sr-only" : ""}
       >{label}</span
     >

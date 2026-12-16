@@ -217,7 +217,9 @@
       edit: false,
       busy: () => busy,
       owns: (target) => target === box,
-      ...(drawn === "page" ? { tell: (notice: Told) => (heard = notice) } : {}),
+      ...(drawn === "page"
+        ? { tell: (notice: Told | undefined) => (heard = notice) }
+        : {}),
       take: (files) => {
         add(files);
         if (form === undefined) return;
@@ -231,6 +233,7 @@
 
   /** Starts over: what was kept from last time goes. */
   function clear(): void {
+    heard = undefined;
     text = "";
     tags = [];
     given = {};
@@ -248,6 +251,7 @@
   );
 
   function remove(file: File) {
+    heard = undefined;
     chosen = chosen.filter((one) => one !== file);
   }
 
@@ -353,6 +357,7 @@
     bind:value={text}
     {placeholder}
     oninput={() => {
+      heard = undefined;
       if (said === NOTHING_TO_CAPTURE) said = "";
     }}
     onkeydown={(event) => {
