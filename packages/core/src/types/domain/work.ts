@@ -1,4 +1,4 @@
-import type { ArtifactDraft, FailureDetail } from "./enrichment";
+import type { FailureDetail } from "./enrichment";
 import type {
   Duration,
   EnrichmentName,
@@ -10,7 +10,6 @@ import type {
 } from "./ids";
 import type { MirrorSubject } from "./mirror";
 import type { DeliveredOutput } from "./routing";
-import type { SuggestionDraft } from "./suggestion";
 
 export type JobKind = "enrichment" | "mirror" | "mirror-remove" | "delivery";
 
@@ -67,11 +66,6 @@ export type WorkOutcome =
       readonly url?: string;
       /** Core stores the content and the record names the blob; nothing durable holds an opener. */
       readonly output?: DeliveredOutput;
-    }
-  | {
-      readonly kind: "enriched";
-      readonly artifacts: readonly ArtifactDraft[];
-      readonly suggestions: readonly SuggestionDraft[];
     }
   | {
       readonly kind: "failed";

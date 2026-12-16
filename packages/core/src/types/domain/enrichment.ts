@@ -44,5 +44,3 @@ export type Artifact = {
   readonly assets: readonly AssetRef[];
   readonly correctionOf?: ArtifactId;
 };
-
-export type ArtifactDraft = Omit<Artifact, "id" | "by" | "createdAt">;

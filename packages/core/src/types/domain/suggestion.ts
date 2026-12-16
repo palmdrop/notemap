@@ -18,8 +18,3 @@ export type Suggestion = {
   readonly createdAt: Timestamp;
   readonly decision?: SuggestionDecision;
 };
-
-export type SuggestionDraft = Omit<
-  Suggestion,
-  "id" | "by" | "createdAt" | "decision"
->;
