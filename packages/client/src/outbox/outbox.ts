@@ -204,7 +204,6 @@ export function createOutbox(deps: OutboxDeps): Outbox {
         const now = stored.get(entry.id);
         if (now !== undefined) {
           if (now.state === "refused" && entry.state !== "refused") {
-            drawings.delete(entry.id);
             elsewhere.push(entry);
           }
           return [now];
@@ -448,8 +447,10 @@ export function createOutbox(deps: OutboxDeps): Outbox {
         forget(entry.id);
         await readBackOf([entry]);
       } else {
+        const drewIt = !restored.has(entry.id);
         restored.add(entry.id);
         hold(theirs);
+        if (theirs.state === "refused") await takeBack(entry, drewIt);
       }
       return;
     }
@@ -492,21 +493,31 @@ export function createOutbox(deps: OutboxDeps): Outbox {
         failure: saidBy(error),
       });
 
-      if (restored.has(entry.id)) {
-        // A failed re-read leaves the cache as it stands, which is what an
-        // unreachable pool leaves anyway; the refusal is still reported.
-        for (const target of targetsOf(entry.operation)) {
-          await deps.reread(target).catch(() => undefined);
-        }
-      } else {
-        const undo = drawings.get(entry.id)?.undo;
-        if (undo !== undefined) deps.state.update(undo);
-        drawings.delete(entry.id);
-      }
+      await takeBack(entry, !restored.has(entry.id));
       return;
     }
 
     await landedHere(entry, landed, leased.until);
+  }
+
+  /**
+   * What a refused entry drew is taken back: by its undo where this process
+   * drew it, and otherwise by reading its items again. A failed re-read leaves
+   * the cache as it stands, which is what an unreachable pool leaves anyway.
+   */
+  async function takeBack(
+    entry: PendingOperation,
+    drewIt: boolean,
+  ): Promise<void> {
+    if (drewIt) {
+      const undo = drawings.get(entry.id)?.undo;
+      if (undo !== undefined) deps.state.update(undo);
+      drawings.delete(entry.id);
+      return;
+    }
+    for (const target of targetsOf(entry.operation)) {
+      await deps.reread(target).catch(() => undefined);
+    }
   }
 
   /**

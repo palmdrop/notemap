@@ -1535,6 +1535,62 @@ describe("two outboxes over one store", () => {
     expect(second.reread).toEqual(["one"]);
   });
 
+  it("reads back the item of one the other refused while its lease was asked for", async () => {
+    const first = await sending();
+    const base = createFilesystemStore(directory);
+    let asked = false;
+    let open = () => {};
+    const gate = new Promise<void>((done) => (open = done));
+    const second = engineOver([anItem("one")], {
+      ...base,
+      leaseOperation: async (...args) => {
+        asked = true;
+        await gate;
+        return base.leaseOperation(...args);
+      },
+    });
+    await second.outbox.drain();
+
+    clock.set("2026-08-17T12:01:00.000Z");
+    const draining = second.outbox.drain();
+    await until(() => asked);
+    first.answer({
+      error: new Refused("no-such-item", "that item is not here"),
+    });
+    await first.draining;
+    open();
+    await draining;
+
+    expect(second.sent).toEqual([]);
+    expect(second.state.get().outbox.map((held) => held.state)).toEqual([
+      "refused",
+    ]);
+    expect(second.reread).toEqual(["one"]);
+  });
+
+  it("takes back what it drew of its own where the other took it up and saw it refused", async () => {
+    const first = another();
+    await first.outbox.enqueue(ARCHIVE);
+    expect(first.state.get().items.get("one")?.archived).toBeDefined();
+
+    const second = another();
+    const draining = second.outbox.drain();
+    await until(() => second.sent.length > 0);
+    second.answer({
+      error: new Refused("no-such-item", "that item is not here"),
+    });
+    await draining;
+
+    await first.outbox.drain();
+
+    expect(first.sent).toEqual([]);
+    expect(first.state.get().outbox.map((held) => held.state)).toEqual([
+      "refused",
+    ]);
+    expect(first.state.get().items.get("one")?.archived).toBeUndefined();
+    expect(first.reread).toEqual([]);
+  });
+
   it("reads back the items of what the other landed in one read", async () => {
     const first = another();
     await first.outbox.enqueue(ARCHIVE);

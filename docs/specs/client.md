@@ -784,13 +784,16 @@ their capture.
 
 **What another process landed or saw refused is read back**. An entry this client did not land —
 gone from the store when a drain reads it back, or gone when its lease is asked for — leaves the
-outbox with an answer drawn only in the process that sent it. One the store holds refused by another
-process stays, marked refused, and what it drew here is no longer drawn. Either way the items it is
-about are read from the pool, every item a drain's departures name together in as few requests as the pool allows, a
-hundred ids to one ([http-v1.md](http-v1.md#items)), asked at once and read back only once every one
-has answered, and the answer is a [read-back](#how-the-cache-is-written): a trigger tag another tab
-sent takes the row it filed off this tab's queue, rather than leaving it until the queue is next
-read. A read that fails leaves the cache as it stands.
+outbox with an answer drawn only in the process that sent it, and its items are read from the pool.
+One the store holds refused by another process, found either way, stays in the outbox marked
+refused, and what it drew here is taken back: by its undo where this client enqueued it, as a
+refusal here is, and otherwise by reading its items. Every item a drain's read of the store finds
+departed or refused is asked together, in as few requests as the pool allows, a hundred ids to one
+([http-v1.md](http-v1.md#items)), asked at once and read back only once every one has answered. The
+answer is a [read-back](#how-the-cache-is-written), so an item with another operation still to send
+keeps what is drawn until that operation settles: a trigger tag another tab sent takes the row it
+filed off this tab's queue, rather than leaving it until the queue is next read. A read that fails
+leaves the cache as it stands.
 
 **An operation is held in state at once, and a drain waits for its write**. Two things read the
 outbox in state: an enqueue, to find what it opposes, and a drain, to find what to send. Holding the
@@ -1156,8 +1159,8 @@ Two things write the pool's answer into the cache, and they follow different rul
   another process over the same store enqueued and this one read back, which this process never drew
   itself and holds no undo for: a landing here is where it is first drawn. When it leaves this
   outbox, or the store says the other process saw it refused, the items it is about are read back
-  ([the outbox](#the-outbox)), which corrects the copy. One refused stays in the outbox, marked
-  refused, and is not drawn again.
+  ([the outbox](#the-outbox)), which corrects the copy once nothing else about them is still to
+  send. One refused stays in the outbox, marked refused, and is not drawn again.
 - **What a read answers is a read-back** ([CONTEXT.md](../../CONTEXT.md)). The pool answered a
   question this client asked, and the answer may predate something the read did not see. It
   replaces the held copy only where nothing like that is waiting: not for an item with an
