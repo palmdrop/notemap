@@ -33,6 +33,10 @@ export const trail = {
   get left(): string | undefined {
     return page.state?.left;
   },
+  /** The item an edit made this one a revision of, just now and from its own page. */
+  get revised(): string | undefined {
+    return page.state?.revised;
+  },
   /** On to a neighbour, as an entry of its own. */
   step(href: string): Promise<void> {
     const at = here() ?? { within: false, steps: 0 };

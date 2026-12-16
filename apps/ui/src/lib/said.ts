@@ -26,6 +26,9 @@ export const QUEUE_EMPTY = "Queue is empty.";
 
 export const NOTHING_TO_CAPTURE = "nothing to capture";
 
+export const SAVED_AS_REVISION =
+  "Saved as a revision; what was routed stays as it was.";
+
 /** What a capture with nothing in it is told, in the box and on the page alike. */
 export const NOTHING_TO_CAPTURE_YET =
   "Nothing to capture yet: write something, or attach a file.";

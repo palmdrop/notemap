@@ -69,13 +69,16 @@ export class Editing {
 
   readonly item: Item;
   readonly #close: () => void;
+  readonly #onsaved: (() => void) | undefined;
   readonly #says: string;
   readonly #carries: readonly Held[];
   #saving = false;
 
-  constructor(item: Item, close: () => void) {
+  /** `onsaved` hears of new words sent, which the pool may yet make a revision of. */
+  constructor(item: Item, close: () => void, onsaved?: () => void) {
     this.item = item;
     this.#close = close;
+    this.#onsaved = onsaved;
     this.#says = client.says(item);
     this.#carries = carriedBy(item);
     this.text = this.#says;
@@ -183,6 +186,7 @@ export class Editing {
         return false;
       }
 
+      this.#onsaved?.();
       this.#sent(id, waiting);
       return true;
     } finally {

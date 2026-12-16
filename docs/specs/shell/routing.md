@@ -79,6 +79,11 @@ routed again later — from the feed, from its own page — is not drawn on the 
 A row still selected when its window closes is not let go, and a route made on it then keeps it as
 the first did.
 
+**An item edited inside its window is amended**, not revised, the pool having tried nothing yet:
+the edit carries no sealed line until the window closes, and the delivery carries the words as
+saved. A save that reaches the pool after the delivery was claimed is a revision, and the item page
+follows it there ([An item has an address](row.md#an-item-has-an-address)).
+
 ### The process surface
 
 **The route page**, `/items/{id}/process`, is where a route is made by hand, reached from the quick

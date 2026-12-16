@@ -217,9 +217,7 @@
       edit: false,
       busy: () => busy,
       owns: (target) => target === box,
-      ...(drawn === "page"
-        ? { tell: (notice: Told) => (heard = notice) }
-        : {}),
+      ...(drawn === "page" ? { tell: (notice: Told) => (heard = notice) } : {}),
       take: (files) => {
         add(files);
         if (form === undefined) return;

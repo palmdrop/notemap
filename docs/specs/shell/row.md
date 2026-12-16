@@ -396,7 +396,16 @@ decision. **Discarded** is a state box of the box grey over the bar, with **Undi
 **Editing** is Edit in the ⋯ menu, `e`, or on a phone a double tap on the words, or on the row that
 opened the item ([The row](#the-row)). A discarded item is undiscarded first; a sealed one is
 edited as a revision, the bar's line saying `Sealed: saving makes a revision, and what was routed
-stays as it was.` The field has a ruled edge and no handle to drag: **when wide it is as tall as
+stays as it was.` **Sealed is read as it happens**: an item whose every record is a route still in
+its window is amended in place ([core.md](../core.md#editing)), so the line is not drawn, and it
+appears while the edit is open the moment the last of those windows closes. A route this shell
+never saw the window of reads as sealed. **The page follows the words.** Whether a save is an
+amendment or a revision is the pool's to answer, since a delivery may be claimed between the edit
+opening and its save reaching the pool. Answered as an amendment the page stays, amended; answered
+as a revision it moves to the revision, in the item's place in history, and the revision's bar says
+`Saved as a revision; what was routed stays as it was.`, kept in the notices too. A save sent while
+the pool is out of reach draws the guess, an amendment, and follows to the revision when the answer
+comes only if the page is still on the item; a person who has gone elsewhere is not moved. The field has a ruled edge and no handle to drag: **when wide it is as tall as
 its words**, growing as they are typed, so none of them hide behind a scroll of the field's own, and
 the page stays scrolled where it was as it grows; **on a phone the page frames itself around it**,
 the head and the bar held still and the field taking the room between, the records set

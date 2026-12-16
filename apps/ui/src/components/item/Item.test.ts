@@ -14,6 +14,7 @@ import { anItem, json, read, routeOf } from "@notemap/client/testing";
 import Queue from "$components/queue/Queue.svelte";
 import { asked, client, pool } from "$testing/pool";
 import { keyboard, viewport } from "$testing/dom";
+import { firings } from "$lib/firings.svelte";
 import { notices } from "$lib/notices.svelte";
 import { quick } from "$lib/quicking.svelte";
 import { editOnOpen } from "$lib/edit-on-open.svelte";
@@ -21,7 +22,11 @@ import { framed } from "$lib/framed.svelte";
 import { arriving } from "$lib/arrival";
 import { remember } from "$lib/order";
 import { address } from "$testing/address.svelte";
-import { NO_ITEM_OFFLINE, NO_RECORDS_OFFLINE } from "$lib/said";
+import {
+  NO_ITEM_OFFLINE,
+  NO_RECORDS_OFFLINE,
+  SAVED_AS_REVISION,
+} from "$lib/said";
 import Item from "./Item.svelte";
 
 keyboard();
@@ -1090,4 +1095,132 @@ test("two routes in their windows whose records are not read yet are both said, 
       await screen.findByRole("button", { name: `Cancel routing ${name}` }),
     ).toBeDefined();
   }
+});
+
+/** The pool's answer to an edit of `one`, and every read the page makes. */
+function editing(answer: "amended" | "revised", text = "rewritten") {
+  const routed = {
+    routing: {
+      records: 1,
+      pending: 1,
+      to: [{ kind: "destination" as const, destination: "vault" }],
+      templates: [],
+    },
+  };
+  return (request: Request) => {
+    switch (routeOf(request)) {
+      case "GET /v1/items/one":
+        return json(200, saying("one", "as captured", routed));
+      case "POST /v1/items/one/edit":
+        return answer === "amended"
+          ? json(200, {
+              kind: "amended",
+              item: saying("one", text, routed),
+            })
+          : json(200, {
+              kind: "revised",
+              revisionOf: "one",
+              revision: saying("two", text, { revisionOf: "one" }),
+            });
+      default:
+        return json(200, { values: [] });
+    }
+  };
+}
+
+async function rewrite(text = "rewritten") {
+  await screen.findByText("as captured");
+  await fireEvent.keyDown(window, { key: "e" });
+  await fireEvent.input(await screen.findByLabelText("What it says"), {
+    target: { value: text },
+  });
+  await fireEvent.click(screen.getByRole("button", { name: "Save" }));
+}
+
+test("a save the pool makes a revision of moves the page to the revision, saying so", async () => {
+  pool(editing("revised"));
+  render(Item, { id: "one" });
+
+  await rewrite();
+
+  await vi.waitFor(() => expect(went.to).toContain("/items/two"));
+  expect(notices.latest?.what).toMatch(/saved as a revision/i);
+});
+
+test("a save the pool amends keeps the page where it is, amended", async () => {
+  pool(editing("amended"));
+  render(Item, { id: "one" });
+
+  await rewrite();
+
+  expect(await screen.findByText("rewritten")).toBeDefined();
+  await client.drain();
+  expect(went.to).toEqual([]);
+  expect(screen.getByText("rewritten")).toBeDefined();
+});
+
+test("a save queued while out of reach follows to its revision once answered, if the page is still on the item", async () => {
+  const transport = pool(editing("revised"));
+  render(Item, { id: "one" });
+  await screen.findByText("as captured");
+
+  transport.unreachable(true);
+  await rewrite();
+  expect(await screen.findByText("rewritten")).toBeDefined();
+  expect(went.to).toEqual([]);
+
+  transport.unreachable(false);
+  await client.drain();
+  await vi.waitFor(() => expect(went.to).toContain("/items/two"));
+});
+
+test("a save queued while out of reach does not move a person who has gone to another item", async () => {
+  const transport = pool(editing("revised"));
+  const { rerender } = render(Item, { id: "one" });
+  await screen.findByText("as captured");
+
+  transport.unreachable(true);
+  await rewrite();
+  expect(await screen.findByText("rewritten")).toBeDefined();
+  await rerender({ id: "other" });
+  await screen.findByText(NO_ITEM_OFFLINE);
+
+  transport.unreachable(false);
+  await client.drain();
+  expect(read(client.held("two"))).toBeDefined();
+  await tick();
+  expect(went.to).not.toContain("/items/two");
+});
+
+test("an edit opened inside a route's window says it is sealed the moment the window closes", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    pool(editing("revised"));
+    firings.opened({
+      record: "r",
+      item: "one",
+      name: "Vault",
+      until: Date.now() + 5_000,
+    });
+    render(Item, { id: "one" });
+    await screen.findByText("as captured");
+    await fireEvent.keyDown(window, { key: "e" });
+    await screen.findByLabelText("What it says");
+    expect(screen.queryByText(/saving makes a revision/)).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await screen.findByText(/saving makes a revision/)).toBeDefined();
+  } finally {
+    firings.clear();
+    vi.useRealTimers();
+  }
+});
+
+test("the revision an edit just made says so over its bar", async () => {
+  pool(holding(saying("two", "rewritten", { revisionOf: "one" })));
+  address.state = { revised: "one" };
+
+  render(Item, { id: "two" });
+
+  expect(await screen.findByText(SAVED_AS_REVISION)).toBeDefined();
 });

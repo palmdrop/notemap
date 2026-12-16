@@ -26,6 +26,7 @@ import { NO_PREVIEW_OFFERED } from "$lib/said";
 import { heading } from "$lib/heading.svelte";
 import { held as guarded } from "$lib/leaving.svelte";
 import { goto } from "$app/navigation";
+import { resolve } from "$app/paths";
 import Process from "./Process.svelte";
 
 keyboard();
@@ -44,7 +45,9 @@ vi.mock("$app/navigation", () => ({
     let cancelled = false;
     went.guard?.(navigation("goto", at, () => (cancelled = true)));
     if (!cancelled) {
-      went.to.push(typeof url === "string" ? url : `${at.pathname}${at.search}`);
+      went.to.push(
+        typeof url === "string" ? url : `${at.pathname}${at.search}`,
+      );
     }
     return Promise.resolve();
   },
@@ -70,7 +73,11 @@ function navigation(
 function goneBack(): boolean {
   let cancelled = false;
   went.guard?.(
-    navigation("popstate", new URL("http://localhost/"), () => (cancelled = true)),
+    navigation(
+      "popstate",
+      new URL("http://localhost/"),
+      () => (cancelled = true),
+    ),
   );
   return !cancelled;
 }
@@ -3419,7 +3426,7 @@ const WAYS_OUT: readonly (readonly [string, () => Promise<unknown>])[] = [
   ["×", async () => heading.current?.out?.run()],
   ["[", () => fireEvent.keyDown(window, { key: "[" })],
   ["]", () => fireEvent.keyDown(window, { key: "]" })],
-  ["the menu", () => goto("/feed")],
+  ["the menu", () => goto(resolve("/feed"))],
   ["the system's back", () => Promise.resolve(goneBack())],
 ];
 

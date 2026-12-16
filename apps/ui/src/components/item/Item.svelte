@@ -30,7 +30,12 @@
   import { reachable } from "$lib/reachable.svelte";
   import { trail } from "$lib/trail.svelte";
   import { recordsOf } from "$lib/records.svelte";
-  import { NO_ITEM_OFFLINE, NO_RECORDS_OFFLINE, NO_SUCH_ITEM } from "$lib/said";
+  import {
+    NO_ITEM_OFFLINE,
+    NO_RECORDS_OFFLINE,
+    NO_SUCH_ITEM,
+    SAVED_AS_REVISION,
+  } from "$lib/said";
   import { undrainedSince } from "$lib/undrained-since";
 
   import { itemHref } from "./href";
@@ -81,10 +86,39 @@
     }
   });
 
+  /**
+   * New words saved here, and how many revisions the item had then. The pool
+   * amends an item it has not sent anywhere and revises one it has, which the
+   * save cannot know; whichever it answers, the page follows the words. Seen
+   * once the outbox holds the save, so its leaving is the answer.
+   */
+  let following = $state<
+    | { readonly item: string; readonly revisions: number; seen: boolean }
+    | undefined
+  >(undefined);
+
+  $effect(() => {
+    const at = following;
+    if (at === undefined || item === undefined || item.id !== at.item) return;
+    const revision = item.revisedInto[at.revisions];
+    if (revision !== undefined) {
+      following = undefined;
+      untrack(() => {
+        notices.raise({ what: SAVED_AS_REVISION, href: itemHref(revision) });
+        void trail.moveOn(itemHref(revision), { revised: at.item });
+      });
+    } else if (undrained.has(at.item)) {
+      at.seen = true;
+    } else if (at.seen) {
+      following = undefined;
+    }
+  });
+
   $effect(() => {
     const wanted = id;
     read = undefined;
     editing = undefined;
+    following = undefined;
     untrack(() => standing.clear());
 
     void (async () => {
@@ -98,7 +132,17 @@
 
   function edit(): void {
     if (item !== undefined && mayEdit && editing === undefined) {
-      editing = new Editing(item, () => (editing = undefined));
+      const saving = item;
+      editing = new Editing(
+        item,
+        () => (editing = undefined),
+        () =>
+          (following = {
+            item: saving.id,
+            revisions: (item ?? saving).revisedInto.length,
+            seen: false,
+          }),
+      );
     }
   }
 

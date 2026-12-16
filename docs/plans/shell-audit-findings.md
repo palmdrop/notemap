@@ -142,31 +142,46 @@ saving makes a revision` line (`EditBar.svelte`) reads `editable(item)`, which d
 while the edit is open unless the item is re-read. What forwards the page to the revision has not
 been found.
 
-- [ ] **Reproduce both outcomes** in a test: an item in its window, opened for edit; the window
+- [x] **Reproduce both outcomes** in a test: an item in its window, opened for edit; the window
       closes and the delivery is claimed; then save. Once with the pool amending, once revising.
       Also a route that lands while the edit is open. Find what forwards the page to the
       revision. Write what was found here before changing anything.
-- [ ] **The page follows the words**: when a save lands as a revision, the item page moves to the
+
+      _Found, 2026-12-16. **Back to the old words** reproduces every time the pool answers
+      `revised`: the client draws the edit as an amendment, the settlement reverts that guess on
+      the old id and adds the revision, and the item page, still on the old id, draws the old words
+      (`Item.test.ts`, "a save the pool makes a revision of…"). Whether the pool amends or revises
+      turns on whether the delivery was claimed before the edit's transaction, which is the
+      unpredictability. Separately, the edit bar's sealed line read `editable(item)`, which is
+      `unprocessed`: any routed item read as sealed, including one still in its window that the
+      pool amends in place. **The forwarding to the revision was not found**: nothing in the UI or
+      the client navigates on `revisedInto`, and no test makes it happen. Nothing is removed for
+      it; the page now follows the words deliberately, which a staged branch can confirm._
+- [x] **The page follows the words**: when a save lands as a revision, the item page moves to the
       revision and the status line says the words were saved as a revision, and that what was
       routed stays as it was. When it lands as an amendment, the page stays. Nothing else moves the
       page; whatever forwards it now, found above, goes.
-- [ ] **The edit bar says it as it happens**: while an edit is open, the bar's sealed line appears
+      _The item page has no status line (`shell.md`), so the revision's bar says it, as Manual's
+      next item does, and the notice is kept in the notices. Nothing forwarding was found to
+      remove._
+- [x] **The edit bar says it as it happens**: while an edit is open, the bar's sealed line appears
       the moment the item is sealed, not only when the edit was opened sealed.
-- [ ] **A save that has not reached the pool yet** (offline, queued in the outbox): the page shows
+- [x] **A save that has not reached the pool yet** (offline, queued in the outbox): the page shows
       the guess, and follows to the revision when the answer comes, if it is still on that item.
       It does not move a person who has gone elsewhere.
-- [ ] Specs: `row.md` (editing a sealed item, and the save that becomes a revision), `routing.md`
-      (editing inside the window), `client.md` if the client's settlement changes
-- [ ] Tests:
+- [x] Specs: `row.md` (editing a sealed item, and the save that becomes a revision), `routing.md`
+      (editing inside the window), `client.md` if the client's settlement changes _(it did not: the shell reads the settlement through
+      `revisedInto` and the outbox)_
+- [x] Tests:
   - save after the window closed: the page shows the revision with the new words, and the line
     says so;
   - save inside the window: the page stays, amended;
   - the window closing while the edit is open shows the sealed line;
   - a queued save answered as a revision follows only if the page is still on the item.
-- [ ] Verify: `pnpm --filter @notemap/ui test` and `pnpm --filter @notemap/client test` green; if
+- [x] Verify: `pnpm --filter @notemap/ui test` and `pnpm --filter @notemap/client test` green; if
       the client or its settlement changed, `pnpm test:stack`; each new test fails with its change
       reverted
-- [ ] `git commit`
+- [x] `git commit`
 
 ### Phase 6: housekeeping
 
