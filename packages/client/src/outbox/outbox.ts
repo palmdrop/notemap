@@ -182,8 +182,8 @@ export function createOutbox(deps: OutboxDeps): Outbox {
    * The store is what other processes over it write to, so a drain reads it
    * back first. What this process enqueued is its own to describe; what it read
    * back from the store is whatever the store says now — landed by another
-   * process and gone, or leased by one and left alone — and what another
-   * process has enqueued since is taken up.
+   * process and gone, refused by one, or leased by one and left alone — and
+   * what another process has enqueued since is taken up.
    */
   async function fromStore(): Promise<void> {
     let held: readonly PendingOperation[];
@@ -196,17 +196,22 @@ export function createOutbox(deps: OutboxDeps): Outbox {
 
     const stored = new Map(held.map((entry) => [entry.id, entry]));
     const theirs = (id: OperationId) => restored.has(id) && !handedOver.has(id);
-    const gone: PendingOperation[] = [];
+    const elsewhere: PendingOperation[] = [];
 
     deps.state.update((state) => {
       const kept = state.outbox.flatMap((entry) => {
         if (!theirs(entry.id)) return [entry];
         const now = stored.get(entry.id);
-        if (now !== undefined) return [now];
+        if (now !== undefined) {
+          if (now.state === "refused" && entry.state !== "refused") {
+            elsewhere.push(entry);
+          }
+          return [now];
+        }
 
         drawings.delete(entry.id);
         restored.delete(entry.id);
-        gone.push(entry);
+        elsewhere.push(entry);
         return [];
       });
       const added = held.filter((entry) => !seen.has(entry.id));
@@ -219,12 +224,12 @@ export function createOutbox(deps: OutboxDeps): Outbox {
       return { ...state, outbox: [...kept, ...added] };
     });
 
-    await readBackOf(gone);
+    await readBackOf(elsewhere);
   }
 
   /**
-   * What left without this process landing it: its answer was drawn somewhere
-   * else, so the pool is asked for it here. A read that fails leaves the cache
+   * What left or was refused without this process sending it: its answer was
+   * drawn somewhere else, so the pool is asked for it here. A read that fails leaves the cache
    * as it stands, as an unreachable pool does.
    */
   async function readBackOf(gone: readonly PendingOperation[]): Promise<void> {
@@ -442,8 +447,10 @@ export function createOutbox(deps: OutboxDeps): Outbox {
         forget(entry.id);
         await readBackOf([entry]);
       } else {
+        const drewIt = !restored.has(entry.id);
         restored.add(entry.id);
         hold(theirs);
+        if (theirs.state === "refused") await takeBack(entry, drewIt);
       }
       return;
     }
@@ -486,21 +493,31 @@ export function createOutbox(deps: OutboxDeps): Outbox {
         failure: saidBy(error),
       });
 
-      if (restored.has(entry.id)) {
-        // A failed re-read leaves the cache as it stands, which is what an
-        // unreachable pool leaves anyway; the refusal is still reported.
-        for (const target of targetsOf(entry.operation)) {
-          await deps.reread(target).catch(() => undefined);
-        }
-      } else {
-        const undo = drawings.get(entry.id)?.undo;
-        if (undo !== undefined) deps.state.update(undo);
-        drawings.delete(entry.id);
-      }
+      await takeBack(entry, !restored.has(entry.id));
       return;
     }
 
     await landedHere(entry, landed, leased.until);
+  }
+
+  /**
+   * What a refused entry drew is taken back: by its undo where this process
+   * drew it, and otherwise by reading its items again. A failed re-read leaves
+   * the cache as it stands, which is what an unreachable pool leaves anyway.
+   */
+  async function takeBack(
+    entry: PendingOperation,
+    drewIt: boolean,
+  ): Promise<void> {
+    if (drewIt) {
+      const undo = drawings.get(entry.id)?.undo;
+      if (undo !== undefined) deps.state.update(undo);
+      drawings.delete(entry.id);
+      return;
+    }
+    for (const target of targetsOf(entry.operation)) {
+      await deps.reread(target).catch(() => undefined);
+    }
   }
 
   /**

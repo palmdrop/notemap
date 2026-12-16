@@ -502,6 +502,10 @@ becomes the only copy of everything, and a pool lost in that state cannot be reb
 - [ ] 2026-08-11 — Whether repair should be able to delete an orphan it cannot attribute to a
       purge. It enqueues a removal today, which is right for purge residue and possibly wrong for
       a file a person put there.
+- [ ] 2026-12-16 — Whether purge's removal job carries the item's capture time and payload type
+      beside its id, so the writer goes straight to the item's files. Given a bare id, removal
+      walks the whole tree and parses every record in it. Nothing removes an item until purge is
+      built, so the walk costs nothing yet.
 
 ---
 

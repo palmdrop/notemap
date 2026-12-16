@@ -152,3 +152,7 @@
   documents it and `utils/query.ts` parses it by hand, so a default can drift between the two.
   Parse with the route's schema, which then carries every rule and turns zod's issues into our
   refusals. Lighter: both read their defaults from shared constants.
+- [ ] **A queue filtered by source still walks every item from it.** The planner takes
+  `items_source_identity` and sorts, so processed items from that source are read too. An index
+  on `(source_id, created_at, id) WHERE processed = 0` would leave them out
+  ([review](reviews/done/refused-readback-and-queue-index-2026-12-16.md) #10).

@@ -37,6 +37,7 @@ import {
   markedProcessed,
   mirrorJob,
   putAssets,
+  processedDisagreeing,
   putDestinations,
   reserved,
   revisionOf,
@@ -2649,5 +2650,85 @@ describe("when an item was processed", () => {
       "item-1",
       "item-0",
     ]);
+  });
+});
+
+describe("whether an item is processed, as the store holds it", () => {
+  it("agrees with the rule after every write that can change it", async () => {
+    const { pool: p, raw } = pool();
+    const disagreeing = () => processedDisagreeing(raw);
+
+    await putDestinations(p, destination());
+    const [one, two, three] = ["one", "two", "three"].map((id) =>
+      capture({ id }),
+    );
+    for (const each of [one!, two!, three!]) await appendCapture(p, each);
+    expect(disagreeing()).toEqual([]);
+
+    const reservation = reserved(one!);
+    await p.transaction((tx) => tx.insertRoutingRecord(reservation));
+    expect(disagreeing()).toEqual([]);
+
+    await p.transaction((tx) => tx.resolveRoutingRecord(reservation.id, {}));
+    await p.transaction((tx) =>
+      tx.setRoutingRecordWithdrawn(reservation.id, at("2026-08-03T11:00:00Z")),
+    );
+    expect(disagreeing()).toEqual([]);
+
+    await p.transaction((tx) =>
+      tx.setRoutingRecordWithdrawn(reservation.id, undefined),
+    );
+    expect(disagreeing()).toEqual([]);
+
+    const manual = markedProcessed(two!);
+    await p.transaction((tx) => tx.insertRoutingRecord(manual));
+    await p.transaction((tx) => tx.removeRoutingRecord(manual.id));
+    expect(disagreeing()).toEqual([]);
+
+    await p.transaction((tx) =>
+      tx.setArchiveState("three" as ItemId, {
+        archivedAt: at("2026-08-03T12:00:00Z"),
+      }),
+    );
+    expect(disagreeing()).toEqual([]);
+
+    await p.transaction((tx) => tx.setArchiveState("three" as ItemId));
+    expect(disagreeing()).toEqual([]);
+
+    await appendCapture(
+      p,
+      revisionOf(two!, {
+        id: "four",
+        text: "again",
+        at: "2026-08-03T13:00:00Z",
+      }),
+    );
+    expect(disagreeing()).toEqual([]);
+
+    const states = raw
+      .prepare(`SELECT id, processed FROM items ORDER BY id`)
+      .all();
+    expect(states).toEqual([
+      { id: "four", processed: 0 },
+      { id: "one", processed: 1 },
+      { id: "three", processed: 0 },
+      { id: "two", processed: 1 },
+    ]);
+  });
+
+  it("is what the queue and its count read, rather than the tables", async () => {
+    const { pool: p, raw, cleanup } = store();
+    try {
+      await minutelyItems(p, 3);
+      raw.exec(`UPDATE items SET processed = 1 WHERE id = 'item-1'`);
+
+      expect(ids((await p.queue(ALL_OLDEST)).values)).toEqual([
+        "item-0",
+        "item-2",
+      ]);
+      expect(await p.counts()).toEqual({ queue: 2 });
+    } finally {
+      await cleanup({ wroteRows: true });
+    }
   });
 });

@@ -381,6 +381,29 @@ export const BASELINE: Baseline = {
  * user_version`. Never edited once it has run anywhere real — a new statement
  * goes in a new migration.
  */
-export const MIGRATIONS: readonly string[] = [];
+export const MIGRATIONS: readonly string[] = [
+  // 38: whether an item is processed, held so the queue pages on an index that
+  // leaves out everything routed, archived or revised, as processed_at is held
+  // for the feed read by it. The baseline's comments predate this:
+  // items_queue and items_archived no longer cover the table between them,
+  // since an item routed and not archived is in neither, and the revision and
+  // routing anti-joins they name now serve reprocess and the state filters,
+  // not the queue.
+  `
+  ALTER TABLE items
+    ADD COLUMN processed INTEGER NOT NULL DEFAULT 0 CHECK (processed IN (0, 1));
+
+  UPDATE items SET processed = (
+    archived_at IS NOT NULL
+    OR EXISTS (SELECT 1 FROM routing_records AS routed
+               WHERE routed.item_id = items.id AND routed.withdrawn_at IS NULL)
+    OR EXISTS (SELECT 1 FROM items AS revision
+               WHERE revision.revision_of = items.id)
+  );
+
+  DROP INDEX items_queue;
+  CREATE INDEX items_queue ON items (created_at, id) WHERE processed = 0;
+  `,
+];
 
 export const LAST_MODIFIED_AT = "last_modified_at";

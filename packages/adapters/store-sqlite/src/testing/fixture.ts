@@ -67,12 +67,41 @@ export type StoreOptions = {
   readonly transactionTimeoutMs?: number;
 };
 
+/**
+ * The rule core states for whether an item is processed, read from the tables
+ * rather than the column the store holds it in.
+ */
+const PROCESSED_DISAGREEING = `
+  SELECT id FROM items
+  WHERE processed != (
+    archived_at IS NOT NULL
+    OR EXISTS (SELECT 1 FROM routing_records AS routed
+               WHERE routed.item_id = items.id AND routed.withdrawn_at IS NULL)
+    OR EXISTS (SELECT 1 FROM items AS revision
+               WHERE revision.revision_of = items.id)
+  )
+  ORDER BY id
+`;
+
+/** The items whose held `processed` disagrees with the rule. */
+export function processedDisagreeing(raw: DatabaseSync): readonly string[] {
+  return (raw.prepare(PROCESSED_DISAGREEING).all() as { id: string }[]).map(
+    (row) => row.id,
+  );
+}
+
+export type Cleanup = (options?: {
+  /** For a test that wrote rows itself, past the store that keeps `processed`. */
+  readonly wroteRows?: boolean;
+}) => Promise<void>;
+
 export function store(options: StoreOptions = {}): {
   pool: SqlitePoolStore;
   file: string;
   /** A second connection, for asserting on tables no port method reaches yet. */
   raw: DatabaseSync;
-  cleanup: () => Promise<void>;
+  /** Fails where any write the test made left `processed` disagreeing with the rule. */
+  cleanup: Cleanup;
 } {
   const directory = mkdtempSync(join(tmpdir(), "notemap-store-"));
   const file = join(directory, "pool.db");
@@ -87,10 +116,19 @@ export function store(options: StoreOptions = {}): {
     pool,
     file,
     raw,
-    cleanup: async () => {
-      raw.close();
-      await pool.close();
-      rmSync(directory, { recursive: true, force: true });
+    cleanup: async (cleaning = {}) => {
+      try {
+        const disagreeing = cleaning.wroteRows ? [] : processedDisagreeing(raw);
+        if (disagreeing.length > 0) {
+          throw new Error(
+            `processed disagrees with the rule for ${disagreeing.join(", ")}`,
+          );
+        }
+      } finally {
+        raw.close();
+        await pool.close();
+        rmSync(directory, { recursive: true, force: true });
+      }
     },
   };
 }

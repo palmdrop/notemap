@@ -66,7 +66,7 @@ describe("the row types and the migrations agree", () => {
         opened.raw.prepare(insert).run("second-revision", "c", 3, "original"),
       ).not.toThrow();
     } finally {
-      await opened.cleanup();
+      await opened.cleanup({ wroteRows: true });
     }
   });
 
@@ -199,7 +199,7 @@ describe("the row types and the migrations agree", () => {
         ),
       ).not.toThrow();
     } finally {
-      await opened.cleanup();
+      await opened.cleanup({ wroteRows: true });
     }
   });
 
@@ -248,7 +248,7 @@ describe("the row types and the migrations agree", () => {
 
       expect(() => remove.run()).toThrow(/FOREIGN KEY/i);
     } finally {
-      await opened.cleanup();
+      await opened.cleanup({ wroteRows: true });
     }
   });
 
@@ -296,5 +296,37 @@ describe("the row types and the migrations agree", () => {
     } finally {
       await opened.cleanup();
     }
+  });
+});
+
+describe("the queue's index", () => {
+  async function planOf(sql: string): Promise<string> {
+    const opened = store();
+    try {
+      const plan = opened.raw
+        .prepare(`EXPLAIN QUERY PLAN ${sql}`)
+        .all() as unknown as { detail: string }[];
+      return plan.map((step) => step.detail).join("\n");
+    } finally {
+      await opened.cleanup();
+    }
+  }
+
+  it("pages the queue in order, reading nothing about routing or revisions", async () => {
+    const steps = await planOf(
+      `SELECT * FROM items AS item WHERE item.processed = 0
+       ORDER BY created_at DESC, id DESC LIMIT 50`,
+    );
+
+    expect(steps).toContain("USING INDEX items_queue");
+    expect(steps).not.toMatch(/routing_records|revision|TEMP B-TREE/);
+  });
+
+  it("counts the queue from the index alone", async () => {
+    expect(
+      await planOf(
+        `SELECT COUNT(*) FROM items AS item WHERE item.processed = 0`,
+      ),
+    ).toContain("USING COVERING INDEX items_queue");
   });
 });

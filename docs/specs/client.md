@@ -782,14 +782,18 @@ lease lapses, at which point the client drains again on its own; or enqueued by 
 since, and taken up. This is what lets a client that is not the one the person typed into drain
 their capture.
 
-**What another process landed is read back when it leaves**. An entry this client did not land —
+**What another process landed or saw refused is read back**. An entry this client did not land —
 gone from the store when a drain reads it back, or gone when its lease is asked for — leaves the
-outbox with an answer drawn only in the process that sent it. So the items it is about are read from
-the pool, every item a drain's departures name together in as few requests as the pool allows, a
-hundred ids to one ([http-v1.md](http-v1.md#items)), asked at once and read back only once every one
-has answered, and the answer is a [read-back](#how-the-cache-is-written): a trigger tag another tab
-sent takes the row it filed off this tab's queue, rather than leaving it until the queue is next
-read. A read that fails leaves the cache as it stands.
+outbox with an answer drawn only in the process that sent it, and its items are read from the pool.
+One the store holds refused by another process, found either way, stays in the outbox marked
+refused, and what it drew here is taken back: by its undo where this client enqueued it, as a
+refusal here is, and otherwise by reading its items. Every item a drain's read of the store finds
+departed or refused is asked together, in as few requests as the pool allows, a hundred ids to one
+([http-v1.md](http-v1.md#items)), asked at once and read back only once every one has answered. The
+answer is a [read-back](#how-the-cache-is-written), so an item with another operation still to send
+keeps what is drawn until that operation settles: a trigger tag another tab sent takes the row it
+filed off this tab's queue, rather than leaving it until the queue is next read. A read that fails
+leaves the cache as it stands.
 
 **An operation is held in state at once, and a drain waits for its write**. Two things read the
 outbox in state: an enqueue, to find what it opposes, and a drain, to find what to send. Holding the
@@ -1105,8 +1109,8 @@ A page is a **position** the pool handed back, and a client that has not read th
 a surface holding no rows the pool gave it is **drawn from the cache** instead of being empty:
 
 - **The queue is what the client can see is unprocessed** — no routing records, not archived,
-  nothing revised from it — which is the same three anti-joins the pool's own queue read makes,
-  asked of the rows the client holds. **The feed is everything it holds.** Both rank by capture
+  nothing revised from it — which is the rule the pool's own queue keeps, asked of the rows the
+  client holds. **The feed is everything it holds.** Both rank by capture
   time, in whichever order the surface is being read, the feed by processed at where it is read
   by that, and a **filtered** one holds only what meets its filter.
 - **A page of it, until the pool answers or fails to**. The cache keeps hundreds of items, and a
@@ -1154,9 +1158,9 @@ Two things write the pool's answer into the cache, and they follow different rul
   over the items that landed, the rest keeping what they had. What is still to send includes what
   another process over the same store enqueued and this one read back, which this process never drew
   itself and holds no undo for: a landing here is where it is first drawn. When it leaves this
-  outbox the items it is about are read back ([the outbox](#the-outbox)), which corrects the copy.
-  One the other process saw refused does not leave — it stays, marked refused — so what it drew here
-  stays until the item is next read.
+  outbox, or the store says the other process saw it refused, the items it is about are read back
+  ([the outbox](#the-outbox)), which corrects the copy once nothing else about them is still to
+  send. One refused stays in the outbox, marked refused, and is not drawn again.
 - **What a read answers is a read-back** ([CONTEXT.md](../../CONTEXT.md)). The pool answered a
   question this client asked, and the answer may predate something the read did not see. It
   replaces the held copy only where nothing like that is waiting: not for an item with an

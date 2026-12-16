@@ -272,7 +272,7 @@ Checked 2026-12-12 against this branch. Paths are under `apps/ui/src/` unless th
 6. **Fixed.** One helper, `following`, handles a change mid-way. `growing` is gone.
 7. **Fixed.** `components/primitives/marks/Pending.svelte:10-21` waits from `since`, the time the work began, not from mount.
 8. **Fixed.** `components/settings/Access.svelte:35` calls `forgetOutputs()` on sign-out.
-9. **Fixed 2026-12-16.** `components/queue/Queue.test.ts` asserts the stamp's `data-weight` rather than `.font-normal`. The other class and CSS-string assertions the review lists no longer appear in the tree. I did not re-check the listed gaps (tag panel retargeting, `Unfolding`, a heard `LogRow`).
+9. **Fixed 2026-12-16.** `components/queue/Queue.test.ts` asserts the stamp's `data-marking` rather than `.font-normal`. The other class and CSS-string assertions the review lists no longer appear in the tree. I did not re-check the listed gaps (tag panel retargeting, `Unfolding`, a heard `LogRow`).
 10. **Fixed.** `loading…` appears nowhere under `apps/ui/src`.
 11. **Fixed.** `lib/moving.svelte.ts:31` counts a fill only while the surface is not yet answered (`held === 0 && size > 0 && !settled`).
 12. **Unverified.** `docs/plans/done/loading-and-motion.md:240,248` say the foot fades with the rule it covers, measured in a browser. I did not read `components/item/Row.svelte` against it.

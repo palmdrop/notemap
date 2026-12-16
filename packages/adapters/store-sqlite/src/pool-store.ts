@@ -223,11 +223,8 @@ const ROUTED = `EXISTS (
 
 const ARCHIVED = `item.archived_at IS NOT NULL`;
 
-const QUEUED = `
-  item.archived_at IS NULL
-  AND NOT ${REVISED}
-  AND NOT ${ROUTED}
-`;
+/** Held by `reprocess`, so the queue reads one column rather than three tables. */
+const QUEUED = `item.processed = 0`;
 
 const STATE_CLAUSES: Record<ItemState, string> = {
   unprocessed: `(${QUEUED})`,
@@ -415,18 +412,20 @@ export function createSqlitePoolStore(
   `);
   /**
    * Worked out from scratch rather than moved, so a decision taken back moves
-   * the key back as surely as one made moves it on.
+   * the key back, and the item into the queue, as surely as one made moves
+   * them on.
    */
   const reprocess = write.query<never, [string]>(`
-    UPDATE items SET processed_at = MAX(
+    UPDATE items AS item SET processed_at = MAX(
       created_at,
       COALESCE(archived_at, created_at),
       COALESCE((SELECT MAX(record.at) FROM routing_records AS record
-                WHERE record.item_id = items.id AND record.${STANDS}),
+                WHERE record.item_id = item.id AND record.${STANDS}),
                created_at),
       COALESCE((SELECT MAX(revision.created_at) FROM items AS revision
-                WHERE revision.revision_of = items.id), created_at)
-    )
+                WHERE revision.revision_of = item.id), created_at)
+    ),
+    processed = (${ARCHIVED} OR ${ROUTED} OR ${REVISED})
     WHERE id = ?
   `);
   const amend = write.query<

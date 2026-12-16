@@ -9,7 +9,7 @@ import { migrate } from "@notemap/sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { describe as described } from "../../../../scripts/describe-schema";
-import { BASELINE } from "./migrations";
+import { BASELINE, MIGRATIONS } from "./migrations";
 import { createSqlitePoolStore } from "./pool-store";
 
 const AT_37 = readFileSync(
@@ -38,15 +38,6 @@ function hashOf(file: string): string {
   return hash.digest("hex");
 }
 
-function describedAt(file: string): string {
-  const database = new DatabaseSync(file, { readOnly: true });
-  try {
-    return described(database);
-  } finally {
-    database.close();
-  }
-}
-
 describe("the baseline", () => {
   it("builds exactly the schema the 37 migrations before it built", () => {
     const database = new DatabaseSync(":memory:");
@@ -58,12 +49,69 @@ describe("the baseline", () => {
 });
 
 describe("opening a pool", () => {
-  it("runs nothing against one already at 37, so its file is byte for byte what it was", async () => {
+  it("takes one at 37 to 38, keeping every item and holding which are processed", async () => {
     const file = poolFile();
     const raw = new DatabaseSync(file);
     // As the live pool stands: in WAL, its identity long since minted.
     raw.exec("PRAGMA journal_mode = WAL");
     migrate(raw, [], "pool", BASELINE);
+    raw.exec(
+      `INSERT INTO pool_identity (singleton, identity) VALUES (1, 'live')`,
+    );
+    const item = raw.prepare(
+      `INSERT INTO items (id, source_id, source_item_id, payload_type,
+         payload_content, payload_metadata, created_at, modified_at,
+         archived_at, revision_of)
+       VALUES (?, 'web', ?, 'note', '{"text":"Kept"}', '{}', 1, 1, ?, ?)`,
+    );
+    const record = raw.prepare(
+      `INSERT INTO routing_records (id, item_id, target_kind, state, at, withdrawn_at)
+       VALUES (?, ?, 'user', 'delivered', 2, ?)`,
+    );
+    item.run("queued", "queued", null, null);
+    item.run("archived", "archived", 2, null);
+    item.run("routed", "routed", null, null);
+    record.run("standing", "routed", null);
+    item.run("withdrawn", "withdrawn", null, null);
+    record.run("taken-back", "withdrawn", 3);
+    item.run("revised", "revised", null, null);
+    item.run("revision", "revision", null, "revised");
+    raw.close();
+
+    const pool = createSqlitePoolStore({ file, synchronous: "off" });
+    const kept = await pool.item("queued" as ItemId);
+    const queue = await pool.queue({ limit: 50, order: "oldest-first" });
+    await pool.close();
+
+    const after = new DatabaseSync(file, { readOnly: true });
+    const version = after.prepare("PRAGMA user_version").get();
+    const processed = after
+      .prepare(`SELECT id, processed FROM items ORDER BY id`)
+      .all();
+    after.close();
+
+    expect(kept?.payload.content).toEqual({ text: "Kept" });
+    expect(version).toEqual({ user_version: 38 });
+    expect(processed).toEqual([
+      { id: "archived", processed: 1 },
+      { id: "queued", processed: 0 },
+      { id: "revised", processed: 1 },
+      { id: "revision", processed: 0 },
+      { id: "routed", processed: 1 },
+      { id: "withdrawn", processed: 0 },
+    ]);
+    expect(queue.values.map((one) => one.id).sort()).toEqual([
+      "queued",
+      "revision",
+      "withdrawn",
+    ]);
+  });
+
+  it("writes nothing to one already at the latest version, so its file is byte for byte what it was", async () => {
+    const file = poolFile();
+    const raw = new DatabaseSync(file);
+    raw.exec("PRAGMA journal_mode = WAL");
+    migrate(raw, MIGRATIONS, "pool", BASELINE);
     raw.exec(
       `INSERT INTO pool_identity (singleton, identity) VALUES (1, 'live')`,
     );
@@ -82,7 +130,6 @@ describe("opening a pool", () => {
 
     expect(kept?.payload.content).toEqual({ text: "Kept" });
     expect(hashOf(file)).toBe(before);
-    expect(describedAt(file)).toBe(AT_37);
   });
 
   it("refuses one older than the baseline, naming the release to upgrade through", () => {
