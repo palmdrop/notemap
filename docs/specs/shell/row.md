@@ -434,7 +434,8 @@ item.` with why. A link outlives the item it names.
 says out of reach as out of reach and offers nothing, while the item beside it goes on drawing from
 whatever the client holds — one surface, two answers about freshness.
 
-**A record reads as its destination and the place it landed**, on a row and on the item alike —
+**A record reads as its destination and the place it landed**, on a row and on the item alike,
+the destination's name in bold and told from the place by that alone, with no mark between them —
 the pointer the destination handed back, or failing that the place the decision named. **A pointer
 is the place only where it is a path**: the capability marks its path field `x-notemap-path`, and
 where none is marked the pointer is a handle the destination minted — an are.na block's id — so the

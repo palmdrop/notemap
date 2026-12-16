@@ -121,3 +121,8 @@ to fill in the pictures stored before the pool measured on the way in, and the p
 for has none left. All that remained was a 512 KiB read, at every start, of each picture whose bytes
 cannot say, which the pass then asked again the next time. A picture held without dimensions now
 stays that way unless the same upload is repeated. It is still drawn, only without its room kept.
+
+A rebuild still measures rather than restores, as above, by storing each picture the way an upload
+does. What is given up is the hope that a better reader manages a picture this one could not: a
+reader improved, or a head larger than 512 KiB, now reaches new uploads only. If held pictures need
+it, a pass over them comes back as a one-off, not at every start.

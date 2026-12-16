@@ -1,7 +1,7 @@
 # Review: the audit's deletions, Phase 8b and two open items (PR #164)
 
 **Date**: 2026-12-16
-**Status**: Open
+**Status**: Resolved
 **Scope**: `git diff main...agent/audit-2026-12` (`00ce9472..929dde27`)
 **Plan**: `docs/plans/audit-2026-12.md`
 **Spec**: `docs/specs/core.md`, `docs/specs/client.md`, `docs/specs/http-v1.md`, `docs/specs/mirror.md`, `docs/specs/shell.md`, `docs/specs/shell/capture.md`
@@ -171,3 +171,33 @@ written twice". The template's word for "kept, now guarded" is Mitigated.
   and the status line points at the amendment.
 - **`caught-up-leaves-unsent-2026-12-11.md:117` still names the deferred kinds.** It is a Non-issue
   entry describing the code as it was then.
+
+---
+
+## Resolution
+
+Resolved 2026-12-16 on the same branch.
+
+1. **Fixed.** A rebuild measures each picture as it stores it again: `core.md`'s assets section and
+   the ADR 56 amendment say so, and the amendment says what is given up: an improved reader, or a
+   larger head, reaches new uploads only, and a one-off pass over held pictures is the way back if
+   that is wanted.
+2. **Fixed.** The bold names are `<strong>`, and the tests check the element: the drop dialog's
+   names (and `and 2 more` is not one), a file line's name in `AttachmentLine`, and the destination
+   on a routing line, now stated in `shell/row.md`. Each fails with `<strong>` put back to `<span>`.
+   `composer.test.ts` tests `Walked`'s own mapping: on is the selected row, along is drawn on the
+   trail without being selected, held stands apart from both.
+3. **Fixed.** The attribute is what the class reads: `data-walk:font-semibold` and
+   `data-held:underline` in `Walked`, `group-data-hit/link:font-semibold` in `LinkRow` (its prop
+   renamed `hit`), and `data-[marking=marked|unmarked]` in `Stamp`, which names the state rather than
+   the weight. `Where`'s settled block is a `group` labelled `chosen` rather than a test-only
+   marker. Data variants were already in use (`data-failed:`, `data-loaded:`); the built CSS carries
+   every new one.
+4. **Fixed.** `shell.md` says the client has no operation for deciding a suggestion.
+5. **Fixed.** `core.md` and `refusal.ts` give a delivery's outcome for a mirror write as the
+   example, which `tests/integration/src/work.test.ts` covers.
+6. **Fixed.** The sentence about a suggestion decision joining the list is gone.
+7. **Fixed.** `tokens.test.ts` reads each `<link>` whole and checks `rel` and `as` in any order;
+   a preload written `href` first and naming a missing file fails it.
+8. **Fixed.** Marked Mitigated.
+

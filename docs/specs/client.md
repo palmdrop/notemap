@@ -499,8 +499,7 @@ mutation path, not two.
 **The vocabulary is closed, and each operation answers for itself.** There are seven, listed below,
 and the list is this spec's to change — not something that grows as routes are added. Each carries
 what it knows in one place: which items it is about, what opposes it, how it applies to the cache
-and how it reverses, and how it reaches the wire. Every one has a route. A decision on a suggestion
-joins the list when core accepts one. The engine holds no knowledge of any particular operation, and
+and how it reverses, and how it reaches the wire. Every one has a route. The engine holds no knowledge of any particular operation, and
 a kind declared without an answer fails the build rather than throwing when someone reaches it.
 
 **The vocabulary.** An operation is one of:

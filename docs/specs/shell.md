@@ -41,8 +41,8 @@ drawn in place of every page.
 ### Out of scope
 
 - **Enrichment.** Suggestions and artifacts are not on the wire — `Item` carries no enrichment
-  field and the two suggestion operations have no encoder — so there is nothing to draw, no slot is
-  guessed at, and settings holds nothing about it.
+  field and the client has no operation for deciding a suggestion — so there is nothing to draw, no
+  slot is guessed at, and settings holds nothing about it.
 - **An archive surface.** Discarded items are read on the feed, filtered by the state `discarded`
   ([A filter by state, destination and source](shell/row.md#a-filter-by-state-destination-and-source));
   no surface of their own lists them, and the shell does not read `/v1/archived`.
