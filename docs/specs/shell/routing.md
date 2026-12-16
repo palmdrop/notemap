@@ -266,19 +266,25 @@ destination is one more decision away (Route it somewhere else too), and Next it
 on. The status line says what happened, with the way to the item it was about.
 
 **The keyboard on the page**: `e` edit, `esc` back, `⌘/ctrl+⏎` route, `[` and `]` the previous and
-next item on the queue, walking it in its current order without deciding anything. Only
+next item on the queue, walking it in its current order without deciding anything. No double
+tap or double click on the item's words edits them here, at any width: the item page is where words
+are edited, and `e` is the way in from this one. Only
 `⌘/ctrl+⏎` fires while a field has the caret, the decision being finished there and reaching for the
 mouse to send it being the gesture this page exists to spare. `esc` in a field leaves the field, and
 the next one leaves the page; while the words are being edited, `esc` closes the box. **The place
 line is the exception**: `esc` there steps back one segment — the half-typed name if there is one,
 the last folder taken otherwise, so `seeded/new` becomes `seeded/` and then empty — and only on an
-empty line is it the field's own, as it is while a composition is under way. **× and `esc` ask before leaving
-the page where something was entered** since it opened or last routed: a destination or template
+empty line is it the field's own, as it is while a composition is under way. **Every way off the
+page asks before leaving where something was entered** since it opened or last routed — ×, `esc`,
+`[` and `]`, the menu, a link, and the system's back on the first step — through the one guard
+every navigation passes, the one an edit with changes is asked about through: a destination or template
 chosen, or the words rewritten, and with them any argument, since a destination chosen is already a
 decision begun. It asks _Leave without routing?_ in the one dialog every question is asked in, with
 `The route begun here is not sent.`: **Leave**, in the alarm, goes and drops what was entered;
 **Stay**, `esc` or a press outside returns with everything as it was. Nothing entered leaves at
-once. Tags are not part of it, being applied to the pool when taken.
+once. Tags are not part of it, being applied to the pool when taken. A decision made — Manual,
+Discard, a template's tag, or Next item after routing — moves on without asking, having lost
+nothing.
 
 **The page opens with the pool out of reach.** A page that refused to would be a queue that cannot
 be drained offline, and discarding is precisely the gesture that survives, replaying from the
@@ -376,7 +382,8 @@ destination that cannot be taken has no line under it.
 **The page says a word, never a sentence.** A field's own `description` is a sentence written for a
 schema and is not drawn here; what a field means is its label and its control. When wide the where
 line has the caret from the moment the page opens; the place line takes it when a destination is
-taken, and the where line takes it back when the place is released. The line's `↑↓` walk the tree
+taken, and the where line takes it back when the place is released. On a phone neither takes it,
+the keyboard it would raise covering the step it lands in. The line's `↑↓` walk the tree
 alone.
 
 **A field beside the line is drawn only where the page does not know a new note is being made.** The
@@ -620,7 +627,8 @@ suggestion all produce.
 
 - Routing an item by a template that asks nothing is two presses from a row — a swipe left, or its
   Route, and the template — and the sheet names the item it is about by its first words.
-- The route page is left with `esc` alone, asking first where a decision was begun; `esc` in a field
+- The route page is left with `esc` alone, asking first where a decision was begun, as every other
+  way off it does; `esc` in a field
   leaves the field, and the place line's `esc` steps back one segment without leaving the page.
 - Every entry in where is reachable from the keyboard alone through the where line, including Manual
   and Discard and the templates above the destinations.

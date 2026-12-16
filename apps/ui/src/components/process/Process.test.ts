@@ -6,8 +6,9 @@ import {
   within,
   waitFor,
 } from "@testing-library/svelte";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { tick } from "svelte";
+import type { BeforeNavigate } from "@sveltejs/kit";
 
 import {
   anItem,
@@ -23,15 +24,56 @@ import { firings } from "$lib/firings.svelte";
 import { notices } from "$lib/notices.svelte";
 import { NO_PREVIEW_OFFERED } from "$lib/said";
 import { heading } from "$lib/heading.svelte";
+import { held as guarded } from "$lib/leaving.svelte";
+import { goto } from "$app/navigation";
 import Process from "./Process.svelte";
 
 keyboard();
 
-/** Leaving the surface needs a router, and there is none outside the app. */
-const went = vi.hoisted(() => ({ to: [] as string[] }));
-vi.mock("$app/navigation", () => ({
-  goto: (url: string) => void went.to.push(url),
+/**
+ * Leaving the surface needs a router, and there is none outside the app. Every
+ * navigation passes the guard the layout installs, as it does in the app.
+ */
+const went = vi.hoisted(() => ({
+  to: [] as string[],
+  guard: undefined as ((navigation: BeforeNavigate) => unknown) | undefined,
 }));
+vi.mock("$app/navigation", () => ({
+  goto: (url: string | URL) => {
+    const at = new URL(String(url), "http://localhost");
+    let cancelled = false;
+    went.guard?.(navigation("goto", at, () => (cancelled = true)));
+    if (!cancelled) {
+      went.to.push(typeof url === "string" ? url : `${at.pathname}${at.search}`);
+    }
+    return Promise.resolve();
+  },
+}));
+
+function navigation(
+  type: "goto" | "popstate" | "link",
+  to: URL,
+  cancel: () => void,
+): BeforeNavigate {
+  return {
+    type,
+    from: null,
+    to: { url: to, params: null, route: { id: null } },
+    willUnload: false,
+    ...(type === "popstate" ? { delta: -1 } : {}),
+    cancel,
+    complete: Promise.resolve(),
+  } as BeforeNavigate;
+}
+
+/** The system's back, as the browser sends it: past the guard, or held by it. */
+function goneBack(): boolean {
+  let cancelled = false;
+  went.guard?.(
+    navigation("popstate", new URL("http://localhost/"), () => (cancelled = true)),
+  );
+  return !cancelled;
+}
 vi.mock("$app/paths", () => ({
   resolve: (path: string, params?: Record<string, string>) =>
     params === undefined
@@ -47,6 +89,10 @@ vi.mock("$app/state", () => ({
     route: { id: "/items/[id]/process" },
   },
 }));
+
+beforeEach(() => {
+  went.guard = guarded;
+});
 
 afterEach(() => {
   notices.clear();
@@ -2269,6 +2315,19 @@ test("the place line takes the caret when a destination is taken", async () => {
   expect(document.activeElement).toBe(place);
 });
 
+/** On a phone the caret raises the keyboard over the step it lands in. */
+test("on a phone the place line leaves the caret alone", async () => {
+  viewport(390);
+  servingVault([{ label: "notes", scope: "notes" }]);
+  drawAbout({ text: "a note" });
+
+  await choose(/Vault/);
+
+  const place = await screen.findByRole("combobox", { name: "place" });
+  expect(document.activeElement).not.toBe(place);
+  viewport(1024);
+});
+
 test("the destination line takes it back when the place is released", async () => {
   servingVault([]);
   drawAbout({ text: "a note" });
@@ -3346,6 +3405,58 @@ test("esc returns to the queue with the item selected, once the caret is out of 
   expect(left()).toBe("/");
 });
 
+const RECORDED = {
+  id: "r",
+  item: "one",
+  at: "2026-09-03T10:00:00.000Z",
+  state: "delivered",
+  target: aTarget,
+};
+
+/** Every way off the page, which the one guard asks about while a route is begun. */
+const WAYS_OUT: readonly (readonly [string, () => Promise<unknown>])[] = [
+  ["esc", () => fireEvent.keyDown(window, { key: "Escape" })],
+  ["×", async () => heading.current?.out?.run()],
+  ["[", () => fireEvent.keyDown(window, { key: "[" })],
+  ["]", () => fireEvent.keyDown(window, { key: "]" })],
+  ["the menu", () => goto("/feed")],
+  ["the system's back", () => Promise.resolve(goneBack())],
+];
+
+for (const [way, take] of WAYS_OUT) {
+  test(`${way} asks before leaving a route begun and not sent`, async () => {
+    routing(RECORDED, [anItem("zero"), aCapture(), anItem("two")]);
+    await client.enter("queue");
+    draw();
+    await choose(/Vault/);
+    await screen.findByText(/Append/i);
+    went.to = [];
+
+    await take();
+
+    expect(await screen.findByRole("dialog")).toBeDefined();
+    expect(left()).toBeUndefined();
+    await fireEvent.click(screen.getByRole("button", { name: "Stay" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(left()).toBeUndefined();
+  });
+}
+
+test("a decision made on the page moves on without asking", async () => {
+  routing(RECORDED, [aCapture(), anItem("two")]);
+  await client.enter("queue");
+  draw();
+  await choose(/Vault/);
+  await screen.findByText(/Append/i);
+
+  await choose("Manual");
+
+  await vi.waitFor(() => {
+    expect(left()).toBe("/items/two/process");
+  });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
 test("esc leaves at once, asking nothing, where nothing was entered", async () => {
   serving([aDestination()]);
   draw();
@@ -3866,7 +3977,8 @@ test("edit opens the capture's words in a box, and routing sends what was typed"
   });
 });
 
-test("e opens editing too, and a double click on the words does only on a phone", async () => {
+/** The item page is where words are edited; a double tap here edits nothing. */
+test("e opens editing too, and no double click on the words does", async () => {
   serving([aDestination()]);
 
   draw();
@@ -3876,14 +3988,16 @@ test("e opens editing too, and a double click on the words does only on a phone"
   await choose("Use these words");
   expect(screen.queryByLabelText("words")).toBeNull();
 
-  await fireEvent.dblClick(head());
+  const words = head();
+  await fireEvent.dblClick(words);
   await tick();
   expect(screen.queryByLabelText("words")).toBeNull();
 
   viewport(390);
   try {
-    await fireEvent.dblClick(head());
-    expect(await screen.findByLabelText("words")).toBeDefined();
+    await fireEvent.dblClick(words);
+    await tick();
+    expect(screen.queryByLabelText("words")).toBeNull();
   } finally {
     viewport(1024);
   }

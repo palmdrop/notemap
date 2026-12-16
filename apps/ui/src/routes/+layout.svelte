@@ -32,7 +32,7 @@
   import { firings } from "$lib/firings.svelte";
   import { tallying } from "$lib/tallies";
   import { published } from "$lib/command/stack.svelte";
-  import { leave, unsaved } from "$lib/leaving.svelte";
+  import { held } from "$lib/leaving.svelte";
   import { notices } from "$lib/notices.svelte";
   import { reachable, watched } from "$lib/reachable.svelte";
   import { session } from "$lib/session.svelte";
@@ -176,32 +176,20 @@
     });
   });
 
-  // An edit with changes is asked about before the page goes: in the shell's
-  // own words within the app, and in the browser's when the tab is left.
-  // Asked, the navigation goes on the way it would have: back and forward move
-  // through history, and a link out of the app is left to the browser.
+  // Something that would be lost is asked about before the page goes: in the
+  // shell's own words within the app, and in the browser's when the tab is left.
   beforeNavigate((navigation) => {
-    if (!unsaved()) {
-      // A newer build is kept: this move loads it, rather than moving
-      // within the old one.
-      const instead = loadInstead(newer.current, navigation);
-      if (instead === undefined) return;
-      if (navigation.type === "popstate") {
-        loadOnArrival = true;
-      } else {
-        navigation.cancel();
-        location.assign(instead.href);
-      }
-      return;
+    if (held(navigation)) return;
+    // A newer build is kept: this move loads it, rather than moving within
+    // the old one.
+    const instead = loadInstead(newer.current, navigation);
+    if (instead === undefined) return;
+    if (navigation.type === "popstate") {
+      loadOnArrival = true;
+    } else {
+      navigation.cancel();
+      location.assign(instead.href);
     }
-    navigation.cancel();
-    const { type, to, delta, willUnload } = navigation;
-    if (type === "leave" || to === null) return;
-    leave(() => {
-      if (type === "popstate") history.go(delta ?? 0);
-      else if (willUnload) location.assign(to.url);
-      else void goto(to.url);
-    });
   });
 
   // The one key listener in the shell. Every chord is resolved against whatever is

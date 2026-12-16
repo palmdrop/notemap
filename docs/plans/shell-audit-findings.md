@@ -62,22 +62,22 @@ Depends on nothing. Each item is a wording or a state that is drawn wrong.
 
 Depends on #161, which reworks Cancel and Next in `Process.svelte`.
 
-- [ ] **Leaving the route page by `[`/`]`, Next item, the menu, or back on the first step does
+- [x] **Leaving the route page by `[`/`]`, Next item, the menu, or back on the first step does
       not ask**, while × and `esc` do (`process/Process.svelte`, around 141–144 and 168–171). Every
       way out goes through the same ask. One guard serves them all; it is not copied into each.
-- [ ] **The place step's `PathLine` takes the caret on a phone**, which raises the keyboard.
+- [x] **The place step's `PathLine` takes the caret on a phone**, which raises the keyboard.
       `Where.svelte` passes `focus={!steps.onPhone}` to `DestinationLine`; `Place.svelte` does the
       same for `PathLine`, which may need the prop added.
-- [ ] **The double-tap handler at `Process.svelte:245` runs only on a phone, in a pane drawn only
+- [x] **The double-tap handler at `Process.svelte:245` runs only on a phone, in a pane drawn only
       when wide**, so it never runs. Remove it (decided 2026-12-16): the item page is where words
       are edited.
-- [ ] Spec: `routing.md`, on leaving the page and on the caret on a phone
-- [ ] Tests:
+- [x] Spec: `routing.md`, on leaving the page and on the caret on a phone
+- [x] Tests:
   - each way out asks while a decision is unsent (table-driven over the ways out);
   - the place line does not take the caret on a phone, and does when wide;
   - no double tap on the route page edits the words.
-- [ ] Verify: `pnpm --filter @notemap/ui test` green; each new test fails with its change reverted
-- [ ] `git commit`
+- [x] Verify: `pnpm --filter @notemap/ui test` green; each new test fails with its change reverted
+- [x] `git commit`
 
 ### Phase 3: capturing
 

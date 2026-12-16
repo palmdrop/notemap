@@ -48,6 +48,7 @@
         onchange={(value) => decision.give(line.name, value)}
         {onrelease}
         onforecast={(word) => (decision.forecast = word)}
+        claims={!steps.onPhone}
       />
     </div>
     {#each decision.placeFields as field (field.name)}
