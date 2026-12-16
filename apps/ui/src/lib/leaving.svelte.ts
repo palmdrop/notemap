@@ -1,9 +1,12 @@
 import { tick } from "svelte";
+import type { BeforeNavigate } from "@sveltejs/kit";
+
+import { goto } from "$app/navigation";
 
 /**
- * The one edit open at a time, and the question asked of anybody leaving it
- * with changes. Every way out of an edit — closing it, another row, the
- * capture box, another page — goes through `leave`, which goes on at once
+ * The one thing open at a time that leaving would lose — an edit, a settings
+ * form, a route begun and not sent — and the question asked of anybody leaving
+ * it with changes. Every way out goes through `leave`, which goes on at once
  * where nothing would be lost and asks otherwise: save, revert, or stay.
  */
 export type Open = {
@@ -55,6 +58,27 @@ export function leave(then: () => void): void {
     return;
   }
   asking = { edit: open, then };
+}
+
+/**
+ * For a navigation nothing asked about first — a link, the browser's back, a
+ * tab closing: one that would lose something is held and asked about, and once
+ * answered goes on as near the way it would have as the navigation says —
+ * back and forward through history, a link out of the app to the browser, any
+ * other to its address. Whether it was held is the answer. A way out of the
+ * shell's own that carries history state asks through `leave` before it goes.
+ */
+export function held(navigation: BeforeNavigate): boolean {
+  if (!unsaved()) return false;
+  navigation.cancel();
+  const { type, to, delta, willUnload } = navigation;
+  if (type === "leave" || to === null) return true;
+  leave(() => {
+    if (type === "popstate") history.go(delta ?? 0);
+    else if (willUnload) location.assign(to.url);
+    else void goto(to.url);
+  });
+  return true;
 }
 
 export const question = {

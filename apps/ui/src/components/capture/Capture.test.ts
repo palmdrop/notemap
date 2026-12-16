@@ -7,6 +7,7 @@ import Dropping from "$components/dropping/Dropping.svelte";
 import Feed from "$components/feed/Feed.svelte";
 
 import { readDraft, writeDraft } from "$lib/draft";
+import { NOTHING_TO_CAPTURE_YET } from "$lib/said";
 import { client, pool } from "$testing/pool";
 import Capture from "./Capture.svelte";
 
@@ -43,7 +44,9 @@ test("says why an empty box captures nothing, until something is written", async
   render(Capture);
 
   const written = await capture("   ");
-  expect(screen.getByRole("status").textContent).toBe("nothing to capture");
+  expect(screen.getByRole("status").textContent?.trim()).toBe(
+    NOTHING_TO_CAPTURE_YET,
+  );
   expect(asked).not.toContain("POST /v1/captures");
 
   await fireEvent.input(written, { target: { value: "a thought" } });
@@ -190,6 +193,99 @@ test("takes a file dropped anywhere on the page, and a picture pasted into its f
   });
   await screen.findByAltText("pasted.png");
 });
+
+/** A folder dropped on the page, holding a file to keep and a hidden one. */
+async function droppedWithHidden(): Promise<void> {
+  const inside = [new File(["a"], "a.md"), new File(["b"], ".hidden")];
+  let read = false;
+  const entry = {
+    name: "notes",
+    isDirectory: true,
+    createReader: () => ({
+      readEntries: (ok: (entries: unknown[]) => void) => {
+        ok(
+          read
+            ? []
+            : inside.map((one) => ({
+                name: one.name,
+                isDirectory: false,
+                file: (got: (file: File) => void) => {
+                  got(one);
+                },
+              })),
+        );
+        read = true;
+      },
+    }),
+  };
+  await fireEvent.drop(document.body, {
+    dataTransfer: {
+      types: ["Files"],
+      files: [],
+      items: [
+        { kind: "file", webkitGetAsEntry: () => entry, getAsFile: () => null },
+      ],
+    },
+  });
+}
+
+const HIDDEN_LEFT_OUT = "1 hidden file or folder left out of notes";
+
+/** The capture page has no status line, so what became of a drop is said over its bar. */
+test("a drop on the capture page that leaves out a hidden file says so on the page's line", async () => {
+  stubObjectUrls();
+  pool(() => empty.clone());
+
+  render(Capture, { form: "page" });
+  render(Dropping);
+  await droppedWithHidden();
+
+  const said = await screen.findByText(HIDDEN_LEFT_OUT);
+  expect(said.getAttribute("role")).toBe("status");
+  expect(said.closest("[data-bar='foot']")).not.toBeNull();
+});
+
+/** The line says what the last drop came to, until the draft moves on from it. */
+for (const [way, take] of [
+  [
+    "the next drop",
+    () =>
+      fireEvent.drop(document.body, {
+        dataTransfer: { types: ["Files"], files: [shot()] },
+      }),
+  ],
+  [
+    "writing",
+    () =>
+      fireEvent.input(screen.getByLabelText("What to capture"), {
+        target: { value: "a word" },
+      }),
+  ],
+  [
+    "taking off an attachment",
+    () => fireEvent.click(screen.getByRole("button", { name: "remove a.md" })),
+  ],
+  [
+    "Clear",
+    () => fireEvent.click(screen.getByRole("button", { name: "Clear" })),
+  ],
+] as const) {
+  test(`${way} takes back the page's line from a drop`, async () => {
+    stubObjectUrls();
+    pool(() => empty.clone());
+    writeDraft({ text: "half a thought", tags: [] });
+    render(Capture, { form: "page" });
+    render(Dropping);
+    await droppedWithHidden();
+    await screen.findByText(HIDDEN_LEFT_OUT);
+
+    await take();
+
+    await vi.waitFor(() =>
+      expect(screen.queryByText(HIDDEN_LEFT_OUT)).toBeNull(),
+    );
+  });
+}
 
 test("scrolls a list of attachments to the newest as one arrives", async () => {
   stubObjectUrls();
@@ -728,7 +824,13 @@ test("asks a trigger tag's template for its heading, from the note's own", async
   await fireEvent.keyDown(line, { key: "ArrowDown" });
   await fireEvent.keyDown(line, { key: "Enter" });
 
-  expect(await screen.findByText("list Someday")).toBeDefined();
+  // The tag lands bare: what it was given is the routing record's to say.
+  const tag = await vi.waitFor(() => {
+    const landed = document.querySelector("[data-tag='route/todo']");
+    expect(landed).not.toBeNull();
+    return landed!;
+  });
+  expect(tag.textContent).not.toMatch(/Someday/);
   await capture("buy milk");
 
   await vi.waitFor(() => expect(sent).toHaveLength(1));
@@ -764,7 +866,9 @@ test("an empty line takes the default, which the pool fills in", async () => {
   expect(line.getAttribute("placeholder")).toBe("Inbox");
   await fireEvent.keyDown(line, { key: "Enter" });
 
-  expect(await screen.findByText("list Inbox")).toBeDefined();
+  await vi.waitFor(() =>
+    expect(document.querySelector("[data-tag='route/todo']")).not.toBeNull(),
+  );
   await capture("a thought");
   await vi.waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0]?.["tags"]).toEqual(["route/todo"]);
@@ -888,11 +992,7 @@ test("the capture page has no placeholder, and Save with nothing to send says wh
     screen.getByLabelText("What to capture").getAttribute("placeholder"),
   ).toBeNull();
   await fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  expect(
-    await screen.findByText(
-      "Nothing to capture yet: write something, or attach a file.",
-    ),
-  ).toBeDefined();
+  expect(await screen.findByText(NOTHING_TO_CAPTURE_YET)).toBeDefined();
 });
 
 test("closing a trigger tag's question leaves the tag off", async () => {
@@ -960,7 +1060,6 @@ test("a trigger tag says what it will do once the capture is sent", async () => 
   await fireEvent.keyDown(line, { key: "ArrowDown" });
   await fireEvent.keyDown(line, { key: "ArrowDown" });
   await fireEvent.keyDown(line, { key: "Enter" });
-  await screen.findByText("list Someday");
 
   expect(
     await screen.findByText(

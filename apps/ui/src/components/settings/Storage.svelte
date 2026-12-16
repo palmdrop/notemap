@@ -100,9 +100,9 @@
   /**
    * Everything notemap holds on this machine, the daemon's own database
    * included: the section is about what it has taken, and that is one of the
-   * things it took. Nothing until the walk lands — the assets and the mirror
-   * are the two largest figures in it, and a total missing them would be the
-   * biggest number here and wrong.
+   * things it took. Nothing until a measurement is held, the daemon's last or
+   * this walk's — the assets and the mirror are the two largest figures in it,
+   * and a total missing them would be the biggest number here and wrong.
    */
   const total = $derived(
     held === undefined || walked === undefined
@@ -184,11 +184,6 @@
   const reclaimable = $derived(walked?.reclaimable);
   const grace = $derived(walked?.withinGrace);
 
-  /**
-   * The label column `Fact` uses, then the figures right-aligned in a column of
-   * their own, with whatever qualifies a figure right-aligned beneath it. Below
-   * `narrow` the label gives up its fixed width.
-   */
   const GRID = "grid grid-cols-1";
 </script>
 

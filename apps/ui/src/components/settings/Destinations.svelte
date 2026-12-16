@@ -157,6 +157,7 @@
 {:else if one !== undefined}
   <DestinationPage
     {one}
+    kind={kinds.find((each) => each.name === one.kind)}
     described={described[one.id]}
     probed={probed[one.id]}
     checkedAt={checkedAt[one.id]}

@@ -13,7 +13,6 @@
   import Icon from "$components/primitives/icon/Icon.svelte";
   import Body from "$components/primitives/register/Body.svelte";
   import Rail from "$components/primitives/register/Rail.svelte";
-  import Cached from "$components/primitives/marks/Cached.svelte";
   import Pending from "$components/primitives/marks/Pending.svelte";
   import Stamp from "$components/primitives/marks/Stamp.svelte";
   import Became from "$components/primitives/marks/Became.svelte";
@@ -37,7 +36,7 @@
     slide,
   } from "$lib/motion";
   import { pickedBy, type Picked } from "$lib/marking.svelte";
-  import { noteHeld } from "$lib/held-hint.svelte";
+  import { Holding } from "$lib/holding.svelte";
   import { copyable } from "$lib/clipboard";
   import { client } from "$lib/client";
   import { copy } from "$lib/command/item";
@@ -66,9 +65,7 @@
     terms = [],
     pending = false,
     opens = false,
-    cached = false,
     motion,
-    foot = true,
     firings = [],
     onselect,
     onprocess,
@@ -93,14 +90,10 @@
     pending?: boolean;
     /** The first row under a heading, laying its top edge on the heading's rule. */
     opens?: boolean;
-    /** Drawn from what this client holds rather than from the pool's answer. */
-    cached?: boolean;
     /** Whether the list's latest change is one a read brought; absent, nothing moves. */
     motion?: { readonly still: boolean };
     /** Its routes in their windows, oldest first, said on the row as on the line, each with Cancel. */
     firings?: readonly Firing[];
-    /** Whether a selected row draws its actions under it; the item view docks its own. */
-    foot?: boolean;
     /** Absent where the row is the whole surface, and there is nothing to select it from. */
     onselect?: (how: Picked) => void;
     onprocess?: () => void;
@@ -223,7 +216,7 @@
     shelves: () => swipes && surface === "queue",
     shelf: 2 * ACTION,
     onroute: () => onprocess?.(),
-    ondecided: letGo,
+    ondecided: () => holding.letGo(),
   });
 
   /** The row last opened from this list, marked as the reader's place and not as a selection. */
@@ -241,44 +234,21 @@
     else discard(item);
   }
 
-  /**
-   * Holding a row selects it, and starts selecting: the first time a row is
-   * held the list says so once. The press that follows the hold is not a tap.
-   */
-  const HOLD = 500;
-  let holding: ReturnType<typeof setTimeout> | undefined;
-  let held = false;
-
-  function holdFrom(event: PointerEvent): void {
-    // A finger or a pen has no ctrl and no hover, at any width.
-    if (
-      event.pointerType === "mouse" ||
-      surface === "item" ||
-      onselect === undefined
-    )
-      return;
-    held = false;
-    clearTimeout(holding);
-    holding = setTimeout(() => {
-      held = true;
+  const holding = new Holding({
+    holds: () => surface !== "item" && onselect !== undefined,
+    onheld: () => {
       swiping.cancel();
       swiped.shut();
       onselect?.({ toggle: true, range: false });
-      noteHeld();
-    }, HOLD);
-  }
-
-  function letGo(): void {
-    clearTimeout(holding);
-    holding = undefined;
-  }
+    },
+  });
 
   function swipeFrom(event: PointerEvent): void {
     // A sheet opened from the row is drawn over everything, and is not the row.
     if (event.target instanceof Element && event.target.closest("dialog")) {
       return;
     }
-    holdFrom(event);
+    holding.start(event);
     swiping.start(event);
   }
 
@@ -312,11 +282,7 @@
     picked === undefined
       ? undefined
       : (how: Picked) => {
-          if (held) {
-            held = false;
-            return;
-          }
-          picked(how);
+          if (!holding.spent()) picked(how);
         },
   );
   const reach = $derived(
@@ -379,10 +345,6 @@
   {/if}
   {#if word !== undefined}
     <Became {word} />
-  {/if}
-
-  {#if cached}
-    <Cached />
   {/if}
 
   {#if width.wide || selected || (item.tags ?? []).length > 0 || editing !== undefined}
@@ -452,12 +414,12 @@
     onpointerdown={swipeFrom}
     onpointermove={(event) => swiping.move(event)}
     onpointerup={() => {
-      letGo();
+      holding.letGo();
       swiping.end();
     }}
     onpointercancel={() => {
       swiping.cancel();
-      letGo();
+      holding.letGo();
     }}
     onclickcapture={swiping.clicked}
     style:translate={swiping.offset === 0
@@ -590,7 +552,7 @@
       </span>
     {/if}
 
-    {#if selected && foot && editing !== undefined}
+    {#if selected && editing !== undefined}
       <div data-foot class="col-span-full row-start-2" transition:fade>
         <EditBar {item} {editing} />
       </div>

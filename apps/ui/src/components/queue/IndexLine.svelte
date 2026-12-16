@@ -6,6 +6,7 @@
   import Gutter from "$components/primitives/marks/Gutter.svelte";
   import Stamp from "$components/primitives/marks/Stamp.svelte";
   import { width } from "$lib/breakpoint";
+  import { Holding } from "$lib/holding.svelte";
   import { pickedBy, type Picked } from "$lib/marking.svelte";
   import { modality } from "$lib/modality.svelte";
   import { pickable, unselecting } from "$lib/pick";
@@ -17,7 +18,8 @@
 
   /**
    * One line of the index: the stamp, the first words, the tags. On a phone it
-   * swipes as a row does, saying what it uncovers by icon alone.
+   * swipes as a row does, saying what it uncovers by icon alone, and a hold
+   * selects it as a row's does.
    */
   let {
     item,
@@ -59,6 +61,16 @@
     shelves: () => swipes && shelves,
     shelf: 2 * ACTION,
     onroute: () => onprocess(),
+    ondecided: () => holding.letGo(),
+  });
+
+  const holding = new Holding({
+    holds: () => true,
+    onheld: () => {
+      swiping.cancel();
+      swiped.shut();
+      onselect({ toggle: true, range: false });
+    },
   });
 
   function byHand(id: ByHand): void {
@@ -97,12 +109,23 @@
         : swipes
           ? 'bg-paper'
           : ''}"
-    onpointerdown={(event) => swiping.start(event)}
+    onpointerdown={(event) => {
+      holding.start(event);
+      swiping.start(event);
+    }}
     onpointermove={(event) => swiping.move(event)}
-    onpointerup={() => swiping.end()}
-    onpointercancel={() => swiping.cancel()}
+    onpointerup={() => {
+      holding.letGo();
+      swiping.end();
+    }}
+    onpointercancel={() => {
+      swiping.cancel();
+      holding.letGo();
+    }}
     onclickcapture={swiping.clicked}
-    onclick={pickable(onselect)}
+    onclick={pickable((how) => {
+      if (!holding.spent()) onselect(how);
+    })}
     onmousedown={unselecting}
     style:translate={swiping.offset === 0
       ? undefined

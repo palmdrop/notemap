@@ -13,6 +13,7 @@
 
   import { client } from "$lib/client";
   import { fieldsOf, typedFrom, valuesFrom } from "$lib/schema-form";
+  import { labelFor } from "$lib/vocabulary";
 
   let {
     kinds,
@@ -133,11 +134,11 @@
   {#each fields as field (field.name)}
     <label class="block border-b border-rule px-gutter py-3">
       <span class="mb-1.5 block text-small"
-        >{field.name}{field.required ? "" : " (optional)"}</span
+        >{labelFor(field)}{field.required ? "" : " (optional)"}</span
       >
       <input
         bind:value={typed[field.name]}
-        aria-label={field.name}
+        aria-label={labelFor(field)}
         placeholder={field.placeholder}
         class="min-h-11 w-full rounded-control border border-edge bg-paper px-3 outline-none focus:border-ink"
       />

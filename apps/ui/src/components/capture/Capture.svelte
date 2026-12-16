@@ -33,8 +33,8 @@
     slide,
   } from "$lib/motion";
   import { sorted } from "$lib/picking";
-  import { receives } from "$lib/receiving.svelte";
-  import { NOTHING_TO_CAPTURE } from "$lib/said";
+  import { receives, type Told } from "$lib/receiving.svelte";
+  import { NOTHING_TO_CAPTURE, NOTHING_TO_CAPTURE_YET } from "$lib/said";
   import { fade } from "$lib/motion";
   import { offerable, triggeredBy } from "$lib/templates";
 
@@ -83,6 +83,11 @@
   let picker: HTMLInputElement;
   let camera = $state<HTMLInputElement | undefined>(undefined);
   const empty = $derived(chosen.length === 0 && text.trim() === "");
+  /** What became of the latest drop, on the page's line, which has no status line under it. */
+  let heard = $state<Told | undefined>(undefined);
+  const saying = $derived(
+    said === NOTHING_TO_CAPTURE ? NOTHING_TO_CAPTURE_YET : said,
+  );
 
   /**
    * The box is the head of the queue, so it reads as a row about to be: the
@@ -212,6 +217,9 @@
       edit: false,
       busy: () => busy,
       owns: (target) => target === box,
+      ...(drawn === "page"
+        ? { tell: (notice: Told | undefined) => (heard = notice) }
+        : {}),
       take: (files) => {
         add(files);
         if (form === undefined) return;
@@ -225,6 +233,7 @@
 
   /** Starts over: what was kept from last time goes. */
   function clear(): void {
+    heard = undefined;
     text = "";
     tags = [];
     given = {};
@@ -242,10 +251,12 @@
   );
 
   function remove(file: File) {
+    heard = undefined;
     chosen = chosen.filter((one) => one !== file);
   }
 
   async function capture() {
+    heard = undefined;
     if (chosen.length === 0 && text.trim() === "") {
       said = NOTHING_TO_CAPTURE;
       return;
@@ -346,6 +357,7 @@
     bind:value={text}
     {placeholder}
     oninput={() => {
+      heard = undefined;
       if (said === NOTHING_TO_CAPTURE) said = "";
     }}
     onkeydown={(event) => {
@@ -370,7 +382,6 @@
       fires={(name) => triggeredBy(name)?.name}
       ask={askingFor}
       {askAhead}
-      besides={(name) => saidFor(name, given[name])}
       onadd={(name, supplied) => {
         tags = [...tags, name];
         if (supplied !== undefined) given = { ...given, [name]: supplied };
@@ -454,9 +465,10 @@
       {#snippet say()}{#if said !== ""}<span
             role="status"
             class={said === NOTHING_TO_CAPTURE ? "" : "text-danger"}
-            >{said === NOTHING_TO_CAPTURE
-              ? "Nothing to capture yet: write something, or attach a file."
-              : said}</span
+            >{saying}</span
+          >{:else if heard !== undefined}<span
+            role="status"
+            class={heard.alarm === true ? "text-danger" : ""}>{heard.what}</span
           >{:else if told !== undefined}<span
             role="status"
             class={told.alarm === true ? "text-danger" : ""}>{told.words}</span
@@ -522,7 +534,7 @@
           role="status"
           class="text-small {said === NOTHING_TO_CAPTURE ? '' : 'text-danger'}"
         >
-          {said}
+          {saying}
         </span>
       {/if}
       <span class="text-small text-muted">Ctrl+Enter</span>

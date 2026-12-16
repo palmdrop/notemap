@@ -61,9 +61,10 @@ async function filesOf(held: RefusedCapture): Promise<File[]> {
 }
 
 /**
- * Puts a refused capture back into the capture box, after what the box already
- * holds, and then lets go of it: sending it again from there mints a new
- * capture. Nothing is let go of where it could not be put back.
+ * Puts a refused capture back into the capture draft, after what it already
+ * holds, lets go of it, and opens the capture page, where the draft is drawn
+ * at every width: sending it again from there mints a new capture. Nothing is
+ * let go of where it could not be put back.
  */
 export async function editRefused(held: RefusedCapture): Promise<void> {
   let files: File[];
@@ -92,7 +93,7 @@ export async function editRefused(held: RefusedCapture): Promise<void> {
   }
 
   await client.dismiss(held.id);
-  await goto(resolve("/"));
+  await goto(resolve("/capture"));
 }
 
 export async function deleteRefused(held: RefusedCapture): Promise<void> {

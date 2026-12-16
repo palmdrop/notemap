@@ -37,7 +37,8 @@ app shares, the page behaves as [Installed on a phone](../shell.md#installed-on-
 the field, `Write, or attach…`, then Attach, the tags, `Ctrl+Enter`, and a filled **Capture**, the
 field and the controls on the rows' words column (`--spacing-words`), and **in the time column the
 time it would be stamped with now**, so the box reads as the row it is about to be. `mod+⏎`
-captures from the field.
+captures from the field. Capture with nothing to send says what is missing on the box's own line,
+in the page's words: `Nothing to capture yet: write something, or attach a file.`
 
 **At every width, a capture says where it landed**, since the queue reads oldest first by default
 and a new one lands out of sight: `Captured, at the end of the queue` (or `at the top`, read
@@ -164,7 +165,10 @@ out, a hidden folder counting once; a hidden file or folder dropped by name is t
 walk runs the overlay says `reading` and the folder's name. **A walk stops at 500 files** and
 attaches nothing, saying so in a notice, so a folder dropped by accident is never read,
 nor even listed, whole. A file that cannot be read is named in a notice, and nothing of
-that drop is attached.
+that drop is attached. **The capture page has no status line**, so what a drop on it comes to —
+too many files, one unreadable, hidden ones left out — is said on the line over its bar as well as
+kept in the notices. It stays until the next drop or paste begins, the words are written in, an
+attachment is taken off, Clear, or Save.
 
 **What is many or large asks first.** Up to three files, together under 25 MB, attach at once; any
 more, or more bytes, open a dialog — the one dialog every question is asked in — titled *Attach

@@ -215,3 +215,15 @@ test("a record's bar leads to its item, offers a route made by hand as a templat
     await screen.findByRole("link", { name: "Save as template" }),
   ).toBeDefined();
 });
+
+test("a pending record has written nothing, so its page draws no as written", async () => {
+  const { pointer: _, ...unwritten } = RECORD;
+  pool(answering([{ ...unwritten, state: "pending" }]));
+  await client.destinations.load();
+
+  render(Record, { item: "one", record: "rec" });
+
+  expect(await screen.findByText("Fiction vault")).toBeDefined();
+  expect(screen.queryByText("as written")).toBeNull();
+  expect(screen.queryByText("nothing kept")).toBeNull();
+});

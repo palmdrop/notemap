@@ -6,6 +6,7 @@
   import Box from "$components/primitives/blocks/Box.svelte";
   import type { Command } from "$lib/command/command";
   import { notices } from "$lib/notices.svelte";
+  import { SAVED_AS_REVISION } from "$lib/said";
   import { trail } from "$lib/trail.svelte";
 
   import { itemHref } from "./href";
@@ -64,6 +65,12 @@
       : undefined;
   });
 
+  /** This revision was just made from its own page, while the line still says so. */
+  const revised = $derived(
+    notices.latest?.what === SAVED_AS_REVISION &&
+      notices.latest.href === itemHref(item.id),
+  );
+
   const capital = (word: string): string =>
     word.charAt(0).toUpperCase() + word.slice(1);
 </script>
@@ -109,6 +116,7 @@
             onclick={() => notices.take(said.id)}
             >{capital(said.offer?.label ?? "")}</button
           ></span
+        >{:else if revised}<span role="status">{SAVED_AS_REVISION}</span
         >{/if}{/snippet}
     {#if !settled}
       <BarAction

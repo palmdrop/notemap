@@ -3,12 +3,20 @@
 
   import ActionBar from "$components/primitives/blocks/ActionBar.svelte";
   import BarAction from "$components/primitives/blocks/BarAction.svelte";
-  import { editable } from "$lib/lineage";
+  import { firings, phaseOf } from "$lib/firings.svelte";
+  import { sealed } from "$lib/lineage";
 
   import type { Editing } from "./editing.svelte";
 
   /** What an edit offers where the item's actions stood: Attach, Cancel and Save. */
   let { item, editing }: { item: Item; editing: Editing } = $props();
+
+  /** Routes on it in their windows, as the status line draws them: one whose window the shell was not told counts. */
+  const untried = $derived(
+    firings.open.filter(
+      (one) => one.item === item.id && phaseOf(one, firings.now) === "window",
+    ).length,
+  );
 
   let picker = $state<HTMLInputElement | undefined>(undefined);
 
@@ -20,8 +28,8 @@
 </script>
 
 <ActionBar label="Editing">
-  {#snippet say()}{#if !editable(item)}Sealed: saving makes a revision, and what
-      was routed stays as it was.{/if}{/snippet}
+  {#snippet say()}{#if sealed(item, untried)}Sealed: saving makes a revision,
+      and what was routed stays as it was.{/if}{/snippet}
   <BarAction
     icon="attach"
     label="Attach"

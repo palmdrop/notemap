@@ -1,7 +1,8 @@
 <script lang="ts">
   /**
-   * The bar left of a row while rows are being marked: solid on a marked row,
-   * an outline on the row the keys are on, both where the two are one.
+   * Which row is marked and which the keys are on, while rows are being
+   * marked. It draws nothing and takes no width: the row tints itself when
+   * marked and rules its edge where the keys are.
    */
   let {
     marked = false,
@@ -13,8 +14,6 @@
 </script>
 
 {#if marked || cursor}
-  <!-- Marked rows are tinted and ticked by the row itself, and the row draws
-       the keys' place as a ruled edge. Nothing here takes width. -->
   <span
     data-gutter={marked ? "marked" : "cursor"}
     data-cursor={cursor ? "" : undefined}

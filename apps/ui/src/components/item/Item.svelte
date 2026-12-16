@@ -30,7 +30,12 @@
   import { reachable } from "$lib/reachable.svelte";
   import { trail } from "$lib/trail.svelte";
   import { recordsOf } from "$lib/records.svelte";
-  import { NO_ITEM_OFFLINE, NO_RECORDS_OFFLINE, NO_SUCH_ITEM } from "$lib/said";
+  import {
+    NO_ITEM_OFFLINE,
+    NO_RECORDS_OFFLINE,
+    NO_SUCH_ITEM,
+    SAVED_AS_REVISION,
+  } from "$lib/said";
   import { undrainedSince } from "$lib/undrained-since";
 
   import { itemHref } from "./href";
@@ -81,10 +86,35 @@
     }
   });
 
+  /**
+   * New words saved here, and how many revisions the item had before they
+   * were sent. The pool amends an item it has not sent anywhere and revises
+   * one it has, which the save cannot know; whichever it answers, the page
+   * follows the words. The answer is in once the outbox no longer holds the
+   * item, and a revision it made is past the count.
+   */
+  let following = $state<
+    { readonly item: string; readonly revisions: number } | undefined
+  >(undefined);
+
+  $effect(() => {
+    const at = following;
+    if (at === undefined || item === undefined || item.id !== at.item) return;
+    if (undrained.has(at.item)) return;
+    following = undefined;
+    const revision = item.revisedInto[at.revisions];
+    if (revision === undefined) return;
+    untrack(() => {
+      notices.raise({ what: SAVED_AS_REVISION, href: itemHref(revision) });
+      void trail.moveOn(itemHref(revision));
+    });
+  });
+
   $effect(() => {
     const wanted = id;
     read = undefined;
     editing = undefined;
+    following = undefined;
     untrack(() => standing.clear());
 
     void (async () => {
@@ -98,7 +128,20 @@
 
   function edit(): void {
     if (item !== undefined && mayEdit && editing === undefined) {
-      editing = new Editing(item, () => (editing = undefined));
+      const saving = item;
+      editing = new Editing(
+        item,
+        () => (editing = undefined),
+        () => {
+          const counted = {
+            item: saving.id,
+            revisions: (item ?? saving).revisedInto.length,
+          };
+          return (sent) => {
+            if (sent) following = counted;
+          };
+        },
+      );
     }
   }
 

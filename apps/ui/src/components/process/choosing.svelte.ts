@@ -192,9 +192,11 @@ export class Choosing {
   }
 
   /**
-   * I/O that may hang on an unmounted drive, so it happens for the chosen one
-   * alone. `from` is where a template starts the decision, applied in the same
-   * step the description lands in rather than after it.
+   * Discard and Manual are decided at once, and the page moves on. A
+   * destination is described, I/O that may hang on an unmounted drive, so it
+   * happens for the chosen one alone. `from` is where a template starts the
+   * decision, applied in the same step the description lands in rather than
+   * after it.
    */
   async choose(
     id: string,

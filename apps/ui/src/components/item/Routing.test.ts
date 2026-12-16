@@ -186,3 +186,27 @@ test("a summary drawn while the records are read holds each destination's place 
   const settled = render(Routing, { summary });
   expect(settled.container.querySelector("[data-skeleton='place']")).toBeNull();
 });
+
+test("a withdrawn record's line on a row says withdrawn, as the item page's does", async () => {
+  pool(() => json(200, { values: [] }));
+  const withdrawn = {
+    ...PENDING,
+    state: "delivered",
+    withdrawnAt: "2026-08-19T22:20:00.000Z",
+  } as const;
+
+  const { unmount } = render(Routing, {
+    summary: undefined,
+    records: [withdrawn],
+  });
+  expect((await screen.findByRole("link")).textContent).toContain("withdrawn");
+  unmount();
+
+  render(Routing, {
+    summary: undefined,
+    records: [{ ...PENDING, state: "delivered" }],
+  });
+  expect((await screen.findByRole("link")).textContent).not.toContain(
+    "withdrawn",
+  );
+});

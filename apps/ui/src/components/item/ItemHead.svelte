@@ -6,6 +6,7 @@
   import { width } from "$lib/breakpoint";
   import { client } from "$lib/client";
   import { commandOf, publish } from "$lib/command/stack.svelte";
+  import { leave } from "$lib/leaving.svelte";
   import { timeOf, weekdayOf } from "$lib/stamp";
   import { trail } from "$lib/trail.svelte";
 
@@ -70,11 +71,11 @@
   }
 
   function back(): void {
-    trail.leave(walk.home);
+    leave(() => trail.leave(walk.home));
   }
 
   function step(to: { id: string } | undefined): void {
-    if (to !== undefined) void trail.step(itemHref(to.id));
+    if (to !== undefined) leave(() => void trail.step(itemHref(to.id)));
   }
 
   publish(() => [

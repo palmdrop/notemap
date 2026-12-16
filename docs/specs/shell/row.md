@@ -169,7 +169,8 @@ be cancelled, inside its window and while the pool retries it, and in nothing wh
 being attempted — read from the same route in flight the status line draws, so the two never
 disagree. A pending record this shell never saw decided offers Cancel, being one the pool may be
 retrying. A mark by hand's line ends in **Undo**. A delivered one offers nothing there, being
-withdrawn on its page. Cancelling and undoing need the pool, so out of reach nothing offers them.
+withdrawn on its page. A withdrawn record's line says `withdrawn` after its place, the word the
+item page's line ends in, so it never reads as delivered. Cancelling and undoing need the pool, so out of reach nothing offers them.
 An unrouted row carries nothing, the absence being the word. **The only state words**, on the feed, are the ones
 no line says, each a quiet icon and its word: **Discarded**, **Revised**, and **Revision of an
 earlier capture**. A delivery that failed is the log's and the status line's to say, not the feed's.
@@ -395,7 +396,18 @@ decision. **Discarded** is a state box of the box grey over the bar, with **Undi
 **Editing** is Edit in the ⋯ menu, `e`, or on a phone a double tap on the words, or on the row that
 opened the item ([The row](#the-row)). A discarded item is undiscarded first; a sealed one is
 edited as a revision, the bar's line saying `Sealed: saving makes a revision, and what was routed
-stays as it was.` The field has a ruled edge and no handle to drag: **when wide it is as tall as
+stays as it was.` **Sealed is read as it happens**: an item whose every record is a route still in
+its window is amended in place ([core.md](../core.md#editing)), so the line is not drawn, and it
+appears while the edit is open the moment the last of those windows closes. A route in flight
+whose window this shell was not told of counts as in its window, as the status line draws it; a
+pending record with no route in flight in this shell reads as sealed. **The page follows the
+words.** Whether a save is an amendment or a revision is the pool's to answer, since a delivery may
+be claimed between the edit opening and its save reaching the pool. Answered as an amendment the
+page stays, amended; answered as a revision it moves to the revision, in the item's place in
+history, and the revision's bar says `Saved as a revision; what was routed stays as it was.` while
+the status line says it; the notices keep it. A save sent while the pool is out of reach draws the
+guess, an amendment, and follows to the revision when the answer comes only if the page has stayed
+on the item; a person who has gone elsewhere, even to come back, is not moved. The field has a ruled edge and no handle to drag: **when wide it is as tall as
 its words**, growing as they are typed, so none of them hide behind a scroll of the field's own, and
 the page stays scrolled where it was as it grows; **on a phone the page frames itself around it**,
 the head and the bar held still and the field taking the room between, the records set
@@ -471,7 +483,8 @@ measure. It draws, in order:
   when it was decided. A capability this shell has no word for is said by its name, which is worse
   than a word and better than silence. A mark by hand says `by hand`, `Manual: processed by hand`
   and the note. No id is drawn anywhere, and the pointer is never a link.
-- **As written**, under a band, for a delivery: what was written, exactly as it was sent, in a box
+- **As written**, under a band, for a delivered record — a pending one has written nothing, so its
+  page has no such section: what was written, exactly as it was sent, in a box
   of the box grey, in the one face and pre-wrapped — front matter, asterisks, image paths and all.
   The output is a fetch rather than something the record carries, read once as the page is drawn,
   and a read that fails says `What was sent could not be read.` and why, with **Read it again**,

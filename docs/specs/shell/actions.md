@@ -153,7 +153,8 @@ routed by a template with a trigger tag. The shell says **selected** for marked
 **Marking is a mode, on for as long as anything is marked.**
 
 - **On a phone, holding a row selects it** and starts selecting, and a tap then selects more; a
-  tap that ends a hold is not a second press. **Holding selects at any width** for a finger or a
+  tap that ends a hold is not a second press. **An index line takes the same hold**, so a batch
+  starts from the index as it does from the rows. **Holding selects at any width** for a finger or a
   pen, a tablet held wide having no ctrl and no hover. Until a row has first been held on this
   device, the queue on a phone says `Hold a row to select several.` over its rows, and over the
   skeleton too while the first page is read, so the rows do not land under it.
@@ -183,8 +184,8 @@ column, ticked when marked. A row's tints: under the pointer the lightest, selec
 the box grey, marked the strongest, with its tick and nothing more. The cursor is an outline round
 the whole row, drawn only while the keys are what is being used. A marked row's stamp is bold, and
 every other row's is not, even where the day's heading makes every time bold out of the mode. **An
-index line** is tinted and outlined the same way, with no check, and is marked by a click with
-`mod` or `shift` held and by the keys.
+index line** is tinted and outlined the same way, with no check, and is marked by a hold, by a
+click with `mod` or `shift` held and by the keys.
 
 **Every row is at least `--spacing-row` tall**, its time and its circle, so the circle showing on
 hover moves nothing. **Every row keeps its tag line's height when wide**, tags or none, so the

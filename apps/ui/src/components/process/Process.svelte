@@ -16,6 +16,13 @@
   import { publish } from "$lib/command/stack.svelte";
   import { aboutItem } from "$lib/excerpt";
   import { headed } from "$lib/heading.svelte";
+  import {
+    answer,
+    leave,
+    opened,
+    question,
+    type Open,
+  } from "$lib/leaving.svelte";
   import { rise } from "$lib/motion";
   import { orderFor } from "$lib/order";
   import { DISCARD, MANUAL } from "$lib/processing";
@@ -119,7 +126,7 @@
 
   headed(() => ({
     title: sending.routed === undefined ? "route" : "routed",
-    out: { icon: "close", label: "Close", run: leave },
+    out: { icon: "close", label: "Close", run: back },
     ...(steps.onPhone && sending.routed === undefined
       ? {
           aside: `${steps.word}  ${String(steps.at + 1)} of ${String(steps.names.length)}`,
@@ -128,20 +135,27 @@
     ...(steps.onPhone ? { under: aboutItem(item) } : {}),
   }));
 
-  let confirming = $state(false);
-
   /**
    * Back to where the route began. Opened at its address, there is nowhere
    * before it, and the queue takes its place.
    */
   function back(): void {
-    trail.leave(resolve("/"));
+    leave(() => trail.leave(resolve("/")));
   }
 
-  function leave(): void {
-    if (decision.entered) confirming = true;
-    else back();
-  }
+  /** A route begun and not sent, which every way off the page asks about. */
+  const begun: Open = {
+    get about() {
+      return aboutItem(item);
+    },
+    changed: () =>
+      decision.entered && sending.routed === undefined && !sending.movingOn,
+    save: () => Promise.resolve(false),
+    revert: () => undefined,
+    resume: () => undefined,
+  };
+
+  onMount(() => opened(begun));
 
   // Routing is the one command that fires with the caret in a field: the
   // decision is finished there, and reaching for the mouse to send it is the
@@ -167,7 +181,7 @@
     {
       id: "back",
       label: "back",
-      run: () => (decision.editing ? decision.done() : leave()),
+      run: () => (decision.editing ? decision.done() : back()),
     },
     {
       id: "previous",
@@ -176,24 +190,21 @@
         sending.around.previous === undefined
           ? "first in the queue"
           : undefined,
-      run: () => sending.walk(sending.around.previous),
+      run: () => leave(() => sending.walk(sending.around.previous)),
     },
     {
       id: "next",
       label: "next item",
       refusal:
         sending.around.next === undefined ? "last in the queue" : undefined,
-      run: () => sending.walk(sending.around.next),
+      run: () => leave(() => sending.walk(sending.around.next)),
     },
   ]);
 </script>
 
-{#if confirming}
+{#if question.about === begun}
   <Discarding
-    onanswer={(leaving) => {
-      confirming = false;
-      if (leaving) back();
-    }}
+    onanswer={(leaving) => void answer(leaving ? "revert" : "stay")}
   />
 {/if}
 
@@ -232,11 +243,7 @@
           attachments={decision.attachments}
           picture="max-h-64"
         />
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <div
-          class="max-w-prose break-words whitespace-pre-wrap"
-          ondblclick={steps.onPhone ? edit : undefined}
-        >
+        <div class="max-w-prose break-words whitespace-pre-wrap">
           {decision.shownWords}
         </div>
         <AttachedLines

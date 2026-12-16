@@ -18,6 +18,7 @@
     owner,
     receiver,
     type Receiver,
+    type Told,
   } from "$lib/receiving.svelte";
   import { CEILING, walk, type Entry } from "$lib/walking";
 
@@ -57,7 +58,7 @@
     turn = turn
       .then(() => settle(taker, dropped))
       .catch((error: unknown) => {
-        notices.raise({ what: saidBy(error), alarm: true });
+        say(taker, { what: saidBy(error), alarm: true });
       });
   }
 
@@ -65,6 +66,7 @@
     taker: Receiver,
     dropped: readonly (Entry | File)[],
   ): Promise<void> {
+    if (isReceiving(taker)) taker.tell?.(undefined);
     const folders = foldersOf(dropped);
     const [first] = folders.length > 0 ? folders : dropped;
     const what =
@@ -79,7 +81,7 @@
     try {
       walked = await walk(dropped);
     } catch {
-      notices.raise({ what: `${what}: could not be read`, alarm: true });
+      say(taker, { what: `${what}: could not be read`, alarm: true });
       return;
     } finally {
       reading = undefined;
@@ -87,7 +89,7 @@
 
     const { files, hidden, over } = walked;
     if (over) {
-      notices.raise({
+      say(taker, {
         what: `${what}: more than ${String(CEILING)} files, nothing attached`,
         alarm: true,
       });
@@ -107,23 +109,29 @@
       asking = undefined;
       if (!attach) return;
     } else if (hidden > 0) {
-      notices.raise({ what: `${leftOut(hidden)} left out of ${what}` });
+      say(taker, { what: `${leftOut(hidden)} left out of ${what}` });
     }
 
     if (files.length === 0) return;
     if (!isReceiving(taker)) {
-      notices.raise({
+      say(taker, {
         what: `${taker.name} was closed, nothing attached`,
         alarm: true,
       });
     } else if (taker.busy()) {
-      notices.raise({
+      say(taker, {
         what: `${taker.name} is being ${taker.edit ? "saved" : "sent"}, nothing attached`,
         alarm: true,
       });
     } else {
       taker.take(files);
     }
+  }
+
+  /** Kept in the notices, and said on the receiver's own line where it has one. */
+  function say(taker: Receiver, notice: Told): void {
+    notices.raise(notice);
+    if (isReceiving(taker)) taker.tell?.(notice);
   }
 
   function leftOut(hidden: number): string {

@@ -3311,6 +3311,33 @@ test("on a phone holding a row selects it, and says the hint no more", async () 
   expect(screen.queryByText("Hold a row to select several.")).toBeNull();
 });
 
+test("on a phone holding an index line selects it, and a second hold adds to the selection", async () => {
+  viewport(390);
+  try {
+    pool(queued("one", "two"));
+    rememberView("index");
+    render(Listed);
+    await screen.findByText("one");
+
+    vi.useFakeTimers();
+    const hold = async (id: string) => {
+      const line = document.querySelector(`[data-line="${id}"]`)!;
+      await fireEvent.pointerDown(line, { pointerType: "touch", clientX: 200 });
+      await vi.advanceTimersByTimeAsync(600);
+      await fireEvent.pointerUp(line, { pointerType: "touch", clientX: 200 });
+      await fireEvent.click(line, { detail: 1 });
+    };
+    await hold("one");
+    await hold("two");
+    vi.useRealTimers();
+
+    expect(await screen.findByText("2 selected")).toBeDefined();
+  } finally {
+    vi.useRealTimers();
+    viewport(1024);
+  }
+});
+
 test("a wide touch screen selects by holding a row, as a phone does", async () => {
   pool(queued("one", "two"));
   render(Listed);

@@ -62,6 +62,9 @@ export class Sending {
    */
   around = $state<{ previous?: Item; next?: Item }>({});
 
+  /** A decision made is leaving: nothing begun here is lost by it. */
+  movingOn = false;
+
   constructor(
     decision: Decision,
     steps: Steps,
@@ -263,6 +266,7 @@ export class Sending {
    * so the end of what is held is not the end of the queue until it says so.
    */
   async advance(): Promise<void> {
+    this.movingOn = true;
     let next = this.around.next;
     if (next === undefined && this.#queue.current.more) {
       await client.loadQueue().catch(() => undefined);

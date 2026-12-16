@@ -1,8 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { tick } from "svelte";
+import { createRawSnippet, tick } from "svelte";
 import { expect, test, vi } from "vitest";
 
 import { viewport } from "$testing/dom";
+import { SHOWN_AFTER } from "$components/primitives/marks/Asking.svelte";
+import BarAction from "./BarAction.svelte";
+import Box from "./Box.svelte";
 import Pieces from "./Pieces.fixture.svelte";
 
 test("a segmented choice fills the chosen part, and choosing it again does nothing", async () => {
@@ -238,4 +241,74 @@ test("a band is the grey heading, and under settings a quiet label under a rule"
   const quiet = screen.getByRole("heading", { name: "where" });
   expect(quiet.className).not.toContain("bg-band");
   expect(quiet.className).toContain("text-muted");
+});
+
+/** A press that answers at once does not flicker a spinner in place of the icon. */
+test("a box and a bar action draw the spinner only once the work has taken as long as the asking mark waits", async () => {
+  vi.useFakeTimers();
+  try {
+    const box = render(Box, {
+      icon: "refresh",
+      working: true,
+      children: createRawSnippet(() => ({
+        render: () => "<span>Again</span>",
+      })),
+    });
+    const bar = render(BarAction, {
+      icon: "route",
+      label: "Route",
+      working: true,
+    });
+
+    for (const { container } of [box, bar]) {
+      expect(container.querySelector("[data-spinner]")).toBeNull();
+      expect(container.querySelector("button")?.getAttribute("aria-busy")).toBe(
+        "true",
+      );
+    }
+
+    await vi.advanceTimersByTimeAsync(SHOWN_AFTER - 1);
+    for (const { container } of [box, bar]) {
+      expect(container.querySelector("[data-spinner]")).toBeNull();
+    }
+
+    await vi.advanceTimersByTimeAsync(1);
+    for (const { container } of [box, bar]) {
+      expect(container.querySelector("[data-spinner]")).not.toBeNull();
+    }
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+/**
+ * Without an icon to stand in for, the spinner lies over the word in its
+ * cell, the word kept for a reader; nothing is added beside it, so the box
+ * keeps its width.
+ */
+test("a box without an icon draws nothing on a press, and the spinner over its word once due", async () => {
+  vi.useFakeTimers();
+  try {
+    const { container } = render(Box, {
+      working: true,
+      children: createRawSnippet(() => ({
+        render: () => "<span>Load more</span>",
+      })),
+    });
+    const button = screen.getByRole("button", { name: "Load more" });
+    const word = screen.getByText("Load more").parentElement!;
+    const cell = word.parentElement!;
+
+    expect(container.querySelector("[data-spinner]")).toBeNull();
+    expect(button.children).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(SHOWN_AFTER);
+    const spinner = container.querySelector("[data-spinner]")!.parentElement!;
+    expect(spinner.parentElement).toBe(cell);
+    expect(button.children).toHaveLength(1);
+    expect(word.className).toContain("opacity-0");
+    expect(screen.getByRole("button", { name: "Load more" })).toBe(button);
+  } finally {
+    vi.useRealTimers();
+  }
 });

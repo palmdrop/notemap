@@ -65,9 +65,6 @@
   import { refusalIn } from "$lib/refusal";
   import { remember, viewFor, withView, type View } from "$lib/view";
 
-  /** Drawn beside an open item when wide: the list without its capture box. */
-  let { beside = false }: { beside?: boolean } = $props();
-
   const SURFACE = "queue";
 
   /** On the queue's address, once, on the way back from processing. */
@@ -425,8 +422,6 @@
     void tick().then(() => reveal(row.id));
   }
 
-  // Built once and read twice: the row draws these as buttons and a chord
-  // takes the same objects, so the two cannot come to mean different things.
   const commands = $derived(
     current === undefined
       ? []
@@ -504,7 +499,7 @@
   </title>
 </svelte:head>
 
-{#if width.wide && !beside}
+{#if width.wide}
   <Capture
     bind:this={capture}
     focus={false}
