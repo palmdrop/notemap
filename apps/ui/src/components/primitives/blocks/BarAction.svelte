@@ -6,7 +6,7 @@
   import { spoken } from "$lib/command/keys";
   import { width } from "$lib/breakpoint";
   import Icon, { type IconName } from "$components/primitives/icon/Icon.svelte";
-  import Spinner from "$components/primitives/marks/Spinner.svelte";
+  import Working from "$components/primitives/marks/Working.svelte";
 
   /**
    * One action in a bar. On a phone the main one is a wide filled block and
@@ -87,11 +87,12 @@
     }}
     class="inline-flex min-w-0 items-center justify-center {look}"
   >
-    {#if working}
-      <Spinner />
-    {:else if icon !== undefined}
-      <Icon name={icon} class="size-5" />
-    {/if}
+    <Working {working}>
+      {#snippet rest()}{#if icon !== undefined}<Icon
+            name={icon}
+            class="size-5"
+          />{/if}{/snippet}
+    </Working>
     <span class={short && !primary && icon !== undefined ? "sr-only" : ""}
       >{label}</span
     >

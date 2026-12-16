@@ -1,8 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { tick } from "svelte";
+import { createRawSnippet, tick } from "svelte";
 import { expect, test, vi } from "vitest";
 
 import { viewport } from "$testing/dom";
+import { SHOWN_AFTER } from "$components/primitives/marks/Asking.svelte";
+import BarAction from "./BarAction.svelte";
+import Box from "./Box.svelte";
 import Pieces from "./Pieces.fixture.svelte";
 
 test("a segmented choice fills the chosen part, and choosing it again does nothing", async () => {
@@ -238,4 +241,42 @@ test("a band is the grey heading, and under settings a quiet label under a rule"
   const quiet = screen.getByRole("heading", { name: "where" });
   expect(quiet.className).not.toContain("bg-band");
   expect(quiet.className).toContain("text-muted");
+});
+
+/** A press that answers at once does not flicker a spinner in place of the icon. */
+test("a box and a bar action draw the spinner only once the work has taken as long as the asking mark waits", async () => {
+  vi.useFakeTimers();
+  try {
+    const box = render(Box, {
+      icon: "refresh",
+      working: true,
+      children: createRawSnippet(() => ({
+        render: () => "<span>Again</span>",
+      })),
+    });
+    const bar = render(BarAction, {
+      icon: "route",
+      label: "Route",
+      working: true,
+    });
+
+    for (const { container } of [box, bar]) {
+      expect(container.querySelector("[data-spinner]")).toBeNull();
+      expect(container.querySelector("button")?.getAttribute("aria-busy")).toBe(
+        "true",
+      );
+    }
+
+    await vi.advanceTimersByTimeAsync(SHOWN_AFTER - 1);
+    for (const { container } of [box, bar]) {
+      expect(container.querySelector("[data-spinner]")).toBeNull();
+    }
+
+    await vi.advanceTimersByTimeAsync(1);
+    for (const { container } of [box, bar]) {
+      expect(container.querySelector("[data-spinner]")).not.toBeNull();
+    }
+  } finally {
+    vi.useRealTimers();
+  }
 });

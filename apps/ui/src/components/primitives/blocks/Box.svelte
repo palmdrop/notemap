@@ -2,7 +2,7 @@
   import type { Snippet } from "svelte";
 
   import Icon, { type IconName } from "$components/primitives/icon/Icon.svelte";
-  import Spinner from "$components/primitives/marks/Spinner.svelte";
+  import Working from "$components/primitives/marks/Working.svelte";
 
   /**
    * An action standing alone in a page — Check again, Reclaim, Edit under a
@@ -50,11 +50,12 @@
     {onclick}
     class={look}
   >
-    {#if working}
-      <Spinner />
-    {:else if icon !== undefined}
-      <Icon name={icon} class="size-[1.125rem]" />
-    {/if}
+    <Working {working}>
+      {#snippet rest()}{#if icon !== undefined}<Icon
+            name={icon}
+            class="size-[1.125rem]"
+          />{/if}{/snippet}
+    </Working>
     {@render children()}
   </button>
 {/if}

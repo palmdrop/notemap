@@ -177,8 +177,9 @@ screen, `loading` being said only to a reader that cannot see it, except a desti
 which read `asking…` while it is described. **Nothing is drawn for the first
 250ms**, since the cache answers first and most waits are over before then, and the mark goes the
 moment the answer lands. **It takes the place the answer will, from the start**: hidden until it is
-due, so appearing moves nothing. On an action the spinner stands where the action's icon is, and the
-action cannot be taken again until it is answered. A word joins it only when it says what the
+due, so appearing moves nothing. On an action the spinner stands where the action's icon is — a
+box or a bar's action keeping its icon for the same 250ms — and the action cannot be taken again
+from the press on, until it is answered. A word joins it only when it says what the
 screen does not: a wait on something named — a **destination**, the pool's storage — that passes
 three seconds adds `vault is slow to answer`, naming it, because the pool is fine and nothing else
 on screen says which of the things behind it is keeping the reader waiting. Settings, sign-in and

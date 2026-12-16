@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, expect, test, vi } from "vitest";
 
+import { SHOWN_AFTER } from "$components/primitives/marks/Asking.svelte";
 import { NO_MORE_OFFLINE } from "$lib/said";
 
 import Day from "./Day.svelte";
@@ -238,13 +239,19 @@ test("the foot is watched whenever it is drawn, and not while a skeleton stands 
   vi.unstubAllGlobals();
 });
 
-test("the foot says how much is shown, and turns while it loads", () => {
-  render(More, { ...reading, loading: true, shown: 25, onmore: vi.fn() });
+test("the foot says how much is shown, and turns while it loads", async () => {
+  vi.useFakeTimers();
+  try {
+    render(More, { ...reading, loading: true, shown: 25, onmore: vi.fn() });
 
-  const button = screen.getByRole("button", { name: /Load more/ });
-  expect(button.getAttribute("aria-busy")).toBe("true");
-  expect(button.querySelector("[data-spinner]")).not.toBeNull();
-  expect(screen.getByText("25 shown")).toBeTruthy();
+    const button = screen.getByRole("button", { name: /Load more/ });
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    await vi.advanceTimersByTimeAsync(SHOWN_AFTER);
+    expect(button.querySelector("[data-spinner]")).not.toBeNull();
+    expect(screen.getByText("25 shown")).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 /** Where the heading would be drawn, as the browser would lay it out. */

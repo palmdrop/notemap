@@ -37,7 +37,7 @@
     slide,
   } from "$lib/motion";
   import { pickedBy, type Picked } from "$lib/marking.svelte";
-  import { noteHeld } from "$lib/held-hint.svelte";
+  import { Holding } from "$lib/holding.svelte";
   import { copyable } from "$lib/clipboard";
   import { client } from "$lib/client";
   import { copy } from "$lib/command/item";
@@ -223,7 +223,7 @@
     shelves: () => swipes && surface === "queue",
     shelf: 2 * ACTION,
     onroute: () => onprocess?.(),
-    ondecided: letGo,
+    ondecided: () => holding.letGo(),
   });
 
   /** The row last opened from this list, marked as the reader's place and not as a selection. */
@@ -241,44 +241,21 @@
     else discard(item);
   }
 
-  /**
-   * Holding a row selects it, and starts selecting: the first time a row is
-   * held the list says so once. The press that follows the hold is not a tap.
-   */
-  const HOLD = 500;
-  let holding: ReturnType<typeof setTimeout> | undefined;
-  let held = false;
-
-  function holdFrom(event: PointerEvent): void {
-    // A finger or a pen has no ctrl and no hover, at any width.
-    if (
-      event.pointerType === "mouse" ||
-      surface === "item" ||
-      onselect === undefined
-    )
-      return;
-    held = false;
-    clearTimeout(holding);
-    holding = setTimeout(() => {
-      held = true;
+  const holding = new Holding({
+    holds: () => surface !== "item" && onselect !== undefined,
+    onheld: () => {
       swiping.cancel();
       swiped.shut();
       onselect?.({ toggle: true, range: false });
-      noteHeld();
-    }, HOLD);
-  }
-
-  function letGo(): void {
-    clearTimeout(holding);
-    holding = undefined;
-  }
+    },
+  });
 
   function swipeFrom(event: PointerEvent): void {
     // A sheet opened from the row is drawn over everything, and is not the row.
     if (event.target instanceof Element && event.target.closest("dialog")) {
       return;
     }
-    holdFrom(event);
+    holding.start(event);
     swiping.start(event);
   }
 
@@ -312,11 +289,7 @@
     picked === undefined
       ? undefined
       : (how: Picked) => {
-          if (held) {
-            held = false;
-            return;
-          }
-          picked(how);
+          if (!holding.spent()) picked(how);
         },
   );
   const reach = $derived(
@@ -452,12 +425,12 @@
     onpointerdown={swipeFrom}
     onpointermove={(event) => swiping.move(event)}
     onpointerup={() => {
-      letGo();
+      holding.letGo();
       swiping.end();
     }}
     onpointercancel={() => {
       swiping.cancel();
-      letGo();
+      holding.letGo();
     }}
     onclickcapture={swiping.clicked}
     style:translate={swiping.offset === 0

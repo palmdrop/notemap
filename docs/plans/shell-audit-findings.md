@@ -107,20 +107,20 @@ Depends on nothing.
 
 Depends on nothing.
 
-- [ ] **`Box` and `BarAction` draw the spinner as soon as `working` is set**
+- [x] **`Box` and `BarAction` draw the spinner as soon as `working` is set**
       (`primitives/blocks/Box.svelte`, `BarAction.svelte`), without the wait
       `primitives/marks/Asking.svelte` keeps (`SHOWN_AFTER`, 250ms). Both use that mark, or its
       constant. No second copy of the delay.
-- [ ] **The index view says "Hold a row to select several."** (`queue/Queue.svelte`, around 614),
+- [x] **The index view says "Hold a row to select several."** (`queue/Queue.svelte`, around 614),
       but `queue/IndexLine.svelte` has no hold, so a phone cannot start a batch there. `IndexLine`
       takes the same hold `Row` does (decided 2026-12-16), through the gesture `Row` already uses,
       not a copy of it.
-- [ ] Specs: `shell.md` (when a working mark shows), `actions.md` (starting a batch from the index)
-- [ ] Tests:
+- [x] Specs: `shell.md` (when a working mark shows), `actions.md` (starting a batch from the index)
+- [x] Tests:
   - neither `Box` nor `BarAction` draws the spinner before 250ms, and both do after (fake timers);
   - holding an index line selects it, and a second hold adds to the selection, as on a row.
-- [ ] Verify: `pnpm --filter @notemap/ui test` green; each new test fails with its change reverted
-- [ ] `git commit`
+- [x] Verify: `pnpm --filter @notemap/ui test` green; each new test fails with its change reverted
+- [x] `git commit`
 
 ### Phase 5: editing an item while it is being routed
 
