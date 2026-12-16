@@ -11,7 +11,7 @@
   /** What an edit offers where the item's actions stood: Attach, Cancel and Save. */
   let { item, editing }: { item: Item; editing: Editing } = $props();
 
-  /** Routes on it still in their windows, as the clock the countdown reads says. */
+  /** Routes on it in their windows, as the status line draws them: one whose window the shell was not told counts. */
   const untried = $derived(
     firings.open.filter(
       (one) => one.item === item.id && phaseOf(one, firings.now) === "window",

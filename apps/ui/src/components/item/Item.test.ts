@@ -55,6 +55,7 @@ async function discard() {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   editOnOpen.forget();
   quick.close();
   notices.clear();
@@ -1195,6 +1196,25 @@ test("a save queued while out of reach does not move a person who has gone elsew
   expect(went.to).not.toContain("/items/two");
 });
 
+/** The pool's answer landing while the save is still being handed to the outbox. */
+function answeredAtOnce(): void {
+  const edit = client.edit.bind(client);
+  vi.spyOn(client, "edit").mockImplementation(async (...args) => {
+    await edit(...args);
+    await client.drain();
+  });
+}
+
+test("a save the pool revises before the page hears it was sent still follows", async () => {
+  pool(editing("revised"));
+  answeredAtOnce();
+  render(Item, { id: "one" });
+
+  await rewrite();
+
+  await vi.waitFor(() => expect(went.to).toContain("/items/two"));
+});
+
 test("a save the pool amended does not follow a revision made later elsewhere", async () => {
   let elsewhere = false;
   pool((request) =>
@@ -1202,8 +1222,12 @@ test("a save the pool amended does not follow a revision made later elsewhere", 
       ? json(200, saying("one", "rewritten", { revisedInto: ["three"] }))
       : editing("amended")(request),
   );
+  answeredAtOnce();
   render(Item, { id: "one" });
   await rewrite();
+  await vi.waitFor(() =>
+    expect(screen.queryByLabelText("What it says")).toBeNull(),
+  );
   await client.drain();
   await tick();
 
@@ -1214,6 +1238,21 @@ test("a save the pool amended does not follow a revision made later elsewhere", 
   );
   await tick();
   expect(went.to).toEqual([]);
+});
+
+test("an edit on an item whose route's window was never told is not drawn sealed", async () => {
+  try {
+    pool(editing("revised"));
+    firings.opened({ record: "r", item: "one", name: "Vault" });
+    render(Item, { id: "one" });
+    await screen.findByText("as captured");
+    await fireEvent.keyDown(window, { key: "e" });
+    await screen.findByLabelText("What it says");
+
+    expect(screen.queryByText(/saving makes a revision/)).toBeNull();
+  } finally {
+    firings.clear();
+  }
 });
 
 test("an edit opened inside a route's window says it is sealed the moment the window closes", async () => {

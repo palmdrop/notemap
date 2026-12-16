@@ -194,14 +194,8 @@ test("takes a file dropped anywhere on the page, and a picture pasted into its f
   await screen.findByAltText("pasted.png");
 });
 
-/** The capture page has no status line, so what became of a drop is said over its bar. */
-test("a drop on the capture page that leaves out a hidden file says so on the page's line", async () => {
-  stubObjectUrls();
-  pool(() => empty.clone());
-
-  render(Capture, { form: "page" });
-  render(Dropping);
-
+/** A folder dropped on the page, holding a file to keep and a hidden one. */
+async function droppedWithHidden(): Promise<void> {
   const inside = [new File(["a"], "a.md"), new File(["b"], ".hidden")];
   let read = false;
   const entry = {
@@ -233,24 +227,65 @@ test("a drop on the capture page that leaves out a hidden file says so on the pa
       ],
     },
   });
+}
 
-  const said = await screen.findByText(
-    "1 hidden file or folder left out of notes",
-  );
+const HIDDEN_LEFT_OUT = "1 hidden file or folder left out of notes";
+
+/** The capture page has no status line, so what became of a drop is said over its bar. */
+test("a drop on the capture page that leaves out a hidden file says so on the page's line", async () => {
+  stubObjectUrls();
+  pool(() => empty.clone());
+
+  render(Capture, { form: "page" });
+  render(Dropping);
+  await droppedWithHidden();
+
+  const said = await screen.findByText(HIDDEN_LEFT_OUT);
   expect(said.getAttribute("role")).toBe("status");
   expect(said.closest("[data-bar='foot']")).not.toBeNull();
-
-  // A drop that comes to nothing worth saying takes the line back, and so
-  // does writing.
-  await fireEvent.drop(document.body, {
-    dataTransfer: { types: ["Files"], files: [shot()] },
-  });
-  await vi.waitFor(() =>
-    expect(
-      screen.queryByText("1 hidden file or folder left out of notes"),
-    ).toBeNull(),
-  );
 });
+
+/** The line says what the last drop came to, until the draft moves on from it. */
+for (const [way, take] of [
+  [
+    "the next drop",
+    () =>
+      fireEvent.drop(document.body, {
+        dataTransfer: { types: ["Files"], files: [shot()] },
+      }),
+  ],
+  [
+    "writing",
+    () =>
+      fireEvent.input(screen.getByLabelText("What to capture"), {
+        target: { value: "a word" },
+      }),
+  ],
+  [
+    "taking off an attachment",
+    () => fireEvent.click(screen.getByRole("button", { name: "remove a.md" })),
+  ],
+  [
+    "Clear",
+    () => fireEvent.click(screen.getByRole("button", { name: "Clear" })),
+  ],
+] as const) {
+  test(`${way} takes back the page's line from a drop`, async () => {
+    stubObjectUrls();
+    pool(() => empty.clone());
+    writeDraft({ text: "half a thought", tags: [] });
+    render(Capture, { form: "page" });
+    render(Dropping);
+    await droppedWithHidden();
+    await screen.findByText(HIDDEN_LEFT_OUT);
+
+    await take();
+
+    await vi.waitFor(() =>
+      expect(screen.queryByText(HIDDEN_LEFT_OUT)).toBeNull(),
+    );
+  });
+}
 
 test("scrolls a list of attachments to the newest as one arrives", async () => {
   stubObjectUrls();

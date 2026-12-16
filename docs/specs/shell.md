@@ -178,10 +178,10 @@ which read `asking…` while it is described. **Nothing is drawn for the first
 250ms**, since the cache answers first and most waits are over before then, and the mark goes the
 moment the answer lands. **It takes the place the answer will, from the start**: hidden until it is
 due, so appearing moves nothing. On an action the spinner stands where the action's icon is, at
-the icon's size — a box or a bar's action keeping its icon for the same 250ms — and an action with
-no icon holds the spinner's room before its word from the press, hidden until it is due. The action
-cannot be taken again from the press on, until it is answered. A word joins it only when it says what the
-screen does not: a wait on something named — a **destination**, the pool's storage — that passes
+the icon's size — a box or a bar's action keeping its icon for the same 250ms — and on an action
+with no icon it lies over the word, which keeps its room and is hidden while the spinner shows. The
+action cannot be taken again from the press on, until it is answered. A word joins it only when it
+says what the screen does not: a wait on something named — a **destination**, the pool's storage — that passes
 three seconds adds `vault is slow to answer`, naming it, because the pool is fine and nothing else
 on screen says which of the things behind it is keeping the reader waiting. Settings, sign-in and
 the pool settings say their waits with the spinner too; a destination or template being checked

@@ -8,6 +8,9 @@ const src = join(process.cwd(), "src");
 /** The one file allowed to name a value, because it is where the roles are defined. */
 const DEFINITIONS = join("styles", "tokens.css");
 
+/** The motion's own test, which names curves and durations to check it reads them. */
+const MOTION_TEST = join("lib", "motion.test.ts");
+
 /** Empty, and it stays empty: nothing may be added to it. */
 const UNPORTED: readonly string[] = [];
 
@@ -72,7 +75,7 @@ const shell = [
   ...filesUnder(join(src, "styles")),
 ]
   .map((file) => file.slice(src.length + 1))
-  .filter((file) => file !== DEFINITIONS);
+  .filter((file) => file !== DEFINITIONS && file !== MOTION_TEST);
 
 const ported = shell.filter((file) => !UNPORTED.includes(file));
 

@@ -116,7 +116,7 @@ describe("bezier", () => {
 
   test("anything else is not a curve", () => {
     expect(bezier("")).toBeUndefined();
-    expect(bezier("linear")).toBeUndefined();
+    expect(bezier("ease-in")).toBeUndefined();
     expect(bezier("cubic-bezier(1, 2)")).toBeUndefined();
   });
 });
@@ -126,7 +126,7 @@ test("reduced motion zeroes every duration the tokens name", () => {
     join(process.cwd(), "src", "styles", "tokens.css"),
     "utf8",
   );
-  const named = [...tokens.matchAll(/(--duration-(?:[\w-]+)):\s*\d/g)].map(
+  const named = [...tokens.matchAll(/(--duration-[\w-]+):\s*\d/g)].map(
     ([, name]) => name,
   );
   const reduced = /prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/.exec(

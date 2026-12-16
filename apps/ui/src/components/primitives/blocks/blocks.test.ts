@@ -281,8 +281,12 @@ test("a box and a bar action draw the spinner only once the work has taken as lo
   }
 });
 
-/** Without an icon to stand in for, the spinner's room is held from the press, so it appears in place. */
-test("a box without an icon holds the spinner's room, hidden, until it is due", async () => {
+/**
+ * Without an icon to stand in for, the spinner lies over the word in its
+ * cell, the word kept for a reader; nothing is added beside it, so the box
+ * keeps its width.
+ */
+test("a box without an icon draws nothing on a press, and the spinner over its word once due", async () => {
   vi.useFakeTimers();
   try {
     const { container } = render(Box, {
@@ -291,11 +295,19 @@ test("a box without an icon holds the spinner's room, hidden, until it is due", 
         render: () => "<span>Load more</span>",
       })),
     });
-    const slot = () => container.querySelector("[data-spinner]")?.parentElement;
+    const button = screen.getByRole("button", { name: "Load more" });
+    const word = screen.getByText("Load more").parentElement!;
+    const cell = word.parentElement!;
 
-    expect(slot()?.classList.contains("invisible")).toBe(true);
+    expect(container.querySelector("[data-spinner]")).toBeNull();
+    expect(button.children).toHaveLength(1);
+
     await vi.advanceTimersByTimeAsync(SHOWN_AFTER);
-    expect(slot()?.classList.contains("invisible")).toBe(false);
+    const spinner = container.querySelector("[data-spinner]")!.parentElement!;
+    expect(spinner.parentElement).toBe(cell);
+    expect(button.children).toHaveLength(1);
+    expect(word.className).toContain("opacity-0");
+    expect(screen.getByRole("button", { name: "Load more" })).toBe(button);
   } finally {
     vi.useRealTimers();
   }

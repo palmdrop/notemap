@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
+import type { BeforeNavigate } from "@sveltejs/kit";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { anItem, json, routeOf } from "@notemap/client/testing";
@@ -6,18 +7,40 @@ import { anItem, json, routeOf } from "@notemap/client/testing";
 import { client, pool } from "$testing/pool";
 import { address } from "$testing/address.svelte";
 import { keyboard, viewport } from "$testing/dom";
+import { held } from "$lib/leaving.svelte";
 import Item from "./Item.svelte";
 import ItemHead from "./ItemHead.svelte";
 
 keyboard();
 
-const went = vi.hoisted(() => ({ to: [] as string[] }));
+/** Every navigation passes the guard the layout installs, as it does in the app. */
+const went = vi.hoisted(() => ({
+  to: [] as string[],
+  with: [] as unknown[],
+  guard: undefined as ((navigation: BeforeNavigate) => unknown) | undefined,
+}));
 vi.mock("$app/navigation", async () => {
   const router = await import("$testing/router");
   return {
     ...router,
     goto: (url: string, options?: { state?: App.PageState }) => {
+      let cancelled = false;
+      went.guard?.({
+        type: "goto",
+        from: null,
+        to: {
+          url: new URL(url, "http://localhost"),
+          params: null,
+          route: { id: null },
+          scroll: null,
+        },
+        willUnload: false,
+        cancel: () => (cancelled = true),
+        complete: Promise.resolve(),
+      } as BeforeNavigate);
+      if (cancelled) return Promise.resolve();
       went.to.push(url);
+      went.with.push(options);
       return router.goto(url, options);
     },
   };
@@ -26,6 +49,8 @@ vi.mock("$app/state", () => import("$testing/address.svelte"));
 
 afterEach(() => {
   went.to = [];
+  went.with = [];
+  went.guard = undefined;
   address.state = {};
   vi.restoreAllMocks();
 });
@@ -145,3 +170,46 @@ test("Esc closes the ⋯ menu rather than the item, and so does a press outside 
   await fireEvent.pointerDown(document.body);
   expect(screen.queryByRole("menu")).toBeNull();
 });
+
+/**
+ * An edit with changes asks before the header leaves it, and Lose changes goes
+ * the way that was taken: closing replaces the abandoned entry, a step carries
+ * its count.
+ */
+for (const [way, take, then] of [
+  [
+    "closing",
+    () => fireEvent.click(screen.getByRole("button", { name: /Back|Close/ })),
+    { to: "/", with: { replaceState: true } },
+  ],
+  [
+    "]",
+    () => fireEvent.keyDown(window, { key: "]" }),
+    {
+      to: "/items/three",
+      with: { state: { trail: { within: false, steps: 1 } } },
+    },
+  ],
+] as const) {
+  test(`${way} with an edit changed asks, and Lose changes goes the way taken`, async () => {
+    queued();
+    await client.loadQueue();
+    went.guard = held;
+    render(Item, { id: "two" });
+    render(ItemHead, { id: "two" });
+    await screen.findByText("2/3");
+
+    await fireEvent.keyDown(window, { key: "e" });
+    const field = await screen.findByLabelText("What it says");
+    await fireEvent.input(field, { target: { value: "rewritten" } });
+    field.blur();
+
+    await take();
+    expect(await screen.findByRole("dialog")).toBeDefined();
+    expect(went.to).toEqual([]);
+
+    await fireEvent.click(screen.getByRole("button", { name: "Lose changes" }));
+    await vi.waitFor(() => expect(went.to).toEqual([then.to]));
+    expect(went.with).toEqual([then.with]);
+  });
+}

@@ -285,9 +285,8 @@ page asks before leaving where something was entered** since it opened or last r
 an edit with changes is asked about through, and Leave goes the way that was taken, `[` and `]` as
 steps along the queue and × back past them. Reloading or closing the tab asks in the browser's
 words, as it does for an edit, and a newer build waits to load until the route is sent or left. What
-is asked about is a destination or template
-chosen, or the words rewritten, and with them any argument, since a destination chosen is already a
-decision begun. It asks _Leave without routing?_ in the one dialog every question is asked in, with
+is asked about is a destination or template chosen, or the words rewritten, and with them any
+argument, since a destination chosen is already a decision begun. It asks _Leave without routing?_ in the one dialog every question is asked in, with
 `The route begun here is not sent.`: **Leave**, in the alarm, goes and drops what was entered;
 **Stay**, `esc` or a press outside returns with everything as it was. Nothing entered leaves at
 once. Tags are not part of it, being applied to the pool when taken. A decision made — Manual,

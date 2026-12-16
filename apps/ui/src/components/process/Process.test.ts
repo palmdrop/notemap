@@ -2542,6 +2542,32 @@ test("Cancel inside the window goes back to the check with every fact as it was,
   viewport(1024);
 });
 
+test("Cancel back into the steps leaves the route begun again, so leaving asks", async () => {
+  viewport(390);
+  try {
+    routingToDrafts();
+    await client.item("one");
+    draw();
+    await choose("Vault");
+    await vi.waitFor(() => expect(onScreen()).toEqual(["place"]));
+    await fireEvent.input(await described(), { target: { value: "drafts" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await commit();
+    await fireEvent.click(
+      await screen.findByRole("button", { name: "Cancel" }),
+    );
+    await vi.waitFor(() => expect(onScreen()).toEqual(["check"]));
+    went.to = [];
+
+    await fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(await screen.findByRole("dialog")).toBeDefined();
+    expect(left()).toBeUndefined();
+  } finally {
+    viewport(1024);
+  }
+});
+
 test("cancel beside the item's line, when wide, goes back into the steps as well", async () => {
   viewport(1024);
   const transport = routingToDrafts();
