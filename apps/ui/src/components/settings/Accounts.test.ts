@@ -124,7 +124,7 @@ test("creates one from its kind's schema, the secret sent once and never shown",
   await fireEvent.input(await screen.findByLabelText("name"), {
     target: { value: "nextcloud" },
   });
-  const baseUrl = screen.getByLabelText("baseUrl");
+  const baseUrl = screen.getByLabelText("base URL");
   expect(baseUrl.getAttribute("placeholder")).toBe(
     "https://dav.example.com/files/me",
   );

@@ -59,7 +59,9 @@ says what is missing: `Name it to save.`, `Pick a kind to save.`, `Fill in root 
 destination to save.`, `Give it a secret to save.`, `The pool is out of reach.` Leaving a form with
 changes, by its Cancel or the system's back, asks **lose your changes?** — Keep editing or Lose
 changes. A field is labelled in the route's words — place, shape, if missing — or in lowercase
-words (`base URL`), never by its schema name.
+words (`base URL`), never by its schema name: by its schema's title where it has one, `folder`
+for a WebDAV destination's `root`, and otherwise by its name spoken. A destination's page labels its
+settings the same way, and an account's form its fields.
 
 **In a destination's form and a template's, a choice left unset is drawn with its default as
 picked**

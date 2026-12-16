@@ -4,6 +4,7 @@
     saidBy,
     type Destination,
     type DestinationDescription,
+    type DestinationKind,
     type DestinationProbe,
   } from "@notemap/client";
 
@@ -18,8 +19,9 @@
   import { alarming, standingOf } from "$lib/destination-state";
   import { headed } from "$lib/heading.svelte";
   import { kindName } from "$lib/looks";
+  import { fieldsOf } from "$lib/schema-form";
   import { since } from "$lib/stamp";
-  import { actionOf, type Fact } from "$lib/vocabulary";
+  import { actionOf, labelFor, type Fact } from "$lib/vocabulary";
 
   import { editHref, openHref, settingsHref, trailTo } from "./href";
 
@@ -30,6 +32,7 @@
    */
   let {
     one,
+    kind,
     described,
     probed,
     checkedAt,
@@ -41,6 +44,8 @@
     ondelete,
   }: {
     one: Destination;
+    /** Its kind's schema titles its settings; unread, each is said by its key. */
+    kind?: DestinationKind;
     described?: DestinationDescription;
     probed?: DestinationProbe;
     checkedAt?: string;
@@ -66,6 +71,8 @@
     $templates.filter((each) => each.destination === one.id),
   );
 
+  const titled = $derived(fieldsOf(kind?.settingsSchema));
+
   const facts = $derived.by((): Fact[] => [
     {
       label: "actions",
@@ -79,7 +86,9 @@
               : "none",
     },
     ...Object.entries(one.settings ?? {}).map(([key, value]) => ({
-      label: key,
+      label: labelFor(
+        titled.find((field) => field.name === key) ?? { name: key },
+      ),
       value: String(value),
     })),
   ]);

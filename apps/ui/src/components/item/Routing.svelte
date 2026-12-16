@@ -212,7 +212,7 @@
       >{line.manual === true ? "Manual" : line.name}</span
     >
   </span>
-  {#if line.place !== undefined || line.note !== undefined || line.pending === true || line.sketched === true}
+  {#if line.place !== undefined || line.note !== undefined || line.pending === true || line.sketched === true || line.state !== undefined}
     <span class="flex max-w-full min-w-0 items-baseline gap-x-[1ch] text-muted">
       {#if line.place !== undefined}
         <span class="min-w-0 truncate" title={line.title}>{line.place}</span>
@@ -224,6 +224,9 @@
       {/if}
       {#if line.pending === true}
         <span class="shrink-0"><Spinner said="pending" /></span>
+      {/if}
+      {#if line.state !== undefined}
+        <span class="shrink-0">{line.state}</span>
       {/if}
     </span>
   {/if}

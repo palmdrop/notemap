@@ -428,7 +428,7 @@
 
       <Facts {facts} />
 
-      {#if !byHand}
+      {#if !byHand && delivered}
         <Band>as written</Band>
         <Written record={held} held={$heldItem} />
       {/if}

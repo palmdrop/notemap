@@ -34,7 +34,7 @@
   } from "$lib/motion";
   import { sorted } from "$lib/picking";
   import { receives } from "$lib/receiving.svelte";
-  import { NOTHING_TO_CAPTURE } from "$lib/said";
+  import { NOTHING_TO_CAPTURE, NOTHING_TO_CAPTURE_YET } from "$lib/said";
   import { fade } from "$lib/motion";
   import { offerable, triggeredBy } from "$lib/templates";
 
@@ -83,6 +83,9 @@
   let picker: HTMLInputElement;
   let camera = $state<HTMLInputElement | undefined>(undefined);
   const empty = $derived(chosen.length === 0 && text.trim() === "");
+  const saying = $derived(
+    said === NOTHING_TO_CAPTURE ? NOTHING_TO_CAPTURE_YET : said,
+  );
 
   /**
    * The box is the head of the queue, so it reads as a row about to be: the
@@ -454,9 +457,7 @@
       {#snippet say()}{#if said !== ""}<span
             role="status"
             class={said === NOTHING_TO_CAPTURE ? "" : "text-danger"}
-            >{said === NOTHING_TO_CAPTURE
-              ? "Nothing to capture yet: write something, or attach a file."
-              : said}</span
+            >{saying}</span
           >{:else if told !== undefined}<span
             role="status"
             class={told.alarm === true ? "text-danger" : ""}>{told.words}</span
@@ -522,7 +523,7 @@
           role="status"
           class="text-small {said === NOTHING_TO_CAPTURE ? '' : 'text-danger'}"
         >
-          {said}
+          {saying}
         </span>
       {/if}
       <span class="text-small text-muted">Ctrl+Enter</span>

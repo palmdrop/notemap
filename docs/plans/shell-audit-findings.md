@@ -1,7 +1,7 @@
 # The web shell's audit findings
 
 **Date**: 2026-12-16
-**Status**: Todo
+**Status**: In progress
 **Spec**: `docs/specs/shell.md`, `docs/specs/shell/capture.md`, `docs/specs/shell/row.md`, `docs/specs/shell/routing.md`, `docs/specs/shell/settings.md`, `docs/specs/shell/actions.md`, `docs/specs/client.md` (Phase 6, if the client changes)
 **Closed**:
 
@@ -33,30 +33,30 @@ acting on it.** A finding that no longer holds is ticked `[-]` with what was fou
 
 Depends on nothing. Each item is a wording or a state that is drawn wrong.
 
-- [ ] **A withdrawn record reads as delivered on a feed row.** `components/item/Routing.svelte`'s
+- [x] **A withdrawn record reads as delivered on a feed row.** `components/item/Routing.svelte`'s
       one-line form does not draw `withdrawn`, which the item page's form does (around line 131).
       The one-line form draws it with the same word and mark.
-- [ ] **A pending record's page draws `nothing kept` under _as written_**
+- [x] **A pending record's page draws `nothing kept` under _as written_**
       (`components/record/Record.svelte` around 431–434, `Written.svelte` around 94–97). Nothing has
       been written yet, so nothing was kept. Draw what the record page says for pending elsewhere,
       or no _as written_ section at all. Pick whichever `row.md` and `routing.md` already describe;
       if neither does, leave the section out.
-- [ ] **The destination and account forms label fields by schema name**
+- [x] **The destination and account forms label fields by schema name**
       (`settings/DestinationForm.svelte:180`, `settings/AccountForm.svelte:135-137`), and a
       destination's facts by raw key (`settings/Destination.svelte:307-310`). Use `labelFor` from
       `$lib/vocabulary`, as the template form does.
-- [ ] **The capture box's empty-capture message is the raw constant `nothing to capture`**
+- [x] **The capture box's empty-capture message is the raw constant `nothing to capture`**
       (`capture/Capture.svelte:520-526`). Say it in the words the capture page uses. Both come from
       one place, not two copies.
-- [ ] Specs: `row.md` (withdrawn on the one-line form; a pending record's page), `settings.md`
+- [x] Specs: `row.md` (withdrawn on the one-line form; a pending record's page), `settings.md`
       (labels), `capture.md` (the empty-capture words)
-- [ ] Tests:
+- [x] Tests:
   - a withdrawn record's feed row says withdrawn;
   - a pending record's page draws no `nothing kept`;
   - each form labels a field by its `labelFor` label, not its schema name;
   - the box's empty-capture message matches the page's.
-- [ ] Verify: `pnpm --filter @notemap/ui test` green; each new test fails with its change reverted
-- [ ] `git commit`
+- [x] Verify: `pnpm --filter @notemap/ui test` green; each new test fails with its change reverted
+- [x] `git commit`
 
 ### Phase 2: the route page
 

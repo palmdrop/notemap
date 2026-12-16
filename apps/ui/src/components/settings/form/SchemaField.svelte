@@ -82,7 +82,7 @@
         {value}
         {disabled}
         oninput={(event) => onchange(event.currentTarget.value)}
-        aria-label={field.name}
+        aria-label={named}
         placeholder={placeholder ?? field.placeholder}
         class="min-h-11 w-full rounded-control border border-edge bg-paper px-3 outline-none focus:border-ink disabled:text-muted"
       />

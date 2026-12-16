@@ -37,7 +37,8 @@ app shares, the page behaves as [Installed on a phone](../shell.md#installed-on-
 the field, `Write, or attach…`, then Attach, the tags, `Ctrl+Enter`, and a filled **Capture**, the
 field and the controls on the rows' words column (`--spacing-words`), and **in the time column the
 time it would be stamped with now**, so the box reads as the row it is about to be. `mod+⏎`
-captures from the field.
+captures from the field. Capture with nothing to send says what is missing on the box's own line,
+in the page's words: `Nothing to capture yet: write something, or attach a file.`
 
 **At every width, a capture says where it landed**, since the queue reads oldest first by default
 and a new one lands out of sight: `Captured, at the end of the queue` (or `at the top`, read

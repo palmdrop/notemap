@@ -24,6 +24,7 @@
     typedFrom,
     valuesFrom,
   } from "$lib/schema-form";
+  import { labelFor } from "$lib/vocabulary";
 
   let {
     kinds,
@@ -94,7 +95,9 @@
         (typed[field.name] ?? "").trim() === "",
     );
     if (disabled) return "The pool is out of reach.";
-    return empty === undefined ? undefined : `Fill in ${empty.name} to save.`;
+    return empty === undefined
+      ? undefined
+      : `Fill in ${labelFor(empty)} to save.`;
   });
 
   const started = untrack(() => JSON.stringify([name, typed]));
@@ -177,7 +180,6 @@
     {#each fields as field (field.name)}
       <SchemaField
         {field}
-        label={field.name}
         value={typed[field.name] ?? ""}
         onchange={(value) => (typed[field.name] = value)}
       />

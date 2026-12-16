@@ -262,6 +262,37 @@ test("keeps a destination's doings on its own page", async () => {
   expect(address.path).toBe(`/settings/destinations?open=${VAULT}`);
 });
 
+test("labels a destination's settings in words, by the kind's titles where it has them", async () => {
+  serving(
+    [aDestination({ settings: { root: "~/notes", baseUrl: "https://x" } })],
+    {
+      "GET /v1/destination-kinds": () =>
+        json(200, {
+          values: [
+            {
+              name: "filesystem",
+              settingsSchema: {
+                type: "object",
+                properties: {
+                  root: { type: "string", title: "Folder" },
+                  baseUrl: { type: "string" },
+                },
+              },
+            },
+          ],
+        }),
+    },
+  );
+
+  render(Destinations);
+  await open("Vault");
+
+  expect(await screen.findByText("folder")).toBeDefined();
+  expect(screen.getByText("base URL")).toBeDefined();
+  expect(screen.queryByText("root")).toBeNull();
+  expect(screen.queryByText("baseUrl")).toBeNull();
+});
+
 test("asks one destination what it can do, on request", async () => {
   serving([aDestination()], {
     [`GET /v1/destinations/${VAULT}/description`]: () =>
@@ -352,7 +383,8 @@ test("draws a field's label, its control, and what the kind says of it", async (
   render(Destinations);
   await go("Add a destination");
 
-  await screen.findByRole("textbox", { name: "profile" });
+  await screen.findByRole("textbox", { name: "account" });
+  expect(screen.queryByRole("textbox", { name: "profile" })).toBeNull();
   expect(
     screen.getByText("The name of an account in the configuration."),
   ).toBeDefined();

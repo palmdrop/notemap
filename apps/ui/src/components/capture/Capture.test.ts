@@ -7,6 +7,7 @@ import Dropping from "$components/dropping/Dropping.svelte";
 import Feed from "$components/feed/Feed.svelte";
 
 import { readDraft, writeDraft } from "$lib/draft";
+import { NOTHING_TO_CAPTURE_YET } from "$lib/said";
 import { client, pool } from "$testing/pool";
 import Capture from "./Capture.svelte";
 
@@ -43,7 +44,9 @@ test("says why an empty box captures nothing, until something is written", async
   render(Capture);
 
   const written = await capture("   ");
-  expect(screen.getByRole("status").textContent).toBe("nothing to capture");
+  expect(screen.getByRole("status").textContent?.trim()).toBe(
+    NOTHING_TO_CAPTURE_YET,
+  );
   expect(asked).not.toContain("POST /v1/captures");
 
   await fireEvent.input(written, { target: { value: "a thought" } });
@@ -888,11 +891,7 @@ test("the capture page has no placeholder, and Save with nothing to send says wh
     screen.getByLabelText("What to capture").getAttribute("placeholder"),
   ).toBeNull();
   await fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  expect(
-    await screen.findByText(
-      "Nothing to capture yet: write something, or attach a file.",
-    ),
-  ).toBeDefined();
+  expect(await screen.findByText(NOTHING_TO_CAPTURE_YET)).toBeDefined();
 });
 
 test("closing a trigger tag's question leaves the tag off", async () => {
