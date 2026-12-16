@@ -850,6 +850,63 @@ describe("an operation another process over the store sends", () => {
   });
 });
 
+describe("an operation another process over the store sees refused", () => {
+  it("is taken off what this process drew once it is refused", async () => {
+    const store = createMemoryStore();
+    let release = () => {};
+    const gate = new Promise<void>((done) => (release = done));
+    const one = anItem("one", {
+      tags: [
+        {
+          name: "mine",
+          by: { kind: "person" },
+          addedAt: "2026-08-17T10:00:00.000Z",
+        },
+      ],
+    });
+
+    const answering: Handler = async (request) => {
+      const route = routeOf(request);
+      if (route === "GET /v1/queue")
+        return json(200, { values: [anItem("one"), anItem("two")] });
+      if (route === "POST /v1/items/one/tag") {
+        const body = (await request.clone().json()) as { tag: string };
+        if (body.tag === "mine") return json(200, one);
+        await gate;
+        return json(422, { error: { code: "no-such-tag" } });
+      }
+      if (route === "GET /v1/items") return json(200, { values: [one] });
+      return json(200, { values: [] });
+    };
+    const first = clientOver(answering, store);
+    const second = clientOver(answering, store);
+    const tagsOfOne = () =>
+      read(second.client.queue)
+        .items.find((item) => item.id === "one")
+        ?.tags.map((tag) => tag.name);
+
+    await second.client.enter("queue");
+    await first.client.tag("one", "theirs");
+    await vi.waitFor(() => {
+      expect(
+        first.transport.sent.some(
+          (one) => routeOf(one) === "POST /v1/items/one/tag",
+        ),
+      ).toBe(true);
+    });
+    await second.client.drain();
+    await second.client.tag("one", "mine");
+    await second.client.drain();
+    expect(tagsOfOne()).toEqual(["mine", "theirs"]);
+
+    release();
+    await first.client.drain();
+    await second.client.drain();
+
+    expect(tagsOfOne()).toEqual(["mine"]);
+  });
+});
+
 describe("a batch another process over the store sends", () => {
   it("is read back in as few reads as the pool allows when it leaves", async () => {
     const store = createMemoryStore();

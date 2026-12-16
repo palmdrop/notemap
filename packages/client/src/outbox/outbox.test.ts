@@ -1514,6 +1514,27 @@ describe("two outboxes over one store", () => {
     expect(second.reread).toEqual(["one"]);
   });
 
+  it("reads back the item of one the other saw refused, once it is refused", async () => {
+    const first = await sending();
+
+    const second = another();
+    await second.outbox.drain();
+
+    first.answer({
+      error: new Refused("no-such-item", "that item is not here"),
+    });
+    await first.draining;
+    await second.outbox.drain();
+
+    expect(second.state.get().outbox.map((held) => held.state)).toEqual([
+      "refused",
+    ]);
+    expect(second.reread).toEqual(["one"]);
+
+    await second.outbox.drain();
+    expect(second.reread).toEqual(["one"]);
+  });
+
   it("reads back the items of what the other landed in one read", async () => {
     const first = another();
     await first.outbox.enqueue(ARCHIVE);
