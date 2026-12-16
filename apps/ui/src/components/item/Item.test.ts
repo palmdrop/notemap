@@ -767,7 +767,8 @@ test("esc leaves the editable shape the item page draws", async () => {
   await fireEvent.keyDown(window, { key: "Escape" });
   expect(screen.queryByLabelText("What it says")).toBeNull();
 
-  // Nothing behind it: the page is the item, and `esc` has nowhere left to go.
+  // The page itself takes no third `esc`: going back is the header's `back`,
+  // which the layout draws and this test does not.
   await fireEvent.keyDown(window, { key: "Escape" });
   expect(went.to).toEqual([]);
 });

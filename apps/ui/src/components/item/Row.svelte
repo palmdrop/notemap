@@ -13,7 +13,6 @@
   import Icon from "$components/primitives/icon/Icon.svelte";
   import Body from "$components/primitives/register/Body.svelte";
   import Rail from "$components/primitives/register/Rail.svelte";
-  import Cached from "$components/primitives/marks/Cached.svelte";
   import Pending from "$components/primitives/marks/Pending.svelte";
   import Stamp from "$components/primitives/marks/Stamp.svelte";
   import Became from "$components/primitives/marks/Became.svelte";
@@ -66,9 +65,7 @@
     terms = [],
     pending = false,
     opens = false,
-    cached = false,
     motion,
-    foot = true,
     firings = [],
     onselect,
     onprocess,
@@ -93,14 +90,10 @@
     pending?: boolean;
     /** The first row under a heading, laying its top edge on the heading's rule. */
     opens?: boolean;
-    /** Drawn from what this client holds rather than from the pool's answer. */
-    cached?: boolean;
     /** Whether the list's latest change is one a read brought; absent, nothing moves. */
     motion?: { readonly still: boolean };
     /** Its routes in their windows, oldest first, said on the row as on the line, each with Cancel. */
     firings?: readonly Firing[];
-    /** Whether a selected row draws its actions under it; the item view docks its own. */
-    foot?: boolean;
     /** Absent where the row is the whole surface, and there is nothing to select it from. */
     onselect?: (how: Picked) => void;
     onprocess?: () => void;
@@ -354,10 +347,6 @@
     <Became {word} />
   {/if}
 
-  {#if cached}
-    <Cached />
-  {/if}
-
   {#if width.wide || selected || (item.tags ?? []).length > 0 || editing !== undefined}
     <div>
       <Tags
@@ -563,7 +552,7 @@
       </span>
     {/if}
 
-    {#if selected && foot && editing !== undefined}
+    {#if selected && editing !== undefined}
       <div data-foot class="col-span-full row-start-2" transition:fade>
         <EditBar {item} {editing} />
       </div>

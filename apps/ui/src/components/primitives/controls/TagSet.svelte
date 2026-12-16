@@ -82,7 +82,7 @@
     fixed?: boolean;
     /** A tag this answers true for is not on the item yet, and is drawn grey until it is. */
     waiting?: (name: string) => boolean;
-    /** A carried tag this answers true for is underlined: the surface is filtered by it. */
+    /** A carried tag this answers true for is edged in ink: the surface is filtered by it. */
     marked?: (name: string) => boolean;
     /**
      * What taking this tag asks before it can land. Absent, at once, for a tag
@@ -105,7 +105,7 @@
      * It fills the sheet's width, out to its edges.
      */
     field?: boolean;
-    /** Whether the `+` is drawn. A row offers it only while it is selected. */
+    /** Whether the `+` is drawn. */
     addable?: boolean;
     /** What the `+` and the line are called, where two sets share a page. */
     label?: string;

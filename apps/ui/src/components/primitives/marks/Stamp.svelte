@@ -17,7 +17,7 @@
     /** Absent under a heading that already says the day: the time alone is drawn. */
     dated?: boolean;
     onopen?: (event: MouseEvent) => void;
-    /** Marked for a batch: the gutter shows it, and the stamp says it. */
+    /** Marked for a batch: the row is tinted, and the stamp says so to a reader. */
     marked?: boolean;
     /** Rows are being marked: a marked stamp is bold and every other one is not. */
     marking?: boolean;

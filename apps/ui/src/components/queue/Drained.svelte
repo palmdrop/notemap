@@ -7,8 +7,8 @@
 
   /**
    * Reaching the end is what the queue is for, so it is said once, quietly,
-   * where the rows were. No count, because the pool gives none. Filtered, it
-   * says what is not waiting, and never that the queue is empty.
+   * where the rows were. Filtered, it says what is not waiting, and never
+   * that the queue is empty.
    */
   let {
     filter = WHOLE,

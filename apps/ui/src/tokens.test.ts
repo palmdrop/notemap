@@ -35,7 +35,7 @@ const FORBIDDEN: readonly { what: string; found: RegExp }[] = [
   {
     what: "a duration, delay or easing of its own",
     found:
-      /\b(?:duration|delay)-(?:\d|\[)|\b(?:ease|animate)-(?:in|out|linear|spin|ping|pulse|bounce|\[)|\b(?:duration|delay):\s*\d|(?:transition|animation)(?:-duration|-delay|-timing-function)?\s*:(?![^;]*var\()[^;{]*(?:\d(?:ms|s)\b|cubic-bezier\(|steps\()/,
+      /\b(?:duration|delay)-(?:\d|\[)|\b(?:ease|animate)-(?:in|out|linear|spin|ping|pulse|bounce|\[)|\b(?:duration|delay):\s*(?!0\b)\d|(?:transition|animation)(?:-duration|-delay|-timing-function)?\s*:(?![^;]*var\()[^;{]*(?:\d(?:ms|s)\b|cubic-bezier\(|steps\()/,
   },
   // Roles the shell used to have, each a name for something retired.
   ...[
@@ -67,11 +67,13 @@ function filesUnder(directory: string): string[] {
 
 const shell = [
   ...filesUnder(join(src, "components")),
+  ...filesUnder(join(src, "lib")),
   ...filesUnder(join(src, "routes")),
   ...filesUnder(join(src, "styles")),
 ]
   .map((file) => file.slice(src.length + 1))
-  .filter((file) => file !== DEFINITIONS);
+  // A test names what it refuses, forbidden values among them.
+  .filter((file) => file !== DEFINITIONS && !file.endsWith(".test.ts"));
 
 const ported = shell.filter((file) => !UNPORTED.includes(file));
 
@@ -81,8 +83,9 @@ test("the shell has files to check at all", () => {
 
 // The global stylesheets sit outside the component tree, so nothing else would
 // notice if this gate stopped reaching them.
-test("the gate reaches the global styles, and exempts only the roles", () => {
+test("the gate reaches the global styles and lib, and exempts only the roles", () => {
   expect(ported.filter((file) => file.startsWith("styles"))).not.toEqual([]);
+  expect(ported).toContain(join("lib", "motion.ts"));
   expect(ported).not.toContain(DEFINITIONS);
   expect(existsSync(join(src, DEFINITIONS))).toBe(true);
 });
@@ -112,6 +115,8 @@ test("the duration gate knows a declaration from a directive", () => {
     true,
   );
   expect(named("transition: opacity var(--duration-short)")).toBe(false);
+  expect(named("{ duration: 200, easing }")).toBe(true);
+  expect(named("{ duration: 0, easing }")).toBe(false);
   expect(named('transition:fade\n></div>\n<div class="row-start-2 h-9">')).toBe(
     false,
   );

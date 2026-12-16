@@ -187,12 +187,12 @@ been found.
 
 Depends on Phases 1–5, which touch some of the same files.
 
-- [ ] **The token gate's duration check skips `lib/`**: `tokens.test.ts` builds its file list
+- [x] **The token gate's duration check skips `lib/`**: `tokens.test.ts` builds its file list
       from `components/`, `routes/` and `styles/`. Add `lib/`, and fix what it then finds.
-- [ ] **Dead props:** `item/Row.svelte` `cached` and `foot`, and `queue/Queue.svelte` `beside`.
+- [x] **Dead props:** `item/Row.svelte` `cached` and `foot`, and `queue/Queue.svelte` `beside`.
       Remove each one that no caller passes (`Queue` is drawn bare in `routes/+page.svelte` and its
       fixture), along with the branches it guards. Check every caller first.
-- [ ] **Stale comments**, each checked against the code and fixed or removed:
+- [x] **Stale comments**, each checked against the code and fixed or removed:
   - `Rail.svelte`;
   - `Row.svelte:184`;
   - `Queue.svelte:428`;
@@ -208,8 +208,19 @@ Depends on Phases 1–5, which touch some of the same files.
 
   The audit names the files but not what each comment gets wrong. A comment that is accurate
   stays, with a line in the commit saying so.
-- [ ] Verify: `pnpm check` green
-- [ ] `git commit`
+
+  _Done 2026-12-16. Fixed: `Rail` (no box edges drawn; its dead `gap` prop went too), `Queue`
+  (the row does not draw the key commands), `TagSet` (a filtered tag is edged, not underlined;
+  the `+` is not the selected row's alone), `Gutter` (it draws nothing), `Stamp` (no gutter shows
+  a mark), `Storage` (the grid comment named columns it no longer has; a held measurement draws
+  the total before a walk lands), `Drained` (the pool counts the queue), `choose()` (it decides
+  Discard and Manual too), `PathLine` `refused()` (the route page opens offline), `ghostFor` and
+  `continuationOf` (remembered places are no longer listed), and the `esc` comment (going back
+  is the header's). Kept, accurate: `Row.svelte`'s editable-shape comment. Found and not removed:
+  `Row`'s `surface: "item"` is passed by no caller, and `continuing` in `lib/path-line.ts` is used
+  only by its tests._
+- [x] Verify: `pnpm check` green
+- [x] `git commit`
 
 ### Closing
 

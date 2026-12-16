@@ -279,9 +279,8 @@
 
   /**
    * A word and a mark, never a sentence. **`unreachable` here is the
-   * destination**, not the pool — the pool being out of reach is a different
-   * condition, and one in which the composer never opens, because the row's
-   * `route` is disabled. It is an ordinary state and not one of the three
+   * destination**, not the pool, whose being out of reach the shell says once,
+   * on its own line. It is an ordinary state and not one of the three
    * alarms: the line is still typed, the record is still made, and the delivery
    * is deferred, which is exactly what `best effort` says. The detail is kept
    * where a hover reaches it rather than spent on a line.

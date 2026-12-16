@@ -386,8 +386,8 @@ function absent(value: string, levels: readonly Level[]): boolean {
 /**
  * The greyed continuation after the caret: the best remembered place the line
  * is a prefix of, as the text still to come. A `gone` place is **never** it —
- * the ghost is the thing a person takes without reading, and a discrepancy has
- * to be looked at, so it stays in the list where `↑↓` reaches it deliberately.
+ * the ghost is the thing a person takes without reading, and a place no longer
+ * there has to be looked at before it is written again.
  */
 export function ghostFor(
   value: string,
@@ -397,11 +397,10 @@ export function ghostFor(
 }
 
 /**
- * The whole line `→` leaves behind. **Case-sensitively**, unlike the list
- * beneath it: the ghost is drawn as the text still to come, so a prefix that
- * only matches when case is ignored would draw `Projects/` over a `projects/`
- * that is what taking it would write. The list stays case-insensitive, where
- * `↑↓` reaches the place and replaces the line outright.
+ * The whole line `→` leaves behind. **Case-sensitively**: the ghost is drawn
+ * as the text still to come, so a prefix that only matches when case is
+ * ignored would draw `Projects/` over a `projects/` that is what taking it
+ * would write.
  */
 export function continuationOf(
   value: string,
