@@ -176,7 +176,6 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
         maintenance.sweepUnreferencedAssets(config, ports),
       reclaimUnnamedBlobs: (signal) =>
         maintenance.reclaimUnnamedBlobs(config, ports, signal),
-      measurePictures: (signal) => maintenance.measurePictures(ports, signal),
     },
 
     close: () => store.close(),

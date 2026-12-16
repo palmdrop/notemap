@@ -225,23 +225,6 @@ describe("a picture's dimensions", () => {
     const item = await p.items.get(captured.value.item.id);
     expect(item?.assets?.[0]?.dimensions).toEqual({ width: 640, height: 480 });
   });
-
-  it("are measured afterwards for a picture stored without them", async () => {
-    const { pool: p, store } = pool();
-    const measured = await upload(p, "photo.png", png(640, 480));
-    const { dimensions: _, ...unmeasured } = {
-      ...measured,
-      id: "stored-before" as AssetId,
-    };
-    await store.transaction((tx) => tx.insertAsset(unmeasured));
-
-    expect(await p.maintenance.measurePictures()).toBe(1);
-    expect((await p.assets.get(unmeasured.id))?.dimensions).toEqual({
-      width: 640,
-      height: 480,
-    });
-    expect(await p.maintenance.measurePictures()).toBe(0);
-  });
 });
 
 describe("the sweep", () => {

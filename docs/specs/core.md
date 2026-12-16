@@ -367,11 +367,8 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   read from them, a JPEG's EXIF orientation applied so they are the picture's as it is drawn;
   absent where the bytes could not say, and for a HEIC or an AVIF, whose turn is not read. They are
   not compared by the conflict check, since equal blobs agree on them, and an upload repeated for
-  an asset held without them measures it. They change nothing an item is: measuring touches no
-  item and logs no action, and the mirror's record leaves them out. `maintenance.measurePictures`
-  measures every picture held without them, a page at a time and each in a transaction of its
-  own, passing over one whose bytes cannot say or cannot be read rather than marking it; stopped,
-  it answers what it had measured.
+  an asset held without them measures it, and nothing else does. They change nothing an item is:
+  measuring touches no item and logs no action, and the mirror's record leaves them out.
 - **The sweep's grace window is configuration core is given**, beside the retry policy, and for
   the same reason: it is an operational knob, not a rule core invents. A sweep with no grace
   takes an asset whose capture is in flight, since "referenced" and "about to be referenced"

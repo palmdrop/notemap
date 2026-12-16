@@ -2,13 +2,7 @@ import { describe, expect, it, test } from "vitest";
 
 import { heic, jpeg, png } from "#testing/pictures";
 
-import {
-  HEAD_BYTES,
-  headOf,
-  isPicture,
-  keepingHead,
-  measure,
-} from "./pictures";
+import { HEAD_BYTES, isPicture, keepingHead, measure } from "./pictures";
 
 async function* chunked(
   bytes: Uint8Array,
@@ -72,18 +66,5 @@ describe("keeping a stream's head while it passes", () => {
     expect(await drained(kept.bytes)).toBe(whole.length);
     expect(kept.head().length).toBe(HEAD_BYTES);
     expect(measure(kept.head())).toEqual({ width: 10, height: 20 });
-  });
-
-  it("reads no further than the head", async () => {
-    let read = 0;
-    async function* counted(): AsyncIterable<Uint8Array> {
-      for await (const chunk of chunked(new Uint8Array(HEAD_BYTES * 4), 4093)) {
-        read += chunk.length;
-        yield chunk;
-      }
-    }
-
-    expect((await headOf(counted())).length).toBe(HEAD_BYTES);
-    expect(read).toBeLessThan(HEAD_BYTES + 4093);
   });
 });

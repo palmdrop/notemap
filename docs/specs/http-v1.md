@@ -432,7 +432,7 @@ carries no record times, so a decision taken back is not something it could reco
   pool from the bytes of an asset whose media type is `image/*`, a JPEG's EXIF orientation
   applied, so a reader can keep a picture's room before its bytes arrive. Absent where the bytes
   could not say, for a HEIC or an AVIF, whose turn the pool does not read, and on a picture stored
-  before the pool measured them until the host has.
+  before the pool measured them.
 
 ### The feed
 

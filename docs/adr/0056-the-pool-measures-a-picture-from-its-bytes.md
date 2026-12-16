@@ -3,6 +3,7 @@
 **Date**: 2026-10-08
 **Status**: Accepted. Adds to the asset [ADR 16](0016-the-asset-registry-is-pool-state.md) made pool
 state; [ADR 22](0022-the-uploader-mints-the-asset-id.md)'s conflict check is unchanged.
+Amended 2026-12-16: the host no longer measures held pictures as it starts (see [Amendment](#amendment-2026-12-16)).
 **Deciders**: palmdrop, with Claude
 
 ---
@@ -110,3 +111,13 @@ picture's proportions, and the shell's own bounds still decide how much room tha
 
 Revisit if a source arrives that the pool cannot read a size from but that knows one — a relay
 whose upstream says it — or if the 512 KiB head is seen to leave real photographs unmeasured.
+
+---
+
+## Amendment, 2026-12-16
+
+The host no longer measures the pictures held without dimensions as it starts. That pass was there
+to fill in the pictures stored before the pool measured on the way in, and the pool it was written
+for has none left. All that remained was a 512 KiB read, at every start, of each picture whose bytes
+cannot say, which the pass then asked again the next time. A picture held without dimensions now
+stays that way unless the same upload is repeated. It is still drawn, only without its room kept.

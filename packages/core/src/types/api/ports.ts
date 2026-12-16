@@ -404,15 +404,6 @@ export interface PoolReads {
   /** Resolves a reference. Inside a transaction this is what makes a capture's assets a precondition. */
   asset(id: AssetId): Promise<Asset | undefined>;
 
-  /**
-   * Pictures held without dimensions, in id order after `after`: stored before
-   * the pool measured them, or with bytes that could not say.
-   */
-  unmeasuredPictures(
-    after: AssetId | undefined,
-    limit: number,
-  ): Promise<readonly Asset[]>;
-
   /** The pool store owns the item-to-asset count, so only it can find these. */
   unreferencedAssets(
     olderThan: Timestamp,
