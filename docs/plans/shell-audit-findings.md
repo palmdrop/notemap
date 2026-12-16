@@ -16,8 +16,8 @@
 
 The findings came from the agent rewriting the shell's specs. Two of them, the Cancel fall-through
 and the manual command's `Done` label, belong to
-[shell-follows-the-settled-design](shell-follows-the-settled-design.md) (#161), and this plan
-assumes #161 has merged. Its changes to `Process.svelte`, `sending.svelte.ts`, `lib/refused.ts`
+[shell-follows-the-settled-design](done/shell-follows-the-settled-design.md) (#161), merged
+before this plan starts. Its changes to `Process.svelte`, `sending.svelte.ts`, `lib/refused.ts`
 and `lib/notices.svelte.ts` come first.
 
 Line numbers below are the audit's, from before #161. **Check each finding against the code before
@@ -27,7 +27,7 @@ acting on it.** A finding that no longer holds is ticked `[-]` with what was fou
 
 ## Tasks
 
-- [ ] Rebase onto `main` with #161 in it, or create branch `agent/shell-audit-findings` from it
+- [x] Branch `agent/shell-audit-findings`, on `main` with #161 in it _(2026-12-16)_
 
 ### Phase 1: what a row and a record say
 
@@ -120,8 +120,8 @@ Depends on nothing.
 
 ### Phase 5: editing an item while it is being routed
 
-Depends on nothing. Diagnose before fixing; the target behaviour needs the developer's
-confirmation (Unknowns).
+Depends on nothing. Diagnose before fixing. The target behaviour below was agreed with the
+developer on 2026-12-16.
 
 Reported by the developer, 2026-12-16: edit an item that is being routed and save, and you are
 sometimes returned to the old, unrevised item. Sometimes, once the route goes through, you are
@@ -204,9 +204,9 @@ Depends on Phases 1–5, which touch some of the same files.
 
 ## Unknowns
 
-- **Where an edit saved while routing should land** (Phase 5). Proposed above: the page follows
-  the words, to the revision when the pool made one, and says so on the line. Confirm with the
-  developer before implementing; the reproduction may show a different cause.
+- **Where an edit saved while routing should land** (Phase 5). Agreed: the page follows the
+  words, as Phase 5 says. If the reproduction shows a cause that makes that design wrong, raise it
+  rather than bend the design.
 - **The forwarding to the revision** (Phase 5). Not found by reading the code. If the
   reproduction cannot make it happen, stage the branch and ask the developer to show it.
 - **Edit on a refused capture** (Phase 3). Decided: `/capture`. If the capture page and the
