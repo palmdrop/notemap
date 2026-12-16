@@ -8,7 +8,7 @@ import type {
 
 export type OperationId = string;
 
-/** The whole mutation vocabulary a shell can queue for the pool. */
+/** The whole mutation vocabulary, routed or not. */
 export type Operation =
   | { readonly kind: "capture"; readonly envelope: CaptureEnvelope }
   | {

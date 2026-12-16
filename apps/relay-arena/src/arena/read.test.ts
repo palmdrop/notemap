@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { REQUEST_DEADLINE_MS, TRANSFER_DEADLINE_MS } from "@notemap/relay";
-import { deadlines, hanging } from "@notemap/relay/testing";
+import { REQUEST_DEADLINE_MS, TRANSFER_IDLE_MS } from "@notemap/relay";
+import {
+  cutBy,
+  deadlines,
+  drained,
+  hanging,
+  trickle,
+} from "@notemap/relay/testing";
 
 import type { Clock } from "./pace";
 import { arenaAt, ArenaRateLimited, ArenaRefused } from "./read";
@@ -326,8 +332,12 @@ describe("reading a channel from are.na", () => {
 });
 
 describe("are.na never answering", () => {
-  let timers: ReturnType<typeof deadlines>;
-  afterEach(() => timers.restore());
+  let timers: ReturnType<typeof deadlines> | undefined;
+  afterEach(() => {
+    timers?.restore();
+    timers = undefined;
+    vi.useRealTimers();
+  });
 
   const arena = () =>
     arenaAt({
@@ -338,19 +348,18 @@ describe("are.na never answering", () => {
     });
 
   it("gives up on a page once its deadline passes", async () => {
-    timers = deadlines();
+    const made = deadlines();
+    timers = made;
     const reading = all(arena().pages("a-channel"));
 
-    await vi.waitFor(() =>
-      expect(timers.asked()).toContain(REQUEST_DEADLINE_MS),
-    );
-    timers.lapse(REQUEST_DEADLINE_MS);
+    await vi.waitFor(() => expect(made.asked()).toContain(REQUEST_DEADLINE_MS));
+    made.lapse(REQUEST_DEADLINE_MS);
 
     await expect(reading).rejects.toMatchObject({ name: "TimeoutError" });
   });
 
-  it("gives a block's file the longer deadline", async () => {
-    timers = deadlines();
+  it("gives up on a file once its bytes stop for the idle length", async () => {
+    vi.useFakeTimers();
     const opening = arena().open(
       block(1, {
         type: "Image",
@@ -362,11 +371,39 @@ describe("are.na never answering", () => {
       }),
     );
 
-    await vi.waitFor(() =>
-      expect(timers.asked()).toEqual([TRANSFER_DEADLINE_MS]),
-    );
-    timers.lapse(TRANSFER_DEADLINE_MS);
+    const settled = opening.catch((cause: unknown) => cause);
 
-    await expect(opening).rejects.toMatchObject({ name: "TimeoutError" });
+    await vi.advanceTimersByTimeAsync(TRANSFER_IDLE_MS);
+
+    expect(await settled).toMatchObject({ name: "TimeoutError" });
+  });
+
+  it("keeps reading a file for as long as its bytes keep moving", async () => {
+    vi.useFakeTimers();
+    const slow = ((_input: string | URL | Request, init?: RequestInit) =>
+      Promise.resolve(
+        new Response(cutBy(init?.signal, trickle(4, TRANSFER_IDLE_MS - 1_000))),
+      )) as typeof globalThis.fetch;
+    const reading = arenaAt({
+      token: "t",
+      fetch: slow,
+      baseUrl: "https://x.example",
+      clock: still(),
+    })
+      .open(
+        block(1, {
+          type: "Image",
+          image: {
+            filename: "a.png",
+            content_type: "image/png",
+            src: "https://images.example.com/a.png",
+          },
+        }),
+      )
+      .then(drained);
+
+    await vi.advanceTimersByTimeAsync(5 * TRANSFER_IDLE_MS);
+
+    await expect(reading).resolves.toBe(4);
   });
 });

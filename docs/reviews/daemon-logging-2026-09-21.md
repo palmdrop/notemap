@@ -1,7 +1,7 @@
 # Review: Daemon logging
 
 **Date**: 2026-09-21
-**Status**: Open
+**Status**: Partially addressed
 **Scope**: `git diff main...HEAD` (PR #70, branch `agent/daemon-logging`)
 **Plan**: `docs/plans/done/daemon-logging.md`
 **Spec**: `docs/specs/core.md`, `docs/specs/http-v1.md`
@@ -160,9 +160,9 @@ has an answer on record.
 
 ## Resolution
 
-Partly addressed. The rest is not yet addressed.
+1, 3 and 4 are not yet addressed.
 
-- **Bug 2**, 2026-12-15 (branch `agent/audit-2026-12`). The daemon's observer already caught
+2. **Bug 2.** Addressed 2026-12-15 in #162. The daemon's observer already caught
   every throw when #70 merged, so the daemon could not die from one, but nothing tested it, and a
   throwing log also kept `heard` from running. The observer moved to
   `apps/daemon/src/log/observing.ts`: the log and the reaction are guarded apart, a reaction that

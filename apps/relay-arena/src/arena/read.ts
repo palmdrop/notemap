@@ -1,7 +1,8 @@
 import {
   deadline,
+  idleDeadline,
   REQUEST_DEADLINE_MS,
-  TRANSFER_DEADLINE_MS,
+  TRANSFER_IDLE_MS,
   type Bytes,
 } from "@notemap/relay";
 
@@ -116,9 +117,8 @@ export function arenaAt(target: ArenaTarget) {
         );
       }
 
-      const response = await send(link, {
-        signal: deadline(TRANSFER_DEADLINE_MS, signal),
-      });
+      const idle = idleDeadline(TRANSFER_IDLE_MS, signal);
+      const response = await send(link, { signal: idle.signal });
       if (!response.ok || response.body === null) {
         throw new ArenaRefused(
           response.status,
@@ -126,7 +126,7 @@ export function arenaAt(target: ArenaTarget) {
           response.body === null ? "no bytes" : "",
         );
       }
-      return response.body;
+      return idle.watched(response.body);
     },
   };
 }

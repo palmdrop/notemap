@@ -32,3 +32,53 @@ export function deadlines() {
     restore: () => spy.mockRestore(),
   };
 }
+
+/** `chunks` single bytes, each given `gapMs` after it is asked for. */
+export function trickle(
+  chunks: number,
+  gapMs: number,
+): ReadableStream<Uint8Array> {
+  let given = 0;
+  return new ReadableStream({
+    pull: (into) =>
+      new Promise((done) => {
+        setTimeout(() => {
+          if (given === chunks) into.close();
+          else into.enqueue(new Uint8Array([given++]));
+          done();
+        }, gapMs);
+      }),
+  });
+}
+
+/** Every byte of a stream, counted. */
+export async function drained(bytes: unknown): Promise<number> {
+  let read = 0;
+  for await (const chunk of bytes as ReadableStream<Uint8Array>) {
+    read += chunk.length;
+  }
+  return read;
+}
+
+/** A body cut off when its request's signal gives up, as a real one is. */
+export function cutBy(
+  signal: AbortSignal | null | undefined,
+  bytes: ReadableStream<Uint8Array>,
+): ReadableStream<Uint8Array> {
+  const reader = bytes.getReader();
+  let cut = false;
+  return new ReadableStream({
+    start: (into) => {
+      signal?.addEventListener("abort", () => {
+        cut = true;
+        into.error(signal.reason);
+      });
+    },
+    async pull(into) {
+      const { done, value } = await reader.read();
+      if (cut) return;
+      if (done) into.close();
+      else into.enqueue(value);
+    },
+  });
+}

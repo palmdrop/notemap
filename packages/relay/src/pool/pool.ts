@@ -1,8 +1,9 @@
 import type { Bytes, PoolTarget } from "../types";
 import {
   deadline,
+  idleDeadline,
   REQUEST_DEADLINE_MS,
-  TRANSFER_DEADLINE_MS,
+  TRANSFER_IDLE_MS,
 } from "../deadline";
 
 /** Enough of an `Item` to carry on with; the rest is the pool's business. */
@@ -90,6 +91,13 @@ export function notThisItem(cause: unknown): boolean {
 
 type ErrorBody = { readonly error?: { readonly code?: string } };
 
+/** An abort is the caller stopping, and stays itself. */
+function unreachable(route: string, cause: unknown): unknown {
+  return (cause as Error | undefined)?.name === "AbortError"
+    ? cause
+    : new PoolUnreachable(route, cause);
+}
+
 /**
  * `/v1` over plain `fetch`, and nothing else. A relay is not a
  * `@notemap/client`: a client holds an outbox and a cache, and the material a
@@ -116,15 +124,22 @@ export function poolAt(target: PoolTarget) {
         },
       });
     } catch (cause) {
-      // An abort is the caller stopping, and stays itself.
-      if ((cause as Error | undefined)?.name === "AbortError") throw cause;
-      throw new PoolUnreachable(route, cause);
+      throw unreachable(route, cause);
     }
 
     if (!accepted.includes(response.status)) {
       throw new PoolRefused(response.status, await codeOf(response), route);
     }
     return response;
+  }
+
+  /** A body that stops arriving is the pool's failure as much as a status that never came. */
+  async function answerOf<T>(route: string, response: Response): Promise<T> {
+    try {
+      return (await response.json()) as T;
+    } catch (cause) {
+      throw unreachable(route, cause);
+    }
   }
 
   async function codeOf(response: Response): Promise<string> {
@@ -149,7 +164,7 @@ export function poolAt(target: PoolTarget) {
 
       return response.status === 404
         ? undefined
-        : ((await response.json()) as Asset);
+        : await answerOf<Asset>(route, response);
     },
 
     /**
@@ -163,6 +178,7 @@ export function poolAt(target: PoolTarget) {
       signal?: AbortSignal,
     ): Promise<Asset> {
       const route = `/v1/assets/${encodeURIComponent(id)}`;
+      const idle = idleDeadline(TRANSFER_IDLE_MS, signal);
       const response = await request(
         route,
         {
@@ -171,16 +187,16 @@ export function poolAt(target: PoolTarget) {
             "content-type": attachment.mime || "application/octet-stream",
             "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(attachment.filename)}`,
           },
-          body: attachment.body,
+          body: idle.watched(attachment.body),
           // Node refuses a streamed body without it, and `RequestInit` has no
           // field for it — which is what the cast below is for.
           duplex: "half",
-          signal: deadline(TRANSFER_DEADLINE_MS, signal),
+          signal: idle.signal,
         } as RequestInit,
         [200, 201],
       );
 
-      return (await response.json()) as Asset;
+      return answerOf<Asset>(route, response);
     },
 
     async capture(
@@ -199,9 +215,10 @@ export function poolAt(target: PoolTarget) {
         [200, 201, 409],
       );
 
-      const body = (await response.json()) as
+      const body = await answerOf<
         | { kind: "captured" | "already-captured"; item: Item }
-        | { error: { code: string; existing?: string } };
+        | { error: { code: string; existing?: string } }
+      >(route, response);
 
       if ("error" in body) {
         const { code, existing } = body.error;
@@ -236,7 +253,7 @@ export function poolAt(target: PoolTarget) {
         [200],
       );
 
-      return (await response.json()) as EditAnswer;
+      return answerOf<EditAnswer>(route, response);
     },
   };
 }

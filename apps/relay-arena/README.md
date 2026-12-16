@@ -181,6 +181,11 @@ on. A channel are.na refused — most often one the token lost access to — end
 that channel's scan and lets the next one run; a failure that was the pool's, or
 are.na's rate limit, ends the whole poll.
 
+A request that has had no answer in 30 seconds is given up on, and so is a file
+whose bytes have stopped for a minute; a large file still arriving is never cut
+off. Given up on, a page of a channel ends that channel's scan, a block's file
+fails that block, and a request to the pool ends the whole poll.
+
 Whether it is running at all is read from the other end —
 `GET /v1/sources`, drawn in notemap's settings, says when each source last
 captured.

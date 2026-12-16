@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { REQUEST_DEADLINE_MS, TRANSFER_DEADLINE_MS } from "../deadline";
-import { deadlines, hanging } from "../testing";
+import { REQUEST_DEADLINE_MS, TRANSFER_IDLE_MS } from "../deadline";
+import { cutBy, deadlines, drained, hanging, trickle } from "../testing";
 import { notThisItem, poolAt, PoolRefused, PoolUnreachable } from "./pool";
 
 function reaching(send: typeof globalThis.fetch) {
@@ -47,20 +47,68 @@ describe("a pool that never says anything", () => {
     await expect(asking).rejects.toBeInstanceOf(PoolUnreachable);
   });
 
-  it("gives an upload the longer deadline bytes are given", async () => {
+  it("is unreachable when its answer stops arriving after the status", async () => {
     timers = deadlines();
+    const stalls = ((_input: string | URL | Request, init?: RequestInit) => {
+      const body = new ReadableStream<Uint8Array>({
+        start: (into) => {
+          init?.signal?.addEventListener("abort", () =>
+            into.error(init.signal?.reason),
+          );
+        },
+      });
+      return Promise.resolve(new Response(body, { status: 200 }));
+    }) as typeof globalThis.fetch;
+    const asking = reaching(stalls).asset("a-1");
+
+    await vi.waitFor(() =>
+      expect(timers.asked()).toContain(REQUEST_DEADLINE_MS),
+    );
+    timers.lapse(REQUEST_DEADLINE_MS);
+
+    await expect(asking).rejects.toBeInstanceOf(PoolUnreachable);
+  });
+});
+
+describe("an upload", () => {
+  afterEach(() => vi.useRealTimers());
+
+  /** A pool that reads the whole body before it answers, as the daemon does. */
+  const reading = (async (
+    _input: string | URL | Request,
+    init?: RequestInit,
+  ) => {
+    await drained(
+      cutBy(init?.signal, init?.body as ReadableStream<Uint8Array>),
+    );
+    return Response.json({ id: "a-1" });
+  }) as typeof globalThis.fetch;
+
+  it("goes on for as long as bytes keep moving", async () => {
+    vi.useFakeTimers();
+    const uploading = reaching(reading).upload("a-1", {
+      filename: "a.png",
+      mime: "image/png",
+      body: trickle(4, TRANSFER_IDLE_MS - 1_000),
+    });
+
+    await vi.advanceTimersByTimeAsync(5 * TRANSFER_IDLE_MS);
+
+    await expect(uploading).resolves.toEqual({ id: "a-1" });
+  });
+
+  it("is unreachable once bytes stop moving for the idle length", async () => {
+    vi.useFakeTimers();
     const uploading = reaching(hanging).upload("a-1", {
       filename: "a.png",
       mime: "image/png",
       body: new Blob(["x"]).stream(),
     });
+    const settled = uploading.catch((cause: unknown) => cause);
 
-    await vi.waitFor(() =>
-      expect(timers.asked()).toEqual([TRANSFER_DEADLINE_MS]),
-    );
-    timers.lapse(TRANSFER_DEADLINE_MS);
+    await vi.advanceTimersByTimeAsync(TRANSFER_IDLE_MS);
 
-    await expect(uploading).rejects.toBeInstanceOf(PoolUnreachable);
+    expect(await settled).toBeInstanceOf(PoolUnreachable);
   });
 });
 

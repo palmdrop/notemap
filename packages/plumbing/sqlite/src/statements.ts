@@ -16,10 +16,7 @@ export type Query<Row, Params extends readonly Bindable[] = Bindable[]> = {
   run(...params: Params): void;
 };
 
-/**
- * More than every fixed statement a store prepares, so those stay prepared;
- * the cap is for the text an `IN` list or a search's terms vary.
- */
+/** Bounds what is held, against statement text an `IN` list or a search's terms vary. */
 export const PREPARED_CAP = 256;
 
 /**
