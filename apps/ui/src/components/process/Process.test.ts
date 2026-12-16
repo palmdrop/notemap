@@ -270,9 +270,7 @@ const CREATE_OR_APPEND = {
 
 /** What the route settled on, drawn where the destination line was. */
 function settled(): HTMLElement {
-  const row = document.querySelector<HTMLElement>("[data-settled]");
-  if (row === null) throw new Error("nothing is settled");
-  return row;
+  return screen.getByRole("group", { name: "chosen" });
 }
 
 function aDestination(overrides: Record<string, unknown> = {}) {
@@ -4549,7 +4547,8 @@ test("says where the item has gone already, on one line under its stamp", async 
   const place = await screen.findByText("…/2026-09-13.md");
   const line = place.closest<HTMLElement>(".truncate");
   if (line === null) throw new Error("the place is not on the routing line");
-  expect(within(line).getByText("Vault")).toBeDefined();
+  // The destination is told from the place by weight, not by a mark between them.
+  expect(within(line).getByText("Vault").tagName).toBe("STRONG");
   expect(line.getAttribute("title")).toBe("journal/deep/2026-09-13.md");
 });
 

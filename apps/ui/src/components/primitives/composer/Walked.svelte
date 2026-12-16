@@ -59,9 +59,7 @@
   data-walk={on ? "on" : along ? "along" : undefined}
   data-held={held ? "" : undefined}
   style={indent === 0 ? undefined : `padding-left: ${indent * 1.1}rem`}
-  class="cursor-default {on || along ? 'font-semibold' : ''} {held
-    ? 'underline'
-    : ''}"
+  class="cursor-default data-held:underline data-walk:font-semibold"
   onmousedown={(event) => {
     event.preventDefault();
     if (disabled) return;

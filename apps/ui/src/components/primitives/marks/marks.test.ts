@@ -28,11 +28,11 @@ test("under a heading that says the day, draws the time alone and still names th
 test("draws the time plain on a row and on the index alike", () => {
   const at = new Date(2026, 8, 13, 7, 2).toISOString();
   render(Stamp, { at, dated: false });
-  expect(screen.getByText("07:02").hasAttribute("data-weight")).toBe(false);
+  expect(screen.getByText("07:02").hasAttribute("data-marking")).toBe(false);
   cleanup();
 
   render(Stamp, { at, dated: false, inline: true });
-  expect(screen.getByText("07:02").hasAttribute("data-weight")).toBe(false);
+  expect(screen.getByText("07:02").hasAttribute("data-marking")).toBe(false);
 });
 
 test("says the whole instant with the time alone drawn, where it is not a button", () => {

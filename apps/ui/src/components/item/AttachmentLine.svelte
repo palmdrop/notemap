@@ -29,13 +29,8 @@
 
 {#if whole}
   <div class="min-w-0">
-    <svelte:element
-      this={tag}
-      href={url}
-      {download}
-      class="font-semibold wrap-anywhere"
-    >
-      {named}
+    <svelte:element this={tag} href={url} {download} class="wrap-anywhere">
+      <strong class="font-semibold">{named}</strong>
     </svelte:element>
     {#if size !== undefined}
       <span class="whitespace-nowrap">{size}</span>
@@ -48,9 +43,11 @@
       href={url}
       {download}
       title={named}
-      class="flex min-w-0 font-semibold"
-      ><span class="truncate">{cut.head}</span><span
-        class="shrink-0 whitespace-pre">{cut.end}</span
+      class="flex min-w-0"
+      ><strong class="flex min-w-0 font-semibold"
+        ><span class="truncate">{cut.head}</span><span
+          class="shrink-0 whitespace-pre">{cut.end}</span
+        ></strong
       ></svelte:element
     >
     {#if size !== undefined}

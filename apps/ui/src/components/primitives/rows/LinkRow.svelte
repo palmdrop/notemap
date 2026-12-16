@@ -26,7 +26,7 @@
     label,
     lineDanger = false,
     path,
-    strong = false,
+    hit = false,
     why,
   }: {
     icon?: IconName;
@@ -52,14 +52,14 @@
      * cutting that place's folders, and the rest of it is kept whole.
      */
     path?: string;
-    /** The one a typed line has narrowed to. */
-    strong?: boolean;
+    /** The one the list points at: what a typed line narrowed to, or the answer already given. */
+    hit?: boolean;
     /** Why it cannot be taken, said in its line's place. */
     why?: string;
   } = $props();
 
   const look = $derived(
-    `grid min-h-bar w-full items-center gap-3 border-b border-rule px-gutter py-2.5 text-left no-underline active:bg-off-down disabled:text-muted ${
+    `group/link grid min-h-bar w-full items-center gap-3 border-b border-rule px-gutter py-2.5 text-left no-underline active:bg-off-down disabled:text-muted ${
       icon === undefined
         ? "grid-cols-[minmax(0,1fr)_auto]"
         : "grid-cols-[var(--spacing-icon)_minmax(0,1fr)_auto]"
@@ -80,9 +80,8 @@
   {/if}
   <span class="min-w-0">
     <span
-      class="flex flex-wrap items-center gap-2 wrap-anywhere {strong
-        ? 'font-semibold'
-        : ''} {danger && why === undefined
+      class="flex flex-wrap items-center gap-2 wrap-anywhere group-data-hit/link:font-semibold {danger &&
+      why === undefined
         ? 'text-danger'
         : muted
           ? 'text-muted'
@@ -128,7 +127,7 @@
   <a
     {href}
     aria-label={label}
-    data-hit={strong ? "" : undefined}
+    data-hit={hit ? "" : undefined}
     class="{look} text-ink">{@render inside()}</a
   >
 {:else}
@@ -138,7 +137,7 @@
     aria-label={label}
     title={why}
     {onclick}
-    data-hit={strong ? "" : undefined}
+    data-hit={hit ? "" : undefined}
     class={look}
   >
     {@render inside()}

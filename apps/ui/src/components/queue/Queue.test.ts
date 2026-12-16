@@ -2231,8 +2231,12 @@ test("while marking, a marked stamp is bold and every other is not", async () =>
   await screen.findByText("one");
   await fireEvent.click(stampOf("one"), { metaKey: true });
 
-  expect(stampOf("one").querySelector("[data-weight='bold']")).not.toBeNull();
-  expect(stampOf("two").querySelector("[data-weight='normal']")).not.toBeNull();
+  expect(
+    stampOf("one").querySelector("[data-marking='marked']"),
+  ).not.toBeNull();
+  expect(
+    stampOf("two").querySelector("[data-marking='unmarked']"),
+  ).not.toBeNull();
 });
 
 test("the cursor keeps its outline on a row it unmarks", async () => {

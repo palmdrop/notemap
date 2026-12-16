@@ -133,9 +133,10 @@ test("every face the page preloads is one the stylesheet declares, and is served
   const page = readFileSync(join(src, "app.html"), "utf8");
   const sheet = readFileSync(join(src, "styles", "tokens.css"), "utf8");
 
-  const preloaded = [
-    ...page.matchAll(/rel="preload"[^>]*?href="([^"]+\.woff2)"/gs),
-  ].map((match) => match[1]);
+  const preloaded = [...page.matchAll(/<link\b[^>]*>/gs)]
+    .map(([tag]) => tag)
+    .filter((tag) => /\brel="preload"/.test(tag) && /\bas="font"/.test(tag))
+    .map((tag) => /\bhref="([^"]+)"/.exec(tag)?.[1]);
   const declared = [...sheet.matchAll(/@font-face[^}]*url\("([^"]+)"\)/gs)].map(
     (match) => match[1],
   );

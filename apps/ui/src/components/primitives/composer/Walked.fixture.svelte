@@ -3,13 +3,15 @@
 
   let {
     on = false,
+    along = false,
     held = false,
     ontake,
   }: {
     on?: boolean;
+    along?: boolean;
     held?: boolean;
     ontake: () => void;
   } = $props();
 </script>
 
-<Walked {on} {held} {ontake}>a row</Walked>
+<Walked {on} {along} {held} {ontake}>a row</Walked>

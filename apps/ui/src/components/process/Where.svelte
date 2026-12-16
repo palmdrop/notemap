@@ -64,7 +64,7 @@
             label={one.name}
             line={whereOf(one)}
             why={choosing.unusable[one.id]}
-            strong={choosing.hit === one.id}
+            hit={choosing.hit === one.id}
             onclick={() => void choosing.take(one)}
           >
             {#snippet badge()}
@@ -82,7 +82,7 @@
             title={one.name}
             label={one.name}
             why={choosing.unusable[one.id]}
-            strong={choosing.hit === one.id}
+            hit={choosing.hit === one.id}
             onclick={() => void choosing.choose(one.id)}
           />
         {/each}
@@ -101,7 +101,7 @@
             danger={one.id === DISCARD}
             chevron={false}
             why={choosing.unusable[one.id]}
-            strong={choosing.hit === one.id}
+            hit={choosing.hit === one.id}
             onclick={() => void choosing.choose(one.id)}
           />
         {/each}
@@ -112,7 +112,8 @@
     {@const usedBefore = decision.usedBefore}
     <div
       in:slide
-      data-settled
+      role="group"
+      aria-label="chosen"
       class="grid min-h-bar grid-cols-[var(--spacing-icon)_minmax(0,1fr)_auto] items-center gap-3 border-b border-rule px-gutter py-2.5"
     >
       <Icon

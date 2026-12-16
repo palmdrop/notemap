@@ -48,7 +48,7 @@
   <ul class="mt-2">
     {#each files.slice(0, NAMED) as file, at (at)}
       <li class="flex justify-between gap-x-4">
-        <span class="min-w-0 truncate font-semibold">{file.name}</span>
+        <strong class="min-w-0 truncate font-semibold">{file.name}</strong>
         <span class="shrink-0">{sizeOf(file.size)}</span>
       </li>
     {/each}

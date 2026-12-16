@@ -39,6 +39,9 @@ test("draws a PDF as a line to download, not as a payload type nobody draws", ()
   });
   expect(link.getAttribute("href")).toContain("/v1/assets/asset-0/content");
   expect(link.getAttribute("download")).toBe("incandescent-alphabets.pdf");
+  expect(link.querySelector("strong")?.textContent).toBe(
+    "incandescent-alphabets.pdf",
+  );
   expect(screen.getByText("517 KB")).toBeDefined();
   expect(screen.queryByText("application/pdf")).toBeNull();
   expect(screen.queryByText("note")).toBeNull();
@@ -103,7 +106,9 @@ test("cuts a long name in the middle, keeping its end, and says it whole on hove
 
   const link = screen.getByRole("link", { name: long });
   expect(link.getAttribute("title")).toBe(long);
-  const [head, end] = [...link.children];
+  const name = link.querySelector("strong");
+  expect(name).not.toBeNull();
+  const [head, end] = [...(name?.children ?? [])];
   expect(head?.classList.contains("truncate")).toBe(true);
   expect(end?.textContent).toBe("ks-2016-.pdf");
   expect(end?.classList.contains("shrink-0")).toBe(true);
