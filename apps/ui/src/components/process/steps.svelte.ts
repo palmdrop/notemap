@@ -163,6 +163,44 @@ export class Steps {
     await this.goTo("place");
   }
 
+  /** The answer typed into the question on screen. */
+  readonly typedHere = $derived(
+    this.step?.startsWith("ask:") === true
+      ? (this.typedAnswer[this.step.slice(4)] ?? "").trim()
+      : "",
+  );
+
+  /** The step on screen holds a single choice, which a pick answers. */
+  readonly #single = $derived.by(() =>
+    this.step === "how"
+      ? this.#decision.howChoices === 1
+      : this.step === "place" && this.#decision.placePicked,
+  );
+
+  /**
+   * Whether the step on screen draws Next: where something is typed in it, or
+   * it holds more than one choice, or its one choice holds a value.
+   */
+  readonly offersNext = $derived.by(() => {
+    const step = this.step;
+    if (step === undefined || step === "where" || step === "check") {
+      return false;
+    }
+    if (step.startsWith("ask:")) return this.typedHere !== "";
+    if (step === "how") return !this.#single || this.#decision.howHolds;
+    return !this.#single || this.#decision.placeHolds;
+  });
+
+  /**
+   * A choice made on the step on screen. Pressed on a phone, on a step that
+   * held a single choice before it was made, it moves on.
+   */
+  pick(change: () => void, pressed = true): void {
+    const moves = this.onPhone && pressed && this.#single;
+    change();
+    if (moves) this.forward();
+  }
+
   /** An answer taken: on a phone it moves on, when wide it is picked and stays. */
   answer(field: string, value: string): void {
     this.#decision.give(field, value);

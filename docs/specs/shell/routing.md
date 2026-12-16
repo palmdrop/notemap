@@ -101,7 +101,13 @@ the steps. What the steps do is the same at every width.
 **The header** says which step of how many on a phone (`where  1 of 4`), with the item's time and
 first words under it. A template's questions are steps of their own (`question  2 of 3`), whose
 answers move on as they are tapped on a phone and are radio rows when wide, picked and stayed on; a
-typed answer has **Next**, and Next is otherwise only on how and place. **A picked template or
+typed answer has **Next**. **On a phone Next is on a step where something is typed, that holds more
+than one choice, or whose one choice holds a value**: a typed answer, the place line, a field typed
+in or browsed, a how step with more than one choice, a place step with more than one field, and a
+step of a single pick — a how step of one segmented row, a place step of one field drawn as rows —
+once it holds a value, its default or a pick. A single pick still moves on as it is pressed, though
+not as the arrows move it; a pick on a step that held more than one choice stays on the step, even
+where it leaves one. A place step with nothing to ask keeps Next, having nothing to pick. **A picked template or
 destination folds to one row** with its icon, its name, a line under it — `template: todo.md in
 Vault`, or `destination, 14 routed, last today`, read off the places the pool remembers for it — and
 **Change**, which gives the line and the bands back. **How** holds the output (Everything or
@@ -124,7 +130,16 @@ preview, **as it will be written**, with **Edit** under it for the words this ro
 row saying where the route stands (in its window with the seconds to cancel, sending, waiting for
 the destination, delivered, or rejected in the destination's words), and **and then**: Route it
 somewhere else too, Save this as a template (for a route made by hand), Open the item. When wide,
-the item's Discard and Manual go. The bar is **Cancel** while the window is open or the pool is retrying, and **Next item**.
+the item's Discard and Manual go. The bar is **Cancel** while the window is open or the pool is
+retrying, and **Next item**. **Cancel inside the window goes back into the steps**: it calls the
+route off and returns to the check holding the decision as it was sent, every fact as it stood, so
+it can be changed and routed again; `cancel` beside the item's line when wide does the same while the
+routed state stands. Once the window has closed and the pool is retrying, the decision has reached
+the pool and there is no step to go back to: Cancel calls the route off, and the routed state stays.
+**A route called off however it was** — here, on the status line, on the item's line, on another
+device — has its state row say `Routing cancelled` while the routed state stands. Only a route made on this page, its routed state still
+drawn, goes back into the steps; one made on the quick route or by a trigger tag is cancelled where
+it is said, and Route it somewhere else too lets go of the decision it sent.
 The steps are not entries in history, so back after routing leaves for where the route began. **×
 does the same**: it goes back to where the route began rather than pushing the queue, and Next item
 replaces the routed page in history; opened at its address, × replaces it with the queue. Nothing

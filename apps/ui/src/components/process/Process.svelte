@@ -186,13 +186,6 @@
       run: () => sending.walk(sending.around.next),
     },
   ]);
-
-  /** A typed answer to the question on screen, which Next takes as a tap would. */
-  const typedHere = $derived(
-    steps.step?.startsWith("ask:") === true
-      ? (steps.typedAnswer[steps.step.slice(4)] ?? "").trim()
-      : "",
-  );
 </script>
 
 {#if confirming}
@@ -250,7 +243,7 @@
           attachments={decision.attachments}
           ruled={decision.shownWords !== ""}
         />
-        <Unfurls text={decision.shownWords} />
+        <Unfurls text={decision.shownWords} linked />
       </div>
       <!-- Discard and Manual at the foot of the item, level with Route at
            the foot of the steps. -->
@@ -350,7 +343,7 @@
               command="route"
               onclick={() => void sending.send()}
             />
-          {:else if steps.step === "how" || steps.step === "place" || typedHere !== ""}
+          {:else if steps.offersNext}
             <BarAction
               icon="next"
               label="Next"
@@ -359,7 +352,7 @@
               onclick={() => {
                 const step = steps.step;
                 if (step?.startsWith("ask:") === true) {
-                  steps.answer(step.slice(4), typedHere);
+                  steps.answer(step.slice(4), steps.typedHere);
                   return;
                 }
                 steps.forward();

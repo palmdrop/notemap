@@ -34,6 +34,8 @@ export type Notice = {
   readonly alarm?: boolean;
   /** False where what went wrong is counted where it is held, rather than here. */
   readonly counted?: boolean;
+  /** False where it is said on the line as it passes, and the panel does not read it back. */
+  readonly kept?: boolean;
   /** Where to go and look. */
   readonly href?: string;
   readonly offer?: Offer;
@@ -200,10 +202,12 @@ export const notices = {
     const superseded = restated
       ? replaced.filter((one) => one.alarm === true).map((one) => one.id)
       : [];
-    past = [
-      ...past.filter((one) => !superseded.includes(one.id)),
-      raised,
-    ].slice(-KEPT);
+    if (notice.kept !== false) {
+      past = [
+        ...past.filter((one) => !superseded.includes(one.id)),
+        raised,
+      ].slice(-KEPT);
+    }
 
     if (notice.alarm === true && notice.counted !== false && !restated) {
       unseen += 1;

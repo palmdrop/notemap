@@ -22,7 +22,7 @@ import { notices } from "$lib/notices.svelte";
 import { quick } from "$lib/quicking.svelte";
 import { arriving } from "$lib/arrival";
 import { NO_MORE_OFFLINE } from "$lib/said";
-import { drag, keyboard, online, viewport } from "$testing/dom";
+import { clipboard, drag, keyboard, online, viewport } from "$testing/dom";
 import { SLOP } from "$lib/swipe";
 import { registering, said } from "$testing/highlights";
 import { remember } from "$lib/order";
@@ -3664,13 +3664,7 @@ test("when wide a hovered row offers Manual and Discard beside Route, selected o
 
 test("when wide a hovered row offers Copy, which takes its words", async () => {
   const writeText = vi.fn(() => Promise.resolve());
-  Object.defineProperty(navigator, "clipboard", {
-    configurable: true,
-    value: { writeText },
-  });
-  onTestFinished(() => {
-    Reflect.deleteProperty(navigator, "clipboard");
-  });
+  clipboard(writeText);
   pool(queued("one"));
   render(Listed);
   const row = (await screen.findByText("one")).closest(

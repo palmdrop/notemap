@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, vi } from "vitest";
+import { afterEach, beforeEach, onTestFinished, vi } from "vitest";
 import { cleanup, createEvent, fireEvent } from "@testing-library/svelte";
 import { arriving } from "$lib/arrival";
 import { forgetEverything } from "$lib/candidate-cache";
@@ -77,6 +77,23 @@ function stubDialogs(): void {
 }
 
 stubDialogs();
+
+/**
+ * What the browser hands a secure context, which jsdom has none of, for one
+ * test. Hands back the writer, to be asked what it was given.
+ */
+export function clipboard(
+  writeText: (text: string) => Promise<void> = vi.fn(() => Promise.resolve()),
+): typeof writeText {
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText },
+  });
+  onTestFinished(() => {
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
+  return writeText;
+}
 
 /** Nothing is ever laid out here, so nothing ever resizes either. */
 function stubResizing(): void {

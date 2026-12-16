@@ -4,6 +4,7 @@ import type { Ending } from "./batching";
 import type { Firing } from "./firings.svelte";
 import type { Raised } from "./notices.svelte";
 import { cancelledKey, keyFor, reinstatedKey, withdrawnKey } from "./routing";
+import { MANUAL_UNDONE } from "./said";
 
 /**
  * The kinds worth saying to somebody who did not ask. Everything else the log
@@ -268,7 +269,7 @@ export function noticeOf(
     return {
       what:
         stringAt(detail, "target") === "user"
-          ? "manual mark undone"
+          ? MANUAL_UNDONE
           : "routing cancelled",
       ...(gave === undefined ? {} : { why: `${gave} taken back` }),
       ...where,

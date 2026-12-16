@@ -5,6 +5,7 @@ import { json, refusal, routeOf } from "@notemap/client/testing";
 
 import { online } from "$testing/dom";
 import { asked, client, pool, sentUrls } from "$testing/pool";
+import Unfurl from "./Unfurl.svelte";
 import Unfurls from "./Unfurls.svelte";
 
 type Answer = Response | Promise<Response>;
@@ -58,6 +59,30 @@ test("draws what a link points at", async () => {
   const image = block("A post").querySelector("img");
   expect(image?.getAttribute("src")).toBe("https://img.example/a.png");
   expect(image?.getAttribute("referrerpolicy")).toBe("no-referrer");
+});
+
+test("a linked preview follows only an http or https address", async () => {
+  await serving(true, {
+    "ftp://a.example/post": () =>
+      json(200, {
+        url: "ftp://a.example/post",
+        reached: true,
+        title: "A file",
+      }),
+    "https://a.example/post": () =>
+      json(200, {
+        url: "https://a.example/post",
+        reached: true,
+        title: "A post",
+      }),
+  });
+
+  render(Unfurl, { url: "https://a.example/post", linked: true });
+  render(Unfurl, { url: "ftp://a.example/post", linked: true });
+
+  const followed = (await screen.findByText("A post")).closest("a");
+  expect(followed?.getAttribute("href")).toBe("https://a.example/post");
+  expect((await screen.findByText("A file")).closest("a")).toBeNull();
 });
 
 const folded = () =>

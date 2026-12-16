@@ -661,6 +661,29 @@ test("draws a cancelled delivery as called off, with nothing to take back", asyn
   expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
 });
+test("draws a manual mark as manual, and its cancellation as manual mark undone", async () => {
+  pool(
+    held([
+      anAction("one", {
+        kind: "routed",
+        detail: { record: "rec", target: "user" },
+      }),
+      anAction("two", {
+        kind: "delivery-cancelled",
+        detail: { record: "rec", target: "user" },
+      }),
+    ]),
+  );
+  render(Log);
+  reading();
+
+  expect(await screen.findByText("manual")).toBeDefined();
+  expect(screen.getAllByText("manual mark undone")).toHaveLength(1);
+  expect(screen.queryByText("delivery cancelled")).toBeNull();
+  expect(screen.queryByText("done")).toBeNull();
+  expect(screen.queryByText("undone")).toBeNull();
+});
+
 test("heads each day with how many it holds, and opens no gap under the band", async () => {
   pool(
     held([

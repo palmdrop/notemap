@@ -855,6 +855,87 @@ test("draws the words without a time column, and the tags after them, each with 
       Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
 });
+test("draws its tags above its first record line, as a row does", async () => {
+  const at = new Date(2026, 7, 19, 9, 30).toISOString();
+  pool((request) => {
+    switch (routeOf(request)) {
+      case "GET /v1/items/routed":
+        return json(
+          200,
+          anItem("routed", {
+            ...ROUTED,
+            tags: [{ name: "design", by: { kind: "person" }, addedAt: at }],
+          }),
+        );
+      case "GET /v1/items/routed/routing":
+        return json(200, { values: [RECORD] });
+      default:
+        return json(200, { values: [] });
+    }
+  });
+
+  render(Item, { id: "routed" });
+  const box = await screen.findByRole("list", { name: "Routing records" });
+
+  const tag = screen.getByRole("button", { name: "remove design" });
+  expect(
+    tag.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
+
+/** A pool that unfurls, holding one capture that names a link, on the queue and on its own. */
+async function linking() {
+  const linked = saying("linked", "read https://a.example/post");
+  pool((request) => {
+    switch (routeOf(request)) {
+      case "GET /v1/settings":
+        return json(200, { values: [{ name: "unfurl", value: true }] });
+      case "GET /v1/unfurl":
+        return json(200, {
+          url: "https://a.example/post",
+          reached: true,
+          title: "A post",
+        });
+      case "GET /v1/queue":
+        return json(200, { values: [linked] });
+      default:
+        return holding(linked)(request);
+    }
+  });
+  await client.settings.load();
+}
+
+test("its link preview is a link, opening the page apart from the app", async () => {
+  await linking();
+
+  render(Item, { id: "linked" });
+
+  const preview = (await screen.findByText("A post")).closest("a");
+  expect(preview?.getAttribute("href")).toBe("https://a.example/post");
+  expect(preview?.getAttribute("target")).toBe("_blank");
+  expect(preview?.getAttribute("rel")).toBe("noreferrer");
+});
+
+test("a double tap on its link preview is the link's, and edits nothing", async () => {
+  viewport(390);
+  await linking();
+
+  render(Item, { id: "linked" });
+  const preview = await screen.findByText("A post");
+  await fireEvent.dblClick(preview);
+
+  expect(screen.queryByRole("textbox")).toBeNull();
+  viewport(1024);
+});
+
+test("a row's link preview is not a link", async () => {
+  await linking();
+
+  render(Queue);
+
+  expect((await screen.findByText("A post")).closest("a")).toBeNull();
+});
+
 test("a routed item offers Route again, and a discarded one says so with Undiscard", async () => {
   pool(routed([RECORD]));
   const first = render(Item, { id: "routed" });

@@ -15,12 +15,12 @@ import { cancelRouting, routeHere } from "$lib/firing";
 import { firings, left, offerOf, phaseOf } from "$lib/firings.svelte";
 import { notices } from "$lib/notices.svelte";
 import { recordsOf } from "$lib/records.svelte";
-import { keyFor } from "$lib/routing";
+import { cancelledKey, keyFor } from "$lib/routing";
 import { templatable } from "$lib/template-draft";
 import { trail } from "$lib/trail.svelte";
 import type { Fact } from "$lib/vocabulary";
 
-import type { Decision } from "./decision.svelte";
+import type { Decision, Sent } from "./decision.svelte";
 import type { Steps } from "./steps.svelte";
 
 /** The route just made, drawn in the check's place until the next decision. */
@@ -28,6 +28,8 @@ export type Routed = {
   readonly record: RoutedRecord;
   readonly to: string;
   readonly facts: readonly Fact[];
+  /** The decision as it was sent, which Cancel inside the window gives back to the steps. */
+  readonly sent: Sent;
 };
 
 /**
@@ -113,9 +115,26 @@ export class Sending {
     return landed || offer === undefined ? undefined : { record, offer };
   });
 
+  /**
+   * Inside its window, a route this page still holds the decision of goes
+   * back into the steps, at the check, to be changed and routed again. Once
+   * the pool is retrying, the decision has reached it and there is no step to
+   * go back to.
+   */
   async takeBack(record: RoutedRecord): Promise<void> {
-    await cancelRouting(record.id, record.item);
+    const flying = firings.open.find((one) => one.record === record.id);
+    const inWindow =
+      flying !== undefined && phaseOf(flying, firings.now) === "window";
+    const cancelled = await cancelRouting(record.id, record.item);
     this.records.reread();
+
+    const routed = this.routed;
+    if (!cancelled || !inWindow || routed?.record.id !== record.id) return;
+    this.#decision.restore(routed.sent);
+    this.routed = undefined;
+    const steps = this.#steps;
+    steps.at = steps.names.indexOf("check");
+    await steps.goTo("check");
   }
 
   /** Where the route just made stands: in its window, sent, landed, or turned down. */
@@ -131,6 +150,9 @@ export class Sending {
     );
     if (turned !== undefined) {
       return { tone: "danger" as const, said: turned.what };
+    }
+    if (notices.said(cancelledKey(record.id))) {
+      return { tone: "plain" as const, said: "Routing cancelled" };
     }
     const flying = firings.open.find((one) => one.record === record.id);
     if (flying === undefined) {
@@ -178,6 +200,7 @@ export class Sending {
         record,
         to: nameOf(chosen),
         facts: this.#steps.facts.map(({ label, value }) => ({ label, value })),
+        sent: decision.hold(),
       };
       // The surface stays, cleared: an item may go to more than one place,
       // and Next item is what moves on.

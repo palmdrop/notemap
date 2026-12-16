@@ -22,6 +22,7 @@ import { placeNamed, readingOf } from "$lib/routing";
 import {
   effectiveOf,
   fieldsOf,
+  impliedOf,
   offered,
   presetsFrom,
   valuesFrom,
@@ -35,6 +36,34 @@ const CREATE_OR_APPEND = "create-or-append";
 export const LINE_FIELD = "path";
 /** Where a folder mode is carried, which core writes and no adapter names. */
 const FOLDER_MODE = "folder";
+
+/** What a decision holds, as `Decision.hold` makes it and `restore` gives it back. */
+export type Sent = {
+  readonly applied: RoutingTemplate | undefined;
+  readonly resolved: ResolvedRoutingTemplate | undefined;
+  readonly chosen: string | undefined;
+  readonly described: DestinationDescription | undefined;
+  readonly capability: string | undefined;
+  readonly args: Readonly<Record<string, string>>;
+  readonly places: readonly RememberedPlace[];
+  readonly forecast: "create" | "append" | undefined;
+  readonly placing: boolean;
+  readonly before:
+    { capability: string; args: Record<string, string> } | undefined;
+};
+
+const NOTHING: Sent = {
+  applied: undefined,
+  resolved: undefined,
+  chosen: undefined,
+  described: undefined,
+  capability: undefined,
+  args: {},
+  places: [],
+  forecast: undefined,
+  placing: true,
+  before: undefined,
+};
 
 /**
  * A route being decided on the route page: where it goes, by which template
@@ -304,6 +333,29 @@ export class Decision {
       (this.offersOutput || this.chooses || this.howFields.length > 0),
   );
 
+  readonly howChoices = $derived(
+    (this.offersOutput ? 1 : 0) +
+      (this.chooses ? 1 : 0) +
+      this.howFields.length,
+  );
+
+  /** A choice drawn as a row or rows holds a value: one given, or what it comes out as. */
+  #holds(field: Field | undefined): boolean {
+    return (
+      field !== undefined &&
+      ((this.args[field.name] ?? "") !== "" ||
+        impliedOf(field, this.inherited) !== undefined)
+    );
+  }
+
+  /** The how step's one choice holds a value. */
+  readonly howHolds = $derived(
+    this.offersOutput ||
+      (this.chooses
+        ? this.capability !== undefined
+        : this.#holds(this.howFields[0])),
+  );
+
   /** A template's place stands until it is changed for one route. */
   readonly templated = $derived(this.applied !== undefined && !this.placing);
 
@@ -355,6 +407,20 @@ export class Decision {
       (one) => !this.isHow(one) && !OWN_ARGUMENTS.includes(one.name),
     ),
   );
+
+  /**
+   * The place step holds one choice, drawn as rows to pick from: no line, no
+   * browser and no field to type in.
+   */
+  readonly placePicked = $derived(
+    !this.lined &&
+      this.placeFields.length === 1 &&
+      this.placeFields[0]?.options !== undefined &&
+      !this.placeFields[0].listable,
+  );
+
+  /** The place step's one field holds a value. */
+  readonly placeHolds = $derived(this.#holds(this.placeFields[0]));
 
   /** Whether every argument the capability requires has a value: what a preview waits for. */
   readonly settledArguments = $derived(
@@ -489,19 +555,39 @@ export class Decision {
     this.placing = true;
   }
 
+  /** The decision as it stands, for `restore` to give back. */
+  hold(): Sent {
+    return {
+      applied: this.applied,
+      resolved: this.resolved,
+      chosen: this.chosen,
+      described: this.described,
+      capability: this.capability,
+      args: $state.snapshot(this.args),
+      places: this.places,
+      forecast: this.forecast,
+      placing: this.placing,
+      before: $state.snapshot(this.before),
+    };
+  }
+
+  restore(sent: Sent): void {
+    this.applied = sent.applied;
+    this.resolved = sent.resolved;
+    this.chosen = sent.chosen;
+    this.described = sent.described;
+    this.capability = sent.capability;
+    this.args = { ...sent.args };
+    this.places = sent.places;
+    this.forecast = sent.forecast;
+    this.placing = sent.placing;
+    this.before = sent.before;
+    this.said = "";
+  }
+
   /** Nothing chosen, nothing applied: the decision as the surface opened it. */
   release(): void {
-    this.applied = undefined;
-    this.resolved = undefined;
-    this.chosen = undefined;
-    this.described = undefined;
-    this.capability = undefined;
-    this.args = {};
-    this.said = "";
-    this.places = [];
-    this.forecast = undefined;
-    this.placing = true;
-    this.before = undefined;
+    this.restore(NOTHING);
   }
 
   /**

@@ -16,7 +16,8 @@
     disabled?: boolean;
     /** Takes no press, drawn as it is: a hold too short to be worth a flash of grey. */
     held?: boolean;
-    onchoose: (value: T) => void;
+    /** `keys` where the arrows moved the choice, `press` where it was pressed. */
+    onchoose: (value: T, by: "press" | "keys") => void;
   } = $props();
 
   let group = $state<HTMLElement | undefined>(undefined);
@@ -60,7 +61,7 @@
     const next =
       options[(Math.max(at, 0) + step + options.length) % options.length];
     if (next === undefined) return;
-    onchoose(next.value);
+    onchoose(next.value, "keys");
     parts[next.value]?.focus();
   }
 
@@ -103,7 +104,7 @@
         {disabled}
         aria-disabled={held || undefined}
         onclick={() => {
-          if (!on && !held) onchoose(one.value);
+          if (!on && !held) onchoose(one.value, "press");
         }}
         bind:this={parts[one.value]}
         class="relative min-h-11 rounded-[calc(var(--radius-control)-0.1875rem)] px-3.5 whitespace-nowrap wide:min-h-9 {on

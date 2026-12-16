@@ -88,5 +88,6 @@ Settled with the developer while the specs were rewritten against the built shel
 
 - **Appearance keeps the theme and the hand.** The hand is the side a phone's + stands on, and the
   side the queue's swipe shelf opens from; it is a setting of the device, like the theme.
-- **In a row's body the tags come before the record lines**: the capture, then the tags, then what
-  became of it. The item page reads the same way, so a row and its item are read in one order.
+- **In a row's body the tags come before the record lines.** Under the capture, in order: a route
+  in its window, a delivery turned down after its window, a word for a state no record line says,
+  the tags, then the record lines. The item page draws its tags before its record lines too.

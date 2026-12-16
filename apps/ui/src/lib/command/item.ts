@@ -39,7 +39,7 @@ export async function copy(item: Item): Promise<void> {
   const about = aboutItem(item);
   try {
     await navigator.clipboard.writeText(client.says(item));
-    notices.raise({ what: "copied", about });
+    notices.raise({ what: "copied", about, kept: false });
   } catch (error) {
     notices.raise({ what: saidBy(error), about, alarm: true });
   }
@@ -84,7 +84,7 @@ export function commandsFor(item: Item, at: Surroundings): readonly Command[] {
     },
     {
       id: MANUAL,
-      label: "Done",
+      label: "Manual",
       refusal: refusalFor(MANUAL, item, offline),
       run: () => void manual(item),
     },

@@ -165,6 +165,16 @@ test("the history keeps what has gone, and says which is still live", () => {
   ]);
 });
 
+test("a notice that is not kept is said on the line and never read back", () => {
+  notices.raise({ what: "copied", kept: false });
+  expect(notices.latest?.what).toBe("copied");
+  expect(notices.history).toEqual([]);
+
+  vi.advanceTimersByTime(4_000);
+  expect(notices.shown).toHaveLength(0);
+  expect(notices.history).toEqual([]);
+});
+
 test("the history keeps both sides of a notice that took another's place", () => {
   notices.raise({ what: "retrying", only: "record" });
   notices.raise({ what: "routing failed", alarm: true, only: "record" });

@@ -104,7 +104,7 @@ export async function copyRefused(held: RefusedCapture): Promise<void> {
   if (!copyable()) return;
   try {
     await navigator.clipboard.writeText(wordsOf(held));
-    notices.raise({ what: "copied" });
+    notices.raise({ what: "copied", kept: false });
   } catch {
     notices.raise({ what: "could not copy", alarm: true });
   }

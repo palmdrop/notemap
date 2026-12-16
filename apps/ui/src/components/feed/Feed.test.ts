@@ -12,7 +12,7 @@ import { tick } from "svelte";
 import { anItem, json, routeOf } from "@notemap/client/testing";
 
 import { asked, client, pool, sentUrls } from "$testing/pool";
-import { keyboard, online, viewport } from "$testing/dom";
+import { clipboard, keyboard, online, viewport } from "$testing/dom";
 import { remember, rememberKey } from "$lib/order";
 import { remember as rememberView } from "$lib/view";
 import { NO_MORE_OFFLINE, NOTHING_CAPTURED } from "$lib/said";
@@ -989,13 +989,7 @@ test("on a phone a feed's index line swipes left to the route, and right onto no
 
 test("when wide a hovered row offers Copy, and nothing else beside its words", async () => {
   const writeText = vi.fn(() => Promise.resolve());
-  Object.defineProperty(navigator, "clipboard", {
-    configurable: true,
-    value: { writeText },
-  });
-  onTestFinished(() => {
-    Reflect.deleteProperty(navigator, "clipboard");
-  });
+  clipboard(writeText);
   pool(held(anItem("one")));
   render(Feed);
   const row = (await screen.findByText("one")).closest(
@@ -1013,13 +1007,7 @@ test("when wide a hovered row offers Copy, and nothing else beside its words", a
 });
 
 test("when wide a feed row with no words to copy still holds the column Copy stands in", async () => {
-  Object.defineProperty(navigator, "clipboard", {
-    configurable: true,
-    value: { writeText: vi.fn(() => Promise.resolve()) },
-  });
-  onTestFinished(() => {
-    Reflect.deleteProperty(navigator, "clipboard");
-  });
+  clipboard();
   const wordless = anItem("bare", {
     payload: { type: "note", content: { text: "" }, metadata: {}, assets: [] },
   });
@@ -1034,13 +1022,7 @@ test("when wide a feed row with no words to copy still holds the column Copy sta
 });
 
 test("a feed row open for editing offers no Copy, whose words would be the saved ones", async () => {
-  Object.defineProperty(navigator, "clipboard", {
-    configurable: true,
-    value: { writeText: vi.fn(() => Promise.resolve()) },
-  });
-  onTestFinished(() => {
-    Reflect.deleteProperty(navigator, "clipboard");
-  });
+  clipboard();
   pool(held(anItem("one")));
   render(Feed);
   const row = (await screen.findByText("one")).closest(

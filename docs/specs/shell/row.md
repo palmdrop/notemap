@@ -25,11 +25,17 @@ description and its site, its picture beside them where it offers one. A picture
 not drained draws the bytes the client is holding, so the row looks the same before the upload as
 after it. A capture with nothing this shell knows how to draw names its payload type.
 
-**Under the capture, in the body**, are what became of the item and what it carries: on the queue, a route
-in its window, in a box of the box grey — a spinner, `Routing by **Todo**, list Next`, the seconds left and
-**Cancel** ([The quick route](routing.md#the-quick-route)); a word for a state no record line says;
-the tags; and the record lines, each with the route icon and the end of the path it went to.
-**The waiting dot** sits in the row's corner while something about the item is waiting to send.
+**Under the capture, in the body**, are what the item carries and what became of it, in one order:
+on the queue, a route in its window, in a box of the box grey — a spinner, `Routing by **Todo**, list
+Next`, the seconds left and **Cancel** ([The quick route](routing.md#the-quick-route)); a delivery
+turned down after its window, in red; a word for a state no record line says; the tags; and the
+record lines, each with the route icon and the end of the path it went to. **The tags come before
+the record lines**, on the item as on a row
+([An item has an address](#an-item-has-an-address)); the item draws no rejected line or state word
+in its body, its state being the box over its bar, and says a route in its window on that route's
+record line, a box of the box grey standing in where the records box is until the record has been
+read. **The waiting dot** sits in the row's corner while something about the item is waiting
+to send.
 
 **A delivery turned down after its window is said on the queue row it came back to**, in red under
 the route icon: `Rejected by **Vault**: taken.md is already there`, or `Not delivered to **Vault**`
@@ -351,8 +357,9 @@ place of its own: it is one entity rather than a list with an end to start from.
 
 **The item is drawn as a view of its own**, not as a selected row, and **reads as a row reads**:
 no time column; its words whole, never clamped, and a step larger (`text-read`), with its pictures,
-files and link blocks as a row draws them; then where it went; then its tags, each with its `×`,
-and `+ tag` while it is not discarded. **Where it went is a box of rows**, one per routing record,
+files and link blocks as a row draws them; then its tags, each with its `×`, and `+ tag` while it
+is not discarded; then where it went, under the tags as on a row. **Where it went is a box of
+rows**, one per routing record,
 each the route icon (the check icon for a mark by hand), the destination (or `Manual`), the end of
 its place (or the note the person wrote), and a chevron, opening the record's page. **A route in its
 window is said on its record's line** — a spinner in place of the icon, the seconds left and

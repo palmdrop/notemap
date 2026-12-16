@@ -8,6 +8,7 @@
   import { revealed, slide } from "$lib/motion";
 
   import { client } from "$lib/client";
+  import { followable } from "$lib/link";
   import { unfurled, unfurledNow, type Answered } from "$lib/unfurls";
 
   /**
@@ -17,7 +18,9 @@
    * folds away rather than holding four lines to say so: the link is still in
    * the capture above.
    */
-  let { url }: { url: string } = $props();
+  let { url, linked = false }: { url: string; linked?: boolean } = $props();
+
+  const href = $derived(linked ? followable(url) : undefined);
 
   type Drawn =
     | { readonly kind: "asking" }
@@ -77,10 +80,12 @@
      is drawn: the square is always there, and the words have four lines' room
      in the block's own size, never the larger one of the item it sits in. -->
 {#if drawn.kind !== "nothing"}
-  <!-- Not a link: the address in the words is, and a press on the row opens
-       the item, as a press anywhere on it does. -->
   <div class="pt-2" out:slide={{ fade: true }}>
-    <div
+    <svelte:element
+      this={href === undefined ? "div" : "a"}
+      {href}
+      target={href === undefined ? undefined : "_blank"}
+      rel={href === undefined ? undefined : "noreferrer"}
       data-unfurl={drawn.kind}
       class="flex max-w-prose gap-3 overflow-hidden rounded-control border border-tag-line bg-tag px-3 py-2.5 text-body"
     >
@@ -121,6 +126,6 @@
           <Asking />
         {/if}
       </div>
-    </div>
+    </svelte:element>
   </div>
 {/if}

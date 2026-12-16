@@ -18,6 +18,7 @@ import {
 
 import { keyboard, online, viewport } from "$testing/dom";
 import { asked, client, pool, sent } from "$testing/pool";
+import { cancelRouting } from "$lib/firing";
 import { firings } from "$lib/firings.svelte";
 import { notices } from "$lib/notices.svelte";
 import { NO_PREVIEW_OFFERED } from "$lib/said";
@@ -2375,6 +2376,215 @@ function routedPending(after: number) {
   });
 }
 
+/** A pending record the shell routed, by hand or by a template, which the pool cancels when asked. */
+function routingToDrafts() {
+  let cancelled = false;
+  const record = {
+    id: "u",
+    item: "one",
+    at: "2026-09-03T10:00:00.000Z",
+    until: new Date(Date.now() + 60_000).toISOString(),
+    state: "pending",
+    target: {
+      kind: "destination",
+      destination: VAULT,
+      capability: "create",
+      arguments: { directory: "drafts" },
+    },
+  };
+  return pool((request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/destinations") {
+      return json(200, { values: [aDestination()] });
+    }
+    if (route === "GET /v1/templates") {
+      return json(200, { values: [RESEARCH] });
+    }
+    if (route === "GET /v1/items/one/route/resolve") {
+      return json(200, {
+        destination: VAULT,
+        capability: "create",
+        arguments: { directory: "research/2026-09-04" },
+      });
+    }
+    if (route.endsWith("/description")) {
+      return json(200, { kind: "described", capabilities: [CREATE] });
+    }
+    if (route === "GET /v1/items/one") return json(200, aCapture());
+    if (route === "POST /v1/items/one/route") return json(200, record);
+    if (route === "GET /v1/items/one/routing") {
+      return json(200, { values: cancelled ? [] : [record] });
+    }
+    if (route === "POST /v1/routing/u/cancel") {
+      cancelled = true;
+      return new Response(null, { status: 204 });
+    }
+    return json(404, { error: { code: "unknown-route" } });
+  });
+}
+
+/** What the check reads back, fact by fact. */
+const checked = () =>
+  [...document.querySelectorAll("[data-step=check] [data-fact]")].map((one) =>
+    one.textContent.replace(/\s+/g, " ").trim(),
+  );
+
+/** Every route the page sent, as the pool was asked it. */
+const routesSent = (transport: ReturnType<typeof pool>) =>
+  Promise.all(
+    sentTo(transport)
+      .filter((request) => routeOf(request) === "POST /v1/items/one/route")
+      .map(async (request) => (await request.clone().json()) as unknown),
+  );
+
+test("Cancel inside the window goes back to the check with every fact as it was, and Route sends again", async () => {
+  viewport(390);
+  const transport = routingToDrafts();
+  await client.item("one");
+
+  draw();
+  await choose("Vault");
+  await vi.waitFor(() => expect(onScreen()).toEqual(["place"]));
+  await fireEvent.input(await described(), { target: { value: "drafts" } });
+  await fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(onScreen()).toEqual(["check"]);
+  const before = checked();
+  expect(before.join(" ")).toContain("drafts");
+
+  await commit();
+  expect(await screen.findByText("and then")).toBeDefined();
+
+  await fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+  await vi.waitFor(() => expect(onScreen()).toEqual(["check"]));
+  expect(asked()).toContain("POST /v1/routing/u/cancel");
+  expect(screen.queryByText("and then")).toBeNull();
+  expect(checked()).toEqual(before);
+
+  await commit();
+  await vi.waitFor(async () =>
+    expect(await routesSent(transport)).toHaveLength(2),
+  );
+  const [first, second] = await routesSent(transport);
+  expect(second).toEqual(first);
+  viewport(1024);
+});
+
+test("cancel beside the item's line, when wide, goes back into the steps as well", async () => {
+  viewport(1024);
+  const transport = routingToDrafts();
+  await client.item("one");
+
+  draw();
+  await choose("Vault");
+  await fireEvent.input(await described(), { target: { value: "drafts" } });
+  const before = checked();
+
+  await commit();
+  expect(await screen.findByText("and then")).toBeDefined();
+
+  await fireEvent.click(await screen.findByRole("button", { name: "cancel" }));
+  await vi.waitFor(() => expect(screen.queryByText("and then")).toBeNull());
+  expect(asked()).toContain("POST /v1/routing/u/cancel");
+  expect(checked()).toEqual(before);
+
+  await commit();
+  await vi.waitFor(async () =>
+    expect(await routesSent(transport)).toHaveLength(2),
+  );
+  const [first, second] = await routesSent(transport);
+  expect(second).toEqual(first);
+});
+
+test("Cancel inside the window gives a template's route back as the template's", async () => {
+  viewport(1024);
+  const transport = routingToDrafts();
+  await client.item("one");
+
+  draw();
+  await choose("research");
+  await screen.findByRole("button", { name: /for this route$/ });
+  const before = checked();
+  expect(before.join(" ")).toContain("research");
+
+  await commit();
+  expect(await screen.findByText("and then")).toBeDefined();
+
+  await fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+  await vi.waitFor(() => expect(screen.queryByText("and then")).toBeNull());
+  expect(checked()).toEqual(before);
+
+  await commit();
+  await vi.waitFor(async () =>
+    expect(await routesSent(transport)).toHaveLength(2),
+  );
+  const [first, second] = await routesSent(transport);
+  expect(first).toEqual(expect.objectContaining({ template: RESEARCH.id }));
+  expect(second).toEqual(first);
+});
+
+test("a route called off anywhere says so on the routed state, not that it is sending", async () => {
+  routedPending(60_000);
+  await client.item("one");
+
+  draw();
+  await choose(/Vault/);
+  await commit();
+  expect(await screen.findByText("and then")).toBeDefined();
+
+  // As the status line, a row's window or the log would.
+  await cancelRouting("u", "one", "Vault");
+  await vi.waitFor(() => expect(firings.open).toHaveLength(0));
+
+  expect(screen.getByText("and then")).toBeDefined();
+  expect(screen.queryByText(/Sending to Vault/)).toBeNull();
+  expect(screen.getByRole("status").textContent).toContain("Routing cancelled");
+});
+
+test("Cancel while the pool retries calls the route off and stays on the routed state", async () => {
+  routedPending(-1_000);
+  await client.item("one");
+
+  draw();
+  await choose(/Vault/);
+  await commit();
+  await vi.waitFor(() =>
+    expect(firings.open.map((one) => one.record)).toEqual(["u"]),
+  );
+  firings.retrying("u");
+
+  await fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+  await vi.waitFor(() => expect(firings.open).toHaveLength(0));
+
+  expect(screen.getByText("and then")).toBeDefined();
+  expect(screen.queryByText(/Sending to Vault/)).toBeNull();
+  expect(screen.getByRole("status").textContent).toContain("Routing cancelled");
+});
+
+test("the item's link preview is a link beside the steps", async () => {
+  viewport(1024);
+  pool((request) => {
+    switch (routeOf(request)) {
+      case "GET /v1/settings":
+        return json(200, { values: [{ name: "unfurl", value: true }] });
+      case "GET /v1/unfurl":
+        return json(200, {
+          url: "https://a.example/post",
+          reached: true,
+          title: "A post",
+        });
+      default:
+        return json(200, { values: [] });
+    }
+  });
+  await client.settings.load();
+
+  drawAbout({ text: "read https://a.example/post" });
+
+  const preview = (await screen.findByText("A post")).closest("a");
+  expect(preview?.getAttribute("href")).toBe("https://a.example/post");
+  expect(preview?.getAttribute("target")).toBe("_blank");
+});
+
 test("offers nothing once the window has closed, while the delivery is attempted", async () => {
   routedPending(1_200);
   await client.item("one");
@@ -4165,6 +4375,11 @@ function aPaper() {
 function servingCarrier(
   template?: Record<string, unknown>,
   resolved?: Record<string, unknown>,
+  capabilities: readonly Record<string, unknown>[] = [
+    CREATE_OR_APPEND,
+    CREATE_SPLIT,
+    PLACE_ASSETS,
+  ],
 ) {
   return pool((request) => {
     const route = routeOf(request);
@@ -4178,10 +4393,7 @@ function servingCarrier(
       return json(200, resolved);
     }
     if (route.endsWith("/description")) {
-      return json(200, {
-        kind: "described",
-        capabilities: [CREATE_OR_APPEND, CREATE_SPLIT, PLACE_ASSETS],
-      });
+      return json(200, { kind: "described", capabilities });
     }
     if (route.endsWith("/candidates")) return json(200, answered([]));
     if (route === "POST /v1/items/one/route") {
@@ -4702,6 +4914,190 @@ const onScreen = () =>
   [...document.querySelectorAll("[data-step]")]
     .filter((one) => !one.classList.contains("hidden"))
     .map((one) => one.getAttribute("data-step"));
+
+/** A capability whose arguments are only these, each a fixed set of values. */
+function picking(properties: Record<string, Record<string, unknown>>) {
+  return {
+    kind: "described",
+    capabilities: [
+      {
+        name: "create",
+        accepts: ["text"],
+        argumentsSchema: { type: "object", properties },
+      },
+    ],
+  };
+}
+
+const ENUM = { type: "string", enum: ["full", "none"] };
+const COLUMN = {
+  type: "string",
+  enum: ["Inbox", "Later"],
+  "x-notemap-path": true,
+};
+
+const next = () => screen.queryByRole("button", { name: "Next" });
+
+test("on a phone a how step holding one choice draws no Next until it holds a value, and moves on as it is picked", async () => {
+  viewport(390);
+  serving([aDestination()], {
+    kind: "described",
+    capabilities: [CREATE_WITH_ENUM],
+  });
+  draw();
+
+  await choose("Vault");
+  await vi.waitFor(() => expect(onScreen()).toEqual(["how"]));
+  expect(next()).toBeNull();
+
+  await choose("none");
+  expect(onScreen()).toEqual(["place"]);
+  expect(next()).not.toBeNull();
+
+  await fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(onScreen()).toEqual(["how"]);
+  await fireEvent.click(next()!);
+  expect(onScreen()).toEqual(["place"]);
+  viewport(1024);
+});
+
+test("on a phone a how step whose one choice has a default draws Next", async () => {
+  viewport(390);
+  serving(
+    [aDestination()],
+    picking({ frontmatter: { ...ENUM, default: "full" } }),
+  );
+  draw();
+
+  await choose("Vault");
+  await vi.waitFor(() => expect(onScreen()).toEqual(["how"]));
+  await fireEvent.click(next()!);
+  expect(onScreen()).toEqual(["place"]);
+  viewport(1024);
+});
+
+test("on a phone the arrows change a one-choice how step's pick without moving on", async () => {
+  viewport(390);
+  serving([aDestination()], {
+    kind: "described",
+    capabilities: [CREATE_WITH_ENUM],
+  });
+  draw();
+
+  await choose("Vault");
+  await vi.waitFor(() => expect(onScreen()).toEqual(["how"]));
+  await fireEvent.keyDown(
+    screen.getByRole("radiogroup", { name: "frontmatter" }),
+    {
+      key: "ArrowRight",
+    },
+  );
+
+  expect(onScreen()).toEqual(["how"]);
+  expect(
+    screen.getByRole("radio", { name: "none" }).getAttribute("aria-checked"),
+  ).toBe("true");
+  expect(next()).not.toBeNull();
+  viewport(1024);
+});
+
+test("on a phone a pick that leaves a how step one choice does not move on", async () => {
+  viewport(390);
+  const shaped = {
+    ...CREATE_OR_APPEND,
+    argumentsSchema: {
+      ...CREATE_OR_APPEND.argumentsSchema,
+      properties: {
+        ...CREATE_OR_APPEND.argumentsSchema.properties,
+        frontmatter: ENUM,
+        shape: ENUM,
+      },
+    },
+  };
+  servingCarrier(undefined, undefined, [shaped, CREATE_SPLIT, PLACE_ASSETS]);
+  draw(aPaper());
+
+  await choose(/Vault/);
+  await vi.waitFor(() => expect(onScreen()).toEqual(["how"]));
+  expect(screen.getAllByRole("radiogroup")).toHaveLength(3);
+  expect(next()).not.toBeNull();
+
+  await choose("Attachments only");
+  expect(onScreen()).toEqual(["how"]);
+  expect(next()).not.toBeNull();
+  viewport(1024);
+});
+
+test("on a phone a single browsed place field keeps Next, though it holds a fixed set", async () => {
+  viewport(390);
+  serving(
+    [aDestination()],
+    picking({ column: { ...COLUMN, "x-notemap-candidates": true } }),
+  );
+  draw();
+
+  await choose("Vault");
+  await vi.waitFor(() => expect(onScreen()).toEqual(["place"]));
+  await screen.findByRole("combobox", { name: "column" });
+  expect(next()).not.toBeNull();
+  viewport(1024);
+});
+
+test("on a phone a how step holding more than one choice draws Next, and stays as one is picked", async () => {
+  viewport(390);
+  serving([aDestination()], picking({ frontmatter: ENUM, shape: ENUM }));
+  draw();
+
+  await choose("Vault");
+  await vi.waitFor(() => expect(onScreen()).toEqual(["how"]));
+  expect(next()).not.toBeNull();
+
+  await fireEvent.click(
+    within(screen.getByRole("radiogroup", { name: "shape" })).getByRole(
+      "radio",
+      { name: "none" },
+    ),
+  );
+  expect(onScreen()).toEqual(["how"]);
+  viewport(1024);
+});
+
+test("on a phone a place step holding one pick draws no Next until it holds a value, and moves on as it is picked", async () => {
+  viewport(390);
+  serving([aDestination()], picking({ column: COLUMN }));
+  draw();
+
+  await choose("Vault");
+  await vi.waitFor(() => expect(onScreen()).toEqual(["place"]));
+  await screen.findByRole("radio", { name: "Later" });
+  expect(next()).toBeNull();
+
+  await choose("Later");
+  expect(onScreen()).toEqual(["check"]);
+
+  await fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(onScreen()).toEqual(["place"]);
+  await fireEvent.click(next()!);
+  expect(onScreen()).toEqual(["check"]);
+  viewport(1024);
+});
+
+test("on a phone a place step holding more than one pick draws Next", async () => {
+  viewport(390);
+  serving(
+    [aDestination()],
+    picking({ column: COLUMN, lane: { ...COLUMN, enum: ["Top", "Bottom"] } }),
+  );
+  draw();
+
+  await choose("Vault");
+  await vi.waitFor(() => expect(onScreen()).toEqual(["place"]));
+  expect(next()).not.toBeNull();
+
+  await choose("Later");
+  expect(onScreen()).toEqual(["place"]);
+  viewport(1024);
+});
 
 test("on a phone the steps come one at a time: where, then the place, then the check", async () => {
   viewport(390);

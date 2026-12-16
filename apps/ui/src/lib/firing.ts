@@ -41,12 +41,12 @@ export async function callOff(record: string, item: string): Promise<void> {
   firings.closed(record);
 }
 
-/** Calling off a route in flight, and saying so in the status line. */
+/** Calling off a route in flight, and saying so in the status line. Answers whether it was. */
 export function cancelRouting(
   record: string,
   item: string,
   name?: string,
-): Promise<void> {
+): Promise<boolean> {
   return callOff(record, item)
     .then(() => {
       notices.settled(keyFor(record));
@@ -57,12 +57,14 @@ export function cancelRouting(
         href: itemHref(item),
         key: cancelledKey(record),
       });
+      return true;
     })
     .catch((error: unknown) => {
       notices.raise({
         what: `could not cancel: ${saidBy(error)}`,
         alarm: true,
       });
+      return false;
     });
 }
 
