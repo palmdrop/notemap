@@ -112,6 +112,7 @@
     {@const usedBefore = decision.usedBefore}
     <div
       in:slide
+      data-settled
       class="grid min-h-bar grid-cols-[var(--spacing-icon)_minmax(0,1fr)_auto] items-center gap-3 border-b border-rule px-gutter py-2.5"
     >
       <Icon

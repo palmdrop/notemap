@@ -7,7 +7,8 @@ test("a row walked onto is bold and carries no colour", () => {
   render(WalkedFixture, { on: true, ontake: vi.fn() });
 
   const row = screen.getByRole("option", { name: "a row" });
-  expect(row.classList.contains("font-semibold")).toBe(true);
+  expect(row.dataset["walk"]).toBe("on");
+  expect(row.getAttribute("aria-selected")).toBe("true");
   expect([...row.classList].some((one) => one.startsWith("text-"))).toBe(false);
 });
 
@@ -15,6 +16,6 @@ test("a row not walked onto is held, or plain", () => {
   render(WalkedFixture, { held: true, ontake: vi.fn() });
 
   const row = screen.getByRole("option", { name: "a row" });
-  expect(row.classList.contains("underline")).toBe(true);
-  expect(row.classList.contains("font-semibold")).toBe(false);
+  expect(row.hasAttribute("data-held")).toBe(true);
+  expect(row.hasAttribute("data-walk")).toBe(false);
 });

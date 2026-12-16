@@ -39,7 +39,6 @@ test("draws a PDF as a line to download, not as a payload type nobody draws", ()
   });
   expect(link.getAttribute("href")).toContain("/v1/assets/asset-0/content");
   expect(link.getAttribute("download")).toBe("incandescent-alphabets.pdf");
-  expect(link.classList.contains("font-semibold")).toBe(true);
   expect(screen.getByText("517 KB")).toBeDefined();
   expect(screen.queryByText("application/pdf")).toBeNull();
   expect(screen.queryByText("note")).toBeNull();

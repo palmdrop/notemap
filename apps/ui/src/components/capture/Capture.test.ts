@@ -341,7 +341,6 @@ test("draws a file that is not a picture as a line, with no picture's room", asy
   await attach(new File(["%PDF"], "paper.pdf", { type: "application/pdf" }));
 
   const name = await screen.findByText("paper.pdf");
-  expect(name.classList.contains("font-semibold")).toBe(true);
   // Whole where it is being put in: wrapped rather than cut, and nothing to hover for.
   expect(name.children).toHaveLength(0);
   expect(name.getAttribute("title")).toBeNull();

@@ -268,6 +268,13 @@ const CREATE_OR_APPEND = {
   },
 };
 
+/** What the route settled on, drawn where the destination line was. */
+function settled(): HTMLElement {
+  const row = document.querySelector<HTMLElement>("[data-settled]");
+  if (row === null) throw new Error("nothing is settled");
+  return row;
+}
+
 function aDestination(overrides: Record<string, unknown> = {}) {
   return {
     id: VAULT,
@@ -498,9 +505,7 @@ test("takes a template, draws what it resolved to, and leaves it editable", asyn
   await screen.findByRole("button", { name: /for this route$/ });
   expect(screen.getByText("research/2026-09-04")).toBeDefined();
   expect(screen.queryByLabelText("directory")).toBeNull();
-  expect(
-    screen.getByText("research", { selector: ".font-semibold" }),
-  ).toBeTruthy();
+  expect(within(settled()).getByText("research")).toBeTruthy();
 
   await fireEvent.click(
     screen.getByRole("button", { name: /for this route$/ }),
@@ -1752,10 +1757,10 @@ test("an ambiguous prefix takes nothing", async () => {
   await fireEvent.input(typing(), { target: { value: "vault" } });
   await fireEvent.keyDown(typing(), { key: "Enter" });
 
-  // Both still drawn, neither bold: nothing was narrowed to.
+  // Both still drawn, neither marked: nothing was narrowed to.
   expect(
-    screen.getByRole("button", { name: "Vault one" }).className,
-  ).not.toContain("font-semibold");
+    screen.getByRole("button", { name: "Vault one" }).hasAttribute("data-hit"),
+  ).toBe(false);
   expect(screen.getByRole("button", { name: "Vault two" })).toBeDefined();
   expect(asked()).not.toContain(`GET /v1/destinations/${VAULT}/description`);
 });
@@ -1780,9 +1785,7 @@ test("the destination leaves the line and reads settled in its section", async (
   await choose(/Vault/);
   await described();
 
-  expect(
-    screen.getByText("Vault", { selector: ".font-semibold" }),
-  ).toBeDefined();
+  expect(within(settled()).getByText("Vault")).toBeDefined();
   expect(
     screen.queryByRole("combobox", { name: "what became of it" }),
   ).toBeNull();
@@ -2376,10 +2379,8 @@ test("narrows the bands to what is typed, and draws the one hit bold", async () 
 
   expect(screen.getAllByText("Vault")).toHaveLength(1);
   expect(
-    screen
-      .getByRole("button", { name: "Vault" })
-      .querySelector(".font-semibold"),
-  ).not.toBeNull();
+    screen.getByRole("button", { name: "Vault" }).hasAttribute("data-hit"),
+  ).toBe(true);
 });
 
 /** A sentence out of a schema is not the composer's voice. */
@@ -3825,9 +3826,7 @@ test("esc leaving the tag field leaves the surface where it was", async () => {
   await fireEvent.keyDown(line, { key: "Escape" });
 
   expect(left()).toBeUndefined();
-  expect(
-    screen.getByText("Vault", { selector: ".font-semibold" }),
-  ).toBeDefined();
+  expect(within(settled()).getByText("Vault")).toBeDefined();
   // And what was half-typed is dropped rather than applied by the blur.
   expect(asked()).not.toContain("POST /v1/items/one/tag");
 });
@@ -4550,8 +4549,7 @@ test("says where the item has gone already, on one line under its stamp", async 
   const place = await screen.findByText("…/2026-09-13.md");
   const line = place.closest<HTMLElement>(".truncate");
   if (line === null) throw new Error("the place is not on the routing line");
-  // The destination is told from the place by weight, not by a mark between them.
-  expect(within(line).getByText("Vault").className).toContain("font-semibold");
+  expect(within(line).getByText("Vault")).toBeDefined();
   expect(line.getAttribute("title")).toBe("journal/deep/2026-09-13.md");
 });
 

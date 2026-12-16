@@ -125,7 +125,12 @@
 {/snippet}
 
 {#if href !== undefined && !disabled && why === undefined}
-  <a {href} aria-label={label} class="{look} text-ink">{@render inside()}</a>
+  <a
+    {href}
+    aria-label={label}
+    data-hit={strong ? "" : undefined}
+    class="{look} text-ink">{@render inside()}</a
+  >
 {:else}
   <button
     type="button"
@@ -133,6 +138,7 @@
     aria-label={label}
     title={why}
     {onclick}
+    data-hit={strong ? "" : undefined}
     class={look}
   >
     {@render inside()}
