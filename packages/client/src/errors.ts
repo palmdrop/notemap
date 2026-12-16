@@ -65,14 +65,6 @@ export class PoolChanged extends Error {
   }
 }
 
-/** An operation the vocabulary names but no `/v1` route accepts yet. */
-export class Unencodable extends Error {
-  constructor(kind: string) {
-    super(`this daemon has no route for "${kind}" yet`);
-    this.name = "Unencodable";
-  }
-}
-
 /**
  * Every code the document declares has a reading. Removing one stops the build,
  * which is the point: core reports facts, and turning one into a sentence a

@@ -26,8 +26,6 @@ const KINDS: ReadonlySet<string> = new Set([
   "unarchive",
   "tag",
   "untag",
-  "accept-suggestion",
-  "reject-suggestion",
 ]);
 
 const args = process.argv.slice(2).filter((arg) => arg !== "--");

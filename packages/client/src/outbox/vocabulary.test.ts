@@ -1,44 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { createApi } from "#api/http";
-import { Unencodable } from "../errors";
-import { emptyState } from "#state/state";
 import { mockTransport } from "#testing/transport";
 import type { Operation } from "./operations";
-import { applyOperation, opposes, sendOperation, targetsOf } from "./registry";
+import { opposes, sendOperation, targetsOf } from "./registry";
 
 const AT = "2026-08-17T12:00:00.000Z";
-
-const WITHOUT_A_ROUTE: readonly Operation[] = [
-  { kind: "accept-suggestion", item: "one", suggestion: "s-1" },
-  { kind: "reject-suggestion", item: "one", suggestion: "s-1" },
-];
-
-describe("the vocabulary beyond what /v1 answers", () => {
-  const sending = {
-    api: createApi(mockTransport(() => new Response(null, { status: 500 }))),
-    bytes: () => Promise.resolve(undefined),
-  };
-
-  it.each(
-    WITHOUT_A_ROUTE.map((operation) => [operation.kind, operation] as const),
-  )(
-    "refuses to send %s rather than guessing a wire",
-    async (_kind, operation) => {
-      await expect(sendOperation(sending, operation)).rejects.toBeInstanceOf(
-        Unencodable,
-      );
-    },
-  );
-
-  it.each(
-    WITHOUT_A_ROUTE.map((operation) => [operation.kind, operation] as const),
-  )("refuses to apply %s optimistically either", (_kind, operation) => {
-    expect(() => applyOperation(emptyState(), operation, AT)).toThrow(
-      Unencodable,
-    );
-  });
-});
 
 describe("what an operation is about", () => {
   it("names the item a capture is going to create", () => {

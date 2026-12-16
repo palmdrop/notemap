@@ -496,13 +496,12 @@ so the interface never waits, and drained to the pool — immediately when the p
 reconnect when it is not. The online client is the offline client with a fast drain; there is one
 mutation path, not two.
 
-**The vocabulary is closed, and each operation answers for itself.** There are nine, listed below,
+**The vocabulary is closed, and each operation answers for itself.** There are seven, listed below,
 and the list is this spec's to change — not something that grows as routes are added. Each carries
 what it knows in one place: which items it is about, what opposes it, how it applies to the cache
-and how it reverses, and how it reaches the wire. An operation the vocabulary names but core does
-not implement simply has no encoder and no apply, and the client refuses it — the two suggestion
-decisions. The engine holds no knowledge of any particular operation, and a kind declared without an
-answer fails the build rather than throwing when someone reaches it.
+and how it reverses, and how it reaches the wire. Every one has a route. A decision on a suggestion
+joins the list when core accepts one. The engine holds no knowledge of any particular operation, and
+a kind declared without an answer fails the build rather than throwing when someone reaches it.
 
 **The vocabulary.** An operation is one of:
 
@@ -510,8 +509,7 @@ answer fails the build rather than throwing when someone reaches it.
 - `edit` — a change to an item's content ([editing](#editing-and-the-hand-over-seal));
 - `tag` / `untag` — classification;
 - `archive` / `unarchive` — queue state;
-- `batch` — one tag, untag, archive or unarchive for many items, as one request;
-- `accept-suggestion` / `reject-suggestion` — a decision on a suggestion.
+- `batch` — one tag, untag, archive or unarchive for many items, as one request.
 
 **A batch is one operation about many items** ([ADR
 67](../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md)). `batch(items, action)` creates
