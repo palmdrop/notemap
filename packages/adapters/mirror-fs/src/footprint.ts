@@ -2,8 +2,7 @@ import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { MirrorFootprint } from "@notemap/core";
-
-import { TEMPORARY_PREFIX } from "./atomic";
+import { TEMPORARY_PREFIX } from "@notemap/fs";
 
 /**
  * One walk of the tree: a `.json` is a record, everything the mirror holds is a

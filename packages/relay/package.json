@@ -4,8 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./testing": "./src/testing.ts"
+    ".": "./src/index.ts"
   },
   "imports": {
     "#pool/*": "./src/pool/*.ts"
@@ -16,7 +15,11 @@
     "mutation": "stryker run"
   },
   "dependencies": {
-    "uuid": "^14.0.1"
+    "@notemap/http": "workspace:*",
+    "@notemap/log": "workspace:*",
+    "smol-toml": "^1.7.1",
+    "uuid": "^14.0.1",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@types/node": "^26.6.4",

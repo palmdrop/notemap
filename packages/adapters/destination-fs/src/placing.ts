@@ -4,6 +4,8 @@ import { lstat, stat } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { Delivery } from "@notemap/core";
+import { missingFolder } from "@notemap/destination-folder";
+import { createFile } from "@notemap/fs";
 import {
   asPlaceAssetsArguments,
   attachedAssets,
@@ -13,7 +15,6 @@ import {
   type Walking,
 } from "@notemap/output-markdown";
 
-import { createFile } from "./atomic";
 import { Contended, Refused } from "./errors";
 import { contain, type Contained } from "./paths";
 
@@ -66,9 +67,7 @@ export async function placingFolderMissing(
     if ((cause as NodeJS.ErrnoException).code !== "ENOENT") throw cause;
   }
 
-  return placing.folder.relative === ""
-    ? "the destination's own folder"
-    : `${placing.folder.relative}/`;
+  return missingFolder(placing.folder.relative);
 }
 
 export async function carryOutPlacing(

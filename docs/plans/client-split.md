@@ -1,0 +1,144 @@
+# Client split
+
+**Date**: 2026-12-17
+**Status**: Todo
+**Spec**: `docs/specs/client.md`
+**Closed**:
+
+---
+
+## Goal
+
+> `client.ts` and `state/state.ts` are split along the concerns they mix. Then a cache of
+> thousands of items emits without re-sorting, re-filtering or re-folding what did not change,
+> and a page merge and a batch write are linear. The client's tests sit beside what they test,
+> and a person using a shell notices no difference.
+
+The second of three plans for Phase 6 of [audit-2026-12](audit-2026-12.md), after
+[adapters-share-their-plumbing](done/adapters-share-their-plumbing.md). It also takes Phase 7's client
+items and Phase 8's client tests: memoising before the split would write the memoisation into
+code that is about to move.
+
+---
+
+## Where it stands
+
+- `packages/client/src/client.ts` is 924 lines. Nearly all of it is one `createClient` closure
+  (from line 187) that wires the outbox, the cache, surfaces, routing, session and the rest, and
+  holds logic of its own. Examples are `item()`, `listOf` and `askedAgain`.
+- `state/state.ts` is 1,008 lines. It mixes:
+  - filters: `Filter`, `filterOf`, `meets`, `saying`;
+  - pages and their order: `intoPage`, `rejoined`, `drawnFrom`, `placed`, `resorted`;
+  - the cache's shape: `ClientState`, `emptyState`, `rebuilt`, `forgotten`, `cached`, `forget`;
+  - routing summaries: `summarise`, `processed`, `withRouting`.
+- `saying` (`state.ts:397-401`) folds an item's words on every match, for every item, on every
+  emission. Words are folded twice per audit, which the implementer confirms.
+- `cached()` and `forget()` (`state.ts:616-630`) copy `state.items` once per item, so writing a
+  page of n items copies the Map n times.
+- The page merge (`intoPage`, `rejoined`) is reported quadratic. The implementer confirms where.
+- Six test files sit at the package root: `assets`, `cache`, `client`, `editing`, `errors`,
+  `hydration`. Phase 2 of the audit left catching-up tests that differ only by input.
+
+---
+
+## Tasks
+
+### Phase 1: split `state.ts`
+
+Depends on nothing.
+
+- [ ] Create branch `agent/client-split`
+- [ ] `state/` is split by concern: the cache's shape, filters, pages and order, routing
+      summaries, one file each, with the names the code already uses. The `#state/*` alias stays
+      the way in. Exports keep their names, so callers change only their import paths
+- [ ] `state.test.ts` splits the same way
+- [ ] Verify: `pnpm check`
+- [ ] Commit
+
+### Phase 2: split `client.ts`
+
+Depends on Phase 1.
+
+- [ ] Design first: write which concerns leave `createClient`, and into which existing folder
+      (`surfaces/`, `routing/`, `outbox/`, `session/`…), under **Design** below, and commit it
+      before the code. `createClient` stays the place the client is wired, and keeps no logic
+      the folders could hold
+- [ ] Move them. The `Client` type and the package's exports are unchanged
+- [ ] The root-level test files move beside what they test. `client.test.ts` keeps only what
+      tests the wiring
+- [ ] Verify: `pnpm check`, and `pnpm test:stack` (the client's transport is wired here)
+- [ ] Commit
+
+### Phase 3: emissions and batches
+
+Depends on Phase 2.
+
+- [ ] A benchmark first: a cache of 5,000 items with a filter, timing an emission, a page
+      merge, and a page written to the cache. Record the numbers here. It is a script or a
+      Vitest bench, outside `pnpm test`
+- [ ] An item's folded words are computed once per version of the item, not per match
+- [ ] An emission reuses the sorted and filtered list when neither the items nor the filter it
+      came from changed
+- [ ] `cached()` and `forget()` have a whole-batch form that copies the Map once, and every
+      caller writing more than one item uses it
+- [ ] The page merge is linear in the page and the list
+- [ ] Re-run the benchmark and record the numbers beside the first
+- [ ] `pnpm --filter @notemap/client mutation`, survivors in the changed code read
+- [ ] Verify: `pnpm check`
+- [ ] Commit
+
+### Phase 4: tests
+
+Depends on Phase 2.
+
+- [ ] The catching-up tests that differ only by input become table-driven
+- [ ] Verify: `pnpm check`
+- [ ] Commit
+
+### Phase 5: close
+
+- [ ] `docs/specs/client.md` describes the client as it now is, where it names files or
+      functions that moved
+- [ ] [audit-2026-12](audit-2026-12.md): Phase 6's `client.ts`/`state.ts` item, Phase 7's first
+      three items and Phase 8's client item ticked, each linking this plan
+- [ ] Open the PR, review it into `docs/reviews/`, resolve the review
+
+---
+
+## Design
+
+_(Phase 2's split goes here before its code.)_
+
+---
+
+## Unknowns
+
+- **Whether memoising an emission holds with the cache's immutable updates.** It needs a
+  reliable "nothing this list depends on changed", and the Map is copied on every write. If
+  identity is not enough, the fallback is a version counter on the state, bumped by each write.
+- **What the benchmark shows.** If an item is already cheap at 5,000, it is recorded as such
+  and dropped here, rather than optimised for its own sake.
+
+---
+
+## Testing
+
+ALWAYS CREATE TESTS for the behavior implemented, unless appropriate tests already exist.
+
+Phases 1, 2 and 4 are refactors guarded by the existing tests. Where two paths do nearly the same
+thing, they become one, even if that changes a detail no person would notice (AGENTS.md). Each such
+change is listed in the PR, and `client.md` says what the client now does. Phase 3's memoisation needs tests
+that an emission after a change to an item, a filter or the order reflects it. Those are the
+stale-cache bugs a memo invites, and each one fails with the memo's invalidation removed.
+
+---
+
+## Notes
+
+DO NOT IMPLEMENT until clearly stated by the developer.
+
+When told to implement, create a branch named after the plan and work there. Once a phase — or any sensible set of changes — is done, check off the relevant tasks, `git commit`, and describe what was added.
+
+When the plan is implemented, fully or partially, set **Status** to `Done` or `In progress`. **Every spec listed above is updated in the same change to describe what landed**: the system as it now is, not a log of the change. A plan marked Done whose spec does not describe what it built is an error the `review` skill will flag.
+
+A plan marked Done moves to `docs/plans/done/`, and every link to it is rewritten. `pnpm lint` fails while it is left here.

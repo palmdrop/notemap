@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "@notemap/core": "workspace:*",
+    "@notemap/destination-folder": "workspace:*",
+    "@notemap/fs": "workspace:*",
     "@notemap/output-markdown": "workspace:*"
   },
   "devDependencies": {

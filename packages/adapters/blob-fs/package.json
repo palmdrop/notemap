@@ -11,7 +11,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@notemap/core": "workspace:*"
+    "@notemap/core": "workspace:*",
+    "@notemap/fs": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.4",

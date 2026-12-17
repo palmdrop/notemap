@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { drained } from "@notemap/http/testing";
 
 import { notThisItem, poolAt } from "#pool/pool";
 import { AttachmentUnreadable, place } from "./assets";
-import { drained } from "./testing";
 import type { Attachment } from "./types";
 
 const NAMESPACE = "0198f0c2-0000-7000-8000-0000000000aa";

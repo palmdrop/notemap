@@ -17,6 +17,7 @@ on:
       - apps/cli/**
       - packages/client/**
       - packages/capture/**
+      - packages/plumbing/fs/**
       - packages/plumbing/text/**
       - .github/workflows/nix.yml
   pull_request:

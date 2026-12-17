@@ -1,5 +1,5 @@
 import { capturedLog } from "@notemap/log/testing";
-import { PoolRefused, PoolUnreachable } from "@notemap/relay";
+import { PoolUnreachable } from "@notemap/relay";
 import type { Landed, Relay, Relayed } from "@notemap/relay";
 import { describe, expect, it } from "vitest";
 
@@ -161,19 +161,6 @@ describe("one scan of every watched channel", () => {
 
     // Nothing said per block: the one thing wrong is said by whoever catches it.
     expect(warnings(log.lines())).toEqual([]);
-  });
-
-  it("stops on a token the pool will refuse for every block alike", async () => {
-    const shut = new PoolRefused(401, "unauthorized", "/v1/captures");
-
-    await expect(
-      relayEverything(
-        upstream({ c: [block(1)] }),
-        [channel("arena/x", "c", landing({ "1": shut }))],
-        capturedLog().log,
-        shallow,
-      ),
-    ).rejects.toBe(shut);
   });
 
   it("ends a channel are.na refused, and lets the next channel run", async () => {

@@ -1,11 +1,4 @@
-export {
-  defaultConfigPath,
-  loadConfig,
-  parseConfig,
-  readSecret,
-  type RelayConfig,
-  type Secret,
-} from "./config/load";
+export { loadConfig, parseConfig, type RelayConfig } from "./config/load";
 export { memosAt, MemosRefused, type Memos } from "./memos/read";
 export { relayedFrom, uidOf, type Open, type Reading } from "./memos/relayed";
 export type {
@@ -15,4 +8,4 @@ export type {
   MemosTarget,
 } from "./memos/types";
 export { namespaceFor, relayInto } from "./relay";
-export { relayEverything, type Scan, type Tally } from "./run";
+export { relayEverything, type Scan } from "./run";

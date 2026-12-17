@@ -14,6 +14,8 @@
   },
   "dependencies": {
     "@notemap/core": "workspace:*",
+    "@notemap/destination-folder": "workspace:*",
+    "@notemap/http": "workspace:*",
     "@notemap/output-markdown": "workspace:*"
   },
   "devDependencies": {

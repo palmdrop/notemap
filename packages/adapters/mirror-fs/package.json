@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@notemap/core": "workspace:*",
+    "@notemap/fs": "workspace:*",
     "js-yaml": "^5.2.3"
   },
   "devDependencies": {

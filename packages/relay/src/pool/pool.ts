@@ -1,10 +1,11 @@
-import type { Bytes, PoolTarget } from "../types";
 import {
   deadline,
   idleDeadline,
   REQUEST_DEADLINE_MS,
   TRANSFER_IDLE_MS,
-} from "../deadline";
+} from "@notemap/http";
+
+import type { Bytes, PoolTarget } from "../types";
 
 /** Enough of an `Item` to carry on with; the rest is the pool's business. */
 export type Item = { readonly id: string };

@@ -1,15 +1,8 @@
 import type { DeliveredAsset } from "@notemap/core";
-import { assetName } from "@notemap/output-markdown";
+import { assetNameOf } from "@notemap/destination-folder";
 
 import type { Dav } from "./dav";
 import { sibling, type Contained } from "./paths";
-
-/** A name is arithmetic on the content and the filename, so a note can be rendered before anything is uploaded. */
-export function assetNames(
-  assets: readonly DeliveredAsset[],
-): ReadonlyMap<string, string> {
-  return new Map(assets.map((each) => [each.slot, nameOf(each)]));
-}
 
 /** Every asset put into the note's own collection under the name `assetNames` gives it. */
 export async function placeAssets(
@@ -27,17 +20,13 @@ export async function placeAssets(
   return placed;
 }
 
-function nameOf(asset: DeliveredAsset): string {
-  return assetName(asset.asset.filename, asset.asset.blob, asset.asset.id);
-}
-
 async function place(
   dav: Dav,
   note: Contained,
   asset: DeliveredAsset,
   signal?: AbortSignal,
 ): Promise<string> {
-  const name = nameOf(asset);
+  const name = assetNameOf(asset);
 
   // Handed to `fetch` as it is: the opener is lazy because a delivery may be
   // carrying an hour of audio, and buffering it here would give that up.

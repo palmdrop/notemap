@@ -1,13 +1,13 @@
 import { parseArgs } from "node:util";
 
 import { createLogger, reasonOf, type Logger } from "@notemap/log";
+import { polling, readSecret, stoppedBySignals } from "@notemap/relay";
 
 import { arenaAt } from "./arena/read";
-import { loadConfig, readSecret, type RelayConfig } from "./config/load";
+import { loadConfig, type RelayConfig } from "./config/load";
 import { FULL_SCAN_MS } from "./constants";
 import { relayInto } from "./relay";
 import { relayEverything, type ChannelTarget } from "./run";
-import { sleep } from "./utils/sleep";
 
 const USAGE = `notemap-relay-arena — put what is connected into a watched are.na channel into a notemap pool.
 
@@ -122,38 +122,23 @@ async function relaying(
     "relaying",
   );
 
-  const stopping = new AbortController();
-  const stop = () => {
-    stopping.abort();
-  };
-  process.on("SIGINT", stop);
-  process.on("SIGTERM", stop);
-
-  if (once) {
-    const clean = await poll(config, log, full, stopping.signal);
-    if (!clean) process.exitCode = 1;
-    return;
-  }
-
-  log.info({ everyMs: config.poll.intervalMs }, "polling");
-
-  // One poll at a time, and the next is due when this one is done: a scan that
-  // outlasts the interval is a large backlog, not a reason to start a second.
+  // The timer reads every page once a day, and the first poll is one of those.
   let fullDue = 0;
-  while (!stopping.signal.aborted) {
-    const due = Date.now() >= fullDue;
-    try {
-      await poll(config, log, due, stopping.signal);
+  const clean = await polling({
+    once,
+    intervalMs: config.poll.intervalMs,
+    log,
+    signal: stoppedBySignals(),
+    poll: async (signal) => {
+      if (once) return poll(config, log, full, signal);
+
+      const due = Date.now() >= fullDue;
+      const polled = await poll(config, log, due, signal);
       if (due) fullDue = Date.now() + FULL_SCAN_MS;
-    } catch (cause) {
-      if (stopping.signal.aborted) break;
-      log.error({ err: cause }, "the poll could not be finished");
-    }
-
-    await sleep(config.poll.intervalMs, stopping.signal);
-  }
-
-  log.info("stopping");
+      return polled;
+    },
+  });
+  if (!clean) process.exitCode = 1;
 }
 
 /**

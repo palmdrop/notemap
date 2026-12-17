@@ -4,7 +4,7 @@ import {
   REQUEST_DEADLINE_MS,
   TRANSFER_IDLE_MS,
   type Bytes,
-} from "@notemap/relay";
+} from "@notemap/http";
 
 import { PAGE_SIZE } from "../constants";
 import type { Memo, MemoPage, MemosAttachment, MemosTarget } from "./types";

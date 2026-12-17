@@ -1072,8 +1072,9 @@ store. Nothing walks periodically: a start is often enough for debris that shoul
 
 **A shell outside a browser wires a directory** (`@notemap/client/filesystem`). The adapter takes
 the directory and names no platform: where it is, is the shell's question. Each read cache and the
-pool identity is one file, written to a unique temporary name and renamed over the old one, so a
-reader sees the previous list or the next and never half of either. **The outbox is one file per
+pool identity is one file, written to a unique temporary name, flushed, and renamed over the old
+one, with the directory synced after, so a reader or a crash sees the previous list or the next and
+never half of either. **The outbox is one file per
 operation**, named for its id — written by rename, removed by unlink, read by listing the directory
 — which is what lets two processes enqueue into one directory without either losing a write. A write
 lets the operation's lease go before the rename rather than after, so the rename is the one step

@@ -1,17 +1,8 @@
 import { join } from "node:path";
 
 import type { DeliveredAsset } from "@notemap/core";
-
-import { assetName } from "@notemap/output-markdown";
-
-import { createFile } from "./atomic";
-
-/** A name is arithmetic on the content and the filename, so a note can be rendered before anything is written. */
-export function assetNames(
-  assets: readonly DeliveredAsset[],
-): ReadonlyMap<string, string> {
-  return new Map(assets.map((each) => [each.slot, nameOf(each)]));
-}
+import { assetNameOf } from "@notemap/destination-folder";
+import { createFile } from "@notemap/fs";
 
 /** Every asset written into `directory` under the name `assetNames` gives it. */
 export async function placeAssets(
@@ -22,16 +13,12 @@ export async function placeAssets(
   for (const each of assets) await place(directory, each, signal);
 }
 
-function nameOf(asset: DeliveredAsset): string {
-  return assetName(asset.asset.filename, asset.asset.blob, asset.asset.id);
-}
-
 async function place(
   directory: string,
   asset: DeliveredAsset,
   signal?: AbortSignal,
 ): Promise<void> {
-  const name = nameOf(asset);
+  const name = assetNameOf(asset);
 
   try {
     await createFile(join(directory, name), await asset.open(signal));

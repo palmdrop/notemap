@@ -4,7 +4,7 @@ import {
   REQUEST_DEADLINE_MS,
   TRANSFER_IDLE_MS,
   type Bytes,
-} from "@notemap/relay";
+} from "@notemap/http";
 
 import { ARENA_API, PER_PAGE } from "../constants";
 import { pacer, resetOf, systemClock } from "./pace";

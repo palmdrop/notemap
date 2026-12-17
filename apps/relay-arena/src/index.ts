@@ -6,12 +6,9 @@ export {
   type Arena,
 } from "./arena/read";
 export {
-  defaultConfigPath,
   loadConfig,
   parseConfig,
-  readSecret,
   type RelayConfig,
-  type Secret,
   type WatchedChannel,
 } from "./config/load";
 export { relayedFrom, type Open, type Reading } from "./arena/relayed";
@@ -31,5 +28,4 @@ export {
   type ChannelReport,
   type ChannelTarget,
   type Scan,
-  type Tally,
 } from "./run";

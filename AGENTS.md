@@ -24,6 +24,10 @@ Code
 - Before writing one, two questions: would a reader ask _why_ here, and can the code itself answer it? Write the comment only if the answers are yes and no.
 - A comment that claims a count, a caller, or _only_, _always_ or _never_ is backed by a test or a type, or the claim comes out of the comment.
 - Reuse before adding: search for an existing helper or module before writing a new one.
+- Two near-copies of one behaviour become one. Where they differ in ways a person using the app
+  would not notice, and nothing is lost, pick one and change the other: code that is easy to read,
+  find and change outranks staying identical. Stored data still changes only by migration, and the
+  spec says what the behaviour now is.
 - Keep files small and grouped by concern, in folders. Tests live beside what they test.
 - Reach across a top-level `src/` folder through an alias, where one exists: `#folder/*` from
   the package's own `imports` field, `$folder` in the UI. Relative is for reaching within your
@@ -141,15 +145,18 @@ Each package, its job, and where to start reading it, relative to its `src/`:
 | `packages/client` | A shell's view of a pool: cache, outbox, session, sync over `/v1` | `client.ts` |
 | `packages/capture` | Capturing for the CLI and Raycast: words, tags, attachments, the outbox's state | `capturing.ts` |
 | `packages/output-markdown` | A delivery rendered as a markdown note | `index.ts` |
-| `packages/relay` | What every relay shares: reading upstream, capturing over `/v1` | `relay.ts` |
+| `packages/relay` | What every relay shares: capturing over `/v1`, the tally, the poll loop, the config's pool and secrets | `relay.ts` |
 | `packages/adapters/store-sqlite` | Core's `PoolStore` on SQLite, and its migrations | `index.ts` |
 | `packages/adapters/blob-fs` | Blob storage on disk | `store.ts` |
 | `packages/adapters/mirror-fs` | Writing the mirror to disk | `writer.ts` |
 | `packages/adapters/schema-ajv` | Core's `SchemaValidator` over ajv | `index.ts` |
+| `packages/adapters/destination-folder` | What both folder destination kinds share: targets, naming, rendering a note, and the contract suite | `index.ts` |
 | `packages/adapters/destination-fs` | Destination kind: a folder on disk | `index.ts` |
 | `packages/adapters/destination-webdav` | Destination kind: a WebDAV folder | `index.ts` |
 | `packages/adapters/destination-arena` | Destination kind: an are.na account | `index.ts` |
 | `packages/adapters/destination-karakeep` | Destination kind: a Karakeep account | `index.ts` |
+| `packages/plumbing/fs` | Writing a file whole: replacing by rename, creating by link, the temporary beside it | `write.ts` |
+| `packages/plumbing/http` | A request carrying a credential, refusing redirects; deadlines on a request and on bytes | `request.ts` |
 | `packages/plumbing/log` | The logger every app uses | `create.ts` |
 | `packages/plumbing/sqlite` | Opening a database, migrating it, statements | `open.ts` |
 | `packages/plumbing/text` | Folding, matching and clipping words | `index.ts` |
