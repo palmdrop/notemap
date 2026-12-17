@@ -49,7 +49,7 @@ export function contain(root: string, target: string): Containment {
   };
 }
 
-export function encodePath(segments: readonly string[]): string {
+function encodePath(segments: readonly string[]): string {
   return segments.map(encodeURIComponent).join("/");
 }
 
@@ -71,11 +71,6 @@ export function collectionsUnder(path: Contained): readonly string[] {
   }
 
   return collections;
-}
-
-/** The collection a file sits in, which is where its assets go too. */
-export function collectionOf(path: Contained): string {
-  return encodePath(path.segments.slice(0, -1));
 }
 
 /** `a//b/` and `a/b` are one path. An empty target names the collection it was resolved against. */
@@ -110,14 +105,24 @@ function startsWith(
   );
 }
 
-/** The same collection, a different name in it — a suffixed note, or an asset beside one. */
-export function sibling(path: Contained, name: string): Contained {
-  const segments = [...path.segments.slice(0, -1), name];
+/** `name` inside `folder`. */
+export function child(folder: Contained, name: string): Contained {
+  return within([...folder.segments, name], folder.rootDepth);
+}
 
+/** The folder `path` is in, never above the destination's root. */
+export function parent(path: Contained): Contained {
+  return within(
+    path.segments.slice(0, Math.max(path.rootDepth, path.segments.length - 1)),
+    path.rootDepth,
+  );
+}
+
+function within(segments: readonly string[], rootDepth: number): Contained {
   return {
     encoded: encodePath(segments),
-    relative: segments.slice(path.rootDepth).join("/"),
+    relative: segments.slice(rootDepth).join("/"),
     segments,
-    rootDepth: path.rootDepth,
+    rootDepth,
   };
 }

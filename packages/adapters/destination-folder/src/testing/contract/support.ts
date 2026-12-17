@@ -5,7 +5,7 @@ import type {
   DeliveryOutcome,
 } from "@notemap/core";
 import { linkTo, type Renderer } from "@notemap/output-markdown";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect } from "vitest";
 
 import { bytes, deliveredAsset, IMAGE, TEXT } from "../builders";
 import type { Folder, FolderFixture, FolderOptions } from "../folder";
@@ -88,15 +88,6 @@ export async function textOf(
 
 export function rejected(outcome: DeliveryOutcome): void {
   expect(outcome.kind).toBe("rejected");
-}
-
-/** `it`, skipped where the fixture names the test among those it does not pass yet. */
-export function unlessUnmet(
-  fixture: FolderFixture,
-): (title: string, test: () => Promise<void>) => void {
-  return (title, test) => {
-    (fixture.unmet?.includes(title) ? it.skip : it)(title, test);
-  };
 }
 
 /**

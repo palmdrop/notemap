@@ -139,7 +139,7 @@ describe("appending to a note", () => {
   /**
    * A gzipping proxy in front of the server is the ordinary way a strong
    * validator becomes weak, and `If-Match` compares strongly — so this would
-   * otherwise report four rounds of contention that never happened.
+   * otherwise report contention that never happened.
    */
   it("names a weak ETag rather than reporting a race it did not lose", async () => {
     const server = await vault();
@@ -399,19 +399,5 @@ describe("placing a capture's attachments alone", () => {
 
     expect(server.requests()).not.toContain("PROPFIND /library/paper.pdf");
     expect(server.files()).toEqual({ "library/paper.pdf": "PDF" });
-  });
-
-  it("is retried where the name is taken between the walk and the write", async () => {
-    const server = await vault();
-    server.makeCollection("library");
-    server.interceptOnce("PUT", () => server.put("library/paper.pdf", "x"));
-
-    const outcome = await adapter(server).deliver(
-      destinationRow({ root: "" }),
-      placing("library", [attachment("000", "paper.pdf", "ours")]),
-    );
-
-    expect(outcome).toMatchObject({ kind: "unreachable" });
-    expect(server.files()).toEqual({ "library/paper.pdf": "x" });
   });
 });

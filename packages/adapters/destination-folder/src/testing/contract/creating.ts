@@ -1,13 +1,12 @@
-import type { PayloadTypeName } from "@notemap/core";
+import { Rejected, type PayloadTypeName } from "@notemap/core";
 import { describe, expect, it } from "vitest";
 
 import { bytes, deliveredAsset, delivery } from "../builders";
 import type { FolderFixture } from "../folder";
-import { delivered, opener, outputOf, rejected, unlessUnmet } from "./support";
+import { delivered, meanwhile, opener, outputOf, rejected } from "./support";
 
 export function creating(fixture: FolderFixture): void {
   const open = opener(fixture);
-  const row = unlessUnmet(fixture);
 
   describe("creating a note", () => {
     it("lands the note with its frontmatter and its body, and points at it relatively", async () => {
@@ -92,7 +91,7 @@ export function creating(fixture: FolderFixture): void {
       expect(await folder.read("inbox/a.md")).toBe("theirs\n");
     });
 
-    row("refuses a name that is taken before writing any asset", async () => {
+    it("refuses a name that is taken before writing any asset", async () => {
       const folder = await open();
       await folder.write("inbox/a.md", "theirs\n");
       const photo = deliveredAsset("photo", "photo.png", bytes("PNG"));
@@ -112,31 +111,46 @@ export function creating(fixture: FolderFixture): void {
       expect(photo.opens()).toBe(0);
     });
 
-    row(
-      "looks for a folder in the note's place before writing any asset",
-      async () => {
-        const folder = await open();
-        await folder.makeFolder("inbox/a.md");
+    it("looks for a folder in the note's place before writing any asset", async () => {
+      const folder = await open();
+      await folder.makeFolder("inbox/a.md");
 
-        for (const [capability, args] of [
-          ["create", { directory: "inbox", filename: "a.md" }],
-          ["append", { path: "inbox/a.md" }],
-        ] as const) {
-          const photo = deliveredAsset("photo", "photo.png", bytes("PNG"));
+      for (const [capability, args] of [
+        ["create", { directory: "inbox", filename: "a.md" }],
+        ["append", { path: "inbox/a.md" }],
+        ["create-or-append", { path: "inbox/a.md" }],
+      ] as const) {
+        const photo = deliveredAsset("photo", "photo.png", bytes("PNG"));
 
-          expect(
-            await folder.deliver(
-              delivery({ capability, arguments: args, assets: [photo] }),
-            ),
-          ).toEqual({
-            kind: "rejected",
-            detail: "inbox/a.md is a folder, not a note",
-          });
-          expect(photo.opens()).toBe(0);
-        }
-        expect(await folder.files()).toEqual([]);
-      },
-    );
+        expect(
+          await folder.deliver(
+            delivery({ capability, arguments: args, assets: [photo] }),
+          ),
+        ).toEqual({
+          kind: "rejected",
+          detail: "inbox/a.md is a folder, not a note",
+        });
+        expect(photo.opens()).toBe(0);
+      }
+      expect(await folder.files()).toEqual([]);
+    });
+
+    it("refuses a name taken between the look and the write, leaving theirs", async () => {
+      const folder = await open();
+
+      const outcome = await folder.deliver(
+        delivery({
+          arguments: { directory: "inbox", filename: "a.md" },
+          assets: [meanwhile(() => folder.write("inbox/a.md", "theirs\n"))],
+        }),
+      );
+
+      expect(outcome).toEqual({
+        kind: "rejected",
+        detail: "inbox/a.md is already there",
+      });
+      expect(await folder.read("inbox/a.md")).toBe("theirs\n");
+    });
 
     it("refuses where a folder stands in the note's place", async () => {
       const folder = await open();
@@ -180,9 +194,13 @@ export function creating(fixture: FolderFixture): void {
     it("rejects a capability it never declared, since no later attempt will grow one", async () => {
       const folder = await open();
 
-      expect(
-        await folder.deliver(delivery({ capability: "summon" })),
-      ).toMatchObject({ kind: "rejected" });
+      expect(await folder.deliver(delivery({ capability: "summon" }))).toEqual({
+        kind: "rejected",
+        detail: "no capability named summon",
+      });
+      await expect(
+        folder.preview(delivery({ capability: "summon" })),
+      ).rejects.toThrow(new Rejected("no capability named summon"));
       expect(await folder.files()).toEqual([]);
     });
   });
@@ -259,11 +277,11 @@ export function creating(fixture: FolderFixture): void {
     it("refuses an append naming the root itself", async () => {
       const folder = await open();
 
-      rejected(
+      expect(
         await folder.deliver(
           delivery({ capability: "append", arguments: { path: "." } }),
         ),
-      );
+      ).toEqual({ kind: "rejected", detail: ". names the destination itself" });
     });
 
     it("refuses an append, and a create-or-append, out of the root", async () => {

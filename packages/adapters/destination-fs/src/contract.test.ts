@@ -19,10 +19,6 @@ async function held(path: string): Promise<Buffer | undefined> {
 
 folderContract({
   name: "filesystem",
-  unmet: [
-    "moves on where the derived name is taken between the read and the write",
-    "writes nothing, assets included, where a retry finds its own note",
-  ],
   open: async ({ accepts, renderers, frontmatter, hashtags }) => {
     const made = root();
     await mkdir(made.path, { recursive: true });

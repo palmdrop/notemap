@@ -150,7 +150,7 @@ Each package, its job, and where to start reading it, relative to its `src/`:
 | `packages/adapters/blob-fs` | Blob storage on disk | `store.ts` |
 | `packages/adapters/mirror-fs` | Writing the mirror to disk | `writer.ts` |
 | `packages/adapters/schema-ajv` | Core's `SchemaValidator` over ajv | `index.ts` |
-| `packages/adapters/destination-folder` | What both folder destination kinds share: targets, naming, rendering a note, and the contract suite | `index.ts` |
+| `packages/adapters/destination-folder` | What both folder destination kinds share: the delivery, over a `Medium` each kind implements; targets, naming, rendering a note; and the contract suite | `delivering/deliver.ts` |
 | `packages/adapters/destination-fs` | Destination kind: a folder on disk | `index.ts` |
 | `packages/adapters/destination-webdav` | Destination kind: a WebDAV folder | `index.ts` |
 | `packages/adapters/destination-arena` | Destination kind: an are.na account | `index.ts` |

@@ -71,7 +71,10 @@ type Path = Located;
 function memoryMedium(folder: MemoryFolder): Medium<Path, number> {
   const file = (path: Path) => {
     const entry = folder.get(path.relative);
-    return entry?.kind === "file" ? entry : undefined;
+    if (entry?.kind === "folder") {
+      throw new Error(`${path.relative} is a folder, and cannot be read`);
+    }
+    return entry;
   };
 
   return {
@@ -98,26 +101,22 @@ function memoryMedium(folder: MemoryFolder): Medium<Path, number> {
             : { kind: "file", bytes: entry.bytes.byteLength };
       return Promise.resolve(found);
     },
-    read: (path) => {
+    read: async (path) => {
       const entry = file(path);
-      return Promise.resolve(
-        entry === undefined
-          ? undefined
-          : {
-              text: new TextDecoder().decode(entry.bytes),
-              version: entry.version,
-            },
-      );
+      return entry === undefined
+        ? undefined
+        : {
+            text: new TextDecoder().decode(entry.bytes),
+            version: entry.version,
+          };
     },
-    open: (path) => {
+    open: async (path) => {
       const entry = file(path);
-      return Promise.resolve(
-        entry === undefined
-          ? undefined
-          : (async function* () {
-              yield entry.bytes;
-            })(),
-      );
+      return entry === undefined
+        ? undefined
+        : (async function* () {
+            yield entry.bytes;
+          })();
     },
 
     create: async (path, contents) => {
