@@ -1830,6 +1830,44 @@ describe("a batch the log keeps", () => {
     expect(again).toMatchObject([{ id: item.id, outcome: "skipped" }]);
   });
 
+  it("run as one, carries the batch on its tag, untag, archive and unarchive", async () => {
+    const { pool } = await pooled();
+    const item = captured(await pool.capture(envelope()));
+    const READING = "reading" as TagName;
+
+    await pool.items.batch(BATCH, [item.id], { kind: "tag", tag: READING });
+    await pool.items.batch(BATCH, [item.id], { kind: "untag", tag: READING });
+    await pool.items.batch(BATCH, [item.id], { kind: "archive" });
+    await pool.items.batch(BATCH, [item.id], { kind: "unarchive" });
+
+    expect(
+      (await logFor(pool, item.id))
+        .filter((one) => one.kind !== "captured")
+        .map((one) => [one.kind, one.batch])
+        .sort(),
+    ).toEqual([
+      ["archived", BATCH],
+      ["tagged", BATCH],
+      ["unarchived", BATCH],
+      ["untagged", BATCH],
+    ]);
+  });
+
+  it("sent again after its reservation was delivered, skips the item", async () => {
+    const { pool, deliver, clock } = await pooled();
+    succeeded(await pool.templates.create(draft({ triggerTag: RESEARCH })));
+    const item = captured(await pool.capture(envelope()));
+    const action = { kind: "tag", tag: RESEARCH } as const;
+    const [first] = await pool.items.batch(BATCH, [item.id], action);
+    clock.set(AFTER);
+    await deliver();
+
+    const again = await pool.items.batch(BATCH, [item.id], action);
+
+    expect(first).toMatchObject({ outcome: "reserved" });
+    expect(again).toMatchObject([{ id: item.id, outcome: "skipped" }]);
+  });
+
   async function batchFired() {
     const opened = await pooled();
     succeeded(

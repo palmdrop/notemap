@@ -1,9 +1,9 @@
 # Routes by resource, and the batch in core
 
 **Date**: 2026-12-17
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/http-v1.md`, `docs/specs/security.md`, `docs/specs/core.md`
-**Closed**:
+**Closed**: 2026-12-17
 
 ---
 
@@ -15,7 +15,7 @@
 > other routes. If the design session decides against the second half, it is dropped here with
 > the reason.
 
-The two remaining Phase 5 items of [audit-2026-12](audit-2026-12.md).
+The two remaining Phase 5 items of [audit-2026-12](../audit-2026-12.md).
 
 ---
 
@@ -42,7 +42,7 @@ The two remaining Phase 5 items of [audit-2026-12](audit-2026-12.md).
   - it treats `already-archived` and `not-archived` as `skipped`.
 
   Its tests are HTTP tests (`batch.test.ts`), and core's mutation run never sees these rules.
-- [ADR 67](../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md) chose the opposite: "the
+- [ADR 67](../../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md) chose the opposite: "the
   daemon runs the batch", and core "never makes a batch". core.md says "batching and processing
   rituals belong to the host or client". Phase 2 reverses both, so it needs a superseding ADR.
   ADR 67 rejected an atomic batch in core (its Option 3). The proposal here is not that. It is the
@@ -121,14 +121,15 @@ decision, and it can be dropped on its own.
       Nothing more. Move each HTTP test that only checks a rule now in core into core's tests,
       and keep one for each status.
 - [x] `pnpm --filter @notemap/core mutation` over the new module. Read what survives.
-      _(54 killed, none survived. The 34 with no coverage are all `stepsOver`, the wiring, which
-      `tests/integration` runs)_
+      _(54 killed, none survived. The 34 with no coverage are all `stepsOver`, the wiring. Of
+      those, `tests/integration` checks the batch id reaching each per-item call and the
+      pending-only resend, both added in review)_
 - [x] Specs:
   - core.md: the batch operation, and the "rituals belong to the host" line reworded;
   - http-v1.md: "the daemon runs the batch, not the pool" rewritten.
 - [x] `pnpm check`, then `pnpm test:stack`
-- [ ] Commit, open the PR, review it into `docs/reviews/`, resolve the review
-- [ ] Tick both lines in `audit-2026-12.md` with a link to this plan
+- [x] Commit, open the PR, review it into `docs/reviews/`, resolve the review _(2026-12-17, [review](../../reviews/done/routes-by-resource-and-batch-in-core-2026-12-17.md))_
+- [x] Tick both lines in `audit-2026-12.md` with a link to this plan _(2026-12-17)_
 
 **Verify**: `pnpm check` and `pnpm test:stack` pass. `apps/daemon/openapi.json` is unchanged by this
 phase. `routes/batch.ts` imports no domain type beyond what a single-item route does.
@@ -146,7 +147,8 @@ phase. `routes/batch.ts` imports no domain type beyond what a single-item route 
 - **Whether moving the batch changes a resend's answer.** `reservedBy` reads routing records after
   the tag. In core, both could be read in one transaction, which may change what a resend racing
   a delivery answers. If it does, the new answer is specified in core.md and the ADR, not
-  smuggled in.
+  smuggled in. _(It does not: core reads the tag's result and then the records, apart, as the
+  daemon did, so a resend racing a delivery answers what it answered before.)_
 
 ---
 

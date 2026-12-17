@@ -20,7 +20,7 @@ const BATCH = "batch-1" as BatchId;
 const A = "item-a" as ItemId;
 const B = "item-b" as ItemId;
 const TAG = "kind/quote" as TagName;
-const TRIGGER = "to/vault" as TagName;
+const TRIGGER = "route/vault" as TagName;
 const RECORD = "record-1" as RoutingRecordId;
 const EARLIER = "record-earlier" as RoutingRecordId;
 

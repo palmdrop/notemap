@@ -376,7 +376,7 @@ export type BatchAction =
 /**
  * `reserved` is the record the batch's trigger tag holds pending on the item,
  * which is what calling the batch off cancels. `skipped` is an item already as
- * asked, which nothing about it changed.
+ * asked, or one a trigger tag landed on without reserving anything.
  */
 export type BatchOutcome =
   | {

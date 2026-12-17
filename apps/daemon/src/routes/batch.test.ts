@@ -145,6 +145,17 @@ describe("a batch applying a template", () => {
       error: { code: "limit-too-large", max: MAX_BATCH },
     });
   });
+
+  it("counts an id named twice once against the limit", async () => {
+    const host = serving();
+    const items = Array.from({ length: MAX_BATCH }, (_, n) => `item-${n}`);
+
+    const answer = await batch(host, [...items, items[0]!], {
+      kind: "archive",
+    });
+
+    expect(answer.values).toHaveLength(MAX_BATCH);
+  });
 });
 
 describe("a batch tagging", () => {

@@ -1,5 +1,5 @@
 /** Answers without a credential, and knows who is asking where one was presented. */
-export const OPEN = [];
+export const OPEN = [{}, { session: [] }, { accessToken: [] }];
 
 /** Signed in, by a session or an access token. */
 export const SIGNED_IN = [{ session: [] }, { accessToken: [] }];

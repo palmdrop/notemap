@@ -2116,8 +2116,9 @@ the contract, not documentation beside it: it is **generated** from the route de
 Hono with `@hono/zod-openapi` — and **checked into the repo**, so a change to a route that
 changes the document shows up in the diff of the change that caused it.
 
-Each operation's `security` is what its route asks of a request: nothing (`[]`), a signed-in one
-(the `session` cookie or an `accessToken`), or a `session` alone. The daemon applies the door from
+Each operation's `security` is what its route asks of a request: nothing, though a credential
+presented is read (`{}` beside `session` and `accessToken`), a signed-in one (the `session` cookie
+or an `accessToken`), or a `session` alone. The daemon applies the door from
 the same declaration, so the two cannot disagree, and it refuses to start while a route declares
 none.
 

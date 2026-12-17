@@ -432,10 +432,11 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - **Each item answers one outcome**: `tagged`, `untagged`, `archived`, `unarchived`, `skipped`,
   `reserved` with its record, or `refused` with the refusal its own operation gave. Every outcome
   but `refused` carries the item as it now stands.
-- **`skipped` is an item already as asked.** It already carried the tag, or did not carry it, or
-  was archived already, or was not archived. A trigger tag that landed without firing, because its
-  template had already filed the item, is skipped too. `already-archived` on an archive and
-  `not-archived` on an unarchive are skipped rather than refused.
+- **`skipped` is an item already as asked, or one a trigger tag reserved nothing on.** It already
+  carried the tag, or did not carry it, or was archived already, or was not archived.
+  `already-archived` on an archive and `not-archived` on an unarchive are skipped rather than
+  refused. A trigger tag that landed without firing, because its template had already filed the
+  item, is skipped too, though the tag was written.
 - **`reserved` is the record this batch's trigger tag holds pending on the item**: the one the tag
   fired, or, sent again with the tag already carried, the pending record whose `applied` carries
   this batch. A reservation an earlier tag made is not the batch's, and that item is skipped. One

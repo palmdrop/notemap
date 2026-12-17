@@ -47,7 +47,6 @@ export type BatchSteps = {
   ) => Promise<RoutingRecordId | undefined>;
 };
 
-// Nothing but a person marks rows, so a batch is always a person's.
 const PERSON = { kind: "person" } as const;
 
 export function stepsOver(config: PoolConfig, ports: PoolPorts): BatchSteps {

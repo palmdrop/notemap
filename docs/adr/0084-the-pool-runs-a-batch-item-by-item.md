@@ -100,4 +100,4 @@ one, and still never reads a batch from the log.
 
 ## More information
 
-[Plan: routes by resource, and the batch in core](../plans/routes-by-resource-and-batch-in-core.md).
+[Plan: routes by resource, and the batch in core](../plans/done/routes-by-resource-and-batch-in-core.md).
