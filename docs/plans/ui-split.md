@@ -11,7 +11,7 @@
 
 > Queue and Feed draw their lists through one shared piece, `TagSet.svelte` is split along the
 > concerns it mixes, `Queue.test.ts` is table-driven where cases differ only by input, and
-> `apps/ui/src/lib/` is grouped into folders. Nothing a person sees changes.
+> `apps/ui/src/lib/` is grouped into folders. A person using the shell notices no difference.
 
 The last of three plans for Phase 6 of [audit-2026-12](audit-2026-12.md), after
 [client-split](client-split.md). It also takes Phase 7's `Row.svelte` item and Phase 8's
@@ -42,7 +42,9 @@ Depends on nothing.
 
 - [ ] Create branch `agent/ui-split`
 - [ ] Map what the two lists share and where they differ, under **Design** below, and commit it
-      before the code. Share only what is the same rule on both, not what merely looks alike
+      before the code. Where the two differ in a detail nobody would miss, one side wins and the
+      logic is shared. Where the difference is something a person would notice, each surface keeps
+      its own
 - [ ] Extract it, as a module under `lib/` or a component, whichever the map shows. Each surface
       keeps what is its own
 - [ ] `Queue.test.ts` is table-driven where cases differ only by input. Tests of the shared part

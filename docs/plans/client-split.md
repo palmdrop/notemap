@@ -12,7 +12,7 @@
 > `client.ts` and `state/state.ts` are split along the concerns they mix. Then a cache of
 > thousands of items emits without re-sorting, re-filtering or re-folding what did not change,
 > and a page merge and a batch write are linear. The client's tests sit beside what they test,
-> and no behaviour changes.
+> and a person using a shell notices no difference.
 
 The second of three plans for Phase 6 of [audit-2026-12](audit-2026-12.md), after
 [adapters-share-their-plumbing](done/adapters-share-their-plumbing.md). It also takes Phase 7's client
@@ -125,7 +125,9 @@ _(Phase 2's split goes here before its code.)_
 
 ALWAYS CREATE TESTS for the behavior implemented, unless appropriate tests already exist.
 
-Phases 1, 2 and 4 are refactors guarded by the existing tests. Phase 3's memoisation needs tests
+Phases 1, 2 and 4 are refactors guarded by the existing tests. Where two paths do nearly the same
+thing, they become one, even if that changes a detail no person would notice (AGENTS.md). Each such
+change is listed in the PR, and `client.md` says what the client now does. Phase 3's memoisation needs tests
 that an emission after a change to an item, a filter or the order reflects it. Those are the
 stale-cache bugs a memo invites, and each one fails with the memo's invalidation removed.
 

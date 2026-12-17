@@ -24,6 +24,10 @@ Code
 - Before writing one, two questions: would a reader ask _why_ here, and can the code itself answer it? Write the comment only if the answers are yes and no.
 - A comment that claims a count, a caller, or _only_, _always_ or _never_ is backed by a test or a type, or the claim comes out of the comment.
 - Reuse before adding: search for an existing helper or module before writing a new one.
+- Two near-copies of one behaviour become one. Where they differ in ways a person using the app
+  would not notice, and nothing is lost, pick one and change the other: code that is easy to read,
+  find and change outranks staying identical. Stored data still changes only by migration, and the
+  spec says what the behaviour now is.
 - Keep files small and grouped by concern, in folders. Tests live beside what they test.
 - Reach across a top-level `src/` folder through an alias, where one exists: `#folder/*` from
   the package's own `imports` field, `$folder` in the UI. Relative is for reaching within your
