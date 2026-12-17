@@ -1,10 +1,9 @@
 import { join } from "node:path";
 
 import type { DeliveredAsset } from "@notemap/core";
+import { createFile } from "@notemap/fs";
 
 import { assetName } from "@notemap/output-markdown";
-
-import { createFile } from "./atomic";
 
 /** A name is arithmetic on the content and the filename, so a note can be rendered before anything is written. */
 export function assetNames(

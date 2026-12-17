@@ -150,6 +150,7 @@ Each package, its job, and where to start reading it, relative to its `src/`:
 | `packages/adapters/destination-webdav` | Destination kind: a WebDAV folder | `index.ts` |
 | `packages/adapters/destination-arena` | Destination kind: an are.na account | `index.ts` |
 | `packages/adapters/destination-karakeep` | Destination kind: a Karakeep account | `index.ts` |
+| `packages/plumbing/fs` | Writing a file whole: replacing by rename, creating by link, the temporary beside it | `write.ts` |
 | `packages/plumbing/log` | The logger every app uses | `create.ts` |
 | `packages/plumbing/sqlite` | Opening a database, migrating it, statements | `open.ts` |
 | `packages/plumbing/text` | Folding, matching and clipping words | `index.ts` |

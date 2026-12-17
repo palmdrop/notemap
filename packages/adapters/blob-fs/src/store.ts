@@ -19,8 +19,9 @@ import type {
   StoredBlob,
   Timestamp,
 } from "@notemap/core";
+import { syncDirectory, TEMPORARY_PREFIX, writeSynced } from "@notemap/fs";
 
-import { isBlobName, pathFor, TEMPORARY_PREFIX } from "./paths";
+import { isBlobName, pathFor } from "./paths";
 
 export type FilesystemBlobConfig = {
   /** The `assets` directory itself. Created as writes land in it. */
@@ -53,18 +54,16 @@ export function createFilesystemBlobStore(
       const digest = createHash(ALGORITHM);
       let size = 0;
 
-      try {
-        const file = await open(temporary, "wx");
-        try {
-          for await (const chunk of bytes) {
-            digest.update(chunk);
-            size += chunk.byteLength;
-            await file.write(chunk);
-          }
-          await file.sync();
-        } finally {
-          await file.close();
+      async function* hashing(): AsyncGenerator<Uint8Array> {
+        for await (const chunk of bytes) {
+          digest.update(chunk);
+          size += chunk.byteLength;
+          yield chunk;
         }
+      }
+
+      try {
+        await writeSynced(temporary, hashing());
 
         const hash = digest.digest("hex") as BlobHash;
         const target = at(hash);
@@ -193,24 +192,6 @@ async function* chunks(
       if (bytesRead === 0) return;
       yield buffer.subarray(0, bytesRead);
     }
-  } finally {
-    await handle.close();
-  }
-}
-
-async function syncDirectory(directory: string): Promise<void> {
-  let handle;
-  try {
-    handle = await open(directory, "r");
-  } catch {
-    // Not every platform lets a directory be opened; the rename still happened.
-    return;
-  }
-
-  try {
-    await handle.sync();
-  } catch {
-    // Likewise: some filesystems refuse fsync on a directory.
   } finally {
     await handle.close();
   }

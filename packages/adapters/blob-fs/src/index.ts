@@ -1,2 +1,3 @@
 export * from "./store";
-export { pathFor, TEMPORARY_PREFIX } from "./paths";
+export { pathFor } from "./paths";
+export { TEMPORARY_PREFIX } from "@notemap/fs";

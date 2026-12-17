@@ -10,8 +10,8 @@ import {
   type PayloadTypeName,
 } from "@notemap/core";
 import { afterEach, describe, expect, it } from "vitest";
+import { TEMPORARY_PREFIX } from "@notemap/fs";
 
-import { TEMPORARY_PREFIX } from "./atomic";
 import { destinationPathFor, pathsFor } from "./paths";
 import type { Renderer } from "./renderers";
 import {

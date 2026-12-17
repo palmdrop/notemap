@@ -2,9 +2,6 @@ import { join } from "node:path";
 
 import type { BlobHash } from "@notemap/core";
 
-/** What a crashed write leaves behind, and what a sweep of the directory may remove. */
-export const TEMPORARY_PREFIX = ".notemap-";
-
 /** SHA-256, lowercase hex. Anything else never named a blob this driver wrote. */
 const HASH = /^[0-9a-f]{64}$/;
 

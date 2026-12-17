@@ -11,8 +11,8 @@ import {
   type MirrorSubject,
   type MirrorWriter,
 } from "@notemap/core";
+import { removeIfPresent, replaceFile, TEMPORARY_PREFIX } from "@notemap/fs";
 
-import { removeIfPresent, TEMPORARY_PREFIX, writeAtomically } from "./atomic";
 import { mirrorFootprint } from "./footprint";
 import {
   FIXED_KEYS,
@@ -49,7 +49,7 @@ export function createFilesystemMirrorWriter(
   return {
     write: async (record: MirrorRecord): Promise<void> => {
       if (record.kind === "destination") {
-        await writeAtomically(
+        await replaceFile(
           destinationPathFor(config.root, record.destination.id),
           serialised(record),
         );
@@ -57,7 +57,7 @@ export function createFilesystemMirrorWriter(
       }
 
       if (record.kind === "template") {
-        await writeAtomically(
+        await replaceFile(
           templatePathFor(config.root, record.template.id),
           serialised(record),
         );
@@ -65,7 +65,7 @@ export function createFilesystemMirrorWriter(
       }
 
       if (record.kind === "pool-setting") {
-        await writeAtomically(
+        await replaceFile(
           poolSettingPathFor(config.root, record.setting),
           serialised(record),
         );
@@ -76,8 +76,8 @@ export function createFilesystemMirrorWriter(
 
       // Material before presentation: a renderer is host-supplied code, and a
       // bug in it must not keep material out of the mirror.
-      await writeAtomically(paths.record, serialised(record));
-      await writeAtomically(
+      await replaceFile(paths.record, serialised(record));
+      await replaceFile(
         paths.rendering,
         render(renderers, record, { directory: paths.directory }),
       );

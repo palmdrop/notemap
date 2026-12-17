@@ -4,6 +4,7 @@ import { lstat, stat } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { Delivery } from "@notemap/core";
+import { createFile } from "@notemap/fs";
 import {
   asPlaceAssetsArguments,
   attachedAssets,
@@ -13,7 +14,6 @@ import {
   type Walking,
 } from "@notemap/output-markdown";
 
-import { createFile } from "./atomic";
 import { Contended, Refused } from "./errors";
 import { contain, type Contained } from "./paths";
 

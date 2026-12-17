@@ -26,6 +26,7 @@ let
     ../apps/cli
     ../packages/client
     ../packages/capture
+    ../packages/plumbing/fs
     ../packages/plumbing/text
   ];
   tests = fs.fileFilter (file: lib.hasSuffix ".test.ts" file.name) ../.;

@@ -10,6 +10,12 @@ import {
   type DestinationKindAdapter,
   type PayloadTypeName,
 } from "@notemap/core";
+import {
+  createFile,
+  readWithSnapshot,
+  replaceIfUnchanged,
+  type Snapshot,
+} from "@notemap/fs";
 
 import {
   APPEND,
@@ -41,12 +47,6 @@ import {
 } from "@notemap/output-markdown";
 
 import { assetNames, placeAssets } from "./assets";
-import {
-  createFile,
-  readWithSnapshot,
-  replaceFile,
-  type Snapshot,
-} from "./atomic";
 import { filesystemCandidates } from "./candidates";
 import {
   carryOutPlacing,
@@ -419,12 +419,16 @@ async function carryOut(
 
   if (typeof composed.expects === "object") {
     // An open editor's buffer still overwrites this on its next save.
-    await replaceFile(
+    const replaced = await replaceIfUnchanged(
       composed.note.absolute,
       composed.file,
       composed.expects,
-      composed.note.relative,
     );
+    if (!replaced) {
+      throw new Contended(
+        `${composed.note.relative} changed after it was read`,
+      );
+    }
     return;
   }
 

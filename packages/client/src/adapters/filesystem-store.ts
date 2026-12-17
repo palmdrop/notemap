@@ -1,16 +1,9 @@
 import { randomUUID } from "node:crypto";
-import {
-  mkdir,
-  open,
-  readdir,
-  readFile,
-  rename,
-  rm,
-  stat,
-  writeFile,
-} from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { open, readdir, readFile, rename, rm, stat } from "node:fs/promises";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+
+import { replaceFile } from "@notemap/fs";
 
 import type {
   AssetId,
@@ -80,16 +73,10 @@ export function createFilesystemStore(
     return next;
   }
 
-  async function replace(path: string, contents: string | Uint8Array) {
-    await mkdir(dirname(path), { recursive: true });
-    const temporary = `${path}.${randomUUID()}.tmp`;
-    try {
-      await writeFile(temporary, contents);
-      await rename(temporary, path);
-    } catch (error) {
-      await rm(temporary, { force: true }).catch(() => undefined);
-      throw error;
-    }
+  function replace(path: string, contents: string | Uint8Array) {
+    return replaceFile(path, contents, {
+      temporary: (target) => `${target}.${randomUUID()}.tmp`,
+    });
   }
 
   async function parsed<T>(

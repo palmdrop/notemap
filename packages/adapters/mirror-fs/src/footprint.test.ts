@@ -2,8 +2,8 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
+import { TEMPORARY_PREFIX } from "@notemap/fs";
 
-import { TEMPORARY_PREFIX } from "./atomic";
 import { pathsFor, renderingBeside } from "./paths";
 import { destinationRecord, record, root } from "./testing/fixture";
 import { createFilesystemMirrorWriter } from "./writer";

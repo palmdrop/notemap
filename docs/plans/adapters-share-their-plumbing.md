@@ -1,7 +1,7 @@
 # Adapters share their plumbing
 
 **Date**: 2026-12-17
-**Status**: Todo
+**Status**: In progress
 **Spec**: `docs/specs/core.md`
 **Closed**:
 
@@ -67,9 +67,8 @@ and Phase 8's destination contract suite. [client-split](client-split.md) and
 
 ## Decisions this plan takes
 
-The developer approved a new plumbing package for the atomic write. The rest are this plan's
-recommendations. The implementer records any departure here, with the reason, and the PR is where
-the developer weighs in.
+The developer approved all three on 2026-12-17. The implementer records any departure here, with
+the reason.
 
 1. **`@notemap/fs`** (`packages/plumbing/fs`) holds the atomic write. It offers both a
    replace-by-rename write and a never-replace create-by-link write, with the directory sync,
@@ -92,6 +91,19 @@ the developer weighs in.
    settings, paths and reachability. Its `./testing` export is the contract suite, and both
    adapters run it. Before any code, the port is written into this plan under **Design**.
 
+### Departures
+
+- **`@notemap/fs` holds `readWithSnapshot` and the replace-if-unchanged write**
+  (`replaceIfUnchanged`), as decision 1 asks where webdav does not need them: it does not, ETags
+  being its version. The refusal comes back as `false`, and destination-fs throws its own
+  `Contended`, so the package holds no adapter's error.
+- **The client's filesystem store now flushes each file and syncs its directory** before and after
+  the rename, as every other caller of the write did. What lands on disk, and the `<path>.<uuid>.tmp`
+  name, are unchanged; a crash just after a write keeps it now. `docs/specs/client.md` says so.
+- **The lockfile is edited by hand for each new workspace entry**, then checked with
+  `pnpm install --frozen-lockfile`. A plain `pnpm install` also moves vitest's `picomatch` and
+  `tinyexec` to versions already in the lockfile, which this plan does not touch.
+
 ---
 
 ## Tasks
@@ -100,17 +112,19 @@ the developer weighs in.
 
 Depends on nothing.
 
-- [ ] Create branch `agent/adapters-share-their-plumbing`
-- [ ] Package `packages/plumbing/fs`, with tests for each write's crash and replace semantics:
+- [x] _(2026-12-17)_ Create branch `agent/adapters-share-their-plumbing`
+- [x] _(2026-12-17)_ Package `packages/plumbing/fs`, with tests for each write's crash and replace semantics:
       a never-replace create beside an existing file refuses, and a replace leaves the old file or
       the new, never a truncated one
-- [ ] mirror-fs, destination-fs and blob-fs use it. Their temporary names are unchanged, and
+- [x] _(2026-12-17)_ mirror-fs, destination-fs and blob-fs use it. Their temporary names are unchanged, and
       their own tests still pass untouched apart from imports
-- [ ] The client's filesystem store uses it if the browser build stays free of `node:` imports.
-      Check `apps/ui`'s build output, and if not, leave the client's copy and record why here
-- [ ] The package in AGENTS.md's map (lint fails without it)
-- [ ] Verify: `pnpm check`
-- [ ] Commit
+- [x] _(2026-12-17)_ The client's filesystem store uses it if the browser build stays free of
+      `node:` imports. Check `apps/ui`'s build output, and if not, leave the client's copy and
+      record why here _(it does: `@notemap/fs` is reached only from `./filesystem`, and the UI's
+      build names no `node:` module. The CLI's nix build lists the new package)_
+- [x] _(2026-12-17)_ The package in AGENTS.md's map (lint fails without it)
+- [x] _(2026-12-17)_ Verify: `pnpm check`
+- [x] _(2026-12-17)_ Commit
 
 ### Phase 2: `@notemap/http`
 
