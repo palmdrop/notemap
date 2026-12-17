@@ -1,0 +1,210 @@
+# Adapters share their plumbing
+
+**Date**: 2026-12-17
+**Status**: Todo
+**Spec**: `docs/specs/core.md`
+**Closed**:
+
+---
+
+## Goal
+
+> The atomic write, the credentialed request with its deadline, the note delivery of
+> destination-fs and destination-webdav, and the relays' tally, poll loop and config loader each
+> exist once. A single destination contract suite runs against both folder destinations, and
+> nothing stored or observable changes.
+
+The first of three plans for Phase 6 of [audit-2026-12](audit-2026-12.md): its first three items,
+and Phase 8's destination contract suite. [client-split](client-split.md) and
+[ui-split](ui-split.md) follow, in that order.
+
+---
+
+## Where it stands
+
+- **Atomic writes.** There are four copies, and they differ in ways that matter:
+  - `mirror-fs/src/atomic.ts` `writeAtomically` replaces its target by `rename`, then syncs the
+    file and the directory. The temporary name is `.notemap-<name>.<hex>`, and `writer.ts` and
+    `footprint.ts` skip that prefix.
+  - `destination-fs/src/atomic.ts` `createFile` never replaces anything. It uses `link` because
+    the folder is somebody's own vault, and it shares the `.notemap-` prefix. The same file has
+    `readWithSnapshot` and the replace-if-unchanged write for appends.
+  - `blob-fs/src/store.ts` streams into `.notemap-<hex>` (`paths.ts`), hashing as it goes, and
+    leaves an existing target alone.
+  - `client/src/adapters/filesystem-store.ts` writes `<path>.<uuid>.tmp`, then renames. It is
+    reached only through the client's `./filesystem` export, never the browser entry.
+- **Requests.** destination-webdav (`dav.ts`), destination-arena (`api.ts`) and
+  destination-karakeep (`api.ts`) each have a private `send`/`asked` around `fetch`. Each one:
+  - sets `redirect: "manual"` and refuses a 3xx, so the credential goes nowhere else;
+  - wraps a network failure in the adapter's own `Unreachable`;
+  - maps a failing status to the adapter's own errors.
+
+  None of them has a deadline of its own. A delivery is bounded by the runner's attempt deadline
+  (`daemon/src/destinations/runner.ts:115`), and a probe or candidate question by the route's
+  `REACH_DEADLINE_MS` (`routes/destinations.ts:52`). `deadline` and `idleDeadline` are in
+  `@notemap/relay` (`deadline.ts`). The relays' readers use them, and so does the relay's `/v1`
+  client (`relay/src/pool/pool.ts`). The destinations do not depend on `@notemap/relay`.
+- **Folder delivery.** `destination-fs/src/destination.ts` (681 lines) and
+  `destination-webdav/src/notes.ts` (526) each implement the same three modes over a different
+  medium: create, append, and create-or-append, with append under a heading. Both also implement:
+  - create-beside-taken naming;
+  - a folder standing where the note should be;
+  - the bounded retry on a concurrent change;
+  - rendering, and reporting `dropped`.
+
+  `placing.ts`, `paths.ts`, `assets.ts` and `candidates.ts` repeat the pattern in both packages.
+  Each package's `destination.test.ts` (1,868 and 1,477 lines) tests these behaviours separately.
+- **Relays.** relay-arena and relay-memos each have their own:
+  - `main.ts`: usage, `--config` resolution, `--once`, the timer, logging the tally;
+  - `run.ts`: the `Tally`, how a block or memo failure is counted against a pool failure that
+    ends the scan;
+  - `config/load.ts`: the `[pool]` section and `readSecret`;
+  - and relay-arena alone has `utils/sleep.ts`.
+
+  Their diff is mostly the upstream. Arena alone has channels, `--full` and pacing.
+
+---
+
+## Decisions this plan takes
+
+The developer approved a new plumbing package for the atomic write. The rest are this plan's
+recommendations. The implementer records any departure here, with the reason, and the PR is where
+the developer weighs in.
+
+1. **`@notemap/fs`** (`packages/plumbing/fs`) holds the atomic write. It offers both a
+   replace-by-rename write and a never-replace create-by-link write, with the directory sync,
+   because callers need different semantics and a single "atomic write" would hide that. A
+   caller can name its temporary file: the mirror's and the blob store's `.notemap-` prefix stays
+   byte-for-byte, because the mirror's debris scan and the blob reclaim read it on disk that
+   already exists. `readWithSnapshot` and replace-if-unchanged move too if the webdav side
+   does not need them in the shared delivery. Otherwise they stay with destination-fs.
+2. **`@notemap/http`** (`packages/plumbing/http`) holds `deadline`, `idleDeadline` and their
+   constants, moved out of `@notemap/relay`, plus the credentialed request:
+   - it sets `redirect: "manual"` and refuses a 3xx without reading the body;
+   - it turns a network failure into something the caller maps to its own error.
+
+   Each adapter keeps its own error classes and status mapping. Destinations gain **no** new
+   deadline: their attempt and reach deadlines are the daemon's, and stay so.
+3. **The folder delivery** goes in a new package, `packages/adapters/destination-folder`. It
+   holds create, append, create-or-append, placing and the naming rules over a small port that
+   both media implement: read with a version, create-if-absent, replace-if-unchanged, make a
+   folder, look, list. destination-fs and destination-webdav become that port plus their
+   settings, paths and reachability. Its `./testing` export is the contract suite, and both
+   adapters run it. Before any code, the port is written into this plan under **Design**.
+
+---
+
+## Tasks
+
+### Phase 1: `@notemap/fs`
+
+Depends on nothing.
+
+- [ ] Create branch `agent/adapters-share-their-plumbing`
+- [ ] Package `packages/plumbing/fs`, with tests for each write's crash and replace semantics:
+      a never-replace create beside an existing file refuses, and a replace leaves the old file or
+      the new, never a truncated one
+- [ ] mirror-fs, destination-fs and blob-fs use it. Their temporary names are unchanged, and
+      their own tests still pass untouched apart from imports
+- [ ] The client's filesystem store uses it if the browser build stays free of `node:` imports.
+      Check `apps/ui`'s build output, and if not, leave the client's copy and record why here
+- [ ] The package in AGENTS.md's map (lint fails without it)
+- [ ] Verify: `pnpm check`
+- [ ] Commit
+
+### Phase 2: `@notemap/http`
+
+Depends on nothing.
+
+- [ ] Package `packages/plumbing/http`: `deadline`, `idleDeadline` and their constants moved
+      from `@notemap/relay`, and the credentialed request. Tests: a 3xx is refused and its
+      location is never asked; a network failure reaches the caller's mapping; a deadline aborts
+      a request that never answers
+- [ ] destination-webdav, destination-arena and destination-karakeep send through it, each
+      keeping its own error classes and status mapping
+- [ ] The relays' readers and `relay/src/pool/pool.ts` take `deadline` from it
+- [ ] The package in AGENTS.md's map
+- [ ] Verify: `pnpm check`
+- [ ] Commit
+
+### Phase 3: relays share their loop
+
+Depends on Phase 2.
+
+- [ ] `@notemap/relay` holds the `Tally` and its counting, and the poll loop: `--once` and its
+      exit code, the timer, a failed poll logged and retried, `sleep`. It also holds the config
+      loader's shared half: path resolution, the `[pool]` section, `readSecret`
+- [ ] relay-arena and relay-memos keep their upstream, their own config sections, and arena's
+      channels, `--full` and pacing. Their usage text and flags are unchanged
+- [ ] Tests for the shared loop live in `@notemap/relay`, and each relay's tests drop what
+      moved
+- [ ] Verify: `pnpm check`. Run `pnpm test:stack` if it starts a relay binary
+- [ ] Commit
+
+### Phase 4: one folder delivery, one contract suite
+
+Depends on Phase 1.
+
+- [ ] Write the port and the package's surface under **Design** below, and commit it before the
+      code
+- [ ] `packages/adapters/destination-folder`: create, append, create-or-append, placing, naming,
+      the bounded retry, `dropped`
+- [ ] destination-fs and destination-webdav implement the port and delegate to it
+- [ ] The contract suite, exported from `./testing` and run by both adapters against their own
+      fixture (a temporary folder; the in-process DAV server). Behaviour tests that duplicate
+      it come out of both `destination.test.ts` files. What stays is each medium's own:
+      containment and symlinks for fs, ETags, collections and the transport for webdav
+- [ ] Every contract test fails against at least one adapter with its shared behaviour broken.
+      Check a sample by breaking the shared code and watching both adapters fail
+- [ ] `pnpm --filter <the new package> mutation`, survivors read
+- [ ] The package in AGENTS.md's map
+- [ ] Verify: `pnpm check` and `pnpm test:stack`. Stage the branch
+      (`agent stage agent/adapters-share-their-plumbing`) and deliver to a folder and a WebDAV
+      destination by each mode
+- [ ] Commit
+
+### Phase 5: close
+
+- [ ] `docs/specs/core.md` describes destinations as they now are, if anything it says changed
+- [ ] [audit-2026-12](audit-2026-12.md): Phase 6's first three items and Phase 8's contract
+      suite ticked, each linking this plan
+- [ ] Open the PR, review it into `docs/reviews/`, resolve the review
+
+---
+
+## Design
+
+_(Phase 4's port goes here before its code.)_
+
+---
+
+## Unknowns
+
+- **Whether webdav's append fits the same port.** WebDAV replaces by ETag and the folder by
+  snapshot. If one port cannot hide that without leaking either, the fallback is to share the
+  pure half: naming, rendering, the heading splice, the retry's decisions. Each adapter keeps its
+  own I/O sequence, and the contract suite still runs against both.
+- **Whether the client store can use `@notemap/fs`.** See Phase 1. The fallback is the client's
+  own copy.
+- **Whether full-stack drives a relay binary.** If it does, Phase 3 runs `pnpm test:stack`.
+
+---
+
+## Testing
+
+ALWAYS CREATE TESTS for the behavior implemented, unless appropriate tests already exist.
+
+This is a refactor. The existing tests are the guard, and a test removed as a duplicate is
+removed only once the contract suite or the new package covers what it checked.
+
+---
+
+## Notes
+
+DO NOT IMPLEMENT until clearly stated by the developer.
+
+When told to implement, create a branch named after the plan and work there. Once a phase — or any sensible set of changes — is done, check off the relevant tasks, `git commit`, and describe what was added.
+
+When the plan is implemented, fully or partially, set **Status** to `Done` or `In progress`. **Every spec listed above is updated in the same change to describe what landed**: the system as it now is, not a log of the change. A plan marked Done whose spec does not describe what it built is an error the `review` skill will flag.
+
+A plan marked Done moves to `docs/plans/done/`, and every link to it is rewritten. `pnpm lint` fails while it is left here.
