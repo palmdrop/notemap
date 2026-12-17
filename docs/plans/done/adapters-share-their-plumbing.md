@@ -1,9 +1,9 @@
 # Adapters share their plumbing
 
 **Date**: 2026-12-17
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/core.md`
-**Closed**:
+**Closed**: 2026-12-17
 
 ---
 
@@ -14,9 +14,9 @@
 > exist once. A single destination contract suite runs against both folder destinations, and
 > nothing stored or observable changes.
 
-The first of three plans for Phase 6 of [audit-2026-12](audit-2026-12.md): its first three items,
-and Phase 8's destination contract suite. [client-split](client-split.md) and
-[ui-split](ui-split.md) follow, in that order.
+The first of three plans for Phase 6 of [audit-2026-12](../audit-2026-12.md): its first three items,
+and Phase 8's destination contract suite. [client-split](../client-split.md) and
+[ui-split](../ui-split.md) follow, in that order.
 
 ---
 
@@ -207,10 +207,11 @@ Depends on Phase 1.
 
 - [x] _(2026-12-17)_ `docs/specs/core.md` describes destinations as they now are, if anything it says changed
       _(nothing it says changed)_
-- [x] _(2026-12-17)_ [audit-2026-12](audit-2026-12.md): Phase 6's first three items and Phase 8's contract
+- [x] _(2026-12-17)_ [audit-2026-12](../audit-2026-12.md): Phase 6's first three items and Phase 8's contract
       suite ticked, each linking this plan _(Phase 8 names the suite only as its dependency on
       Phase 6's first item, which carries it)_
-- [ ] Open the PR, review it into `docs/reviews/`, resolve the review
+- [x] _(2026-12-17)_ Open the PR, review it into `docs/reviews/`, resolve the review
+      _([review](../../reviews/done/adapters-share-their-plumbing-2026-12-17.md))_
 
 ---
 

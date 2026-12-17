@@ -1,3 +1,4 @@
+import { Rejected } from "@notemap/core";
 import { describe, expect, it } from "vitest";
 
 import { bytes, deliveredAsset, delivery, TEXT } from "../builders";
@@ -82,7 +83,7 @@ export function previewing(fixture: FolderFixture): void {
         folder.preview(
           delivery({ capability: "append", arguments: { path: "../out.md" } }),
         ),
-      ).rejects.toThrow();
+      ).rejects.toThrow(Rejected);
     });
   });
 }

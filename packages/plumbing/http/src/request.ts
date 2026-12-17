@@ -22,7 +22,7 @@ export type Unanswered = {
  * `fetch` for a request that carries a credential. Whatever status the server
  * answered comes back for the caller to read, except a redirect: one followed
  * would carry the credential to whatever address the answer named, so it is
- * refused, its body never read, and its location never asked.
+ * refused, its body never read, and its location only named in the error.
  */
 export async function credentialed(
   url: string,

@@ -15,7 +15,7 @@
 > and no behaviour changes.
 
 The second of three plans for Phase 6 of [audit-2026-12](audit-2026-12.md), after
-[adapters-share-their-plumbing](adapters-share-their-plumbing.md). It also takes Phase 7's client
+[adapters-share-their-plumbing](done/adapters-share-their-plumbing.md). It also takes Phase 7's client
 items and Phase 8's client tests: memoising before the split would write the memoisation into
 code that is about to move.
 
