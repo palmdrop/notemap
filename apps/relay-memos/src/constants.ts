@@ -1,4 +1,3 @@
-export const DEFAULT_POOL_URL = "http://127.0.0.1:4747";
 export const DEFAULT_SOURCE = "memos";
 export const DEFAULT_POLL_MS = 300_000;
 

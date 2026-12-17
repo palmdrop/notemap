@@ -1,11 +1,17 @@
 import { parseArgs } from "node:util";
 
 import { createLogger, reasonOf, type Logger } from "@notemap/log";
+import {
+  polling,
+  readSecret,
+  stoppedBySignals,
+  type Tally,
+} from "@notemap/relay";
 
-import { loadConfig, readSecret, type RelayConfig } from "./config/load";
+import { loadConfig, type RelayConfig } from "./config/load";
 import { memosAt } from "./memos/read";
 import { relayInto } from "./relay";
-import { relayEverything, type Tally } from "./run";
+import { relayEverything } from "./run";
 
 const USAGE = `notemap-relay-memos — put what is in Memos into a notemap pool.
 
@@ -90,53 +96,18 @@ async function relaying(
     "relaying",
   );
 
-  const stopping = new AbortController();
-  const stop = () => {
-    stopping.abort();
-  };
-  process.on("SIGINT", stop);
-  process.on("SIGTERM", stop);
-
-  if (once) {
-    const tally = await poll(config, log, stopping.signal);
-    log.info(tally, "polled");
-    if (tally.failed > 0) process.exitCode = 1;
-    return;
-  }
-
-  log.info({ everyMs: config.poll.intervalMs }, "polling");
-
-  // One poll at a time, and the next is due when this one is done: a scan that
-  // outlasts the interval is a large backlog, not a reason to start a second.
-  while (!stopping.signal.aborted) {
-    try {
-      log.info(await poll(config, log, stopping.signal), "polled");
-    } catch (cause) {
-      if (stopping.signal.aborted) break;
-      log.error({ err: cause }, "the poll could not be finished");
-    }
-
-    await waiting(config.poll.intervalMs, stopping.signal);
-  }
-
-  log.info("stopping");
-}
-
-function waiting(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    if (signal.aborted) return resolve();
-
-    const timer = setTimeout(() => {
-      signal.removeEventListener("abort", wake);
-      resolve();
-    }, ms);
-
-    function wake(): void {
-      clearTimeout(timer);
-      resolve();
-    }
-    signal.addEventListener("abort", wake, { once: true });
+  const clean = await polling({
+    once,
+    intervalMs: config.poll.intervalMs,
+    log,
+    signal: stoppedBySignals(),
+    poll: async (signal) => {
+      const tally = await poll(config, log, signal);
+      log.info(tally, "polled");
+      return tally.failed === 0;
+    },
   });
+  if (!clean) process.exitCode = 1;
 }
 
 /**

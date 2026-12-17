@@ -1,36 +1,15 @@
 import { reasonOf, type Logger } from "@notemap/log";
-import { notThisItem, type Relay } from "@notemap/relay";
+import {
+  notThisItem,
+  relayCounted,
+  zeroTally,
+  type Relay,
+  type Tally,
+} from "@notemap/relay";
 
 import { ArenaRateLimited, type Arena } from "./arena/read";
 import { relayedFrom } from "./arena/relayed";
 import type { WatchedChannel } from "./config/load";
-
-/** What one scan of one channel came to. */
-export type Tally = {
-  read: number;
-  captured: number;
-  unchanged: number;
-  amended: number;
-  revised: number;
-  /** Changed upstream and in the pool both, so captured again to continue it. */
-  continued: number;
-  /** Blocks holding neither prose nor a file. */
-  empty: number;
-  failed: number;
-};
-
-function zeroTally(): Tally {
-  return {
-    read: 0,
-    captured: 0,
-    unchanged: 0,
-    amended: 0,
-    revised: 0,
-    continued: 0,
-    empty: 0,
-    failed: 0,
-  };
-}
 
 export type ChannelTarget = WatchedChannel & { readonly relay: Relay };
 
@@ -80,48 +59,19 @@ export async function relayEverything(
         let known = false;
 
         for (const block of page) {
-          tally.read += 1;
-
-          try {
-            const relaying = relayedFrom(block, from.open, {
-              tags: channel.tags,
-              hashtags,
-            });
-            if (relaying === undefined) {
-              tally.empty += 1;
-              continue;
-            }
-
-            const landed = await channel.relay.relay(relaying, signal);
-            if (landed.kind !== "captured") known = true;
-
-            if (landed.kind === "already-captured") tally.unchanged += 1;
-            else if (landed.kind === "captured") tally.captured += 1;
-            else if (landed.kind === "amended") tally.amended += 1;
-            else if (landed.kind === "continued") tally.continued += 1;
-            else tally.revised += 1;
-
-            log.debug(
-              {
-                block: block.id,
-                source: channel.source,
-                item: landed.item,
-                landed: landed.kind,
-              },
-              "relayed a block",
-            );
-          } catch (cause) {
-            if (notThisItem(cause)) throw cause;
-            tally.failed += 1;
-            log.warn(
-              {
-                block: block.id,
-                source: channel.source,
-                because: reasonOf(cause),
-              },
-              "could not relay a block",
-            );
-          }
+          const landed = await relayCounted(
+            channel.relay,
+            () =>
+              relayedFrom(block, from.open, { tags: channel.tags, hashtags }),
+            {
+              tally,
+              log,
+              what: "block",
+              about: { block: block.id, source: channel.source },
+              signal,
+            },
+          );
+          if (landed !== undefined && landed.kind !== "captured") known = true;
         }
 
         if (known && !full) break;

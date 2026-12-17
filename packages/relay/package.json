@@ -16,7 +16,10 @@
   },
   "dependencies": {
     "@notemap/http": "workspace:*",
-    "uuid": "^14.0.1"
+    "@notemap/log": "workspace:*",
+    "smol-toml": "^1.7.1",
+    "uuid": "^14.0.1",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@types/node": "^26.6.4",

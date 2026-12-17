@@ -107,6 +107,13 @@ the reason.
   to map. are.na's presigned upload stays on plain `fetch`: it carries no credential.
 - **The deadline test helpers moved with the deadlines**, from `@notemap/relay/testing` to
   `@notemap/http/testing`, and the relay's `./testing` export is gone.
+- **The poll loop answers whether to exit clean, and takes its stop signal**, rather than setting
+  `process.exitCode` and listening for signals itself: each relay's `main.ts` wires
+  `stoppedBySignals()` and the exit code, and the loop is tested without a process. Arena's daily
+  full read stays in arena's own `poll`, as the plan's "arena's `--full`" asks.
+- **`relayCounted` counts one upstream thing**, in the words the relay gives it (`memo`, `block`),
+  so the log lines read as before. The scan around it, and arena's stop at a known page, stay each
+  relay's.
 - **The lockfile is edited by hand for each new workspace entry**, then checked with
   `pnpm install --frozen-lockfile`. A plain `pnpm install` also moves vitest's `picomatch` and
   `tinyexec` to versions already in the lockfile, which this plan does not touch.
@@ -152,15 +159,15 @@ Depends on nothing.
 
 Depends on Phase 2.
 
-- [ ] `@notemap/relay` holds the `Tally` and its counting, and the poll loop: `--once` and its
+- [x] _(2026-12-17)_ `@notemap/relay` holds the `Tally` and its counting, and the poll loop: `--once` and its
       exit code, the timer, a failed poll logged and retried, `sleep`. It also holds the config
       loader's shared half: path resolution, the `[pool]` section, `readSecret`
-- [ ] relay-arena and relay-memos keep their upstream, their own config sections, and arena's
+- [x] _(2026-12-17)_ relay-arena and relay-memos keep their upstream, their own config sections, and arena's
       channels, `--full` and pacing. Their usage text and flags are unchanged
-- [ ] Tests for the shared loop live in `@notemap/relay`, and each relay's tests drop what
+- [x] _(2026-12-17)_ Tests for the shared loop live in `@notemap/relay`, and each relay's tests drop what
       moved
-- [ ] Verify: `pnpm check`. Run `pnpm test:stack` if it starts a relay binary
-- [ ] Commit
+- [x] _(2026-12-17)_ Verify: `pnpm check`. Run `pnpm test:stack` if it starts a relay binary _(it does: both relays' binaries, green)_
+- [x] _(2026-12-17)_ Commit
 
 ### Phase 4: one folder delivery, one contract suite
 
@@ -207,7 +214,7 @@ _(Phase 4's port goes here before its code.)_
   own I/O sequence, and the contract suite still runs against both.
 - **Whether the client store can use `@notemap/fs`.** See Phase 1. The fallback is the client's
   own copy.
-- **Whether full-stack drives a relay binary.** If it does, Phase 3 runs `pnpm test:stack`.
+- **Whether full-stack drives a relay binary.** If it does, Phase 3 runs `pnpm test:stack`. _(It does: `tests/full-stack/src/relay-*.test.ts`.)_
 
 ---
 

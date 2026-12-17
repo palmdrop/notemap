@@ -1,9 +1,10 @@
+import { sleep } from "@notemap/relay";
+
 import {
   RATE_LIMIT_RESERVE,
   RATE_LIMIT_WINDOW_MS,
   UNPACED_GAP_MS,
 } from "../constants";
-import { sleep } from "../utils/sleep";
 
 /** Time as the pacer sees it, so a test can drive it without waiting. */
 export type Clock = {

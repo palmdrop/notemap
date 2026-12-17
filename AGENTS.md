@@ -141,7 +141,7 @@ Each package, its job, and where to start reading it, relative to its `src/`:
 | `packages/client` | A shell's view of a pool: cache, outbox, session, sync over `/v1` | `client.ts` |
 | `packages/capture` | Capturing for the CLI and Raycast: words, tags, attachments, the outbox's state | `capturing.ts` |
 | `packages/output-markdown` | A delivery rendered as a markdown note | `index.ts` |
-| `packages/relay` | What every relay shares: reading upstream, capturing over `/v1` | `relay.ts` |
+| `packages/relay` | What every relay shares: capturing over `/v1`, the tally, the poll loop, the config's pool and secrets | `relay.ts` |
 | `packages/adapters/store-sqlite` | Core's `PoolStore` on SQLite, and its migrations | `index.ts` |
 | `packages/adapters/blob-fs` | Blob storage on disk | `store.ts` |
 | `packages/adapters/mirror-fs` | Writing the mirror to disk | `writer.ts` |
