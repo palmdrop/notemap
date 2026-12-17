@@ -1,6 +1,7 @@
-import type { Bytes } from "./types";
+/** A body streamed where it can be, in hand where it cannot. */
+export type Bytes = ReadableStream<Uint8Array> | Uint8Array;
 
-/** An upstream or pool that has said nothing for this long is not going to. */
+/** A server that has said nothing for this long is not going to. */
 export const REQUEST_DEADLINE_MS = 30_000;
 
 /**
@@ -12,7 +13,7 @@ export const TRANSFER_IDLE_MS = 60_000;
 
 /**
  * A request's own deadline, joined to whatever already stops it. Without one,
- * a server that accepts a connection and never answers holds the poll forever.
+ * a server that accepts a connection and never answers holds its caller forever.
  */
 export function deadline(ms: number, signal?: AbortSignal): AbortSignal {
   const timeout = AbortSignal.timeout(ms);

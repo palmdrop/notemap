@@ -1,3 +1,5 @@
+import { credentialed, type Unanswered } from "@notemap/http";
+
 import { ARENA_API, type ArenaCredential } from "./credentials";
 import { Refused, TokenRefused, Unreachable } from "./errors";
 
@@ -113,6 +115,11 @@ export type ArenaConfig = {
   readonly uploadsUrl?: string;
 };
 
+const UNANSWERED: Unanswered = {
+  carrying: "token",
+  unreachable: (message, options) => new Unreachable(message, options),
+};
+
 export function createArena(config: ArenaConfig): Arena {
   const baseUrl = (config.credential.baseUrl ?? ARENA_API).replace(/\/+$/, "");
   const uploadsUrl = (config.uploadsUrl ?? ARENA_UPLOADS).replace(/\/+$/, "");
@@ -132,11 +139,9 @@ export function createArena(config: ArenaConfig): Arena {
       absent?: number;
     } = {},
   ): Promise<Response | undefined> => {
-    const url = `${baseUrl}${path}`;
-    let response: Response;
-
-    try {
-      response = await fetch(url, {
+    const response = await credentialed(
+      `${baseUrl}${path}`,
+      {
         method,
         headers: {
           ...init.headers,
@@ -144,22 +149,10 @@ export function createArena(config: ArenaConfig): Arena {
           accept: "application/json",
         },
         ...(init.body === undefined ? {} : { body: init.body }),
-        // The token is attached to this request and to nothing else. A redirect
-        // followed automatically would carry it to whatever address the answer
-        // named.
-        redirect: "manual",
-        ...(init.signal === undefined ? {} : { signal: init.signal }),
-      });
-    } catch (cause) {
-      throw new Unreachable(`${method} ${url}: ${why(cause)}`, { cause });
-    }
-
-    if (response.status >= 300 && response.status < 400) {
-      void response.body?.cancel();
-      throw new Unreachable(
-        `${url} answered ${response.status} to ${method}, and a token is never carried to ${response.headers.get("location") ?? "wherever that points"}`,
-      );
-    }
+        signal: init.signal,
+      },
+      UNANSWERED,
+    );
 
     if (!response.ok) {
       if (response.status === init.absent) {

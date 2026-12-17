@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { REQUEST_DEADLINE_MS, TRANSFER_IDLE_MS } from "@notemap/relay";
+import { REQUEST_DEADLINE_MS, TRANSFER_IDLE_MS } from "@notemap/http";
 import {
   cutBy,
   deadlines,
   drained,
   hanging,
   trickle,
-} from "@notemap/relay/testing";
+} from "@notemap/http/testing";
 
 import type { Clock } from "./pace";
 import { arenaAt, ArenaRateLimited, ArenaRefused } from "./read";

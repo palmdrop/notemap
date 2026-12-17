@@ -1,3 +1,5 @@
+import { credentialed, type Body, type Unanswered } from "@notemap/http";
+
 import type { WebdavCredential } from "./credentials";
 import { Refused, Unreachable } from "./errors";
 
@@ -50,8 +52,6 @@ export type Dav = {
   list(path: string, signal?: AbortSignal): Promise<readonly Child[]>;
 };
 
-export type Body = string | AsyncIterable<Uint8Array>;
-
 /** A conditional request that failed its condition, which every caller reads differently. */
 const CONDITION_FAILED = 412;
 
@@ -72,13 +72,18 @@ const SERVER_FAULT = 500;
 /** A body rather than none, which is allowed but which some servers refuse. */
 const RESOURCE_TYPE = `<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:"><prop><resourcetype/><getcontentlength/></prop></propfind>`;
 
+const UNANSWERED: Unanswered = {
+  carrying: "credential",
+  unreachable: (message, options) => new Unreachable(message, options),
+};
+
 export function createDav(credential: WebdavCredential): Dav {
   const authorization = `Basic ${Buffer.from(
     `${credential.username}:${credential.password}`,
     "utf8",
   ).toString("base64")}`;
 
-  const send = async (
+  const send = (
     method: string,
     path: string,
     init: {
@@ -86,42 +91,17 @@ export function createDav(credential: WebdavCredential): Dav {
       headers?: Record<string, string>;
       signal?: AbortSignal | undefined;
     } = {},
-  ): Promise<Response> => {
-    const url = `${credential.baseUrl}/${path}`;
-    let response: Response;
-
-    try {
-      response = await fetch(url, {
+  ): Promise<Response> =>
+    credentialed(
+      `${credential.baseUrl}/${path}`,
+      {
         method,
         headers: { ...init.headers, authorization },
-        ...(init.body === undefined
-          ? {}
-          : typeof init.body === "string"
-            ? { body: init.body }
-            : // A body that arrives chunk by chunk cannot be sent before the
-              // server has answered its headers, which is what `half` says.
-              { body: init.body, duplex: "half" }),
-        // A credential is attached to this request and to nothing else. A
-        // redirect followed automatically would carry it to whatever address
-        // the answer named, which is the one thing a fixed base URL exists to
-        // prevent.
-        redirect: "manual",
-        ...(init.signal === undefined ? {} : { signal: init.signal }),
-      } as RequestInit);
-    } catch (cause) {
-      throw new Unreachable(`${method} ${url}: ${why(cause)}`, { cause });
-    }
-
-    if (response.status >= 300 && response.status < 400) {
-      // The body is never read, so the socket is released rather than held.
-      void response.body?.cancel();
-      throw new Unreachable(
-        `${url} answered ${response.status} to ${method}, and a credential is never carried to ${response.headers.get("location") ?? "wherever that points"}`,
-      );
-    }
-
-    return response;
-  };
+        ...(init.body === undefined ? {} : { body: init.body }),
+        signal: init.signal,
+      },
+      UNANSWERED,
+    );
 
   const ok = async (response: Response, path: string): Promise<void> => {
     if (response.ok) return;
@@ -336,8 +316,4 @@ function lastSegment(href: string): string {
   } catch {
     return last;
   }
-}
-
-function why(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause);
 }

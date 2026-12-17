@@ -1,3 +1,5 @@
+import { credentialed, type Unanswered } from "@notemap/http";
+
 import type { KarakeepCredential } from "./credentials";
 import { KeyRefused, Refused, Unreachable } from "./errors";
 
@@ -81,6 +83,11 @@ const SERVER_FAULT = 500;
 /** How much of a refusal's body is worth carrying into a detail. */
 const SAID_LIMIT = 200;
 
+const UNANSWERED: Unanswered = {
+  carrying: "key",
+  unreachable: (message, options) => new Unreachable(message, options),
+};
+
 export function createKarakeep(credential: KarakeepCredential): Karakeep {
   const api = `${credential.baseUrl}/api/v1`;
 
@@ -99,11 +106,9 @@ export function createKarakeep(credential: KarakeepCredential): Karakeep {
       absent?: number;
     } = {},
   ): Promise<Response | undefined> => {
-    const url = `${api}${path}`;
-    let response: Response;
-
-    try {
-      response = await fetch(url, {
+    const response = await credentialed(
+      `${api}${path}`,
+      {
         method,
         headers: {
           authorization: `Bearer ${credential.key}`,
@@ -114,24 +119,11 @@ export function createKarakeep(credential: KarakeepCredential): Karakeep {
           ...init.stream?.headers,
         },
         ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
-        ...(init.stream === undefined
-          ? {}
-          : { body: init.stream.body, duplex: "half" }),
-        // The key is attached to this request and to nothing else. A redirect
-        // followed automatically would carry it wherever the answer pointed.
-        redirect: "manual",
-        ...(init.signal === undefined ? {} : { signal: init.signal }),
-      } as RequestInit);
-    } catch (cause) {
-      throw new Unreachable(`${method} ${url}: ${why(cause)}`, { cause });
-    }
-
-    if (response.status >= 300 && response.status < 400) {
-      void response.body?.cancel();
-      throw new Unreachable(
-        `${url} answered ${response.status} to ${method}, and a key is never carried to ${response.headers.get("location") ?? "wherever that points"}`,
-      );
-    }
+        ...(init.stream === undefined ? {} : { body: init.stream.body }),
+        signal: init.signal,
+      },
+      UNANSWERED,
+    );
 
     if (!response.ok) {
       if (response.status === init.absent) {
@@ -438,8 +430,4 @@ function at(value: unknown, key: string): unknown {
   return value !== null && typeof value === "object"
     ? (value as Record<string, unknown>)[key]
     : undefined;
-}
-
-function why(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause);
 }

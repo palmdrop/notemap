@@ -100,6 +100,13 @@ the reason.
 - **The client's filesystem store now flushes each file and syncs its directory** before and after
   the rename, as every other caller of the write did. What lands on disk, and the `<path>.<uuid>.tmp`
   name, are unchanged; a crash just after a write keeps it now. `docs/specs/client.md` says so.
+- **The credentialed request is `credentialed(url, request, unanswered)`**, where `unanswered`
+  names what the request carries (`credential`, `token`, `key`) and makes the adapter's own
+  `Unreachable`. The words of both refusals were the same in all three adapters bar that noun, so
+  the helper says them and each adapter's details read as before. A status is still each adapter's
+  to map. are.na's presigned upload stays on plain `fetch`: it carries no credential.
+- **The deadline test helpers moved with the deadlines**, from `@notemap/relay/testing` to
+  `@notemap/http/testing`, and the relay's `./testing` export is gone.
 - **The lockfile is edited by hand for each new workspace entry**, then checked with
   `pnpm install --frozen-lockfile`. A plain `pnpm install` also moves vitest's `picomatch` and
   `tinyexec` to versions already in the lockfile, which this plan does not touch.
@@ -130,16 +137,16 @@ Depends on nothing.
 
 Depends on nothing.
 
-- [ ] Package `packages/plumbing/http`: `deadline`, `idleDeadline` and their constants moved
+- [x] _(2026-12-17)_ Package `packages/plumbing/http`: `deadline`, `idleDeadline` and their constants moved
       from `@notemap/relay`, and the credentialed request. Tests: a 3xx is refused and its
       location is never asked; a network failure reaches the caller's mapping; a deadline aborts
       a request that never answers
-- [ ] destination-webdav, destination-arena and destination-karakeep send through it, each
+- [x] _(2026-12-17)_ destination-webdav, destination-arena and destination-karakeep send through it, each
       keeping its own error classes and status mapping
-- [ ] The relays' readers and `relay/src/pool/pool.ts` take `deadline` from it
-- [ ] The package in AGENTS.md's map
-- [ ] Verify: `pnpm check`
-- [ ] Commit
+- [x] _(2026-12-17)_ The relays' readers and `relay/src/pool/pool.ts` take `deadline` from it
+- [x] _(2026-12-17)_ The package in AGENTS.md's map
+- [x] _(2026-12-17)_ Verify: `pnpm check`
+- [x] _(2026-12-17)_ Commit
 
 ### Phase 3: relays share their loop
 

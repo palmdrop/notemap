@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { REQUEST_DEADLINE_MS, TRANSFER_IDLE_MS } from "../deadline";
-import { cutBy, deadlines, drained, hanging, trickle } from "../testing";
+import { REQUEST_DEADLINE_MS, TRANSFER_IDLE_MS } from "@notemap/http";
+import {
+  cutBy,
+  deadlines,
+  drained,
+  hanging,
+  trickle,
+} from "@notemap/http/testing";
+
 import { notThisItem, poolAt, PoolRefused, PoolUnreachable } from "./pool";
 
 function reaching(send: typeof globalThis.fetch) {

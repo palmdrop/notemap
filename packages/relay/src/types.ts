@@ -1,5 +1,7 @@
+import type { Bytes } from "@notemap/http";
+
 /** An attachment's content: streamed where upstream can, in hand where it cannot. */
-export type Bytes = ReadableStream<Uint8Array> | Uint8Array;
+export type { Bytes };
 
 /** One file hanging off an upstream item, as the system it lives in describes it. */
 export type Attachment = {

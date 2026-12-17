@@ -4,8 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./testing": "./src/testing.ts"
+    ".": "./src/index.ts"
   },
   "imports": {
     "#pool/*": "./src/pool/*.ts"
@@ -16,6 +15,7 @@
     "mutation": "stryker run"
   },
   "dependencies": {
+    "@notemap/http": "workspace:*",
     "uuid": "^14.0.1"
   },
   "devDependencies": {
