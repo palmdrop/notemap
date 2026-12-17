@@ -114,6 +114,9 @@ the reason.
 - **`relayCounted` counts one upstream thing**, in the words the relay gives it (`memo`, `block`),
   so the log lines read as before. The scan around it, and arena's stop at a known page, stay each
   relay's.
+- **Phase 4 takes the Unknowns' fallback rather than decision 3's port.** The two kinds' sequences
+  differ where an outcome, a preview or the folder shows it, so one engine would change one of
+  them. **Design** has the table, and what `destination-folder` holds instead.
 - **The lockfile is edited by hand for each new workspace entry**, then checked with
   `pnpm install --frozen-lockfile`. A plain `pnpm install` also moves vitest's `picomatch` and
   `tinyexec` to versions already in the lockfile, which this plan does not touch.
@@ -173,8 +176,8 @@ Depends on Phase 2.
 
 Depends on Phase 1.
 
-- [ ] Write the port and the package's surface under **Design** below, and commit it before the
-      code
+- [x] _(2026-12-17)_ Write the port and the package's surface under **Design** below, and commit
+      it before the code
 - [ ] `packages/adapters/destination-folder`: create, append, create-or-append, placing, naming,
       the bounded retry, `dropped`
 - [ ] destination-fs and destination-webdav implement the port and delegate to it
@@ -202,7 +205,127 @@ Depends on Phase 1.
 
 ## Design
 
-_(Phase 4's port goes here before its code.)_
+_(2026-12-17, written before Phase 4's code.)_
+
+### The port is not taken: the fallback is
+
+Decision 3's port assumed the two kinds run one sequence over different media. They do not, and the
+differences are ones a delivery's outcome, a preview or the folder itself shows:
+
+| | destination-fs | destination-webdav |
+| --- | --- | --- |
+| A note written by somebody else between the read and the write | The attempt fails `unreachable` ("… changed after it was read", "… appeared after it was read"), and the runner retries it after its backoff | Re-read and written again in the same attempt, four times, then `unreachable` ("… written by somebody else during each of 4 attempts") |
+| A derived name taken between the read and the write | The attempt fails `unreachable` | The walk moves on to the next name in the same attempt |
+| A create whose name is taken | Refused before any asset is written | The assets are written, then the conditional `PUT` refuses the note |
+| Preview of a create whose name is taken | Refused | Shows the note: a create never asks first |
+| A retry finding its own earlier note under a derived name | Writes the same bytes over it | Writes nothing |
+| A folder where the note should be | Looked for before anything is written | Looked for once a write has failed |
+
+The plan's "Where it stands" says both kinds have the bounded retry; only webdav does. One engine
+over one port runs one of these sequences, so it changes the other kind's behaviour, which this plan
+promises not to do. So this phase takes the Unknowns' fallback: `destination-folder` holds the
+decisions both kinds make and the contract suite, and each kind keeps its own I/O sequence.
+Unifying the sequences — which side of each row wins — is the developer's call and a plan of its
+own.
+
+### `@notemap/destination-folder`
+
+What a folder of markdown notes is, whatever it is reached by. Pure: no I/O, no medium. Its
+`package.json` depends on `@notemap/core` and `@notemap/output-markdown`.
+
+```ts
+/** What the adapter itself decided, as opposed to what the medium said. Both kinds throw this one. */
+export class Refused extends Error {}
+
+/** Where each capability's arguments say the note goes, or `Refused` naming the capability. */
+export function createTarget(delivery: Delivery): { directory: string; filename: string };
+export function appendTarget(delivery: Delivery): { path: string; heading?: string };
+export function createOrAppendTarget(delivery: Delivery): Place & { heading?: string };
+
+/** The destination's own frontmatter and tags settings; a delivery's own arguments beat them. */
+export type Wiring = {
+  readonly renderers: Renderers;
+  readonly frontmatter?: FrontmatterMode;
+  readonly hashtags?: boolean;
+};
+export function wiringOf(
+  renderers: Renderers,
+  settings: { frontmatter?: FrontmatterMode; hashtags?: boolean },
+): Wiring;
+
+/** The note rendered for the folder it lands in, as the vault names it, with its assets' names. */
+export function renderInto(
+  wiring: Wiring,
+  delivery: Delivery,
+  folder: string,
+  assets: ReadonlyMap<string, string>,
+): Note;
+/** A note as a create writes it, and as an append writes one where there is none. */
+export function whole(note: Note): string;
+export function fresh(note: Note, heading?: string): string;
+/** Absent rather than `undefined`, so a note that lost nothing has no field for it. */
+export function said(note: Note): { dropped?: string };
+/** The folder a note is in, as the vault names it: `""` for the root. */
+export function folderOf(relative: string): string;
+
+/** Whether a derived name can take this delivery's note: free, its own last attempt, or taken. */
+export function besideTaken(
+  existing: string | undefined,
+  file: string,
+  attempt: number,
+): "free" | "ours" | "taken";
+/** A path naming the destination itself is refused. */
+export function insideTheDestination(relative: string, target: string): void;
+/** "the destination's own folder is missing", or "<folder>/ is missing". */
+export function missingFolder(folder: string): string;
+/** Each asset's name in the folder, by slot: arithmetic on the content and the filename. */
+export function assetNames(assets: readonly DeliveredAsset[]): ReadonlyMap<string, string>;
+```
+
+### The contract suite, `@notemap/destination-folder/testing`
+
+```ts
+/** One destination of the kind under test, over an empty folder. */
+export type Folder = {
+  readonly kind: DestinationKindAdapter;
+  readonly destination: Destination;
+  /** What the folder holds at a path relative to its root, or `undefined`. */
+  read(path: string): Promise<string | undefined>;
+  bytesOf(path: string): Promise<Uint8Array | undefined>;
+  /** Somebody else's file, put there by them. */
+  write(path: string, content: string | Uint8Array): Promise<void>;
+  makeFolder(path: string): Promise<void>;
+  /** Every file under the root, relative to it, sorted. */
+  files(): Promise<readonly string[]>;
+  close(): Promise<void>;
+};
+
+export type FolderFixture = {
+  readonly name: string;
+  open(options: {
+    readonly accepts: readonly PayloadTypeName[];
+    readonly renderers?: Renderers;
+    readonly frontmatter?: FrontmatterMode;
+    readonly hashtags?: boolean;
+  }): Promise<Folder>;
+};
+
+/** Every behaviour both folder kinds share, as `describe` blocks against `fixture`. */
+export function folderContract(fixture: FolderFixture): void;
+
+/** The builders both kinds' own tests use too. */
+export function delivery(overrides?: DeliveryOverrides): Delivery;
+export function deliveredAsset(slot: string, filename: string, content: Uint8Array, blob?: string): DeliveredAsset & { opens(): number };
+export function bytes(value: string): Uint8Array;
+```
+
+It covers, through `deliver` and `preview` alone: create, append and create-or-append with and
+without a heading; derived names and the walk past a taken one or a folder; a retry landing on its
+own note; frontmatter by setting and by argument; conversion; assets beside the note; what each
+says it wrote and would write; `require`d folders; a path out of the root; argument sets of the wrong
+shape; and placing assets alone. What stays in each kind's own tests is its medium's: containment,
+symlinks, `~` and reserved state for the folder; ETags, collections, the transport and the
+credential for webdav; and each row of the table above, which the suite cannot state once.
 
 ---
 
