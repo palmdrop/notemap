@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import type { Delivery } from "@notemap/core";
+import { missingFolder } from "@notemap/destination-folder";
 import {
   asPlaceAssetsArguments,
   attachedAssets,
@@ -78,11 +79,7 @@ export async function requirePlacingFolder(
     );
   }
 
-  throw new Refused(
-    placing.folder.relative === ""
-      ? "the destination's own folder is missing"
-      : `${placing.folder.relative}/ is missing`,
-  );
+  throw new Refused(missingFolder(placing.folder.relative));
 }
 
 /** Every collection from below the root down to the folder itself, which a `PUT` will not make. */

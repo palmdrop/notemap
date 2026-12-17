@@ -18,6 +18,7 @@ import {
   type DestinationKindAdapter,
   type PayloadTypeName,
 } from "@notemap/core";
+import { wiringOf } from "@notemap/destination-folder";
 
 import { webdavCandidates } from "./candidates";
 import type { CredentialResolver } from "./credentials";
@@ -45,21 +46,12 @@ import {
   type WebdavSettings,
 } from "./settings";
 
-/** The destination's own frontmatter and tags settings travel with the wiring; a delivery's arguments beat them. */
 function wiringFor(
   dav: Dav,
   renderers: Renderers,
   settings: WebdavSettings,
 ): Wiring {
-  return {
-    dav,
-    root: settings.root,
-    renderers,
-    ...(settings.frontmatter === undefined
-      ? {}
-      : { frontmatter: settings.frontmatter }),
-    ...(settings.hashtags === undefined ? {} : { hashtags: settings.hashtags }),
-  };
+  return { dav, root: settings.root, ...wiringOf(renderers, settings) };
 }
 
 /** What the host wires: neither a renderer nor a credential is a person's setting. */

@@ -11,6 +11,22 @@ import {
   type PayloadTypeName,
 } from "@notemap/core";
 import {
+  appendTarget,
+  assetNames,
+  besideTaken,
+  createOrAppendTarget,
+  createTarget,
+  folderOf,
+  fresh,
+  insideTheDestination,
+  missingFolder,
+  renderInto,
+  said,
+  whole,
+  wiringOf,
+  type Wiring,
+} from "@notemap/destination-folder";
+import {
   createFile,
   readWithSnapshot,
   replaceIfUnchanged,
@@ -19,14 +35,8 @@ import {
 
 import {
   APPEND,
-  asAppendToFileArguments,
-  asCreateFileArguments,
-  asCreateOrAppendFileArguments,
   capabilitiesFor,
-  conversionOf,
-  fileOf,
   folderModeOf,
-  frontmatterModeOf,
   CREATE,
   CREATE_OR_APPEND,
   deriveFilename,
@@ -35,18 +45,13 @@ import {
   markdownOutput,
   numbered,
   placedOutput,
-  placeOf,
   PLACE_ASSETS,
-  renderNote,
   RenderingFailed,
-  hashtagsOf,
-  triggerTagsOf,
-  type FrontmatterMode,
   type Note,
   type Renderers,
 } from "@notemap/output-markdown";
 
-import { assetNames, placeAssets } from "./assets";
+import { placeAssets } from "./assets";
 import { filesystemCandidates } from "./candidates";
 import {
   carryOutPlacing,
@@ -66,7 +71,6 @@ import {
   asFilesystemSettings,
   FILESYSTEM,
   FILESYSTEM_SETTINGS,
-  type FilesystemSettings,
 } from "./settings";
 
 /** What the host wires: neither a renderer nor the payload types that exist is a person's setting. */
@@ -159,7 +163,7 @@ export function createFilesystemDestination(
 
           const missing = await placingFolderMissing(placing, delivery);
           if (missing !== undefined) {
-            return { kind: "rejected", detail: `${missing} is missing` };
+            return { kind: "rejected", detail: missing };
           }
 
           await carryOutPlacing(placing, signal);
@@ -172,13 +176,13 @@ export function createFilesystemDestination(
         }
 
         const composed = await compose(
-          wiringFor(reached, renderers, settings),
+          { realRoot: reached, ...wiringOf(renderers, settings) },
           delivery,
         );
 
         const missing = await folderMissing(composed, delivery);
         if (missing !== undefined) {
-          return { kind: "rejected", detail: `${missing} is missing` };
+          return { kind: "rejected", detail: missing };
         }
 
         await carryOut(composed, delivery, signal);
@@ -219,7 +223,7 @@ export function createFilesystemDestination(
         }
 
         const composed = await compose(
-          wiringFor(reached, renderers, settings),
+          { realRoot: reached, ...wiringOf(renderers, settings) },
           delivery,
         );
         return markdownOutput(composed.written, composed.dropped);
@@ -328,29 +332,8 @@ async function reachRoot(
   }
 }
 
-type Wiring = {
-  readonly realRoot: string;
-  readonly renderers: Renderers;
-  /** The destination's own, which a delivery's own argument overrides. */
-  readonly frontmatter?: FrontmatterMode;
-  /** The same, for whether its tags go at the foot as hashtags. */
-  readonly hashtags?: boolean;
-};
-
-function wiringFor(
-  realRoot: string,
-  renderers: Renderers,
-  settings: FilesystemSettings,
-): Wiring {
-  return {
-    realRoot,
-    renderers,
-    ...(settings.frontmatter === undefined
-      ? {}
-      : { frontmatter: settings.frontmatter }),
-    ...(settings.hashtags === undefined ? {} : { hashtags: settings.hashtags }),
-  };
-}
+/** Where the root is on this host, beside how the destination renders. */
+type Reached = Wiring & { readonly realRoot: string };
 
 /**
  * What a delivery would put in the vault, worked out without putting any of it
@@ -371,7 +354,7 @@ type Composition = {
   readonly dropped?: string;
 };
 
-function compose(wiring: Wiring, delivery: Delivery): Promise<Composition> {
+function compose(wiring: Reached, delivery: Delivery): Promise<Composition> {
   switch (delivery.capability) {
     case CREATE:
       return composeCreate(wiring, delivery);
@@ -399,11 +382,10 @@ async function folderMissing(
 ): Promise<string | undefined> {
   if (folderModeOf(delivery.arguments) !== "require") return undefined;
 
-  const folder = dirname(composed.note.relative);
   const absolute = dirname(composed.note.absolute);
   if ((await found(absolute)) !== undefined) return undefined;
 
-  return folder === "." ? "the destination's own folder" : `${folder}/`;
+  return missingFolder(folderOf(composed.note.relative));
 }
 
 /**
@@ -446,28 +428,19 @@ async function carryOut(
 }
 
 function composeCreate(
-  wiring: Wiring,
+  wiring: Reached,
   delivery: Delivery,
 ): Promise<Composition> {
-  const args = asCreateFileArguments(delivery.arguments);
-  if (args === undefined) {
-    throw new Refused("that is not a create argument set");
-  }
-
-  const filename = args.filename ?? deriveFilename(delivery);
-  return create(wiring, delivery, join(args.directory, filename));
+  const { directory, filename } = createTarget(delivery);
+  return create(wiring, delivery, join(directory, filename));
 }
 
 function composeAppend(
-  wiring: Wiring,
+  wiring: Reached,
   delivery: Delivery,
 ): Promise<Composition> {
-  const args = asAppendToFileArguments(delivery.arguments);
-  if (args === undefined) {
-    throw new Refused("that is not an append argument set");
-  }
-
-  return append(wiring, delivery, args.path, args.heading);
+  const { path, heading } = appendTarget(delivery);
+  return append(wiring, delivery, path, heading);
 }
 
 /**
@@ -478,35 +451,24 @@ function composeAppend(
  * nothing to ask.
  */
 function composeCreateOrAppend(
-  wiring: Wiring,
+  wiring: Reached,
   delivery: Delivery,
 ): Promise<Composition> {
-  const args = asCreateOrAppendFileArguments(delivery.arguments);
-  if (args === undefined) {
-    throw new Refused("that is not a create-or-append argument set");
-  }
-
-  const place = placeOf(args.path);
+  const place = createOrAppendTarget(delivery);
   if (place.filename === undefined) {
-    return createBesideTaken(wiring, delivery, place.directory, args.heading);
+    return createBesideTaken(wiring, delivery, place.directory, place.heading);
   }
   return append(
     wiring,
     delivery,
     join(place.directory, place.filename),
-    args.heading,
+    place.heading,
   );
 }
 
-/**
- * A name derived from the item is never appended to: two captures that begin
- * alike would otherwise share a note nobody chose. The first of `name`,
- * `name-1`, … that is free. On a retry, also one holding exactly what this
- * delivery writes as a new note, which is its own last attempt landing after
- * all; on a first attempt that is another capture saying the same words.
- */
+/** The first of `name`, `name-1`, … that `besideTaken` lets this delivery's note have. */
 async function createBesideTaken(
-  wiring: Wiring,
+  wiring: Reached,
   delivery: Delivery,
   directory: string,
   heading?: string,
@@ -523,10 +485,7 @@ async function createBesideTaken(
     const rendered = render(wiring, delivery, note);
     const file = fresh(rendered, heading);
     const existing = await readWithSnapshot(note.absolute);
-    if (
-      existing !== undefined &&
-      (delivery.attempt <= 1 || existing.text !== file)
-    ) {
+    if (besideTaken(existing?.text, file, delivery.attempt) === "taken") {
       continue;
     }
 
@@ -535,13 +494,13 @@ async function createBesideTaken(
       written: file,
       file,
       expects: existing?.snapshot ?? "absent",
-      ...said(rendered.dropped),
+      ...said(rendered),
     };
   }
 }
 
 async function create(
-  wiring: Wiring,
+  wiring: Reached,
   delivery: Delivery,
   target: string,
 ): Promise<Composition> {
@@ -554,19 +513,19 @@ async function create(
   }
 
   const rendered = render(wiring, delivery, note);
-  const file = fileOf(rendered.frontmatter, rendered.body);
+  const file = whole(rendered);
 
   return {
     note,
     written: file,
     file,
     expects: "new",
-    ...said(rendered.dropped),
+    ...said(rendered),
   };
 }
 
 async function append(
-  wiring: Wiring,
+  wiring: Reached,
   delivery: Delivery,
   target: string,
   heading?: string,
@@ -583,7 +542,7 @@ async function append(
       written: file,
       file,
       expects: "absent",
-      ...said(rendered.dropped),
+      ...said(rendered),
     };
   }
 
@@ -593,54 +552,24 @@ async function append(
     written: inserted,
     file,
     expects: existing.snapshot,
-    ...said(rendered.dropped),
+    ...said(rendered),
   };
 }
 
-/** A note as this delivery writes it where there is none. */
-function fresh(rendered: Note, heading?: string): string {
-  return fileOf(
-    rendered.frontmatter,
-    insertUnder("", rendered.body, heading).file,
-  );
-}
-
-function render(wiring: Wiring, delivery: Delivery, note: Contained): Note {
-  return renderNote(
-    wiring.renderers,
+function render(wiring: Reached, delivery: Delivery, note: Contained): Note {
+  return renderInto(
+    wiring,
     delivery,
-    { directory: within(note), assets: assetNames(delivery.assets) },
-    {
-      conversion: conversionOf(delivery.arguments),
-      frontmatter: frontmatterModeOf(delivery.arguments, wiring.frontmatter),
-      hashtags: hashtagsOf(delivery.arguments, wiring.hashtags),
-      triggerTags: triggerTagsOf(delivery.arguments),
-    },
+    folderOf(note.relative),
+    assetNames(delivery.assets),
   );
-}
-
-/** Absent rather than `undefined`, so a composition that lost nothing has no field for it. */
-function said(dropped: string | undefined): { dropped?: string } {
-  return dropped === undefined ? {} : { dropped };
-}
-
-/**
- * The folder the note is in as the *vault* names it, which is what a renderer
- * is told. The absolute path is this adapter's business and stays here: a note
- * carrying `/var/lib/notemap/vaults/…` would be carrying the daemon's
- * filesystem into somebody's vault.
- */
-function within(note: Contained): string {
-  return note.relative.split("/").slice(0, -1).join("/");
 }
 
 /** A file inside the root, or a refusal that names what was wrong with the path. */
 async function locate(realRoot: string, target: string): Promise<Contained> {
   const contained = await contain(realRoot, target);
   if (contained.kind === "refused") throw new Refused(contained.detail);
-  if (contained.path.relative === "") {
-    throw new Refused(`${target} names the destination itself`);
-  }
+  insideTheDestination(contained.path.relative, target);
   return contained.path;
 }
 

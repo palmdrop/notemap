@@ -117,6 +117,9 @@ the reason.
 - **Phase 4 takes the Unknowns' fallback rather than decision 3's port.** The two kinds' sequences
   differ where an outcome, a preview or the folder shows it, so one engine would change one of
   them. **Design** has the table, and what `destination-folder` holds instead.
+- **`destination-folder` exports `assetNameOf` and the testing builders' constants** beyond what
+  Design wrote before the code: each kind writes its assets one by one and needs the one name, and
+  both kinds' fixtures build their rows from the same `VAULT` and `at`.
 - **The lockfile is edited by hand for each new workspace entry**, then checked with
   `pnpm install --frozen-lockfile`. A plain `pnpm install` also moves vitest's `picomatch` and
   `tinyexec` to versions already in the lockfile, which this plan does not touch.
@@ -178,17 +181,20 @@ Depends on Phase 1.
 
 - [x] _(2026-12-17)_ Write the port and the package's surface under **Design** below, and commit
       it before the code
-- [ ] `packages/adapters/destination-folder`: create, append, create-or-append, placing, naming,
-      the bounded retry, `dropped`
-- [ ] destination-fs and destination-webdav implement the port and delegate to it
-- [ ] The contract suite, exported from `./testing` and run by both adapters against their own
+- [x] _(2026-12-17)_ `packages/adapters/destination-folder`: create, append, create-or-append, placing, naming,
+      the bounded retry, `dropped` _(the fallback: targets, naming, rendering and the retry's
+      decision, not the sequences; see Design)_
+- [x] _(2026-12-17)_ destination-fs and destination-webdav implement the port and delegate to it _(they
+      delegate the shared decisions to it and keep their own sequences)_
+- [x] _(2026-12-17)_ The contract suite, exported from `./testing` and run by both adapters against their own
       fixture (a temporary folder; the in-process DAV server). Behaviour tests that duplicate
       it come out of both `destination.test.ts` files. What stays is each medium's own:
       containment and symlinks for fs, ETags, collections and the transport for webdav
-- [ ] Every contract test fails against at least one adapter with its shared behaviour broken.
+- [x] _(2026-12-17)_ Every contract test fails against at least one adapter with its shared behaviour broken.
       Check a sample by breaking the shared code and watching both adapters fail
-- [ ] `pnpm --filter <the new package> mutation`, survivors read
-- [ ] The package in AGENTS.md's map
+- [x] _(2026-12-17)_ `pnpm --filter <the new package> mutation`, survivors read _(five survived, each an
+      absent key against an `undefined` one; its tests now compare strictly, and none survive)_
+- [x] _(2026-12-17)_ The package in AGENTS.md's map
 - [ ] Verify: `pnpm check` and `pnpm test:stack`. Stage the branch
       (`agent stage agent/adapters-share-their-plumbing`) and deliver to a folder and a WebDAV
       destination by each mode
@@ -280,6 +286,8 @@ export function insideTheDestination(relative: string, target: string): void;
 export function missingFolder(folder: string): string;
 /** Each asset's name in the folder, by slot: arithmetic on the content and the filename. */
 export function assetNames(assets: readonly DeliveredAsset[]): ReadonlyMap<string, string>;
+/** One asset's name, for the kind that writes it. */
+export function assetNameOf(asset: DeliveredAsset): string;
 ```
 
 ### The contract suite, `@notemap/destination-folder/testing`
@@ -317,6 +325,8 @@ export function folderContract(fixture: FolderFixture): void;
 export function delivery(overrides?: DeliveryOverrides): Delivery;
 export function deliveredAsset(slot: string, filename: string, content: Uint8Array, blob?: string): DeliveredAsset & { opens(): number };
 export function bytes(value: string): Uint8Array;
+export function at(value: string): Timestamp;
+export const TEXT, IMAGE, SCRATCHPAD, VAULT;
 ```
 
 It covers, through `deliver` and `preview` alone: create, append and create-or-append with and

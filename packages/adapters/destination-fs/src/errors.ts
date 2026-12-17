@@ -1,5 +1,4 @@
-/** What the adapter itself decided, as opposed to what the filesystem said. */
-export class Refused extends Error {}
+export { Refused } from "@notemap/destination-folder";
 
 /**
  * A name taken between the walk and the write. A later attempt walks past

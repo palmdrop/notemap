@@ -1,28 +1,30 @@
 import type { Delivery } from "@notemap/core";
 import {
+  appendTarget,
+  assetNames,
+  besideTaken,
+  createOrAppendTarget,
+  createTarget,
+  folderOf,
+  fresh,
+  insideTheDestination,
+  missingFolder,
+  renderInto,
+  said,
+  whole,
+  type Wiring as Rendering,
+} from "@notemap/destination-folder";
+import {
   APPEND,
-  asAppendToFileArguments,
-  asCreateFileArguments,
-  asCreateOrAppendFileArguments,
   CREATE,
   deriveFilename,
-  fileOf,
   folderModeOf,
-  conversionOf,
-  frontmatterModeOf,
   insertUnder,
   numbered,
-  placeOf,
-  renderNote,
-  hashtagsOf,
-  triggerTagsOf,
-  type FrontmatterMode,
   type Note,
-  type Place,
-  type Renderers,
 } from "@notemap/output-markdown";
 
-import { assetNames, placeAssets } from "./assets";
+import { placeAssets } from "./assets";
 import type { Dav } from "./dav";
 import { Refused, Unreachable } from "./errors";
 import {
@@ -32,14 +34,9 @@ import {
   type Contained,
 } from "./paths";
 
-export type Wiring = {
+export type Wiring = Rendering & {
   readonly dav: Dav;
   readonly root: string;
-  readonly renderers: Renderers;
-  /** The destination's own, which a delivery's own argument overrides. */
-  readonly frontmatter?: FrontmatterMode;
-  /** The same, for whether its tags go at the foot as hashtags. */
-  readonly hashtags?: boolean;
 };
 
 /** What this delivery put there: for an append into a note that was there, what was inserted. */
@@ -61,17 +58,12 @@ export function createNote(
   delivery: Delivery,
   signal?: AbortSignal,
 ): Promise<Landed> {
-  return create(wiring, delivery, createTarget(delivery), signal);
+  return create(wiring, delivery, createTargetOf(delivery), signal);
 }
 
-function createTarget(delivery: Delivery): string {
-  const args = asCreateFileArguments(delivery.arguments);
-  if (args === undefined) {
-    throw new Refused("that is not a create argument set");
-  }
-
-  const filename = args.filename ?? deriveFilename(delivery);
-  return under(args.directory, filename);
+function createTargetOf(delivery: Delivery): string {
+  const { directory, filename } = createTarget(delivery);
+  return under(directory, filename);
 }
 
 /**
@@ -98,27 +90,7 @@ export function createOrAppendToNote(
       );
 }
 
-function createOrAppendTarget(delivery: Delivery): Place & {
-  heading?: string;
-} {
-  const args = asCreateOrAppendFileArguments(delivery.arguments);
-  if (args === undefined) {
-    throw new Refused("that is not a create-or-append argument set");
-  }
-
-  return {
-    ...placeOf(args.path),
-    ...(args.heading === undefined ? {} : { heading: args.heading }),
-  };
-}
-
-/**
- * A name derived from the item is never appended to: two captures that begin
- * alike would otherwise share a note nobody chose. The first of `name`,
- * `name-1`, … that is free. On a retry, also one holding exactly what this
- * delivery writes as a new note, which is its own last attempt landing after
- * all; on a first attempt that is another capture saying the same words.
- */
+/** The first of `name`, `name-1`, … that `besideTaken` lets this delivery's note have. */
 async function createBesideTaken(
   wiring: Wiring,
   delivery: Delivery,
@@ -139,7 +111,7 @@ async function createBesideTaken(
         wiring,
         delivery,
         note,
-        (rendered) => wholeUnder(rendered, wanted.heading),
+        (rendered) => fresh(rendered, wanted.heading),
         signal,
       ).catch(async (cause: unknown) => {
         // A folder of that name answers 404 to `GET` on most servers, and is passed over as a note would be.
@@ -152,9 +124,9 @@ async function createBesideTaken(
       continue;
     }
 
-    if (delivery.attempt <= 1) continue;
     const rendered = render(wiring, delivery, note);
-    if (existing.body === wholeUnder(rendered, wanted.heading)) {
+    const file = fresh(rendered, wanted.heading);
+    if (besideTaken(existing.body, file, delivery.attempt) === "ours") {
       return {
         pointer: note.relative,
         written: existing.body,
@@ -198,7 +170,12 @@ async function createAt(
   await makeCollections(wiring.dav, wanted, signal);
 
   const assets = await placeAssets(wiring.dav, wanted, delivery.assets, signal);
-  const rendered = renderInto(wiring, delivery, wanted, assets);
+  const rendered = renderInto(
+    wiring,
+    delivery,
+    folderOf(wanted.relative),
+    assets,
+  );
   const note = file(rendered);
 
   let written: Awaited<ReturnType<Dav["create"]>>;
@@ -247,22 +224,7 @@ export function appendToNote(
   signal?: AbortSignal,
 ): Promise<Landed> {
   const wanted = appendTarget(delivery);
-  return append(wiring, delivery, wanted.target, wanted.heading, signal);
-}
-
-function appendTarget(delivery: Delivery): {
-  target: string;
-  heading?: string;
-} {
-  const args = asAppendToFileArguments(delivery.arguments);
-  if (args === undefined) {
-    throw new Refused("that is not an append argument set");
-  }
-
-  return {
-    target: args.path,
-    ...(args.heading === undefined ? {} : { heading: args.heading }),
-  };
+  return append(wiring, delivery, wanted.path, wanted.heading, signal);
 }
 
 async function append(
@@ -291,14 +253,19 @@ async function append(
         assets = await placeAssets(wiring.dav, note, delivery.assets, signal);
       }
 
-      const rendered = renderInto(wiring, delivery, note, assets);
+      const rendered = renderInto(
+        wiring,
+        delivery,
+        folderOf(note.relative),
+        assets,
+      );
 
       if (existing === undefined) {
-        const fresh = wholeUnder(rendered, heading);
-        const created = await wiring.dav.create(note.encoded, fresh, signal);
+        const file = fresh(rendered, heading);
+        const created = await wiring.dav.create(note.encoded, file, signal);
         // Somebody made it between the read and the write, so it is an append now.
         if (created === "written") {
-          return { pointer: note.relative, written: fresh, ...said(rendered) };
+          return { pointer: note.relative, written: file, ...said(rendered) };
         }
         continue;
       }
@@ -348,17 +315,6 @@ async function append(
   }
 }
 
-function whole(rendered: Note): string {
-  return fileOf(rendered.frontmatter, rendered.body);
-}
-
-function wholeUnder(rendered: Note, heading?: string): string {
-  return fileOf(
-    rendered.frontmatter,
-    insertUnder("", rendered.body, heading).file,
-  );
-}
-
 /**
  * The reads a delivery makes and none of its writes. `create` never asks
  * whether the note is there — its `PUT` is conditional and the server decides —
@@ -374,20 +330,14 @@ export async function previewNote(
     const rendered = render(
       wiring,
       delivery,
-      locate(wiring.root, createTarget(delivery)),
+      locate(wiring.root, createTargetOf(delivery)),
     );
     return { text: whole(rendered), ...said(rendered) };
   }
 
   if (delivery.capability === APPEND) {
     const wanted = appendTarget(delivery);
-    return previewAppend(
-      wiring,
-      delivery,
-      wanted.target,
-      wanted.heading,
-      signal,
-    );
+    return previewAppend(wiring, delivery, wanted.path, wanted.heading, signal);
   }
 
   const place = createOrAppendTarget(delivery);
@@ -403,7 +353,7 @@ export async function previewNote(
     under(place.directory, deriveFilename(delivery)),
   );
   const rendered = render(wiring, delivery, note);
-  return { text: wholeUnder(rendered, place.heading), ...said(rendered) };
+  return { text: fresh(rendered, place.heading), ...said(rendered) };
 }
 
 async function previewAppend(
@@ -420,7 +370,7 @@ async function previewAppend(
   return {
     text:
       existing === undefined
-        ? wholeUnder(rendered, heading)
+        ? fresh(rendered, heading)
         : insertUnder(existing.body, rendered.body, heading).inserted,
     ...said(rendered),
   };
@@ -433,31 +383,12 @@ export type Previewed = {
 };
 
 function render(wiring: Wiring, delivery: Delivery, note: Contained): Note {
-  return renderInto(wiring, delivery, note, assetNames(delivery.assets));
-}
-
-function renderInto(
-  wiring: Wiring,
-  delivery: Delivery,
-  note: Contained,
-  assets: ReadonlyMap<string, string>,
-): Note {
-  return renderNote(
-    wiring.renderers,
+  return renderInto(
+    wiring,
     delivery,
-    { directory: collectionOfPointer(note), assets },
-    {
-      conversion: conversionOf(delivery.arguments),
-      frontmatter: frontmatterModeOf(delivery.arguments, wiring.frontmatter),
-      hashtags: hashtagsOf(delivery.arguments, wiring.hashtags),
-      triggerTags: triggerTagsOf(delivery.arguments),
-    },
+    folderOf(note.relative),
+    assetNames(delivery.assets),
   );
-}
-
-/** Absent rather than `undefined`, so a note that lost nothing has no field for it. */
-function said(rendered: Note): { dropped?: string } {
-  return rendered.dropped === undefined ? {} : { dropped: rendered.dropped };
 }
 
 /**
@@ -486,12 +417,7 @@ async function requireFolder(
     );
   }
 
-  const folder = path.relative.split("/").slice(0, -1).join("/");
-  throw new Refused(
-    folder === ""
-      ? "the destination's own folder is missing"
-      : `${folder}/ is missing`,
-  );
+  throw new Refused(missingFolder(folderOf(path.relative)));
 }
 
 /**
@@ -514,13 +440,6 @@ async function makeCollections(
 function locate(root: string, target: string): Contained {
   const contained = contain(root, target);
   if (contained.kind === "refused") throw new Refused(contained.detail);
-  if (contained.path.relative === "") {
-    throw new Refused(`${target} names the destination itself`);
-  }
+  insideTheDestination(contained.path.relative, target);
   return contained.path;
-}
-
-/** What the renderer is told it is writing into: the folder as the vault names it. */
-function collectionOfPointer(path: Contained): string {
-  return path.relative.split("/").slice(0, -1).join("/");
 }
