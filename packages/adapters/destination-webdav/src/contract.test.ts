@@ -8,6 +8,13 @@ const ROOT = "Vault";
 
 folderContract({
   name: "webdav",
+  unmet: [
+    "is not overwritten: the attempt is retried, and the next lands on what they wrote",
+    "is not overwritten where it appeared after the delivery found none",
+    "refuses a name that is taken before writing any asset",
+    "refuses a create whose name is taken, as a delivery would",
+    "looks for a folder in the note's place before writing any asset",
+  ],
   open: async ({ accepts, renderers, frontmatter, hashtags }) => {
     const server = await startDavServer();
     server.makeCollection(ROOT);

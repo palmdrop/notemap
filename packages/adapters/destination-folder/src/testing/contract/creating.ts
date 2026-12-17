@@ -1,12 +1,13 @@
 import type { PayloadTypeName } from "@notemap/core";
 import { describe, expect, it } from "vitest";
 
-import { delivery } from "../builders";
+import { bytes, deliveredAsset, delivery } from "../builders";
 import type { FolderFixture } from "../folder";
-import { delivered, opener, outputOf, rejected } from "./support";
+import { delivered, opener, outputOf, rejected, unlessUnmet } from "./support";
 
 export function creating(fixture: FolderFixture): void {
   const open = opener(fixture);
+  const row = unlessUnmet(fixture);
 
   describe("creating a note", () => {
     it("lands the note with its frontmatter and its body, and points at it relatively", async () => {
@@ -90,6 +91,52 @@ export function creating(fixture: FolderFixture): void {
       });
       expect(await folder.read("inbox/a.md")).toBe("theirs\n");
     });
+
+    row("refuses a name that is taken before writing any asset", async () => {
+      const folder = await open();
+      await folder.write("inbox/a.md", "theirs\n");
+      const photo = deliveredAsset("photo", "photo.png", bytes("PNG"));
+
+      const outcome = await folder.deliver(
+        delivery({
+          arguments: { directory: "inbox", filename: "a.md" },
+          assets: [photo],
+        }),
+      );
+
+      expect(outcome).toEqual({
+        kind: "rejected",
+        detail: "inbox/a.md is already there",
+      });
+      expect(await folder.files()).toEqual(["inbox/a.md"]);
+      expect(photo.opens()).toBe(0);
+    });
+
+    row(
+      "looks for a folder in the note's place before writing any asset",
+      async () => {
+        const folder = await open();
+        await folder.makeFolder("inbox/a.md");
+
+        for (const [capability, args] of [
+          ["create", { directory: "inbox", filename: "a.md" }],
+          ["append", { path: "inbox/a.md" }],
+        ] as const) {
+          const photo = deliveredAsset("photo", "photo.png", bytes("PNG"));
+
+          expect(
+            await folder.deliver(
+              delivery({ capability, arguments: args, assets: [photo] }),
+            ),
+          ).toEqual({
+            kind: "rejected",
+            detail: "inbox/a.md is a folder, not a note",
+          });
+          expect(photo.opens()).toBe(0);
+        }
+        expect(await folder.files()).toEqual([]);
+      },
+    );
 
     it("refuses where a folder stands in the note's place", async () => {
       const folder = await open();

@@ -1,15 +1,25 @@
 import type { JsonObject } from "@notemap/core";
 import { describe, expect, it } from "vitest";
 
-import { delivery } from "../builders";
+import { bytes, deliveredAsset, delivery } from "../builders";
 import type { FolderFixture } from "../folder";
-import { opener, outputOf, textOf } from "./support";
+import { meanwhile, opener, outputOf, textOf, unlessUnmet } from "./support";
 
-const asked = (args: JsonObject, attempt = 1) =>
-  delivery({ capability: "create-or-append", arguments: args, attempt });
+const asked = (
+  args: JsonObject,
+  attempt = 1,
+  assets: ReturnType<typeof deliveredAsset>[] = [],
+) =>
+  delivery({
+    capability: "create-or-append",
+    arguments: args,
+    attempt,
+    assets,
+  });
 
 export function deciding(fixture: FolderFixture): void {
   const open = opener(fixture);
+  const row = unlessUnmet(fixture);
 
   describe("creating or appending, decided here", () => {
     it("creates the note when it is not there", async () => {
@@ -108,6 +118,43 @@ export function deciding(fixture: FolderFixture): void {
       expect(await folder.files()).toEqual(["drafts/a-thought.md"]);
       expect(await folder.read("drafts/a-thought.md")).toBe("a thought\n");
     });
+
+    row(
+      "writes nothing, assets included, where a retry finds its own note",
+      async () => {
+        const folder = await open();
+        const photo = () => deliveredAsset("photo", "photo.png", bytes("PNG"));
+        await folder.deliver(asked({ path: "drafts/" }, 1, [photo()]));
+
+        const again = photo();
+        const outcome = await folder.deliver(
+          asked({ path: "drafts/" }, 2, [again]),
+        );
+
+        expect(outcome).toMatchObject({ pointer: "drafts/a-thought.md" });
+        expect(again.opens()).toBe(0);
+      },
+    );
+
+    row(
+      "moves on where the derived name is taken between the read and the write",
+      async () => {
+        const folder = await open();
+
+        const outcome = await folder.deliver(
+          asked({ path: "drafts/" }, 1, [
+            meanwhile(() => folder.write("drafts/a-thought.md", "theirs\n")),
+          ]),
+        );
+
+        expect(outcome).toMatchObject({
+          kind: "delivered",
+          pointer: "drafts/a-thought-1.md",
+        });
+        expect(await folder.read("drafts/a-thought.md")).toBe("theirs\n");
+        expect(await folder.read("drafts/a-thought-1.md")).toBe("a thought\n");
+      },
+    );
 
     /** With frontmatter off, two captures saying the same words write the same bytes. */
     it("gives a second capture saying the same words a note of its own", async () => {

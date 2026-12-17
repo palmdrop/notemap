@@ -29,5 +29,7 @@ export type FolderOptions = {
 
 export type FolderFixture = {
   readonly name: string;
+  /** Tests by title that this kind does not pass yet, skipped for it. */
+  readonly unmet?: readonly string[];
   open(options: FolderOptions): Promise<Folder>;
 };

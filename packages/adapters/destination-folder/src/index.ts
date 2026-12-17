@@ -1,4 +1,11 @@
-export { Refused } from "./errors";
+export {
+  deliverThrough,
+  previewThrough,
+  type Found,
+  type Located,
+  type Medium,
+} from "./delivering";
+export { Refused, Unreachable } from "./errors";
 export {
   assetNameOf,
   assetNames,

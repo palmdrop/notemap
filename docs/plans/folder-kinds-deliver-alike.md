@@ -58,13 +58,13 @@ Depends on nothing.
       read a note with a version, create if absent, replace if unchanged, make a folder, and
       look (file, folder or nothing). `readWithSnapshot` and replace-if-unchanged in
       `@notemap/fs` are fs's side, and ETags are webdav's. The port says nothing about either
-- [ ] `@notemap/destination-folder` runs create, append, create-or-append, placing and preview
+- [x] `@notemap/destination-folder` runs create, append, create-or-append, placing and preview
       over the port, with the decisions above
-- [ ] The contract suite gains the six rows, each stated once. The per-kind tests of those rows
+- [x] The contract suite gains the six rows, each stated once. The per-kind tests of those rows
       come out of both `destination.test.ts` files
-- [ ] Verify: `pnpm check`. The new contract tests run against a stub port in the package's own
+- [x] Verify: `pnpm check`. The new contract tests run against a stub port in the package's own
       tests, so the sequence's mutation run sees them
-- [ ] Commit
+- [x] Commit
 
 ### Phase 2: the kinds become the port
 

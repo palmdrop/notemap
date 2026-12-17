@@ -3,10 +3,17 @@ import { describe, expect, it } from "vitest";
 
 import { bytes, deliveredAsset, delivery, TEXT } from "../builders";
 import type { FolderFixture } from "../folder";
-import { opener, outputOf, renderWithAssets, textOf } from "./support";
+import {
+  opener,
+  outputOf,
+  renderWithAssets,
+  textOf,
+  unlessUnmet,
+} from "./support";
 
 export function previewing(fixture: FolderFixture): void {
   const open = opener(fixture);
+  const row = unlessUnmet(fixture);
 
   describe("what a delivery says it would write", () => {
     it("answers the note a create would land, writes nothing, and is what the delivery writes", async () => {
@@ -75,6 +82,20 @@ export function previewing(fixture: FolderFixture): void {
       expect(await folder.files()).toEqual([]);
       expect(picture.opens()).toBe(0);
     });
+
+    row(
+      "refuses a create whose name is taken, as a delivery would",
+      async () => {
+        const folder = await open();
+        await folder.write("inbox/a.md", "theirs\n");
+
+        await expect(
+          folder.preview(
+            delivery({ arguments: { directory: "inbox", filename: "a.md" } }),
+          ),
+        ).rejects.toThrow(new Rejected("inbox/a.md is already there"));
+      },
+    );
 
     it("refuses a path out of the root, as a delivery would", async () => {
       const folder = await open();

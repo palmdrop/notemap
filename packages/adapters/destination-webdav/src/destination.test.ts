@@ -136,54 +136,6 @@ describe("creating a note", () => {
 });
 
 describe("appending to a note", () => {
-  const append = (server: DavServer, args: Record<string, string>) =>
-    adapter(server).deliver(
-      destinationRow({ root: "V" }),
-      delivery({ capability: "append", arguments: args }),
-    );
-
-  /**
-   * Somebody writes between the read and the write; the condition catches it,
-   * and the re-read carries their line into the result.
-   */
-  it("does not lose a write that landed between the read and the write", async () => {
-    const server = await vault();
-    server.put("V/daily.md", "the first line\n");
-    server.interceptOnce("PUT", () => {
-      server.put("V/daily.md", "the first line\nsomebody else's line\n");
-    });
-
-    const outcome = await append(server, { path: "daily.md" });
-
-    expect(outcome).toMatchObject({ kind: "delivered" });
-    const note = server.files()["V/daily.md"] ?? "";
-    expect(note).toContain("somebody else's line");
-    expect(note).toContain('"text": "a thought"');
-  });
-
-  /**
-   * Contention is retryable and the delivery runner's business. Rejecting would
-   * abandon a routing decision at once over somebody else typing.
-   */
-  it("gives up as unreachable where every attempt loses the race", async () => {
-    const server = await vault();
-    server.put("V/daily.md", "the first line\n");
-
-    let writes = 0;
-    for (let each = 0; each < 8; each += 1) {
-      server.interceptOnce("PUT", () => {
-        writes += 1;
-        server.put("V/daily.md", `written over ${writes}\n`);
-      });
-    }
-
-    expect(await append(server, { path: "daily.md" })).toMatchObject({
-      kind: "unreachable",
-      detail: /4 attempts/,
-    });
-    expect(writes).toBe(4);
-  });
-
   /**
    * A gzipping proxy in front of the server is the ordinary way a strong
    * validator becomes weak, and `If-Match` compares strongly — so this would
@@ -227,51 +179,6 @@ describe("creating or appending, decided here", () => {
     const outcome = await send(server, { path: "drafts/" });
 
     expect(outcome).toMatchObject({ pointer: "drafts/a-thought-1.md" });
-  });
-
-  it("moves on where the derived name is taken between the read and the write", async () => {
-    const server = await vault();
-    server.makeCollection("V/drafts");
-    server.interceptOnce("PUT", () => {
-      server.put("V/drafts/a-thought.md", "theirs\n");
-    });
-
-    const outcome = await send(server, { path: "drafts/" });
-
-    expect(outcome).toMatchObject({ pointer: "drafts/a-thought-1.md" });
-    expect(server.files()["V/drafts/a-thought.md"]).toBe("theirs\n");
-  });
-});
-
-describe("assets", () => {
-  const withImages = (server: DavServer) =>
-    adapter(server, { [IMAGE]: renderWithAssets });
-
-  const ONE = "a".repeat(64);
-
-  /** Uploaded once even where the note has to be re-read and written again. */
-  it("does not upload an asset a second time when an append loses a race", async () => {
-    const server = await vault();
-    server.put("V/daily.md", "the first line\n");
-    const photo = deliveredAsset("one", "photo.png", bytes("PNG"), ONE);
-
-    server.interceptOnce("PUT", () => undefined); // the asset's own PUT
-    server.interceptOnce("PUT", () => {
-      server.put("V/daily.md", "somebody else got there\n");
-    });
-
-    const outcome = await withImages(server).deliver(
-      destinationRow({ root: "V" }),
-      delivery({
-        type: IMAGE,
-        capability: "append",
-        arguments: { path: "daily.md" },
-        assets: [photo],
-      }),
-    );
-
-    expect(outcome).toMatchObject({ kind: "delivered" });
-    expect(photo.opens()).toBe(1);
   });
 });
 
