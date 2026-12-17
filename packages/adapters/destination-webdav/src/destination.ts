@@ -1,58 +1,23 @@
 import {
-  APPEND,
-  capabilitiesFor,
-  CREATE,
-  CREATE_OR_APPEND,
-  folderPointer,
-  markdownOutput,
-  placedOutput,
-  PLACE_ASSETS,
-  type Renderers,
-} from "@notemap/output-markdown";
-import {
   Rejected,
   Unusable,
-  type Delivery,
-  type DeliveryOutcome,
   type Destination,
   type DestinationKindAdapter,
   type PayloadTypeName,
 } from "@notemap/core";
-import { wiringOf } from "@notemap/destination-folder";
+import {
+  deliverThrough,
+  previewThrough,
+  wiringOf,
+} from "@notemap/destination-folder";
+import { capabilitiesFor, type Renderers } from "@notemap/output-markdown";
 
 import { webdavCandidates } from "./candidates";
 import type { CredentialResolver } from "./credentials";
 import { createDav, type Dav } from "./dav";
-import { Refused, Unreachable } from "./errors";
-import {
-  appendToNote,
-  createNote,
-  createOrAppendToNote,
-  previewNote,
-  type Landed,
-  type Wiring,
-} from "./notes";
+import { webdavMedium } from "./medium";
 import { contain } from "./paths";
-import {
-  carryOutPlacing,
-  composePlacing,
-  makePlacingFolder,
-  requirePlacingFolder,
-} from "./placing";
-import {
-  asWebdavSettings,
-  WEBDAV,
-  webdavSettings,
-  type WebdavSettings,
-} from "./settings";
-
-function wiringFor(
-  dav: Dav,
-  renderers: Renderers,
-  settings: WebdavSettings,
-): Wiring {
-  return { dav, root: settings.root, ...wiringOf(renderers, settings) };
-}
+import { asWebdavSettings, WEBDAV, webdavSettings } from "./settings";
 
 /** What the host wires: neither a renderer nor a credential is a person's setting. */
 export type WebdavDestinationConfig = {
@@ -113,41 +78,12 @@ export function createWebdavDestination(
         return { kind: "unreachable", detail: why(cause) };
       }
 
-      try {
-        if (delivery.capability === PLACE_ASSETS) {
-          const placing = await composePlacing(
-            dav,
-            settings.root,
-            delivery,
-            { exact: true },
-            signal,
-          );
-          await requirePlacingFolder(dav, placing, delivery, signal);
-          await makePlacingFolder(dav, placing, signal);
-          await carryOutPlacing(dav, placing, signal);
-
-          const pointer = folderPointer(placing.folder.relative);
-          return {
-            kind: "delivered",
-            ...(pointer === undefined ? {} : { pointer }),
-            output: placedOutput(placing.placed, placing.folder.relative),
-          };
-        }
-
-        const landed = await carryOut(
-          wiringFor(dav, renderers, settings),
-          delivery,
-          signal,
-        );
-        // No url: the address here is the daemon's credential, not a link.
-        return {
-          kind: "delivered",
-          pointer: landed.pointer,
-          output: markdownOutput(landed.written, landed.dropped),
-        };
-      } catch (cause) {
-        return failure(cause);
-      }
+      return deliverThrough(
+        webdavMedium(dav, settings.root),
+        wiringOf(renderers, settings),
+        delivery,
+        signal,
+      );
     },
 
     /** Reads what a delivery reads, so an account that is asleep cannot be previewed against. */
@@ -159,29 +95,12 @@ export function createWebdavDestination(
 
       const dav = createDav(await config.credentials(settings.account));
 
-      try {
-        if (delivery.capability === PLACE_ASSETS) {
-          const placing = await composePlacing(
-            dav,
-            settings.root,
-            delivery,
-            { exact: false },
-            signal,
-          );
-          return placedOutput(placing.placed, placing.folder.relative);
-        }
-
-        const previewed = await previewNote(
-          wiringFor(dav, renderers, settings),
-          delivery,
-          signal,
-        );
-        return markdownOutput(previewed.text, previewed.dropped);
-      } catch (cause) {
-        const failed = failure(cause);
-        if (failed.kind === "rejected") throw new Rejected(failed.detail);
-        throw cause;
-      }
+      return previewThrough(
+        webdavMedium(dav, settings.root),
+        wiringOf(renderers, settings),
+        delivery,
+        signal,
+      );
     },
 
     /**
@@ -286,40 +205,9 @@ function refusal(where: string, status: number): string {
   return `${where} answered ${status}`;
 }
 
-function carryOut(
-  wiring: Wiring,
-  delivery: Delivery,
-  signal?: AbortSignal,
-): Promise<Landed> {
-  switch (delivery.capability) {
-    case CREATE:
-      return createNote(wiring, delivery, signal);
-    case APPEND:
-      return appendToNote(wiring, delivery, signal);
-    case CREATE_OR_APPEND:
-      return createOrAppendToNote(wiring, delivery, signal);
-    default:
-      return Promise.reject(
-        new Refused(`no capability named ${delivery.capability}`),
-      );
-  }
-}
-
 /** Core checks settings against the schema first, so this is the two disagreeing. */
 function unreadable(destination: Destination): Error {
   return new Error(`${destination.name} has no readable webdav settings`);
-}
-
-/**
- * What a throw from the middle of a delivery means. Anything about the *target*
- * — a path that leaves the vault, a note that is not there — is `rejected`,
- * which is abandoned on the first attempt, because retrying cannot change it.
- */
-function failure(cause: unknown): DeliveryOutcome {
-  if (cause instanceof Unreachable) {
-    return { kind: "unreachable", detail: why(cause) };
-  }
-  return { kind: "rejected", detail: why(cause) };
 }
 
 function why(cause: unknown): string {

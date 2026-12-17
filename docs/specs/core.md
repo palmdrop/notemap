@@ -1004,6 +1004,17 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   `EEXIST` and by `PUT If-None-Match: *`; a kind whose protocol offers no conditional create cannot.
   Neither capability promises the place is already there — both file kinds write one that is not,
   which is what a daily note whose sections appear as things are filed into them needs.
+- **A folder of notes delivers alike, whatever reaches it.** The two file kinds differ in their
+  medium and nowhere else:
+  - A note somebody else writes between a delivery's read and its write is never written over. The
+    attempt is `unreachable`, and the retry reads what they wrote.
+  - A name derived from the item that is taken between the read and the write is walked past, to
+    the next name, in the same attempt.
+  - A create whose name is taken is refused before any asset is written, and its preview is
+    refused for the same reason.
+  - A retry that finds its own earlier note under a derived name writes nothing, assets included.
+  - A folder, or anything else that is not a note, where the note should be is refused before
+    anything is written.
 - **A capability's accepted payload types may be a wildcard**, for a destination whose fallback
   genuinely handles anything. It is a promise rather than a shrug: claiming it trades away the
   refusal core would otherwise make up front, so what would have been an immediate

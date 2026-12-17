@@ -1,70 +1,27 @@
 import { access, constants, stat } from "node:fs/promises";
-import { dirname, join } from "node:path";
 
 import {
   Rejected,
   Unusable,
-  type Delivery,
   type DeliveryOutcome,
   type Destination,
   type DestinationKindAdapter,
   type PayloadTypeName,
 } from "@notemap/core";
 import {
-  appendTarget,
-  assetNames,
-  besideTaken,
-  createOrAppendTarget,
-  createTarget,
-  folderOf,
-  fresh,
-  insideTheDestination,
-  missingFolder,
-  renderInto,
-  said,
-  whole,
+  deliverThrough,
+  previewThrough,
   wiringOf,
-  type Wiring,
 } from "@notemap/destination-folder";
-import {
-  createFile,
-  readWithSnapshot,
-  replaceIfUnchanged,
-  type Snapshot,
-} from "@notemap/fs";
+import { capabilitiesFor, type Renderers } from "@notemap/output-markdown";
 
-import {
-  APPEND,
-  capabilitiesFor,
-  folderModeOf,
-  CREATE,
-  CREATE_OR_APPEND,
-  deriveFilename,
-  insertUnder,
-  folderPointer,
-  markdownOutput,
-  numbered,
-  placedOutput,
-  PLACE_ASSETS,
-  RenderingFailed,
-  type Note,
-  type Renderers,
-} from "@notemap/output-markdown";
-
-import { placeAssets } from "./assets";
 import { filesystemCandidates } from "./candidates";
-import {
-  carryOutPlacing,
-  composePlacing,
-  placingFolderMissing,
-} from "./placing";
-import { Contended, Refused } from "./errors";
+import { filesystemMedium, UNREACHABLE } from "./medium";
 import {
   contain,
   overlapsAny,
   realOverlapsAny,
   realRootOf,
-  type Contained,
   type HostPaths,
 } from "./paths";
 import {
@@ -88,14 +45,6 @@ export type FilesystemDestinationConfig = {
   /** Whose home a `~` root means, and where a relative one starts. The host's to say. */
   readonly paths: HostPaths;
 };
-
-const UNREACHABLE: readonly string[] = [
-  "EACCES",
-  "EPERM",
-  "EROFS",
-  "ENOSPC",
-  "EIO",
-];
 
 export function createFilesystemDestination(
   config: FilesystemDestinationConfig,
@@ -152,53 +101,16 @@ export function createFilesystemDestination(
         return { kind: "rejected", detail: overlapDetail(reached, overlap) };
       }
 
-      try {
-        if (delivery.capability === PLACE_ASSETS) {
-          const placing = await composePlacing(
-            reached,
-            delivery,
-            { exact: true },
-            signal,
-          );
-
-          const missing = await placingFolderMissing(placing, delivery);
-          if (missing !== undefined) {
-            return { kind: "rejected", detail: missing };
-          }
-
-          await carryOutPlacing(placing, signal);
-          const pointer = folderPointer(placing.folder.relative);
-          return {
-            kind: "delivered",
-            ...(pointer === undefined ? {} : { pointer }),
-            output: placedOutput(placing.placed, placing.folder.relative),
-          };
-        }
-
-        const composed = await compose(
-          { realRoot: reached, ...wiringOf(renderers, settings) },
-          delivery,
-        );
-
-        const missing = await folderMissing(composed, delivery);
-        if (missing !== undefined) {
-          return { kind: "rejected", detail: missing };
-        }
-
-        await carryOut(composed, delivery, signal);
-        // No url: a path on this host is nowhere a phone can follow.
-        return {
-          kind: "delivered",
-          pointer: composed.note.relative,
-          output: markdownOutput(composed.written, composed.dropped),
-        };
-      } catch (cause) {
-        return failure(cause);
-      }
+      return deliverThrough(
+        filesystemMedium(reached),
+        wiringOf(renderers, settings),
+        delivery,
+        signal,
+      );
     },
 
     /** Reads what a delivery reads, so a root that is not there is unreachable rather than empty. */
-    preview: async (destination, delivery) => {
+    preview: async (destination, delivery, signal) => {
       const settings = asFilesystemSettings(destination.settings);
       if (settings === undefined) {
         throw new Rejected(why(unreadable(destination)));
@@ -214,24 +126,12 @@ export function createFilesystemDestination(
         throw new Unusable(overlapDetail(reached, overlap));
       }
 
-      try {
-        if (delivery.capability === PLACE_ASSETS) {
-          const placing = await composePlacing(reached, delivery, {
-            exact: false,
-          });
-          return placedOutput(placing.placed, placing.folder.relative);
-        }
-
-        const composed = await compose(
-          { realRoot: reached, ...wiringOf(renderers, settings) },
-          delivery,
-        );
-        return markdownOutput(composed.written, composed.dropped);
-      } catch (cause) {
-        const failed = failure(cause);
-        if (failed.kind === "rejected") throw new Rejected(failed.detail);
-        throw cause;
-      }
+      return previewThrough(
+        filesystemMedium(reached),
+        wiringOf(renderers, settings),
+        delivery,
+        signal,
+      );
     },
 
     candidates: (destination, request) =>
@@ -332,281 +232,10 @@ async function reachRoot(
   }
 }
 
-/** Where the root is on this host, beside how the destination renders. */
-type Reached = Wiring & { readonly realRoot: string };
-
-/**
- * What a delivery would put in the vault, worked out without putting any of it
- * there. Delivering is this plus the writes; previewing is this and nothing.
- */
-type Composition = {
-  readonly note: Contained;
-  /** What this delivery contributes: for an append into a note that is there, what was inserted. */
-  readonly written: string;
-  readonly file: string;
-  /**
-   * What the write holds the note to. A create refuses a name that is taken;
-   * an append that found no note is retried past one appearing, and one that
-   * found a note is retried past it changing.
-   */
-  readonly expects: "new" | "absent" | Snapshot;
-  /** What the rendering could not carry, where it could not carry everything. */
-  readonly dropped?: string;
-};
-
-function compose(wiring: Reached, delivery: Delivery): Promise<Composition> {
-  switch (delivery.capability) {
-    case CREATE:
-      return composeCreate(wiring, delivery);
-    case APPEND:
-      return composeAppend(wiring, delivery);
-    case CREATE_OR_APPEND:
-      return composeCreateOrAppend(wiring, delivery);
-    default:
-      throw new Refused(`no capability named ${delivery.capability}`);
-  }
-}
-
-/**
- * The folder `require` asked for, where it is not there. Looked for here rather
- * than at the decision: a template routes against vaults that are routinely
- * asleep, so the only moment worth asking at is the write.
- *
- * `rejected`, so the delivery is abandoned on the first attempt and the item
- * comes back to the queue with the decision handed back — a folder that moved
- * will not come back on its own.
- */
-async function folderMissing(
-  composed: Composition,
-  delivery: Delivery,
-): Promise<string | undefined> {
-  if (folderModeOf(delivery.arguments) !== "require") return undefined;
-
-  const absolute = dirname(composed.note.absolute);
-  if ((await found(absolute)) !== undefined) return undefined;
-
-  return missingFolder(folderOf(composed.note.relative));
-}
-
-/**
- * The assets land before the note that links them: one written before a `link`
- * that then loses a race is left as debris, in exchange for never overwriting.
- */
-async function carryOut(
-  composed: Composition,
-  delivery: Delivery,
-  signal?: AbortSignal,
-): Promise<void> {
-  await placeAssets(dirname(composed.note.absolute), delivery.assets, signal);
-
-  if (typeof composed.expects === "object") {
-    // An open editor's buffer still overwrites this on its next save.
-    const replaced = await replaceIfUnchanged(
-      composed.note.absolute,
-      composed.file,
-      composed.expects,
-    );
-    if (!replaced) {
-      throw new Contended(
-        `${composed.note.relative} changed after it was read`,
-      );
-    }
-    return;
-  }
-
-  try {
-    await createFile(composed.note.absolute, composed.file);
-  } catch (cause) {
-    const taken = (cause as NodeJS.ErrnoException).code === "EEXIST";
-    if (taken && composed.expects === "absent") {
-      throw new Contended(
-        `${composed.note.relative} appeared after it was read`,
-      );
-    }
-    throw cause;
-  }
-}
-
-function composeCreate(
-  wiring: Reached,
-  delivery: Delivery,
-): Promise<Composition> {
-  const { directory, filename } = createTarget(delivery);
-  return create(wiring, delivery, join(directory, filename));
-}
-
-function composeAppend(
-  wiring: Reached,
-  delivery: Delivery,
-): Promise<Composition> {
-  const { path, heading } = appendTarget(delivery);
-  return append(wiring, delivery, path, heading);
-}
-
-/**
- * Composed of the other two rather than deciding anything of its own: an absent
- * file is what `append` already creates, and a missing folder is what writing
- * one already makes. What this capability adds is *when* the choice is made —
- * here, against the vault as it is, rather than in a composer that may have had
- * nothing to ask.
- */
-function composeCreateOrAppend(
-  wiring: Reached,
-  delivery: Delivery,
-): Promise<Composition> {
-  const place = createOrAppendTarget(delivery);
-  if (place.filename === undefined) {
-    return createBesideTaken(wiring, delivery, place.directory, place.heading);
-  }
-  return append(
-    wiring,
-    delivery,
-    join(place.directory, place.filename),
-    place.heading,
-  );
-}
-
-/** The first of `name`, `name-1`, … that `besideTaken` lets this delivery's note have. */
-async function createBesideTaken(
-  wiring: Reached,
-  delivery: Delivery,
-  directory: string,
-  heading?: string,
-): Promise<Composition> {
-  const derived = deriveFilename(delivery);
-
-  for (let step = 0; ; step += 1) {
-    const note = await locate(
-      wiring.realRoot,
-      join(directory, numbered(derived, step)),
-    );
-    if ((await found(note.absolute)) === "folder") continue;
-
-    const rendered = render(wiring, delivery, note);
-    const file = fresh(rendered, heading);
-    const existing = await readWithSnapshot(note.absolute);
-    if (besideTaken(existing?.text, file, delivery.attempt) === "taken") {
-      continue;
-    }
-
-    return {
-      note,
-      written: file,
-      file,
-      expects: existing?.snapshot ?? "absent",
-      ...said(rendered),
-    };
-  }
-}
-
-async function create(
-  wiring: Reached,
-  delivery: Delivery,
-  target: string,
-): Promise<Composition> {
-  const note = await locate(wiring.realRoot, target);
-
-  const there = await found(note.absolute);
-  if (there === "folder") throw folderRefusal(note);
-  if (there === "file") {
-    throw new Refused(`${note.relative} is already there`);
-  }
-
-  const rendered = render(wiring, delivery, note);
-  const file = whole(rendered);
-
-  return {
-    note,
-    written: file,
-    file,
-    expects: "new",
-    ...said(rendered),
-  };
-}
-
-async function append(
-  wiring: Reached,
-  delivery: Delivery,
-  target: string,
-  heading?: string,
-): Promise<Composition> {
-  const note = await locate(wiring.realRoot, target);
-  if ((await found(note.absolute)) === "folder") throw folderRefusal(note);
-  const rendered = render(wiring, delivery, note);
-
-  const existing = await readWithSnapshot(note.absolute);
-  if (existing === undefined) {
-    const file = fresh(rendered, heading);
-    return {
-      note,
-      written: file,
-      file,
-      expects: "absent",
-      ...said(rendered),
-    };
-  }
-
-  const { file, inserted } = insertUnder(existing.text, rendered.body, heading);
-  return {
-    note,
-    written: inserted,
-    file,
-    expects: existing.snapshot,
-    ...said(rendered),
-  };
-}
-
-function render(wiring: Reached, delivery: Delivery, note: Contained): Note {
-  return renderInto(
-    wiring,
-    delivery,
-    folderOf(note.relative),
-    assetNames(delivery.assets),
-  );
-}
-
-/** A file inside the root, or a refusal that names what was wrong with the path. */
-async function locate(realRoot: string, target: string): Promise<Contained> {
-  const contained = await contain(realRoot, target);
-  if (contained.kind === "refused") throw new Refused(contained.detail);
-  insideTheDestination(contained.path.relative, target);
-  return contained.path;
-}
-
-async function found(path: string): Promise<"file" | "folder" | undefined> {
-  try {
-    return (await stat(path)).isDirectory() ? "folder" : "file";
-  } catch (cause) {
-    if ((cause as NodeJS.ErrnoException).code === "ENOENT") return undefined;
-    throw cause;
-  }
-}
-
-function folderRefusal(note: Contained): Refused {
-  return new Refused(`${note.relative} is a folder, not a note`);
-}
-
 type Unreachable = { readonly kind: "unreachable"; readonly detail: string };
 
 function unreachable(detail: string): Unreachable {
   return { kind: "unreachable", detail };
-}
-
-/**
- * What a throw from the middle of a delivery means. Anything about the *target*
- * — a traversal, a file that is already there — is `rejected`, which is
- * abandoned on the first attempt, because retrying cannot change it.
- */
-function failure(cause: unknown): DeliveryOutcome {
-  if (cause instanceof Contended) return unreachable(why(cause));
-  if (cause instanceof Refused || cause instanceof RenderingFailed) {
-    return { kind: "rejected", detail: why(cause) };
-  }
-
-  const code = (cause as NodeJS.ErrnoException).code;
-  return code !== undefined && UNREACHABLE.includes(code)
-    ? unreachable(why(cause))
-    : { kind: "rejected", detail: why(cause) };
 }
 
 function why(cause: unknown): string {

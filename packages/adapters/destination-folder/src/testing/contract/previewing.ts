@@ -76,6 +76,17 @@ export function previewing(fixture: FolderFixture): void {
       expect(picture.opens()).toBe(0);
     });
 
+    it("refuses a create whose name is taken, as a delivery would", async () => {
+      const folder = await open();
+      await folder.write("inbox/a.md", "theirs\n");
+
+      await expect(
+        folder.preview(
+          delivery({ arguments: { directory: "inbox", filename: "a.md" } }),
+        ),
+      ).rejects.toThrow(new Rejected("inbox/a.md is already there"));
+    });
+
     it("refuses a path out of the root, as a delivery would", async () => {
       const folder = await open();
 

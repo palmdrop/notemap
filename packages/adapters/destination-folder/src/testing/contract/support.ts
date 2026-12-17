@@ -1,8 +1,13 @@
-import type { DeliveredOutput, Delivery, DeliveryOutcome } from "@notemap/core";
+import type {
+  DeliveredAsset,
+  DeliveredOutput,
+  Delivery,
+  DeliveryOutcome,
+} from "@notemap/core";
 import { linkTo, type Renderer } from "@notemap/output-markdown";
 import { afterEach, expect } from "vitest";
 
-import { IMAGE, TEXT } from "../builders";
+import { bytes, deliveredAsset, IMAGE, TEXT } from "../builders";
 import type { Folder, FolderFixture, FolderOptions } from "../folder";
 
 const renderText: Renderer = (each) => ({
@@ -83,4 +88,27 @@ export async function textOf(
 
 export function rejected(outcome: DeliveryOutcome): void {
   expect(outcome.kind).toBe("rejected");
+}
+
+/**
+ * An asset whose first opening is somebody writing into the folder. Assets are
+ * opened after the note was read and before it is written, so this is
+ * somebody saving in between.
+ */
+export function meanwhile(
+  edit: () => Promise<void>,
+): DeliveredAsset & { opens: () => number } {
+  const asset = deliveredAsset("photo", "photo.png", bytes("PNG"));
+  let edited = false;
+
+  return {
+    ...asset,
+    open: async (signal?: AbortSignal) => {
+      if (!edited) {
+        edited = true;
+        await edit();
+      }
+      return asset.open(signal);
+    },
+  };
 }

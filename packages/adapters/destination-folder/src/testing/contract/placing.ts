@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import type { Delivery } from "@notemap/core";
+import type { DeliveredAsset, Delivery } from "@notemap/core";
 import { describe, expect, it } from "vitest";
 
 import { bytes, deliveredAsset, delivery } from "../builders";
@@ -20,7 +20,7 @@ function attachment(slot: string, filename: string, content: string) {
 
 function placing(
   directory: string,
-  attached: ReturnType<typeof attachment>[],
+  attached: DeliveredAsset[],
   folder?: "create" | "require",
 ): Delivery {
   return delivery({
@@ -66,6 +66,29 @@ export function placingAlone(fixture: FolderFixture): void {
 
       expect(await folder.read("library/paper.pdf")).toBe("theirs");
       expect(await folder.read("library/paper-1.pdf")).toBe("ours");
+    });
+
+    it("numbers past a file of the same size holding other bytes", async () => {
+      const folder = await open();
+      await folder.write("library/paper.pdf", "xxxx");
+
+      await folder.deliver(
+        placing("library", [attachment("000", "paper.pdf", "ours")]),
+      );
+
+      expect(await folder.read("library/paper.pdf")).toBe("xxxx");
+      expect(await folder.read("library/paper-1.pdf")).toBe("ours");
+    });
+
+    it("numbers past a folder holding the name", async () => {
+      const folder = await open();
+      await folder.makeFolder("library/paper.pdf");
+
+      await folder.deliver(
+        placing("library", [attachment("000", "paper.pdf", "ours")]),
+      );
+
+      expect(await folder.files()).toEqual(["library/paper-1.pdf"]);
     });
 
     it("writes nothing where the same bytes are already there, and says so", async () => {
@@ -129,7 +152,7 @@ export function placingAlone(fixture: FolderFixture): void {
       );
 
       expect(await folder.files()).toEqual(["paper.pdf"]);
-      expect(delivered(outcome).pointer).toBeUndefined();
+      expect(delivered(outcome)).not.toHaveProperty("pointer");
     });
 
     it("leaves out an asset only an artifact references", async () => {
@@ -171,6 +194,38 @@ export function placingAlone(fixture: FolderFixture): void {
       expect(await folder.files()).toEqual([]);
     });
 
+    it("places into a folder it requires that is there", async () => {
+      const folder = await open();
+      await folder.makeFolder("library");
+
+      expect(
+        await folder.deliver(
+          placing(
+            "library",
+            [attachment("000", "paper.pdf", "PDF")],
+            "require",
+          ),
+        ),
+      ).toMatchObject({ kind: "delivered" });
+    });
+
+    it("refuses arguments that are not a place-assets argument set", async () => {
+      const folder = await open();
+
+      expect(
+        await folder.deliver(
+          delivery({
+            capability: "place-assets",
+            arguments: { directory: 5 },
+            attached: [attachment("000", "paper.pdf", "PDF")],
+          }),
+        ),
+      ).toEqual({
+        kind: "rejected",
+        detail: "that is not a place-assets argument set",
+      });
+    });
+
     it("refuses a folder outside the root", async () => {
       const folder = await open();
 
@@ -179,6 +234,36 @@ export function placingAlone(fixture: FolderFixture): void {
           placing("../elsewhere", [attachment("000", "paper.pdf", "PDF")]),
         ),
       ).toMatchObject({ kind: "rejected" });
+    });
+
+    it("is retried where a name is taken between the walk and the write", async () => {
+      const folder = await open();
+      await folder.makeFolder("library");
+      const paper = attachment("000", "paper.pdf", "ours");
+      const contested = {
+        ...paper,
+        open: async (signal?: AbortSignal) => {
+          await folder.write("library/paper.pdf", "theirs");
+          return paper.open(signal);
+        },
+      };
+
+      expect(await folder.deliver(placing("library", [contested]))).toEqual({
+        kind: "unreachable",
+        detail: "paper.pdf appeared while the attachments were being placed",
+      });
+      expect(await folder.read("library/paper.pdf")).toBe("theirs");
+    });
+
+    it("previews a file of the same size as these bytes, without reading it", async () => {
+      const folder = await open();
+      await folder.write("library/paper.pdf", "xxxx");
+
+      const shown = await folder.preview(
+        placing("library", [attachment("000", "paper.pdf", "ours")]),
+      );
+
+      expect((await textOf(shown)).text).toBe("library/paper.pdf\n");
     });
 
     it("previews the paths it would choose, and writes nothing", async () => {
