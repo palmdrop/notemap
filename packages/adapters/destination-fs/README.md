@@ -9,9 +9,10 @@ places a capture's assets in a folder with no note at all.
 `create-or-append` takes one `path` and decides at delivery: a note that is there is appended to,
 and one that is not is created. A path ending in `/` names a folder, and the note's name is derived.
 A derived name is never appended to: where it is taken, the note goes under the first free
-`name-1`, `name-2`, …, passing over a folder of that name. On a retry, a note holding exactly what
-this delivery would write as a new note is its own earlier attempt, and is landed on; on a first
-attempt it is another capture saying the same words, and is passed over.
+`name-1`, `name-2`, …, passing over a folder of that name, and a name taken between the read and the
+write moves the walk on. On a retry, a note holding exactly what this delivery would write as a new
+note is its own earlier attempt, and nothing is written; on a first attempt it is another capture
+saying the same words, and is passed over.
 
 `create` targets `{ directory, filename? }`.
 
@@ -69,8 +70,9 @@ assets leaves, is `unknown`, since the folder being there says nothing about wha
   rather than inspected for `..`; and the deepest part of the path that exists is read back through
   the filesystem, so a symlink pointing out is caught as well. An absolute target, any arrangement
   of `..`, and a link out of the vault are all refused.
-- **Nothing is overwritten.** A note whose name is taken is refused — the kernel answers `EEXIST`
-  rather than this adapter looking first, so two creates racing leave one note and one refusal.
+- **Nothing is overwritten.** A note whose name is taken is refused before any asset is written, and
+  so is its preview. One taken between the look and the write is caught by the kernel's `EEXIST`,
+  so two creates racing leave one note and one refusal.
   That is this kind's promise and not `create`'s: the capability says a new thing rather than an
   addition to one, and a kind whose protocol offers no conditional create cannot promise more. An
   asset beside a note carries its content's digest in its name, so a name that is taken holds these
@@ -97,8 +99,8 @@ The distinction decides whether a delivery is retried, so it is not about severi
 | The disk is full, or the filesystem is read-only | `unreachable` | Same shape of problem |
 | The target escapes the root | `rejected` | No later attempt makes it legal |
 | The file is already there | `rejected` | It will be there next time too |
-| A folder is where the file would go | `rejected` | Likewise, and said as a folder rather than as the `EISDIR` it raises |
-| An appended note changed after it was read | `unreachable` | The next attempt reads it again |
+| A folder is where the file would go | `rejected` | Likewise, and looked for before anything is written |
+| An appended note changed, or appeared, after it was read | `unreachable` | The next attempt reads it again |
 | The target is not the shape the capability declared | `rejected` | Likewise |
 | A renderer threw | `rejected` | It will throw identically |
 

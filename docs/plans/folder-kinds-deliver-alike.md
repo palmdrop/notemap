@@ -70,23 +70,29 @@ Depends on nothing.
 
 Depends on Phase 1.
 
-- [ ] destination-fs implements the port: containment, symlinks, `~` and the reserved paths stay
+- [x] destination-fs implements the port: containment, symlinks, `~` and the reserved paths stay
       its own. Its delivery sequence in `destination.ts` goes
-- [ ] destination-webdav implements the port over `dav.ts`: ETags, collections and the transport
+- [x] destination-webdav implements the port over `dav.ts`: ETags, collections and the transport
       stay its own. `notes.ts` and its in-attempt retry go
-- [ ] Each kind's own tests keep only what is its medium's
-- [ ] `pnpm --filter @notemap/destination-folder mutation`, survivors read
-- [ ] Verify: `pnpm check` and `pnpm test:stack`. Stage the branch and deliver every mode to a
+- [x] Each kind's own tests keep only what is its medium's
+- [x] `pnpm --filter @notemap/destination-folder mutation`, survivors read _(95%. The rest are
+      equivalent or cost only: a `require` repeated on later walk steps, a write `create` would
+      refuse anyway, placing's empty-folder shortcut, and the "is not a note" wording no medium
+      in the package can reach)_
+- [x] Verify: `pnpm check` and `pnpm test:stack`. Stage the branch and deliver every mode to a
       folder and a WebDAV destination, including a create whose name is taken. The staging script
-      from the prior plan, if it was kept, drives this
-- [ ] Commit
+      from the prior plan, if it was kept, drives this _(it was not; a script over `/v1` did.
+      Every mode, a taken create, a `require`d folder there and missing, and a folder in the
+      note's place: the two folders held byte-identical notes, and both refused alike)_
+- [x] Commit
 
 ### Phase 3: close
 
-- [ ] `docs/specs/core.md`, where it describes create and append, states the rules in the table
+- [x] `docs/specs/core.md`, where it describes create and append, states the rules in the table
       as the behaviour of a folder of notes, whatever it is reached by
-- [ ] [audit-2026-12](audit-2026-12.md): Phase 6's first item notes this plan
-- [ ] Record lines removed: `git diff --shortstat main...HEAD`, split into source and tests
+- [x] [audit-2026-12](audit-2026-12.md): Phase 6's first item notes this plan
+- [x] Record lines removed: `git diff --shortstat main...HEAD`, split into source and tests
+      _(from where this branch left PR 167: source +890 −1,367, tests +600 −314)_
 - [ ] Open the PR, review it into `docs/reviews/`, resolve the review
 
 ---
