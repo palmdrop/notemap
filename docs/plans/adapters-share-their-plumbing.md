@@ -195,16 +195,21 @@ Depends on Phase 1.
 - [x] _(2026-12-17)_ `pnpm --filter <the new package> mutation`, survivors read _(five survived, each an
       absent key against an `undefined` one; its tests now compare strictly, and none survive)_
 - [x] _(2026-12-17)_ The package in AGENTS.md's map
-- [ ] Verify: `pnpm check` and `pnpm test:stack`. Stage the branch
+- [x] _(2026-12-17)_ Verify: `pnpm check` and `pnpm test:stack`. Stage the branch
       (`agent stage agent/adapters-share-their-plumbing`) and deliver to a folder and a WebDAV
-      destination by each mode
-- [ ] Commit
+      destination by each mode _(create, append twice under a heading, create-or-append to a
+      named note twice and to a folder with and without a heading, placing alone, and a
+      `require`d folder there and missing: the same notes in both, and both refused
+      `missing/ is missing`)_
+- [x] _(2026-12-17)_ Commit
 
 ### Phase 5: close
 
-- [ ] `docs/specs/core.md` describes destinations as they now are, if anything it says changed
-- [ ] [audit-2026-12](audit-2026-12.md): Phase 6's first three items and Phase 8's contract
-      suite ticked, each linking this plan
+- [x] _(2026-12-17)_ `docs/specs/core.md` describes destinations as they now are, if anything it says changed
+      _(nothing it says changed)_
+- [x] _(2026-12-17)_ [audit-2026-12](audit-2026-12.md): Phase 6's first three items and Phase 8's contract
+      suite ticked, each linking this plan _(Phase 8 names the suite only as its dependency on
+      Phase 6's first item, which carries it)_
 - [ ] Open the PR, review it into `docs/reviews/`, resolve the review
 
 ---
