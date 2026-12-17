@@ -3,9 +3,22 @@
   "info": {
     "title": "notemap",
     "version": "1",
-    "description": "The capture-and-feed subset of notemap's /v1 surface. Binds to localhost by default; no authentication."
+    "description": "notemap's /v1 surface. Binds to localhost by default. A daemon with a credential answers a route only to the requests its `security` lets through; one with none is open."
   },
   "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "session",
+        "description": "Set by `POST /v1/session`. Named `__Host-session` where the daemon is reached over `https:`."
+      },
+      "accessToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "An access token, minted by `POST /v1/tokens`."
+      }
+    },
     "schemas": {
       "Health": {
         "type": "object",
@@ -3160,6 +3173,7 @@
   "paths": {
     "/v1/health": {
       "get": {
+        "security": [],
         "summary": "Read that the daemon is up, which pool it is serving, and its version",
         "description": "Liveness, the daemon's own version, and — to a caller the daemon knows — the pool identity. Open on purpose: the shell probes it to tell a closed door from a daemon that is down, and a `401` here would make the two look alike. `pool` is omitted where a password is set and nothing was presented, because which pool this is, is a fact about the pool; a daemon nobody has set a password on answers it to everyone, as it always did. The identity is opaque and stable for as long as that pool exists; a pool rebuilt from its mirror is a different pool and answers a different identity. This route has no refusals: a daemon that cannot answer is not answering.",
         "responses": {
@@ -3178,6 +3192,7 @@
     },
     "/v1/session": {
       "post": {
+        "security": [],
         "summary": "Sign in and take a session",
         "description": "Exchanges the credential for a session cookie. The cookie is `HttpOnly` and carries the only copy of the session's secret; the daemon stores a hash of it and can never reproduce it. Answered the same way whether the name or the password was wrong, so neither can be probed for.",
         "requestBody": {
@@ -3360,6 +3375,7 @@
         }
       },
       "get": {
+        "security": [],
         "summary": "Read who this request is, if anyone",
         "description": "Open, and answers 200 whether or not anyone is signed in — being signed out is an answer rather than a refusal, and a client needs to tell it apart from a daemon that is unreachable. `requiresCredentials` is false on a daemon nobody has set a password on, where every request is let through.",
         "responses": {
@@ -3376,6 +3392,7 @@
         }
       },
       "delete": {
+        "security": [],
         "summary": "Sign out",
         "description": "Ends the session the cookie names and clears the cookie. Idempotent, and open: signing out with a session that already lapsed is not an error, it is the same outcome arrived at early.",
         "responses": {
@@ -3418,6 +3435,11 @@
     },
     "/v1/sessions": {
       "delete": {
+        "security": [
+          {
+            "session": []
+          }
+        ],
         "summary": "End every session, everywhere",
         "description": "What a person reaches for after losing a device: every session is ended at once, including this one. Access tokens are untouched — a headless client is not a device someone left on a train, and revoking one is its own deliberate act. Behind the door, unlike signing out of this session alone, and **a session is required**: signing every browser out is what someone does so that a leak is noticed, so a leaked token may not be the thing that does it.",
         "responses": {
@@ -3491,6 +3513,11 @@
     },
     "/v1/tokens": {
       "get": {
+        "security": [
+          {
+            "session": []
+          }
+        ],
         "summary": "Read the access tokens that exist",
         "description": "Names, times and last use. **No secret is ever listed**: the token string is shown once when it is minted and is not stored. `lastUsedAt` is what says whether a token is still in use and safe to revoke.",
         "responses": {
@@ -3538,6 +3565,11 @@
         }
       },
       "post": {
+        "security": [
+          {
+            "session": []
+          }
+        ],
         "summary": "Mint an access token",
         "description": "**The only answer that carries the token string.** It is not stored and cannot be read back, so a token that was not written down is replaced rather than recovered. Leaving `expiresAt` out mints one that never expires.",
         "requestBody": {
@@ -3691,6 +3723,11 @@
     },
     "/v1/tokens/{id}": {
       "delete": {
+        "security": [
+          {
+            "session": []
+          }
+        ],
         "summary": "Revoke an access token",
         "description": "Takes effect on the next request: nothing caches an authentication, so there is no window to outrun. Revoking a token that is already gone is not an error.",
         "parameters": [
@@ -3743,6 +3780,11 @@
     },
     "/v1/account-kinds": {
       "get": {
+        "security": [
+          {
+            "session": []
+          }
+        ],
         "summary": "Read the kinds that hold an account",
         "description": "Each with the `accountSchema` an account of that kind must satisfy besides its secret, which is what a client builds its form from. The same arrangement as `GET /v1/destination-kinds`. **A session is required.**",
         "responses": {
@@ -3792,6 +3834,11 @@
     },
     "/v1/accounts": {
       "get": {
+        "security": [
+          {
+            "session": []
+          }
+        ],
         "summary": "Read the accounts the daemon can reach other systems with",
         "description": "Every account, from config and held by the daemon alike, with the fields beside its secret. **No route answers a secret, ever**: `secretSet` says whether there is one, and that is all. A config account a stored one replaces is listed with `shadowed`, so it is never silently dropped. **A session is required.**",
         "responses": {
@@ -3841,6 +3888,11 @@
     },
     "/v1/accounts/{kind}/{name}": {
       "put": {
+        "security": [
+          {
+            "session": []
+          }
+        ],
         "summary": "Create or replace an account held by the daemon",
         "description": "Stored in the daemon's own database, beside the credential and never in the pool, so it is neither answered by any other route nor written to the mirror. The secret is stored as given: it is presented to another system, so unlike a password it cannot be hashed. A stored account replaces a config one of the same kind and name entirely. Leaving `secret` out keeps the one already held, and is refused where none is. **A session is required.**",
         "parameters": [
@@ -4074,6 +4126,11 @@
         }
       },
       "delete": {
+        "security": [
+          {
+            "session": []
+          }
+        ],
         "summary": "Forget an account held by the daemon",
         "description": "Removes the stored account. A config account of the same kind and name is used again, and answered as `revealed`. Where there is none, removal is refused while a destination that is not retired names the account. A config account cannot be removed here. **A session is required.**",
         "parameters": [
@@ -4204,6 +4261,14 @@
     },
     "/v1/captures": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Capture something into the pool",
         "description": "The body is a capture envelope. Submitting the same capture twice has no additional effect and answers 200 rather than 201.",
         "requestBody": {
@@ -4412,6 +4477,14 @@
     },
     "/v1/feed": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read the feed",
         "description": "Every item chronologically by capture time, or by when each was processed with `by=processed`, including archived items and the items revisions were made from, or only those the filter names: every `tag`, and any one of each `state`, `destination` and `source`. Follow `next` until it is absent; it carries the filter.",
         "parameters": [
@@ -4600,6 +4673,14 @@
     },
     "/v1/queue": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read the queue",
         "description": "Every item that is unprocessed — unarchived, unrouted, and nothing revised from it — oldest first by default. Paginated by a **capture-time** position, the feed's own: the queue, the feed and the archive are one ordering read three ways. `tag` reads only the unprocessed items carrying every tag named, `source` those captured through any one named. `by`, `state` and `destination` are the feed's, refused here with `422 unsupported-parameter`.",
         "parameters": [
@@ -4738,6 +4819,14 @@
     },
     "/v1/archived": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read the archive",
         "description": "Every archived item, on the queue's key and default, and its filters. Archiving hides an item from the queue; it stays in the feed and stays processable.",
         "parameters": [
@@ -4876,6 +4965,14 @@
     },
     "/v1/counts": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Count what the pool holds",
         "description": "How much the pool holds, counted rather than paged, so a client can say it on every surface without reading a surface to its end. `queue` is every item `GET /v1/queue` would answer. With `since`, `captured` is every item captured at or after it: a client asks from its own midnight to say what was captured today.",
         "parameters": [
@@ -4938,6 +5035,14 @@
     },
     "/v1/storage": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read what notemap has taken on disk",
         "description": "Where the pool, the blobs, the mirror and the daemon's own database are, what each takes, and how much room is left where each lives. Everything outside `measured` is read on the spot and walks nothing: the pool's bytes are a pragma, the assets are one query, and free space is one `statfs` per root. `measured` is what the last `POST /v1/storage/measure` found, with the instant it found it at, and is absent on a daemon that has never measured.",
         "responses": {
@@ -4956,6 +5061,14 @@
     },
     "/v1/storage/measure": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Walk the blob store and the mirror",
         "description": "Counts every blob and every mirror file, and answers the whole of `GET /v1/storage` with the fresh measurement in it. A walk already in flight is joined rather than started again, so two callers asking at once wait on one. It deletes nothing. A `POST` because it costs something, not because it changes state: a `GET` that walked thousands of files would be cached, prefetched and retried by things that assume a `GET` is cheap.",
         "responses": {
@@ -4974,6 +5087,14 @@
     },
     "/v1/reclaim": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Take the blobs nothing names",
         "description": "Deletes every blob no asset and no routing record names, once it has gone unput for the sweep's grace window, and answers what it took. The same reclaim the daemon runs on its own interval and once at startup — fired at a moment a person chose rather than waited for — so a token reaches it like the rest of `/v1`. It takes exactly the blobs `measured.reclaimable` named, that figure and this operation reading one rule; a blob still inside the window is in `withinGrace` and survives. The remembered measurement is stale afterwards until one is taken again.",
         "responses": {
@@ -4992,6 +5113,14 @@
     },
     "/v1/items": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read several items",
         "description": "Each item named by `id`, as `GET /v1/items/{id}` answers it, in the order asked. An id named twice is answered once, and one the pool does not hold is left out rather than refused. At most 100 ids.",
         "parameters": [
@@ -5062,6 +5191,14 @@
     },
     "/v1/items/{id}": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read one item",
         "parameters": [
           {
@@ -5120,6 +5257,14 @@
     },
     "/v1/items/{id}/archive": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Archive an item",
         "description": "Hides the item from the queue. It stays in the feed and stays processable. Archiving one that is already archived is refused rather than absorbed: a second archive would overwrite the reason and time the first recorded.",
         "parameters": [
@@ -5316,6 +5461,14 @@
     },
     "/v1/items/{id}/unarchive": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Unarchive an item",
         "description": "Returns the item to the queue at its unchanged position, since archiving never moved it. Unarchiving one that is not archived is refused.",
         "parameters": [
@@ -5512,6 +5665,14 @@
     },
     "/v1/items/{id}/tag": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Tag an item",
         "description": "Adds one tag. Classification does not move an item, so a tagged item keeps its place in the queue — unless the tag is a **trigger tag**, which applies the routing template that declared it and takes the item out of the queue by reserving a delivery. The reservation and the tag commit together, and the delivery is enqueued a configured window later rather than attempted here, so it can still be cancelled.\n\nFiring is on the tagging: a tag the item already carries is absorbed rather than refused — keeping the attribution and time it has, since a tag's name is the whole of the request — and absorbing one fires nothing.\n\nA trigger tag whose template cannot route is `422 trigger-refused` and **nothing is written, the tag included**: a tag that filed nothing is spent, because re-applying it would be absorbed. A destination that merely could not be reached is not that — the reservation is made and the delivery waits.",
         "parameters": [
@@ -5708,6 +5869,14 @@
     },
     "/v1/items/{id}/untag": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Remove a tag from an item",
         "description": "Removes one tag. A tag the item does not carry is absorbed rather than refused, on the same terms as adding one it already has. Untagging does not unroute, and removing a trigger tag fires nothing.\n\nA **trigger tag that filed this item is refused** while what it filed still stands: `409 trigger-tag-held`, naming the template and the record. Putting such a tag back would file a second copy rather than undo the first, so the way back is to cancel the record — which removes the reservation and gives the tag with it.",
         "parameters": [
@@ -5934,6 +6103,14 @@
     },
     "/v1/tags": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read the tags the pool carries",
         "description": "Every tag in use, by frecency unless read by name, so a client completing one holds the whole set and matches it itself. A use is the tag applied to an item, by anyone, at the moment it was applied. Not paginated. Every item carrying a tag is counted in `items`, archived and revised alike, and the unprocessed ones among them again in `unprocessed`.",
         "parameters": [
@@ -5996,6 +6173,14 @@
     },
     "/v1/sources": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read the sources the pool has captured from",
         "description": "Every source an item in the pool came in through, most recently captured first, with how many items it captured and when the newest of them was captured. Not paginated and not narrowed. A source is discovered rather than declared, so this is derived from the items themselves and a source with no items left is not answered.",
         "responses": {
@@ -6014,6 +6199,14 @@
     },
     "/v1/items/{id}/edit": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Edit an item's content",
         "description": "Changes what the capture says. The pool decides the shape: an in-place **amendment** while the item is unprocessed, or while all that routed it is a reservation whose delivery nothing has tried yet; an appended **revision** once it has been archived or revised, or holds any other routing record. The client does not say which it wants and cannot always tell from the item, so the outcome is read off the answer. The body is an envelope, and a revision is matched for replay on its `(source, sourceItemId)` exactly as a capture is.",
         "parameters": [
@@ -6243,6 +6436,14 @@
     },
     "/v1/items/{id}/mark-processed": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Mark an item processed by hand",
         "description": "The user carried the content onward themselves. This is routing whose destination is the user: it appends a routing record, takes the item out of the queue, and leaves it in the feed unarchived. Doing it twice appends two records and is not refused.",
         "parameters": [
@@ -6407,6 +6608,14 @@
     },
     "/v1/items/{id}/routing": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read where an item has been",
         "description": "An item's routing records, oldest first. Not paginated: they are item state rather than a surface over the pool, and go when the item does.",
         "parameters": [
@@ -6466,6 +6675,14 @@
     },
     "/v1/destinations": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read the destinations the pool holds",
         "description": "A read of pool state: it answers at once, and probes nothing. By frecency unless read by name, where a use is a routing record naming the destination, counted as `/remembered` counts one. Retired ones are listed, since a routing record may still name one. Not paginated: there are as many destinations as a person made. Which destinations exist is **not** stable for the life of a connection — a client re-reads rather than caching for the session.",
         "parameters": [
@@ -6526,6 +6743,14 @@
         }
       },
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Create a destination",
         "description": "From a name, a kind and that kind's settings. The id is minted and answered; a name is a label and need not be unique. Settings are validated against the kind's `settingsSchema` and a failure carries the schema issues.",
         "requestBody": {
@@ -6689,6 +6914,14 @@
     },
     "/v1/destination-kinds": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read the destination kinds this daemon has an adapter for",
         "description": "Each with the `settingsSchema` a destination of that kind must satisfy, which is what a client builds its form from. The same arrangement as a capability's `argumentsSchema`, one level up: the daemon publishes what a kind needs and holds no opinion about how it is asked for.",
         "responses": {
@@ -6707,6 +6940,14 @@
     },
     "/v1/destinations/{id}/description": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Ask one destination what it can do",
         "description": "Split from the list because they are different animals: what a destination *is* comes from the pool, and what it can *do* is I/O that may hang or fail. `described` carries the capabilities the adapter declared; `undescribable` went and looked and could not say; `unusable` could not be asked at all — no adapter speaks its kind, or its settings no longer satisfy that kind. `argumentsSchema` is JSON Schema and is the whole of what a client needs to build `arguments`.",
         "parameters": [
@@ -6766,6 +7007,14 @@
     },
     "/v1/destinations/{id}/candidates": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Ask one destination what a field of one capability's arguments could hold",
         "description": "The same animal as `/description`: a question the destination answers, slowly, and may refuse. Capped rather than paginated — `truncated` says when it cut the answer short, because a folder holding thousands of notes is a search problem rather than a paging one, and a cursor would put a position on an ordering notemap does not own. The capability and the field are checked against what `/description` already declares before the destination is asked anything: an undeclared capability or a field not carrying `x-notemap-candidates` is refused on the route's own terms.",
         "parameters": [
@@ -6912,6 +7161,14 @@
     },
     "/v1/destinations/{id}/named": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Ask one destination what a value its field holds is called",
         "description": "`/candidates` asks what a field could hold and answers a page; this asks what one thing it holds is called and answers one entry. Separate because a page is capped and may be truncated, and a value a surface is already holding is exactly the one a truncated page may never mention — a routing template pinned to an are.na channel outside the first page has no name in the browse, and this is the only way to read one back. The same checks `/candidates` makes, made here for the same reason. An `answered` carrying no `entry` is a true answer: the destination has nothing by that name, which is what a place typed by hand looks like.",
         "parameters": [
@@ -7038,6 +7295,14 @@
     },
     "/v1/destinations/{id}/probe": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Ask one destination whether it is really there",
         "description": "The third read that reaches the outside world, and the only one that answers what a person means by \"does this work\": `/description` answers from a destination's declared shape and never leaves the process, so an unmounted drive and an account nobody declared both describe themselves without complaint. `ready` was reached, took the credential and had its root; `rejected` answered and said no, which is a person's to fix; `unreachable` could not be reached or could not decide, which a retry may find different; `unusable` could not be asked at all; `not-offered` is a kind that does not do this. Nothing is written to find out, so `ready` does not promise a write will land.",
         "parameters": [
@@ -7097,6 +7362,14 @@
     },
     "/v1/destinations/{id}/remembered": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read what a field has already held on one destination",
         "description": "The same question `/candidates` asks, answered from the other side: `/candidates` says what the destination offers, this says what the pool's own routing records have used, with how often and when last. **Nothing goes and looks**, so it answers whether or not the destination can be reached — which is most of what makes a place still typeable against an unmounted drive. By frecency unless read by name, so a caller draws them as they come. Per destination, never pool-wide, because a place in one vault means nothing in another. Every standing record counts, `delivered` or `pending`: a delivery given up on removes its record. Capped rather than paginated, on the same terms `/candidates` is.",
         "parameters": [
@@ -7222,6 +7495,14 @@
     },
     "/v1/destinations/{id}": {
       "patch": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Change a destination's name or settings",
         "description": "Name, settings or both, in one operation: two would leave an edit half-applied. The kind is fixed: changing it would make one destination two, and a record cannot tell which it meant. Renaming is free, because a record names the id. A half that arrives unchanged appends nothing. Last write wins.",
         "parameters": [
@@ -7415,6 +7696,14 @@
         }
       },
       "delete": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Delete a destination no record has ever named",
         "description": "A typo need not become permanent furniture. Anything a routing record has ever named can never stop resolving, and is refused with `destination-in-use`, which names retirement as what to do instead.",
         "parameters": [
@@ -7498,6 +7787,14 @@
     },
     "/v1/destinations/{id}/retire": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Stop offering a destination for new routing",
         "description": "Reversible, and nothing already decided is disturbed: records keep resolving and a pending delivery still lands. Retiring one that is already retired is refused rather than absorbed, since a second would overwrite the instant the first recorded.",
         "parameters": [
@@ -7589,6 +7886,14 @@
     },
     "/v1/destinations/{id}/unretire": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Offer a retired destination again",
         "parameters": [
           {
@@ -7679,6 +7984,14 @@
     },
     "/v1/templates": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read the routing templates the pool holds",
         "description": "A saved routing decision: a destination, a capability, the arguments as patterns, how its folder is treated, and the tag that applies it. A read of pool state, on `/v1/destinations`' terms — it answers at once and asks the destination nothing. By frecency unless read by name, where a use is a routing record made from the template, fired or taken by hand, counted as `/remembered` counts one. Not paginated: there are as many templates as a person made.",
         "parameters": [
@@ -7739,6 +8052,14 @@
         }
       },
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Save a routing decision",
         "description": "The arguments may hold patterns — `{{captured_at}}`, `{{item}}` — which the pool expands when a decision is made. A field or a format nobody named is refused **here**, when it is written, rather than by a delivery next week: what saves expands for every item there will ever be. A trigger tag must sit under `route/` and may be claimed by one template only.",
         "requestBody": {
@@ -7937,6 +8258,14 @@
     },
     "/v1/templates/{id}/report": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Ask whether a template's destination can still support it",
         "description": "Split from the list on `/v1/destinations/{id}/description`'s terms: what a template *is* comes from the pool, and whether it still *works* is I/O that may hang. `fits` is the answer with nothing wrong. `stranded` is a destination that was deleted. `unreachable` is **cannot say**, which is not the same fact as anything else here — a sleeping vault is an ordinary condition and must not be drawn as an alarm. `folder-missing` is asked only where the template promised the folder would be there.",
         "parameters": [
@@ -7996,6 +8325,14 @@
     },
     "/v1/templates/{id}": {
       "patch": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Change a routing template",
         "description": "Every field a person supplied, in one operation. `triggerTag: null` takes the tag off, which absence cannot say. Editing the arguments clears the establishment, since a changed place is a different place; renaming moves nothing and keeps it.",
         "parameters": [
@@ -8224,6 +8561,14 @@
         }
       },
       "delete": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Delete a routing template",
         "description": "Deleted rather than retired: a template names nothing that outlives it, and a record made from one carries what it routed as and keeps resolving without it.",
         "parameters": [
@@ -8276,6 +8621,14 @@
     },
     "/v1/items/{id}/route/resolve": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Ask what a template would route this item as",
         "description": "The destination, the capability and the **expanded** arguments, reserving nothing. A different question from `/route/preview`, which answers bytes: this answers where. It is what lets a composer draw the filename before the commit, from the one expander, rather than reimplementing it on the other side of the wire.",
         "parameters": [
@@ -8348,6 +8701,14 @@
     },
     "/v1/items/{id}/route": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Route an item to a destination, or from a template",
         "description": "Records the decision and attempts nothing: the record answered is `pending`, and its delivery comes due at `until`, the end of the undo window. Cancelling before then calls it off before anything is attempted. Where it landed, or that the destination refused it, is read from the action log, as a fired template's is.\n\nOne route, two bodies, because it is one decision either way: a destination with its capability and arguments, or a template that already holds all three. From a template the arguments are expanded first, so the record names a place a person can read.",
         "parameters": [
@@ -8583,6 +8944,14 @@
     },
     "/v1/items/{id}/route/preview": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Ask what a destination would write, before committing to it",
         "description": "Takes exactly what `/route` takes and answers what would be written instead of writing it. **A `POST` that changes nothing**: no routing record, no delivery job, nothing in the action log, and nothing at the destination beyond whatever it had to read to answer. It is a `POST` because the question carries a body — the capability's arguments are an object of the destination's own shape, which a query string cannot carry honestly.\n\n**The answer is indicative, never binding.** The delivery converts again when it runs, so where a destination's converter is not deterministic the two will differ; that is a fact about the destination rather than a fault. The content comes back inline and as text, because a preview is stored nowhere and there is no second fetch to point at.\n\nIt is refused for the reasons `/route` is refused, because a preview that answered where a route would refuse would be describing a decision nobody can make. `unreachable` and `not-offered` are answers rather than refusals: neither stops the decision being made, only the seeing of it.",
         "parameters": [
@@ -8818,6 +9187,14 @@
     },
     "/v1/routing/{record}/cancel": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Cancel a pending delivery",
         "description": "Removes a reservation whose delivery has not landed, which returns the item to the queue at its unchanged content time. Routing it again is what a retry by hand is, so there is no route for one.",
         "parameters": [
@@ -8902,6 +9279,14 @@
     },
     "/v1/routing/cancel": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Cancel many pending deliveries",
         "description": "Cancels each record named, on the terms a single cancel has, and answers each on its own.",
         "requestBody": {
@@ -9055,6 +9440,14 @@
     },
     "/v1/batches": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Tag, untag, archive or unarchive many items",
         "description": "Does one thing to every item named: adds a tag, takes one off, archives or unarchives. Each item lands or is refused on its own, in the order given, and is answered on its own: a batch is never refused for what one of its items met.\n\nA trigger tag applies its template to each item, with the same asked values for all, and an item answers `reserved` with the record the tag holds on it. Otherwise an item answers what was done to it, `skipped` where nothing changed — it was already as asked, or the template had already filed it — or `refused` with the error its own route would have answered. Sending the same batch again does what is left and answers the rest as they stand.\n\nEvery log entry the batch writes carries its id.",
         "requestBody": {
@@ -9208,6 +9601,14 @@
     },
     "/v1/routing/{record}/withdraw": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Say a delivery no longer stands",
         "description": "Marks a delivered record withdrawn, for a delivery a person removed from the destination. **The record stays**, carrying `withdrawnAt`, and the action log says so; it stops counting for anything the item's routing decides, so the item returns to the queue, reads as unrouted, and is edited in place unless something else seals it. A trigger tag that made the record comes off with it, so applying it again routes again.\n\nNothing is asked of the destination. `GET /v1/routing/{record}/presence` is what asks, and its answer is never required.",
         "parameters": [
@@ -9300,6 +9701,14 @@
     },
     "/v1/routing/{record}/reinstate": {
       "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Put a withdrawn record back",
         "description": "Undoes a withdrawal: the record counts again and the item leaves the queue. A trigger tag that came off with the withdrawal goes back on **without firing** its template, where the item does not already hold it.\n\nRefused once the item has been edited since the withdrawal, since the record would come back naming words the item no longer holds.",
         "parameters": [
@@ -9392,6 +9801,14 @@
     },
     "/v1/routing/{record}/presence": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Ask whether a delivery is still there",
         "description": "Asks the destination whether what a delivered record points at is still there, writing nothing. **Whether, never what**: a file still there may have been emptied or rewritten since, and nothing reads it to find out. `found` of `of` where the record names several things.\n\nAnything the destination cannot say — a kind that does not look, a pointer it cannot judge, a destination out of reach — is `unknown`, with the reason where there is one.",
         "parameters": [
@@ -9483,6 +9900,14 @@
     },
     "/v1/routing/{record}/output": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read what a delivery produced",
         "description": "The bytes the destination said it wrote, in the media type the record names. A separate fetch because an output may be large, and the record itself answers only whether there is one. Carries the inert headers an asset's bytes carry, for the same reason: this is content a destination produced, served from the daemon's own origin. `ETag` is the blob, and the response is immutable — a delivered record never changes what it produced.",
         "parameters": [
@@ -9561,6 +9986,14 @@
     },
     "/v1/actions": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read the action log",
         "description": "Every action that changed state, newest first by default. Narrow it to one subject with `item`; the log outlives the material, so a purged item's entries are still answered.",
         "parameters": [
@@ -9682,6 +10115,14 @@
     },
     "/v1/assets/{id}": {
       "put": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Upload bytes under an id the caller mints",
         "description": "The body is the bytes, raw — not `multipart/form-data`. `Content-Type` is the asset's media type and is served back verbatim; `Content-Disposition` carries the filename, which is stored exactly as given. Anything may be uploaded; what may be rendered in place is decided on the way out. The id is the uploader's, so an upload may be repeated: the same bytes under the same name and media type answer the asset already stored.",
         "parameters": [
@@ -9926,6 +10367,14 @@
         }
       },
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read one asset",
         "parameters": [
           {
@@ -9985,6 +10434,14 @@
     },
     "/v1/assets/limits": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "What an upload may be",
         "description": "What this install allows an upload, so a caller can refuse a file before it holds or sends it rather than learn it from a `413`. `maxUpload` is the same number, in the same unit, as that refusal's `max`.",
         "responses": {
@@ -10003,6 +10460,14 @@
     },
     "/v1/assets/{id}/content": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read an asset's bytes",
         "description": "The recorded media type, served honestly, with `nosniff` and a sandbox CSP. `Content-Disposition` is `inline` for media that cannot execute and `attachment` for everything else. `ETag` is the blob hash, and the response is immutable: an asset id names one blob forever.",
         "parameters": [
@@ -10080,6 +10545,14 @@
     },
     "/v1/settings": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read the pool's own settings",
         "description": "Every setting this daemon knows, with its effective value — a name never changed reads as its own default. The bare path is right: one daemon serves one pool, and a destination's settings are reached at `/v1/destinations/{id}` instead, so nothing else is addressable here.",
         "responses": {
@@ -10096,6 +10569,14 @@
         }
       },
       "patch": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Change one of the pool's own settings",
         "description": "The body names exactly one setting — `{ \"unfurl\": false }` — so two callers changing two different settings never clobber each other, and a refusal never follows a change that already landed. Answers the full list, on `GET`'s terms.",
         "requestBody": {
@@ -10280,6 +10761,14 @@
     },
     "/v1/unfurl": {
       "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
         "summary": "Read what an external link points at",
         "description": "The daemon reads the page's head and answers its title, description, image and site name — Open Graph first, then the common tags pages use instead (`twitter:`, `description`, `application-name`, `image_src`), then the document's `<title>`. Indicative: held in memory for an hour (a failure for minutes), never pool state. Only a public address is fetched — every hop of a redirect is checked, and the connection is made to the address that was checked. A target that could not be read is an ordinary answer with `reached: false`, not a refusal. Refused outright while the `unfurl` pool setting is off.",
         "parameters": [

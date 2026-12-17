@@ -1889,8 +1889,7 @@ Answers the same shape as `GET`, as it now stands.
 
 - **The bare path is right.** One daemon serves one pool, and no other settings are addressable
   under `/v1` — a destination's own are reached at `/v1/destinations/{id}`.
-- **Behind the door.** Neither route is in `OPEN_PATHS`; both need a signed-in request like any
-  other pool state.
+- **Behind the door.** Both need a signed-in request like any other pool state.
 - **A change names only what changed**, never a whole document read and written back, so two
   callers changing two different settings never clobber each other.
 - **Exactly one setting per `PATCH`.** A body naming none or several is `400 malformed-envelope`, so a
@@ -1937,7 +1936,7 @@ read.
   is missing is `422 bad-url`; one whose host is, or resolves to, an address the guard refuses is
   `422 address-refused`. A redirect to such an address is the target's doing, not the caller's,
   and answers `reached: false`.
-- **Behind the door, and behind a pool setting.** Not in `OPEN_PATHS`. While the pool setting
+- **Behind the door, and behind a pool setting.** Signed in, like any other route. While the pool setting
   `unfurl` is off it is `409 unfurl-off`, and nothing is resolved or fetched — the client does not
   ask either, but only this check is a boundary.
 
@@ -2115,6 +2114,11 @@ Both are `422` by the same rule as the rest — the request was understood and d
 the contract, not documentation beside it: it is **generated** from the route definitions —
 Hono with `@hono/zod-openapi` — and **checked into the repo**, so a change to a route that
 changes the document shows up in the diff of the change that caused it.
+
+Each operation's `security` is what its route asks of a request: nothing (`[]`), a signed-in one
+(the `session` cookie or an `accessToken`), or a `session` alone. The daemon applies the door from
+the same declaration, so the two cannot disagree, and it refuses to start while a route declares
+none.
 
 The client's types are generated from the checked-in document with `openapi-typescript`, and CI
 fails a change whose generated types are not current. The document is also what lets anything

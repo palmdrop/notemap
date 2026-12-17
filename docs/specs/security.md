@@ -399,7 +399,8 @@ Five things authentication has to account for, each answered here rather than le
 — including the two it answers only partly.
 
 1. **Every `/v1` route, including `GET`s. Closed.** One middleware over `/v1` takes a session cookie
-   or a bearer token and refuses anything else in the daemon's own envelope. Three routes are open
+   or a bearer token and refuses anything else in the daemon's own envelope. Each route declares
+   what it asks for, and the daemon will not start while one declares nothing. Three paths are open
    on purpose — `/v1/health`, `/v1/session` and `/v1/openapi.json` — and none of them answers pool
    material: health withholds even the pool's identity until something is presented.
 

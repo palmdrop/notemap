@@ -131,7 +131,7 @@ Two flows carry most changes:
   (`core/src/pool/routing/`). The daemon's delivery runner leases the job
   (`daemon/src/destinations/runner.ts`), and the destination's adapter makes the delivery.
 - **Asking.** A shell draws `@notemap/client`, which writes to its outbox and reads through its
-  cache, and speaks `/v1`. A daemon route (`daemon/src/routes/definitions.ts`) calls core.
+  cache, and speaks `/v1`. A daemon route (`daemon/src/routes/definitions/`) calls core.
 
 Each package, its job, and where to start reading it, relative to its `src/`:
 
