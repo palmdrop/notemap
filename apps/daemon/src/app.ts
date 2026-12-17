@@ -7,6 +7,7 @@ import { docsPage } from "./docs/page";
 import { requireJsonBody } from "./middleware/content-type";
 import { methodsFor, notFound } from "./middleware/not-found";
 import { openApiDocument } from "./openapi";
+import { openPaths, serving } from "./routes/serve";
 import { actionsHandler } from "./routes/actions";
 import {
   assetContentHandler,
@@ -56,7 +57,6 @@ import {
   feedRoute,
   endAllSessionsRoute,
   healthRoute,
-  honoPath,
   loginRoute,
   logoutRoute,
   mintTokenRoute,
@@ -87,6 +87,7 @@ import {
   updateDestinationRoute,
   updatePoolSettingsRoute,
   unfurlRoute,
+  ROUTES,
 } from "./routes/definitions";
 import {
   createDestinationHandler,
@@ -154,11 +155,7 @@ import { json, refuse } from "./utils/responses";
 import type { CookieOptions } from "./auth/sessions/config";
 import type { Auth } from "./auth/types";
 import type { AppEnv } from "./types";
-import {
-  authenticate,
-  identify,
-  requireSession,
-} from "./middleware/authenticate";
+import { authenticate } from "./middleware/authenticate";
 import { except } from "hono/combine";
 import { noticeOrigin } from "./middleware/origin";
 import { logRequests } from "./middleware/request-log";
@@ -199,140 +196,92 @@ export function createApp(pool: Pool, options: AppOptions): Hono<AppEnv> {
    * way to look at the API without protecting anything the source does not
    * already say.
    */
-  const OPEN_PATHS = ["/v1/health", "/v1/session", "/v1/openapi.json"];
+  const open = [...openPaths(ROUTES), "/v1/openapi.json"];
 
   app.use("/v1/*", requireJsonBody);
-  app.use(
-    "/v1/*",
-    except([...OPEN_PATHS], authenticate(auth, options.cookies)),
-  );
+  app.use("/v1/*", except(open, authenticate(auth, options.cookies)));
 
-  // Open, but they answer differently depending on who is asking, so they need
-  // to know — and being signed out is an answer here rather than a refusal.
-  app.use(honoPath(sessionRoute.path), identify(auth, options.cookies));
-  app.use(honoPath(healthRoute.path), identify(auth, options.cookies));
+  const { serve, check } = serving(app, auth, options.cookies);
 
-  app.use(honoPath(tokensRoute.path), requireSession);
-  app.use(`${honoPath(tokensRoute.path)}/*`, requireSession);
-  app.use(honoPath(endAllSessionsRoute.path), requireSession);
-  app.use(honoPath(accountKindsRoute.path), requireSession);
-  app.use(honoPath(accountsRoute.path), requireSession);
-  app.use(`${honoPath(accountsRoute.path)}/*`, requireSession);
+  serve(healthRoute, healthHandler(pool, auth));
 
-  app.get(honoPath(healthRoute.path), healthHandler(pool, auth));
-
-  app.use(honoPath(loginRoute.path), noticeOrigin(options.origin, log));
-
-  app.post(
-    honoPath(loginRoute.path),
+  serve(
+    loginRoute,
+    noticeOrigin(options.origin, log),
     loginHandler(auth, options.cookies, options.throttle),
   );
-  app.get(honoPath(sessionRoute.path), sessionHandler(auth));
-  app.delete(honoPath(logoutRoute.path), logoutHandler(auth, options.cookies));
-  app.delete(
-    honoPath(endAllSessionsRoute.path),
-    endAllSessionsHandler(auth, options.cookies),
-  );
+  serve(sessionRoute, sessionHandler(auth));
+  serve(logoutRoute, logoutHandler(auth, options.cookies));
+  serve(endAllSessionsRoute, endAllSessionsHandler(auth, options.cookies));
 
-  app.get(honoPath(tokensRoute.path), tokensHandler(auth));
-  app.post(honoPath(mintTokenRoute.path), mintTokenHandler(auth));
-  app.delete(honoPath(revokeTokenRoute.path), revokeTokenHandler(auth));
+  serve(tokensRoute, tokensHandler(auth));
+  serve(mintTokenRoute, mintTokenHandler(auth));
+  serve(revokeTokenRoute, revokeTokenHandler(auth));
 
-  app.get(honoPath(accountKindsRoute.path), accountKindsHandler(accounts));
-  app.get(honoPath(accountsRoute.path), accountsHandler(accounts));
-  app.put(honoPath(putAccountRoute.path), putAccountHandler(accounts));
-  app.delete(
-    honoPath(removeAccountRoute.path),
-    removeAccountHandler(accounts, pool),
-  );
+  serve(accountKindsRoute, accountKindsHandler(accounts));
+  serve(accountsRoute, accountsHandler(accounts));
+  serve(putAccountRoute, putAccountHandler(accounts));
+  serve(removeAccountRoute, removeAccountHandler(accounts, pool));
 
-  app.post(honoPath(captureRoute.path), captureHandler(pool));
-  app.get(honoPath(feedRoute.path), feedHandler(pool));
-  app.get(honoPath(queueRoute.path), itemViewHandler(pool, "queue"));
-  app.get(honoPath(archivedRoute.path), itemViewHandler(pool, "archived"));
-  app.get(honoPath(countsRoute.path), countsHandler(pool));
-  app.get(honoPath(storageRoute.path), storageHandler(options.storage));
-  app.post(
-    honoPath(measureStorageRoute.path),
-    measureStorageHandler(options.storage),
-  );
-  app.post(honoPath(reclaimRoute.path), reclaimHandler(options.storage));
-  app.get(honoPath(itemsRoute.path), itemsHandler(pool));
-  app.get(honoPath(itemRoute.path), itemHandler(pool));
-  app.post(honoPath(archiveRoute.path), archiveHandler(pool));
-  app.post(honoPath(unarchiveRoute.path), unarchiveHandler(pool));
-  app.post(honoPath(tagRoute.path), tagHandler(pool, "tag"));
-  app.post(honoPath(untagRoute.path), tagHandler(pool, "untag"));
-  app.get(honoPath(tagsInUseRoute.path), tagsInUseHandler(pool));
-  app.get(honoPath(sourcesInUseRoute.path), sourcesInUseHandler(pool));
-  app.post(honoPath(editRoute.path), editHandler(pool));
-  app.post(honoPath(markProcessedRoute.path), markProcessedHandler(pool));
-  app.get(honoPath(routingRecordsRoute.path), routingRecordsHandler(pool));
-  app.get(honoPath(templatesRoute.path), templatesHandler(pool));
-  app.post(honoPath(createTemplateRoute.path), createTemplateHandler(pool));
-  app.get(honoPath(templateReportRoute.path), templateReportHandler(pool));
-  app.get(honoPath(resolveTemplateRoute.path), resolveTemplateHandler(pool));
-  app.patch(honoPath(updateTemplateRoute.path), updateTemplateHandler(pool));
-  app.delete(honoPath(deleteTemplateRoute.path), deleteTemplateHandler(pool));
-  app.get(honoPath(destinationsRoute.path), destinationsHandler(pool));
-  app.post(
-    honoPath(createDestinationRoute.path),
-    createDestinationHandler(pool),
-  );
-  app.get(honoPath(destinationKindsRoute.path), destinationKindsHandler(pool));
-  app.get(
-    honoPath(destinationDescriptionRoute.path),
-    destinationDescriptionHandler(pool),
-  );
-  app.get(
-    honoPath(destinationCandidatesRoute.path),
-    destinationCandidatesHandler(pool),
-  );
-  app.get(honoPath(destinationNamedRoute.path), destinationNamedHandler(pool));
-  app.get(honoPath(destinationProbeRoute.path), destinationProbeHandler(pool));
+  serve(captureRoute, captureHandler(pool));
+  serve(feedRoute, feedHandler(pool));
+  serve(queueRoute, itemViewHandler(pool, "queue"));
+  serve(archivedRoute, itemViewHandler(pool, "archived"));
+  serve(countsRoute, countsHandler(pool));
+  serve(storageRoute, storageHandler(options.storage));
+  serve(measureStorageRoute, measureStorageHandler(options.storage));
+  serve(reclaimRoute, reclaimHandler(options.storage));
+  serve(itemsRoute, itemsHandler(pool));
+  serve(itemRoute, itemHandler(pool));
+  serve(archiveRoute, archiveHandler(pool));
+  serve(unarchiveRoute, unarchiveHandler(pool));
+  serve(tagRoute, tagHandler(pool, "tag"));
+  serve(untagRoute, tagHandler(pool, "untag"));
+  serve(tagsInUseRoute, tagsInUseHandler(pool));
+  serve(sourcesInUseRoute, sourcesInUseHandler(pool));
+  serve(editRoute, editHandler(pool));
+  serve(markProcessedRoute, markProcessedHandler(pool));
+  serve(routingRecordsRoute, routingRecordsHandler(pool));
+  serve(templatesRoute, templatesHandler(pool));
+  serve(createTemplateRoute, createTemplateHandler(pool));
+  serve(templateReportRoute, templateReportHandler(pool));
+  serve(resolveTemplateRoute, resolveTemplateHandler(pool));
+  serve(updateTemplateRoute, updateTemplateHandler(pool));
+  serve(deleteTemplateRoute, deleteTemplateHandler(pool));
+  serve(destinationsRoute, destinationsHandler(pool));
+  serve(createDestinationRoute, createDestinationHandler(pool));
+  serve(destinationKindsRoute, destinationKindsHandler(pool));
+  serve(destinationDescriptionRoute, destinationDescriptionHandler(pool));
+  serve(destinationCandidatesRoute, destinationCandidatesHandler(pool));
+  serve(destinationNamedRoute, destinationNamedHandler(pool));
+  serve(destinationProbeRoute, destinationProbeHandler(pool));
 
-  app.get(
-    honoPath(destinationRememberedRoute.path),
-    destinationRememberedHandler(pool),
-  );
-  app.patch(
-    honoPath(updateDestinationRoute.path),
-    updateDestinationHandler(pool),
-  );
-  app.post(
-    honoPath(retireDestinationRoute.path),
-    retireDestinationHandler(pool, false),
-  );
-  app.post(
-    honoPath(unretireDestinationRoute.path),
-    retireDestinationHandler(pool, true),
-  );
-  app.delete(
-    honoPath(deleteDestinationRoute.path),
-    deleteDestinationHandler(pool),
-  );
-  app.post(honoPath(routeItemRoute.path), routeHandler(pool));
-  app.post(honoPath(previewRouteRoute.path), previewHandler(pool));
-  app.post(honoPath(cancelManyRoute.path), cancelManyHandler(pool));
-  app.post(honoPath(cancelDeliveryRoute.path), cancelDeliveryHandler(pool));
-  app.post(honoPath(batchRoute.path), batchHandler(pool));
-  app.post(honoPath(withdrawDeliveryRoute.path), withdrawHandler(pool));
-  app.post(honoPath(reinstateDeliveryRoute.path), reinstateHandler(pool));
-  app.get(honoPath(deliveryPresenceRoute.path), presenceHandler(pool));
-  app.get(honoPath(routingOutputRoute.path), routingOutputHandler(pool));
-  app.get(honoPath(actionsRoute.path), actionsHandler(pool));
-  app.get(honoPath(poolSettingsRoute.path), poolSettingsHandler(pool));
-  app.patch(
-    honoPath(updatePoolSettingsRoute.path),
-    updatePoolSettingsHandler(pool),
-  );
-  app.get(honoPath(unfurlRoute.path), unfurlHandler(pool, options.unfurler));
+  serve(destinationRememberedRoute, destinationRememberedHandler(pool));
+  serve(updateDestinationRoute, updateDestinationHandler(pool));
+  serve(retireDestinationRoute, retireDestinationHandler(pool, false));
+  serve(unretireDestinationRoute, retireDestinationHandler(pool, true));
+  serve(deleteDestinationRoute, deleteDestinationHandler(pool));
+  serve(routeItemRoute, routeHandler(pool));
+  serve(previewRouteRoute, previewHandler(pool));
+  serve(cancelManyRoute, cancelManyHandler(pool));
+  serve(cancelDeliveryRoute, cancelDeliveryHandler(pool));
+  serve(batchRoute, batchHandler(pool));
+  serve(withdrawDeliveryRoute, withdrawHandler(pool));
+  serve(reinstateDeliveryRoute, reinstateHandler(pool));
+  serve(deliveryPresenceRoute, presenceHandler(pool));
+  serve(routingOutputRoute, routingOutputHandler(pool));
+  serve(actionsRoute, actionsHandler(pool));
+  serve(poolSettingsRoute, poolSettingsHandler(pool));
+  serve(updatePoolSettingsRoute, updatePoolSettingsHandler(pool));
+  serve(unfurlRoute, unfurlHandler(pool, options.unfurler));
 
-  app.put(honoPath(assetUploadRoute.path), assetUploadHandler(pool, limits));
+  serve(assetUploadRoute, assetUploadHandler(pool, limits));
   // Before `/v1/assets/{id}`, which would otherwise read `limits` as an id.
-  app.get(honoPath(assetLimitsRoute.path), assetLimitsHandler(limits));
-  app.get(honoPath(assetRoute.path), assetHandler(pool));
-  app.get(honoPath(assetContentRoute.path), assetContentHandler(pool));
+  serve(assetLimitsRoute, assetLimitsHandler(limits));
+  serve(assetRoute, assetHandler(pool));
+  serve(assetContentRoute, assetContentHandler(pool));
+
+  check();
 
   app.get("/v1/openapi.json", () => json(openApiDocument(), 200));
 

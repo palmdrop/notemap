@@ -421,6 +421,29 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   is a job: one whose item is gone finds nothing to carry out, and a landing whose record is gone
   appends nothing.
 
+### A batch
+
+- **`batch(batch, items, action)` does one of `tag`, `untag`, `archive` or `unarchive` to many
+  items**, through the same operation a single item takes, in the order the ids were first named
+  and each id once ([ADR 84](../adr/0084-the-pool-runs-a-batch-item-by-item.md)). It is not
+  atomic. Each item lands or is refused on its own, and a batch that stops halfway has done half.
+  Sending it again does the rest.
+- **A batch is a person's**, as an archive is. A tag's arguments are the same for every item.
+- **Each item answers one outcome**: `tagged`, `untagged`, `archived`, `unarchived`, `skipped`,
+  `reserved` with its record, or `refused` with the refusal its own operation gave. Every outcome
+  but `refused` carries the item as it now stands.
+- **`skipped` is an item already as asked, or one a trigger tag reserved nothing on.** It already
+  carried the tag, or did not carry it, or was archived already, or was not archived.
+  `already-archived` on an archive and `not-archived` on an unarchive are skipped rather than
+  refused. A trigger tag that landed without firing, because its template had already filed the
+  item, is skipped too, though the tag was written.
+- **`reserved` is the record this batch's trigger tag holds pending on the item**: the one the tag
+  fired, or, sent again with the tag already carried, the pending record whose `applied` carries
+  this batch. A reservation an earlier tag made is not the batch's, and that item is skipped. One
+  already delivered is skipped too.
+- **How many ids a batch carries is the host's to limit**, as is cancelling a batch's
+  reservations, which is `cancelDelivery` once per record.
+
 ### The queue
 
 - The queue presents the items that are unprocessed, ordered by capture time. Unprocessed is the
@@ -1362,9 +1385,9 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - **An entry may name the batch it was part of**. `tag` and `archive` take an
   optional batch id, as do `untag` and `unarchive`. Every entry they write carries it as `batch`:
   `tagged`, `template-fired`, `untagged`, `archived` and `unarchived`. Whoever made the batch made
-  the id. Core does not check that the batch exists. A batch is the host's: it calls one of the
-  four once per item, and each call lands or is refused on its own
-  ([ADR 67](../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md)).
+  the id. Core does not check that the batch exists
+  ([ADR 67](../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md)). `batch` passes its id
+  to each of the four ([a batch](#a-batch)), and a host calling them one by one may pass one too.
 - **A reservation a batch's tag fired keeps the batch**, on the record's
   `applied`, beside the template and `firedByTag`. It is what a batch sent again reads to find what
   it reserved the first time. The log never reads the id back.
@@ -1522,7 +1545,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   file decides.
 - **Core is a primitive API**. It exposes operations and the facts needed
   to decide on them; it does not impose interface policy. Confirmation prompts, warnings,
-  batching and processing rituals belong to the host or client.
+  choosing what a batch takes, and processing rituals belong to the host or client.
 - **Every operation that changes state returns a result that may be a refusal**, whether or not that particular operation has anything to refuse today. Uniformity
   is the point: a caller never has to remember which operations can say no, and an operation
   that gains a refusal later does not change shape. Reads are exempt — absence is absence.
@@ -1827,6 +1850,8 @@ Recorded in full under [docs/adr/](../adr/). In brief:
   reached and the revisions made from it. The warning itself is the host's; core's obligation is
   that both are on the item without asking for them.
 - An archived item can be unarchived, and returns to the queue at its original position.
+- A batch acts on an id named twice once. Sent again, it answers the reservation it made and skips
+  an item another tag reserved and an item it already archived.
 - The queue read newest first answers the same items as oldest first, in the opposite order, and a
   position taken from one continues the other from the same place.
 - A pool rebuilt from its mirror and assets is equivalent to the original: same items, same

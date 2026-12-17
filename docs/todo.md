@@ -148,7 +148,7 @@
   `setRoutingRecordWithdrawn` is CONTEXT.md's withdraw. Rename the first, say `pullWork`
   ([review](reviews/done/withdraw-a-routing-record-2026-10-26.md)).
 - [ ] Allow a user to have multiple pools? Use case: I route some captures to another pool, where I do more granular routing.
-- [ ] **A `/v1` query parameter is described twice.** The zod schema in `routes/definitions.ts`
+- [ ] **A `/v1` query parameter is described twice.** The zod schema in `routes/definitions/`
   documents it and `utils/query.ts` parses it by hand, so a default can drift between the two.
   Parse with the route's schema, which then carries every rule and turns zod's issues into our
   refusals. Lighter: both read their defaults from shared constants.

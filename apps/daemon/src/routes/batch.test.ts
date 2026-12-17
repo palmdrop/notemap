@@ -93,54 +93,6 @@ describe("a batch applying a template", () => {
     ]);
   });
 
-  it("skips an item the template already filed", async () => {
-    const host = serving();
-    const id = await template(host);
-    const [first] = await captureMany(host.app, 1);
-    await send(host.app, `/v1/items/${first}/route`, { template: id });
-
-    const answer = await batch(host, [first!], TAGGING);
-
-    expect(answer.values).toMatchObject([{ id: first, outcome: "skipped" }]);
-  });
-
-  it("answers the same reservation when the batch is sent again", async () => {
-    const host = serving();
-    await template(host);
-    const [first] = await captureMany(host.app, 1);
-    const [once] = (await batch(host, [first!], TAGGING)).values;
-
-    const [again] = (await batch(host, [first!], TAGGING)).values;
-
-    expect(again).toMatchObject({ outcome: "reserved", record: once!.record });
-  });
-
-  it("leaves out a reservation an earlier tag made, which is not this batch's to call off", async () => {
-    const host = serving();
-    await template(host);
-    const [first] = await captureMany(host.app, 1);
-    await send(host.app, `/v1/items/${first}/tag`, { tag: RESEARCH });
-
-    const answer = await batch(host, [first!], TAGGING);
-
-    expect(answer.values).toMatchObject([{ id: first, outcome: "skipped" }]);
-  });
-
-  it("writes the batch id on every entry it logs", async () => {
-    const host = serving();
-    await template(host);
-    const [first] = await captureMany(host.app, 1);
-
-    await batch(host, [first!], TAGGING, "batch-7");
-
-    const log = (await body(
-      await host.app.request(
-        `/v1/actions?item=${first}&kind=tagged,template-fired`,
-      ),
-    )) as { values: { kind: string; batch?: string }[] };
-    expect(log.values.map((one) => one.batch)).toEqual(["batch-7", "batch-7"]);
-  });
-
   it("reads the log by batch, and carries the batch into next", async () => {
     const host = serving();
     const [first, second, third] = await captureMany(host.app, 3);
@@ -178,16 +130,6 @@ describe("a batch applying a template", () => {
     expect(narrowed.values.map((one) => one.subject)).toEqual([first]);
   });
 
-  it("acts once on an item named twice", async () => {
-    const host = serving();
-    await template(host);
-    const [first] = await captureMany(host.app, 1);
-
-    const answer = await batch(host, [first!, first!], TAGGING);
-
-    expect(answer.values).toHaveLength(1);
-  });
-
   it("refuses a batch over the limit before touching anything", async () => {
     const host = serving();
     const items = Array.from({ length: MAX_BATCH + 1 }, (_, n) => `item-${n}`);
@@ -202,6 +144,17 @@ describe("a batch applying a template", () => {
     expect(await body(response)).toMatchObject({
       error: { code: "limit-too-large", max: MAX_BATCH },
     });
+  });
+
+  it("counts an id named twice once against the limit", async () => {
+    const host = serving();
+    const items = Array.from({ length: MAX_BATCH }, (_, n) => `item-${n}`);
+
+    const answer = await batch(host, [...items, items[0]!], {
+      kind: "archive",
+    });
+
+    expect(answer.values).toHaveLength(MAX_BATCH);
   });
 });
 
@@ -237,24 +190,6 @@ describe("a batch tagging", () => {
       [second, "skipped"],
     ]);
   });
-
-  it("refuses taking off a trigger tag whose filing still stands", async () => {
-    const host = serving();
-    await template(host);
-    const [first] = await captureMany(host.app, 1);
-    await batch(host, [first!], TAGGING);
-
-    const answer = await batch(
-      host,
-      [first!],
-      { kind: "untag", tag: RESEARCH },
-      "batch-2",
-    );
-
-    expect(answer.values).toMatchObject([
-      { outcome: "refused", error: { code: "trigger-tag-held" } },
-    ]);
-  });
 });
 
 describe("a batch archiving", () => {
@@ -288,16 +223,6 @@ describe("a batch archiving", () => {
       [first, "unarchived"],
       [second, "skipped"],
     ]);
-  });
-
-  it("skips an item already archived rather than refusing it", async () => {
-    const host = serving();
-    const [first] = await captureMany(host.app, 1);
-    await send(host.app, `/v1/items/${first}/archive`);
-
-    const answer = await batch(host, [first!], { kind: "archive" });
-
-    expect(answer.values).toMatchObject([{ id: first, outcome: "skipped" }]);
   });
 });
 

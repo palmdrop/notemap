@@ -266,12 +266,13 @@ sits at the depth the bundle does. The tests import sources and cannot see this 
   one-attempt-per-drain guard, the single-flight drain and the timer are identical; what a job *is*
   is the only difference, and it arrives as a `perform`. The two configure different cadences
   because the work is different — a delivery is waiting on something outside this machine.
-- **Routes are documented in `routes/definitions.ts` and handled in `routes/*.ts`**, rather than
+- **Routes are documented in `routes/definitions/*.ts` and handled in `routes/*.ts`**, rather than
   through `@hono/zod-openapi`'s `app.openapi()`. That helper types each handler against the
   responses its route declares, which fights an API answering every refusal through one helper,
-  in one envelope. Handlers take their Hono path from the same definition the document is built
-  from, and the per-status error codes are derived from the status maps in `errors/refusals.ts`,
-  so neither can drift.
+  in one envelope. Each handler is served by the definition the document is built from, which gives
+  it its method, Hono path and door (`routes/serve.ts`), and the daemon will not start while a
+  definition goes unserved. The per-status error codes are derived from the status maps in
+  `errors/refusals.ts`. Neither can drift.
 - **Schemas import `z` from `zod`, not from `@hono/zod-openapi`.** The re-exported one collapses
   `z.infer` to `any` under this tsconfig, which silently disables every type check written
   against it. `.openapi()` still works on plain zod schemas — the package augments the

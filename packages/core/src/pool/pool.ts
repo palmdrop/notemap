@@ -5,6 +5,7 @@ import type { OrderedPage, PageRequest, ReadOrder } from "#types/result";
 
 import * as archive from "./archive";
 import * as assets from "./assets";
+import { runBatch, stepsOver } from "./batch";
 import * as destinations from "./destinations";
 import * as templates from "./templates";
 import { capture } from "./capture";
@@ -52,6 +53,8 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
       untag: (id, name, by, batch) => tags.untag(ports, id, name, by, batch),
       archive: (id, reason, batch) => archive.archive(ports, id, reason, batch),
       unarchive: (id, batch) => archive.unarchive(ports, id, batch),
+      batch: (batch, items, action) =>
+        runBatch(stepsOver(config, ports), batch, items, action),
       purge: notImplemented("items.purge"),
     },
 
