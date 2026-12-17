@@ -1,7 +1,7 @@
 # 67. A batch is the host's, and the log keeps its id
 
 **Date**: 2026-10-30
-**Status**: Accepted, amended 2026-11-01 and 2026-11-12 — extends [ADR 12](0012-core-keeps-an-append-only-action-log.md)
+**Status**: Accepted, amended 2026-11-01 and 2026-11-12, partly superseded by [ADR 84](0084-the-pool-runs-a-batch-item-by-item.md) — extends [ADR 12](0012-core-keeps-an-append-only-action-log.md)
 **Deciders**: palmdrop, with Claude
 
 ---
@@ -41,6 +41,11 @@ Where does a batch live, and what does the pool keep of it?
 ## Decision outcome
 
 Chosen: **Option 2**.
+
+> **Superseded in part 2026-12-17 by [ADR 84](0084-the-pool-runs-a-batch-item-by-item.md).** The
+> loop moved into core as `pool.items.batch`, still item by item and not atomic. "The daemon runs
+> the batch" and "core never makes a batch" no longer hold. The batch id, its place on the log and
+> on a reservation, and the amendments below all stand.
 
 - **The daemon runs the batch.** It calls core's per-item `tag`, `untag`, `archive` or `unarchive`
   once per item, in the order given, and answers each item separately.

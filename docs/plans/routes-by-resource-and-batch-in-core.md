@@ -95,29 +95,38 @@ declaration makes the walk test fail.
 Depends on Phase 1, only because both touch `routes/batch.ts` and `app.ts`. It is a separate
 decision, and it can be dropped on its own.
 
-- [ ] Design session with the developer: whether to do it at all, given there is one caller.
+- [x] Design session with the developer: whether to do it at all, given there is one caller.
       For: the rules above get core's unit and mutation tests, and the route becomes plain
       wiring. Against: core.md's line that batching belongs to the host, and a larger core API.
       If no, mark this phase `[-]` with the reason and drop the audit line the same way.
-- [ ] If yes, design the core interface with the developer:
+      _(2026-12-17: yes)_
+- [x] If yes, design the core interface with the developer:
   - where it lives (`pool.items`, or a `pool.batches`);
   - the outcome union. It is the daemon's `Outcome` today, refusals included;
   - whether `cancelMany` comes along;
   - whether `MAX_BATCH` stays a host limit or becomes core's.
-- [ ] ADR: superseding the parts of ADR 67 this reverses ("the daemon runs the batch", "core never
+
+  _(2026-12-17: `pool.items.batch(batch, items, action)`, always a person's. The outcome union is
+  the daemon's, with core's refusal in place of an error body. `cancelMany` and `MAX_BATCH` stay
+  in the daemon. The loop runs over `BatchSteps`, the per-item calls, so core tests it against
+  fakes: core's own behaviour tests otherwise live in `tests/integration`, out of its mutation
+  run's reach.)_
+- [x] ADR 84: superseding the parts of ADR 67 this reverses ("the daemon runs the batch", "core never
       makes a batch"), keeping its id, replay and non-atomic decisions. ADR 67 gets a superseded-by
       note. Update `docs/adr/README.md`.
-- [ ] Core: the batch operation, with tests for each rule listed under "Where it stands": a
+- [x] Core: the batch operation, with tests for each rule listed under "Where it stands": a
       repeated id, a trigger tag and a plain tag, a resend that finds its own reservation and not
       an earlier one, and archive and unarchive already settled.
-- [ ] Daemon: `batchHandler` parses the request, calls core and maps refusals to error bodies.
+- [x] Daemon: `batchHandler` parses the request, calls core and maps refusals to error bodies.
       Nothing more. Move each HTTP test that only checks a rule now in core into core's tests,
       and keep one for each status.
-- [ ] `pnpm --filter @notemap/core mutation` over the new module. Read what survives.
-- [ ] Specs:
+- [x] `pnpm --filter @notemap/core mutation` over the new module. Read what survives.
+      _(54 killed, none survived. The 34 with no coverage are all `stepsOver`, the wiring, which
+      `tests/integration` runs)_
+- [x] Specs:
   - core.md: the batch operation, and the "rituals belong to the host" line reworded;
   - http-v1.md: "the daemon runs the batch, not the pool" rewritten.
-- [ ] `pnpm check`, then `pnpm test:stack`
+- [x] `pnpm check`, then `pnpm test:stack`
 - [ ] Commit, open the PR, review it into `docs/reviews/`, resolve the review
 - [ ] Tick both lines in `audit-2026-12.md` with a link to this plan
 

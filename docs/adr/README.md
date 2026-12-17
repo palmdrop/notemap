@@ -75,7 +75,7 @@ A new ADR adds its row here, and adds its number to the **Changed by** of every 
 | 64 | [A re-read answers to the source's word, and a divergence continues](0064-a-re-read-answers-to-the-source-word-and-a-divergence-continues.md) | Accepted |  |
 | 65 | [The feed may be read by when each item was processed](0065-the-feed-may-be-read-by-when-each-item-was-processed.md) | Accepted |  |
 | 66 | [A delivered record may be withdrawn](0066-a-delivered-record-may-be-withdrawn.md) | Accepted |  |
-| 67 | [A batch is the host's, and the log keeps its id](0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md) | Accepted |  |
+| 67 | [A batch is the host's, and the log keeps its id](0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md) | Accepted, partly superseded | 84 |
 | 68 | [A derived note name is a short slug, and is never appended to](0068-a-derived-note-name-is-a-short-slug-and-is-never-appended-to.md) | Accepted |  |
 | 69 | [Every decision that makes a delivery waits a short window](0069-every-decision-that-makes-a-delivery-waits-a-short-window.md) | Accepted |  |
 | 70 | [A filter may name words](0070-a-filter-may-name-words.md) | Accepted |  |
@@ -92,3 +92,4 @@ A new ADR adds its row here, and adds its number to the **Changed by** of every 
 | 81 | [A live pool exists, so what notemap stores changes only by migration](0081-a-live-pool-changes-only-by-migration.md) | Accepted |  |
 | 82 | [The store's migrations start from a baseline, in raw SQL](0082-the-stores-migrations-start-from-a-baseline-in-raw-sql.md) | Accepted |  |
 | 83 | [A spec describes the system as it is, and what shipped is git history](0083-what-shipped-is-git-history-not-the-specs.md) | Accepted |  |
+| 84 | [The pool runs a batch, item by item](0084-the-pool-runs-a-batch-item-by-item.md) | Accepted |  |

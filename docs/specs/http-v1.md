@@ -1578,7 +1578,8 @@ have refused it with. More than 500 is `422 limit-too-large`.
 ### A batch of items
 
 `POST /v1/batches` does one thing to many items: adds a tag, takes one off, archives or unarchives
-([ADR 67](../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md)).
+([ADR 67](../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md),
+[ADR 84](../adr/0084-the-pool-runs-a-batch-item-by-item.md)).
 
 ```json
 {
@@ -1595,7 +1596,7 @@ have refused it with. More than 500 is `422 limit-too-large`.
 - `{ "kind": "archive", "reason"? }`
 - `{ "kind": "unarchive" }`
 
-**The daemon runs the batch, not the pool.**
+**The pool runs the batch** ([core.md, a batch](core.md#a-batch)), and the daemon answers it.
 
 - It does the action to each item on its own, in the order given, through the same operation the
   single route uses. Each item lands or is refused on its own, and the batch is never refused for

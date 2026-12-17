@@ -154,6 +154,17 @@ export interface ItemsApi {
     batch?: BatchId,
   ): Promise<Result<Item, ArchiveRefusal>>;
   unarchive(id: ItemId, batch?: BatchId): Promise<Result<Item, ArchiveRefusal>>;
+  /**
+   * One thing done to many items, each in turn and each on its own: an item
+   * lands or is refused without the others, and a batch that stops halfway has
+   * done half. An id named twice is acted on once. Sent again, the batch
+   * answers what landed as it stands.
+   */
+  batch(
+    batch: BatchId,
+    items: readonly ItemId[],
+    action: BatchAction,
+  ): Promise<readonly BatchOutcome[]>;
   purge(id: ItemId): Promise<Result<readonly Tombstone[], PurgeRefusal>>;
 }
 
@@ -351,6 +362,40 @@ export type Tagged = {
   readonly changed: boolean;
   readonly fired?: RoutingRecordId;
 };
+
+export type BatchAction =
+  | {
+      readonly kind: "tag";
+      readonly tag: TagName;
+      readonly arguments?: SuppliedArguments;
+    }
+  | { readonly kind: "untag"; readonly tag: TagName }
+  | { readonly kind: "archive"; readonly reason?: string }
+  | { readonly kind: "unarchive" };
+
+/**
+ * `reserved` is the record the batch's trigger tag holds pending on the item,
+ * which is what calling the batch off cancels. `skipped` is an item already as
+ * asked, which nothing about it changed.
+ */
+export type BatchOutcome =
+  | {
+      readonly id: ItemId;
+      readonly outcome: "reserved";
+      readonly record: RoutingRecordId;
+      readonly item: Item;
+    }
+  | {
+      readonly id: ItemId;
+      readonly outcome:
+        "tagged" | "untagged" | "archived" | "unarchived" | "skipped";
+      readonly item: Item;
+    }
+  | {
+      readonly id: ItemId;
+      readonly outcome: "refused";
+      readonly refusal: TagRefusal | ArchiveRefusal;
+    };
 
 export type Tagging = {
   readonly signal?: AbortSignal;
