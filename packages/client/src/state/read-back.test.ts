@@ -4,7 +4,8 @@ import type { Item, ItemId } from "#api/types";
 import { anItem } from "#testing/pool";
 import { envelopeFor, optimisticItem } from "#capture/envelope";
 import { readBack } from "./read-back";
-import { cached, emptyState, withIds, type ClientState } from "./state";
+import { cached, emptyState, type ClientState } from "./cache";
+import { withIds } from "./pages";
 
 const ONE = "one" as ItemId;
 const NONE: ReadonlySet<ItemId> = new Set();

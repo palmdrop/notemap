@@ -3,7 +3,7 @@ import { saidBy, Unauthenticated, Unreachable } from "../errors";
 import type { Writable } from "../observable/observable";
 import type { ClientStore } from "#ports/store";
 import type { Applied } from "#state/applied";
-import type { ClientState } from "#state/state";
+import type { ClientState } from "#state/cache";
 import type { Landed } from "./handler";
 import {
   attemptable,

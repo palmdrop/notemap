@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Item, Tag } from "#api/types";
-import { cached, emptyState, forget, type ClientState } from "#state/state";
+import { cached, emptyState, forget, type ClientState } from "#state/cache";
 import { anItem } from "#testing/pool";
 import { tagged, untagging } from "./tags";
 

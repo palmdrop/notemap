@@ -8,25 +8,27 @@ import type { Writable } from "../observable/observable";
 import { readBack } from "#state/read-back";
 import {
   belongs,
-  emptyPage,
   filterFor,
   filterOf,
+  isWhole,
+  sameFilter,
+  WHOLE,
+  type FilterNamed,
+  type Surface,
+} from "#state/filters";
+import {
+  emptyPage,
   fromCache,
   intoPage,
-  isWhole,
   reading,
   rejoined,
-  sameFilter,
   unfiltered,
   unpositioned,
   withReading,
-  WHOLE,
   withIds,
-  type ClientState,
-  type FilterNamed,
   type ListPage,
-  type Surface,
-} from "#state/state";
+} from "#state/pages";
+import { type ClientState } from "#state/cache";
 import type { Key, Order } from "../types";
 
 const SURFACES: readonly Surface[] = ["feed", "queue"];

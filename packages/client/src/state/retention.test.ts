@@ -8,7 +8,9 @@ import { read, until } from "#testing/observing";
 import { anItem } from "#testing/pool";
 import { json, mockTransport } from "#testing/transport";
 import { HISTORY, retained } from "./retention";
-import { cached, emptyPage, emptyState, filterOf } from "./state";
+import { cached, emptyState } from "./cache";
+import { emptyPage } from "./pages";
+import { filterOf } from "./filters";
 
 /** Feed history: processed, so it is nobody's working set. */
 function history(id: string, at: string): Item {

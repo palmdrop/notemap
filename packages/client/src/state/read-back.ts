@@ -1,5 +1,5 @@
 import type { Item, ItemId } from "#api/types";
-import { forget, settle, type ClientState } from "./state";
+import { forget, settle, type ClientState } from "./cache";
 
 /**
  * Whether what a read answered for an item may replace the copy held of it.

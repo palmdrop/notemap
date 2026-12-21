@@ -1,7 +1,8 @@
 import { answered, type Api } from "#api/http";
 import type { Item, SuppliedArguments, Tag } from "#api/types";
 import { unchanged, type Applied } from "#state/applied";
-import { cached, placed, type ClientState } from "#state/state";
+import { cached, type ClientState } from "#state/cache";
+import { placed } from "#state/pages";
 import { replacing, type Handler, type Settlement } from "../handler";
 import type { Operation } from "../operations";
 

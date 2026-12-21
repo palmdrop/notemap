@@ -1,7 +1,7 @@
 # Client split
 
 **Date**: 2026-12-17
-**Status**: Todo
+**Status**: In progress
 **Spec**: `docs/specs/client.md`
 **Closed**:
 
@@ -47,13 +47,15 @@ code that is about to move.
 
 Depends on nothing.
 
-- [ ] Create branch `agent/client-split`
-- [ ] `state/` is split by concern: the cache's shape, filters, pages and order, routing
+- [x] _(2026-12-21)_ Create branch `agent/client-split`
+- [x] _(2026-12-21)_ `state/` is split by concern: the cache's shape, filters, pages and order, routing
       summaries, one file each, with the names the code already uses. The `#state/*` alias stays
       the way in. Exports keep their names, so callers change only their import paths
-- [ ] `state.test.ts` splits the same way
-- [ ] Verify: `pnpm check`
-- [ ] Commit
+      _(`cache.ts`, `filters.ts`, `pages.ts`, `summaries.ts`, and a fifth, `catching-up.ts`, for
+      `caughtUp` and `heard`, which the list above missed)_
+- [x] _(2026-12-21)_ `state.test.ts` splits the same way
+- [x] _(2026-12-21)_ Verify: `pnpm check`
+- [x] _(2026-12-21)_ Commit
 
 ### Phase 2: split `client.ts`
 

@@ -1,6 +1,6 @@
 import type { ItemId } from "#api/types";
 import type { Applied } from "#state/applied";
-import type { ClientState } from "#state/state";
+import type { ClientState } from "#state/cache";
 import type { Handler, Landed, Sending } from "./handler";
 import { archive } from "./kinds/archive";
 import { batch } from "./kinds/batch";

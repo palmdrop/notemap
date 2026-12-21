@@ -1,7 +1,8 @@
 import { answered } from "#api/http";
 import { unchanged, type Applied } from "#state/applied";
 import type { ItemId } from "#api/types";
-import { cached, placed, type ClientState } from "#state/state";
+import { cached, type ClientState } from "#state/cache";
+import { placed } from "#state/pages";
 import { replacing, type Handler } from "../handler";
 
 export function unarchiving(

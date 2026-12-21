@@ -2,7 +2,7 @@ import { answered } from "#api/http";
 import type { ItemId } from "#api/types";
 import type { Applied, Undo } from "#state/applied";
 import { withBatch, withoutBatch } from "#state/batches";
-import { settle, type ClientState } from "#state/state";
+import { settle, type ClientState } from "#state/cache";
 import type { Handler } from "../handler";
 import type { Operation } from "../operations";
 import { archiving } from "./archive";

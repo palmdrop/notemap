@@ -6,15 +6,15 @@ import { anItem } from "#testing/pool";
 import type { Action, Item } from "#api/types";
 import {
   arrived,
-  caughtUp,
   emptyState,
-  filterOf,
   forgotten,
   rebuilt,
   settle,
   type ClientState,
-  type ListPage,
-} from "./state";
+} from "./cache";
+import { caughtUp } from "./catching-up";
+import { filterOf } from "./filters";
+import { type ListPage } from "./pages";
 
 const PERSON = { kind: "person" } as const;
 const AT = "2026-08-17T11:00:00.000Z";

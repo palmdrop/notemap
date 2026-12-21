@@ -36,25 +36,19 @@ import { retained } from "#state/retention";
 import { readBack } from "#state/read-back";
 import {
   cached,
-  caughtUp,
-  drawnFrom,
   emptyState,
   forgotten,
-  fromCache,
-  processed,
-  reading,
   rebuilt,
-  heard,
-  sameFilter,
-  WHOLE,
   settle,
   settledDestination,
   settledTemplate,
   withBlob,
-  holding,
   type ClientState,
-  type Surface,
-} from "#state/state";
+} from "#state/cache";
+import { caughtUp, heard } from "#state/catching-up";
+import { drawnFrom, fromCache, reading } from "#state/pages";
+import { processed, holding } from "#state/summaries";
+import { sameFilter, WHOLE, type Surface } from "#state/filters";
 import { createSessions } from "./session/session";
 import { createSources } from "./sources/sources";
 import { createStorage } from "./storage/storage";

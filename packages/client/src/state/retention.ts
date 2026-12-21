@@ -1,6 +1,7 @@
 import type { Item, ItemId } from "#api/types";
 import { targetsOf } from "#outbox/registry";
-import { unprocessed, type ClientState } from "./state";
+import { unprocessed } from "./filters";
+import { type ClientState } from "./cache";
 
 export const HISTORY = 500;
 

@@ -1,5 +1,5 @@
 import type { BatchAction, BatchOutcome, ItemId } from "#api/types";
-import type { ClientState } from "./state";
+import type { ClientState } from "./cache";
 
 /**
  * A batch this client made, from when it was made until the client closes,

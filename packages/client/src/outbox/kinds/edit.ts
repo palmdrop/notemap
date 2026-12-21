@@ -2,7 +2,8 @@ import { answered } from "#api/http";
 import type { Item, ItemId, SuppliedArguments, Tag } from "#api/types";
 import { uploaded } from "#assets/assets";
 import { unchanged, type Applied } from "#state/applied";
-import { cached, placed, revised, type ClientState } from "#state/state";
+import { cached, revised, type ClientState } from "#state/cache";
+import { placed } from "#state/pages";
 import { replacing, type Handler, type Landed } from "../handler";
 import type { Operation } from "../operations";
 

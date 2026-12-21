@@ -7,7 +7,7 @@ import { anItem, routeOf } from "#testing/pool";
 import { json, mockTransport, type Handler } from "#testing/transport";
 import type { Item } from "#api/types";
 import type { Client, ListState } from "../types";
-import { filterOf, WHOLE } from "#state/state";
+import { filterOf, WHOLE } from "#state/filters";
 
 const ids = (list: ListState) => list.items.map((item) => item.id);
 

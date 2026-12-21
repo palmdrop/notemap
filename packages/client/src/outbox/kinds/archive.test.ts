@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { Item } from "#api/types";
-import {
-  cached,
-  emptyState,
-  forget,
-  withIds,
-  type ClientState,
-} from "#state/state";
+import { cached, emptyState, forget, type ClientState } from "#state/cache";
+import { withIds } from "#state/pages";
 import { anItem } from "#testing/pool";
 import { archiving } from "./archive";
 import { unarchiving } from "./unarchive";
