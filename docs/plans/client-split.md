@@ -65,11 +65,15 @@ Depends on Phase 1.
       (`surfaces/`, `routing/`, `outbox/`, `session/`…), under **Design** below, and commit it
       before the code. `createClient` stays the place the client is wired, and keeps no logic
       the folders could hold
-- [ ] Move them. The `Client` type and the package's exports are unchanged
-- [ ] The root-level test files move beside what they test. `client.test.ts` keeps only what
-      tests the wiring
-- [ ] Verify: `pnpm check`, and `pnpm test:stack` (the client's transport is wired here)
-- [ ] Commit
+- [x] _(2026-12-21)_ Move them. The `Client` type and the package's exports are unchanged
+      _(`client.ts` 924 lines to 452)_
+- [x] _(2026-12-21)_ The root-level test files move beside what they test. `client.test.ts` keeps only what
+      tests the wiring _(capturing. Two files besides those in the design:
+      `surfaces/queue.test.ts` and `surfaces/reading.test.ts`. The moved tests build their
+      clients through `#testing/client`, and the asset tests share their pool through
+      `#testing/assets`, neither exported from `testing/index.ts`)_
+- [x] _(2026-12-21)_ Verify: `pnpm check`, and `pnpm test:stack` (the client's transport is wired here)
+- [x] _(2026-12-21)_ Commit
 
 ### Phase 3: emissions and batches
 

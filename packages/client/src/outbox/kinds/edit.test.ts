@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { createMemoryStore } from "./adapters/memory-store";
+import { createMemoryStore } from "../../adapters/memory-store";
 import type { Item } from "#api/types";
-import { createClient } from "./client";
+import { createClient } from "../../client";
 import { read } from "#testing/observing";
 import { anItem, routeOf, stoppedClock } from "#testing/pool";
 import { json, mockTransport, refusal, type Handler } from "#testing/transport";
-import type { ListState } from "./types";
+import type { ListState } from "../../types";
 
 /** The channel the shell's edits arrive through, as its captures do. */
 const TYPED = "web-manual";

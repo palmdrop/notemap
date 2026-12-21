@@ -1,31 +1,24 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
-import { createMemoryStore } from "./adapters/memory-store";
 import type { Item } from "#api/types";
-import { createClient } from "./client";
+import { createMemoryStore } from "../adapters/memory-store";
+import { createClient } from "../client";
 import type { ClientStore } from "#ports/store";
+import { clientsOver } from "#testing/client";
 import { read, until } from "#testing/observing";
 import { anItem, routeOf, stoppedClock } from "#testing/pool";
 import { json, mockTransport, type Handler } from "#testing/transport";
-import type { Client, ListState } from "./types";
-import { PAGE } from "./surfaces/reads";
+import type { ListState } from "../types";
+import { PAGE } from "./reads";
 
 const clock = stoppedClock();
 
+const clientOver = clientsOver({ now: clock.now });
+
+const clientWith = (store: ClientStore, handler: Handler) =>
+  clientOver(handler, { store });
+
 const ids = (list: ListState) => list.items.map((item) => item.id);
-
-const built: Client[] = [];
-
-afterEach(() => {
-  for (const client of built.splice(0)) client.close();
-});
-
-function clientOver(store: ClientStore, handler: Handler) {
-  const transport = mockTransport(handler);
-  const client = createClient({ transport, store, now: clock.now });
-  built.push(client);
-  return { client, transport };
-}
 
 const nothing = () => json(200, { values: [] });
 
@@ -50,7 +43,7 @@ describe("a surface drawn from the cache", () => {
     );
 
     // Nothing has answered yet, nor failed to.
-    const { client, transport } = clientOver(
+    const { client, transport } = clientWith(
       store,
       () => new Promise<Response>(() => undefined),
     );
@@ -88,7 +81,7 @@ describe("a surface drawn from the cache", () => {
       now: clock.now,
       probeTimeout: 20,
     });
-    built.push(client);
+    clientOver.closing(client);
     void client.enter("feed");
 
     await until(() => read(client.reachable).yes === false);
@@ -100,7 +93,7 @@ describe("a surface drawn from the cache", () => {
     const store = createMemoryStore();
     await store.writeItems([at("older", 2020), at("newer", 2021)]);
 
-    const { client, transport } = clientOver(store, nothing);
+    const { client, transport } = clientWith(store, nothing);
     transport.unreachable(true);
     await until(() => ids(read(client.queue)).length > 0);
 
@@ -128,7 +121,7 @@ describe("a surface drawn from the cache", () => {
       at("revised", 2023, { revisedInto: ["work"] }),
     ]);
 
-    const { client, transport } = clientOver(store, nothing);
+    const { client, transport } = clientWith(store, nothing);
     transport.unreachable(true);
     await until(() => ids(read(client.queue)).length > 0);
 
@@ -146,7 +139,7 @@ describe("a surface drawn from the cache", () => {
     const store = createMemoryStore();
     await store.writeItems([at("older", 2020)]);
 
-    const { client, transport } = clientOver(store, nothing);
+    const { client, transport } = clientWith(store, nothing);
     transport.unreachable(true);
     await until(() => ids(read(client.queue)).length > 0);
 
@@ -163,7 +156,7 @@ describe("a surface drawn from the cache", () => {
     const store = createMemoryStore();
     await store.writeItems([at("cached", 2020)]);
 
-    const { client } = clientOver(store, (request) =>
+    const { client } = clientWith(store, (request) =>
       routeOf(request) === "GET /v1/queue"
         ? json(200, { values: [at("answered", 2021)] })
         : json(200, { values: [] }),
@@ -185,7 +178,7 @@ describe("a surface drawn from the cache", () => {
       release = resolve;
     });
 
-    const { client } = clientOver(store, async (request) => {
+    const { client } = clientWith(store, async (request) => {
       const query = new URL(request.url).searchParams;
       if (query.get("order") === "newest-first") await held;
       return json(200, { values: [at("answered", 2021)] });
@@ -212,7 +205,7 @@ describe("a surface drawn from the cache", () => {
     const store = createMemoryStore();
     await store.writeItems([at("cached", 2019)]);
 
-    const { client, transport } = clientOver(store, (request) =>
+    const { client, transport } = clientWith(store, (request) =>
       routeOf(request) === "GET /v1/queue"
         ? json(200, { values: [at("answered", 2021)] })
         : json(200, { values: [] }),
@@ -236,7 +229,7 @@ describe("a surface drawn from the cache", () => {
     const store = createMemoryStore();
     await store.writeItems([at("cached", 2020)]);
 
-    const { client, transport } = clientOver(store, nothing);
+    const { client, transport } = clientWith(store, nothing);
     transport.unreachable(true);
     await until(() => ids(read(client.queue)).length > 0);
 
@@ -245,87 +238,5 @@ describe("a surface drawn from the cache", () => {
     expect(ids(read(client.queue))).toEqual(["cached"]);
     expect(read(client.queue).fromCache).toBe(true);
     expect(read(client.queue).failure).toBeDefined();
-  });
-});
-
-describe("one item, read", () => {
-  it("reaches the pool for an id no surface has drawn", async () => {
-    const { client, transport } = clientOver(createMemoryStore(), (request) =>
-      routeOf(request) === "GET /v1/items/linked"
-        ? json(200, at("linked", 2021))
-        : nothing(),
-    );
-
-    const drawn = await client.item("linked");
-
-    expect(drawn.item?.id).toBe("linked");
-    expect(drawn.fromCache).toBe(false);
-    expect(transport.sent.map(routeOf)).toContain("GET /v1/items/linked");
-  });
-
-  it("says there is no such item without saying anything failed", async () => {
-    const { client } = clientOver(createMemoryStore(), (request) =>
-      routeOf(request) === "GET /v1/items/gone"
-        ? json(404, { error: { code: "no-such-item" } })
-        : nothing(),
-    );
-
-    const drawn = await client.item("gone");
-
-    expect(drawn.item).toBeUndefined();
-    expect(drawn.failure).toBeUndefined();
-    expect(drawn.fromCache).toBe(false);
-  });
-
-  it("falls back to what it holds when the pool does not answer, and says so", async () => {
-    const store = createMemoryStore();
-    await store.writeItems([at("cached", 2020)]);
-
-    const { client, transport } = clientOver(store, nothing);
-    await until(() => ids(read(client.queue)).length > 0);
-    transport.unreachable(true);
-
-    const drawn = await client.item("cached");
-
-    expect(drawn.item?.id).toBe("cached");
-    expect(drawn.fromCache).toBe(true);
-    expect(drawn.failure?.refused).toBe(false);
-  });
-
-  it("holds nothing for an id it never cached, and says why", async () => {
-    const { client, transport } = clientOver(createMemoryStore(), nothing);
-    transport.unreachable(true);
-
-    const drawn = await client.item("never");
-
-    expect(drawn.item).toBeUndefined();
-    expect(drawn.fromCache).toBe(false);
-    expect(drawn.failure?.refused).toBe(false);
-  });
-});
-
-describe("the copy the client holds", () => {
-  it("follows a mutation made where one item is drawn", async () => {
-    const { client } = clientOver(createMemoryStore(), (request) =>
-      routeOf(request) === "GET /v1/items/one"
-        ? json(200, at("one", 2021))
-        : nothing(),
-    );
-
-    await client.item("one");
-    const held = client.held("one");
-    expect(read(held)?.archived).toBeUndefined();
-
-    // An archive is applied before the pool agrees, so the surface that took
-    // it marks the item at once rather than on the next read.
-    await client.archive("one");
-
-    expect(read(held)?.archived?.archivedAt).toBeDefined();
-  });
-
-  it("holds nothing for an id no read has drawn", () => {
-    const { client } = clientOver(createMemoryStore(), nothing);
-
-    expect(read(client.held("never"))).toBeUndefined();
   });
 });

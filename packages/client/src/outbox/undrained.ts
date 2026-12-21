@@ -24,3 +24,11 @@ export function editing(
     ),
   );
 }
+
+/** A set is rebuilt on every state change, so identity alone never matches. */
+export function sameIds(
+  one: ReadonlySet<ItemId>,
+  other: ReadonlySet<ItemId>,
+): boolean {
+  return one.size === other.size && [...one].every((id) => other.has(id));
+}
