@@ -92,8 +92,9 @@ Depends on Phases 1 and 2, and on no other UI branch being open.
 
 ### Phase 4: close
 
-- [ ] `docs/specs/shell.md` and `docs/specs/shell/*` updated where they name a file that moved
-- [ ] [audit-2026-12](audit-2026-12.md): Phase 6's last three items, Phase 7's `Row.svelte`
+- [x] _(2026-12-21)_ `docs/specs/shell.md` and `docs/specs/shell/*` updated where they name a file that moved _(two
+      paths in shell.md; the audit's open items that point at moved code)_
+- [x] _(2026-12-21)_ [audit-2026-12](audit-2026-12.md): Phase 6's last three items, Phase 7's `Row.svelte`
       item and Phase 8's `Queue.test.ts` item ticked, each linking this plan
 - [ ] Open the PR, review it into `docs/reviews/`, resolve the review
 
