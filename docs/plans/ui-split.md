@@ -1,7 +1,7 @@
 # UI split
 
 **Date**: 2026-12-17
-**Status**: Todo
+**Status**: In progress
 **Spec**: `docs/specs/shell.md`
 **Closed**:
 
@@ -40,7 +40,7 @@ The last of four plans for Phase 6 of [audit-2026-12](audit-2026-12.md), after
 
 Depends on nothing.
 
-- [ ] Create branch `agent/ui-split`
+- [x] _(2026-12-21)_ Create branch `agent/ui-split`
 - [ ] Map what the two lists share and where they differ, under **Design** below, and commit it
       before the code. Where the two differ in a detail nobody would miss, one side wins and the
       logic is shared. Where the difference is something a person would notice, each surface keeps
@@ -88,6 +88,76 @@ Depends on Phases 1 and 2, and on no other UI branch being open.
 ## Design
 
 _(Each phase's split goes here before its code.)_
+
+### Phase 1: what Queue and Feed share
+
+Read from `Queue.svelte` and `Feed.svelte` on `main` at 890b1c5e. Most of what they share is
+line-for-line the same: about 250 lines of script and 150 of markup in each.
+
+**The same in both**, apart from naming:
+
+- the `footed`, `moved`, `refused`, `shown`, `motion` and `back` derivations, each over the
+  surface's own store;
+- marking and the batch: `Marking`, `batched`, `extend`, the `keepOnly` effect, and the
+  `Marked` and `Confirming` markup;
+- `select` through `picked`, `reveal`, and `walk`, including reading past the last row;
+- the selected row's commands (`commandsFor`, `reached`) and the published list: `listCommands`,
+  `markCommands`, filter, search and view;
+- `read(view)` and the `FilterPanel`;
+- the row snippets (`heading`, `entry`, `whole`, `opened`) and both views' markup: `Refused`,
+  `Skeleton`, `Index` or the day-headed rows, then `More`.
+
+**Different in a detail nobody would miss.** One side wins and the code is shared:
+
+| Where | Queue | Feed | Shared as |
+| --- | --- | --- | --- |
+| Where the selected row stood | an index | an index with the order and key it was read in | the feed's: a stale index falls back to `placeOf` after the order changes, rather than landing anywhere |
+| The selected row the client stops holding at all | the selection moves to the row that took its place | the selection points at nothing, and `j` starts at the top | the queue's |
+| `onprocess` from an index line | looks the item up in `rows`, then opens it | opens the id | the feed's: both are `quick.open(id)` |
+
+**Different in a way a person would notice.** Each surface keeps its own, passed in:
+
+- **Which rows are drawn.** The queue adds rows in their routing window (`seen`, `asked`,
+  `windowed`, `inWindow`, `withWindows`: about 110 lines) and refused captures from the outbox
+  (`RefusedRow`). The feed, read by processed time, holds a row a decision moved where it was
+  selected. Both then hold the selected row's own copy where it stood: one function in
+  `lib/held.ts`, beside `placeOf`, whose processed-time reorder applies only where the list is
+  read that way, so the queue never reaches it.
+- **The capture box at the head of the queue.** `atCapture`, `toCapture`, `captureFocused`,
+  walking up off the first row into the box, `enter` into it, and its three commands. The shared
+  part takes an `ontop` for walking up off the first row and a `deselect` that the queue widens.
+- **What an empty list says.** The feed draws its empty state in the register and hides the index
+  while bare; the queue keeps both views drawn and puts `Drained` after. A snippet each.
+- **The queue's own furniture.** The + on a phone, the held hint, the title, arriving with
+  `?selected=`, `swiped.shut` on leaving, `firings` on each row, `shelves` on the index.
+- **The feed's own.** `revises` on the row's commands, and day headings by the key it is read by
+  (`dayAtFor`).
+
+**Shape.** Two pieces, since the circularity rules out one: which rows are drawn depends on what is
+selected, and selecting depends on which rows are drawn.
+
+- `lib/listing.svelte.ts`: a class each surface builds, given its store, its loader, and
+  `() => rows`. It holds `selected`, the marking and the batch, and gives `select`, `deselect`,
+  `walk`, `extend`, `reveal`, the published commands and the `footed`/`moved`/`shown`/`motion`
+  state. The surface's hooks are `ontop`, `ondeselect`, `onenter` (when nothing is selected) and
+  extra commands. A surface derives `rows` from `listing.selected`, as `batched` already reads
+  `() => rows`.
+- `components/list/List.svelte`: the markup both draw, given the listing, the rows, the view, and
+  snippets for what a surface adds around it (`empty`, `after`) and on a row (`firings`).
+
+Each surface keeps its own row set and furniture: the queue at about 300 lines, the feed at about
+120.
+
+**Tests.** Of `Queue.test.ts`'s 137 tests, about 60 are walking, marking, batching, the held row
+and the views, which are the listing's: those move to `List.test.ts` and run once, and `Feed.test.ts`
+drops the ones it repeats. About 40 are the row's own (swipes, hover, editing and its leaving,
+trigger tags waiting on an edit), mounted through the queue; they stay where they are, since moving
+them to `Row.test.ts` is outside this plan. The rest are the queue's own. Table-driven where cases
+differ only by input; the count before and after goes in the commit.
+
+**Open.** The audit's open item on a batch or an edit leaving a row drawn where it stood until the
+selection moves is about the hold rule this phase moves. The extraction keeps the behaviour as it
+is; settling that item is its own change.
 
 ---
 
