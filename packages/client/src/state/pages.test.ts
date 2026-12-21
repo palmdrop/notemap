@@ -269,6 +269,35 @@ describe("several items placed at once", () => {
     expect(together.feed.ids).toEqual(inTurn.feed.ids);
   });
 
+  it("lands on a page read by when items were processed as each one placed in turn would", () => {
+    const empty = emptyState();
+    const by = (id: string, m: number) => at(id, 1, { processedAt: minute(m) });
+    const state: ClientState = {
+      ...empty,
+      items: cached(empty, [
+        by("x", 50),
+        by("b", 40),
+        by("z", 35),
+        by("y", 30),
+      ]),
+      feed: {
+        ...withIds({ ...empty.feed, by: "processed" }, ["x", "b", "z", "y"]),
+        exhausted: true,
+        answered: true,
+      },
+    };
+    const moving = [by("a", 34), by("b", 20)];
+
+    const together = settle(state, moving);
+    const inTurn = moving.reduce(
+      (current, item) => settle(current, [item]),
+      state,
+    );
+
+    expect(inTurn.feed.ids).toEqual(["x", "z", "a", "y", "b"]);
+    expect(together.feed.ids).toEqual(inTurn.feed.ids);
+  });
+
   it("forgets every one named, off every page", () => {
     const gone = forget(reading(), ["one", "four"]);
     expect([...gone.items.keys()]).toEqual(["two"]);

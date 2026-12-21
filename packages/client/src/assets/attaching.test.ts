@@ -23,10 +23,9 @@ beforeEach(() => {
 describe("an asset", () => {
   it("asks the transport where its bytes are, rather than building a URL", () => {
     const transport = mockTransport(() => json(200, {}));
-    const client = createClient({
-      transport,
-      store: createMemoryStore(),
-    });
+    const client = clientOver.closing(
+      createClient({ transport, store: createMemoryStore() }),
+    );
     const item = {
       ...anItem("one"),
       payload: {

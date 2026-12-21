@@ -16,7 +16,7 @@
 Follows [adapters-share-their-plumbing](adapters-share-their-plumbing.md), which took its
 fallback: the two kinds share their decisions, but each runs its own delivery
 ([review](../../reviews/done/adapters-share-their-plumbing-2026-12-17.md) #1). This plan comes before
-[client-split](../client-split.md).
+[client-split](client-split.md).
 
 ---
 

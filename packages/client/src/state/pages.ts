@@ -133,24 +133,35 @@ export function placed(
   });
   if (items.length === 0) return state;
 
+  // Every row this moves leaves before any lands, so each lands among rows
+  // that sort by the copies they hold.
   return eachPage(state, (surface, page) => {
     const held = new Set(page.ids);
-    let current = page;
+    const moving = new Set<ItemId>();
+    const landing: Item[] = [];
     for (const item of items) {
       const has = held.has(item.id);
       if (!belongs(surface, page, item)) {
-        if (has) current = withIds(current, without(current.ids, item.id));
+        if (has) moving.add(item.id);
         continue;
       }
       // Read by when it was processed, a row whose key moved goes where it now sorts, or off
       // the page where that is past what the page has read.
       if (has && page.by === "capture") continue;
-      const from = has
-        ? withIds(current, without(current.ids, item.id))
-        : current;
+      if (has) moving.add(item.id);
+      landing.push(item);
+    }
 
-      const placing = intoPage(from, item.id, state.items);
-      if (has || placing !== current.ids) current = withIds(current, placing);
+    let current =
+      moving.size === 0
+        ? page
+        : withIds(
+            page,
+            page.ids.filter((id) => !moving.has(id)),
+          );
+    for (const item of landing) {
+      const ids = intoPage(current, item.id, state.items);
+      if (ids !== current.ids) current = withIds(current, ids);
     }
     return current;
   });
