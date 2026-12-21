@@ -137,9 +137,9 @@ Depends on Phase 2.
 
 ### Phase 5: close
 
-- [ ] `docs/specs/client.md` describes the client as it now is, where it names files or
-      functions that moved
-- [ ] [audit-2026-12](audit-2026-12.md): Phase 6's `client.ts`/`state.ts` item, Phase 7's first
+- [x] _(2026-12-21)_ `docs/specs/client.md` describes the client as it now is, where it names files or
+      functions that moved _(it names none of them, and nothing it describes changed)_
+- [x] _(2026-12-21)_ [audit-2026-12](audit-2026-12.md): Phase 6's `client.ts`/`state.ts` item, Phase 7's first
       three items and Phase 8's client item ticked, each linking this plan
 - [ ] Open the PR, review it into `docs/reviews/`, resolve the review
 
