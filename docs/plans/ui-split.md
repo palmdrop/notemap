@@ -48,10 +48,15 @@ Depends on nothing.
 - [x] _(2026-12-21)_ Extract it, as a module under `lib/` or a component, whichever the map shows. Each surface
       keeps what is its own _(`components/list/`: `listing.svelte.ts` and `List.svelte`, beside
       `itemHref` and the search line they reach; the hold itself is `holding` in `lib/held.ts`)_
-- [ ] `Queue.test.ts` is table-driven where cases differ only by input. Tests of the shared part
+- [x] _(2026-12-21)_ `Queue.test.ts` is table-driven where cases differ only by input. Tests of the shared part
       move beside it, run once rather than per surface
-- [ ] Verify: `pnpm check`
-- [ ] Commit
+      _(45 queue and 8 feed tests moved to `list/List.test.ts`, run on a fixture listing; 13 feed
+      tests that repeated a moved one dropped, and the queue's order test made a table over both
+      surfaces. Few queue cases differed only by input: the hovered row's offers, selected or not,
+      are one table. A new test covers the selection moving to the row that took its place, which
+      nothing tested. 185 cases before, 175 after)_
+- [x] _(2026-12-21)_ Verify: `pnpm check`
+- [x] _(2026-12-21)_ Commit
 
 ### Phase 2: `TagSet.svelte` and the row
 
