@@ -5,13 +5,13 @@
   import Stamp from "$components/primitives/marks/Stamp.svelte";
   import Body from "$components/primitives/register/Body.svelte";
   import Rail from "$components/primitives/register/Rail.svelte";
-  import { batchSaid, byKind, namesIn } from "$lib/batch-log";
-  import { itemCount } from "$lib/batching";
-  import { client } from "$lib/client";
-  import { log } from "$lib/log.svelte";
-  import { pickable } from "$lib/pick";
-  import { dayOf } from "$lib/stamp";
-  import { NOT_ALL_READ } from "$lib/said";
+  import { batchSaid, byKind, namesIn } from "$lib/log/batch-log";
+  import { itemCount } from "$lib/batch/batching";
+  import { client } from "$lib/client/client";
+  import { log } from "$lib/log/log.svelte";
+  import { pickable } from "$lib/input/pick";
+  import { dayOf } from "$lib/time/stamp";
+  import { NOT_ALL_READ } from "$lib/status/said";
 
   import BatchEntry from "./BatchEntry.svelte";
 

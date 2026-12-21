@@ -7,9 +7,9 @@
   import ClearFilters from "$components/tags/ClearFilters.svelte";
   import List from "$components/list/List.svelte";
   import { listing } from "$components/list/listing.svelte";
-  import { client } from "$lib/client";
-  import { nameOf } from "$lib/destinations";
-  import { NOTHING_CAPTURED, nothingMatches } from "$lib/said";
+  import { client } from "$lib/client/client";
+  import { nameOf } from "$lib/destinations/destinations";
+  import { NOTHING_CAPTURED, nothingMatches } from "$lib/status/said";
 
   // Nothing leaves the whole feed, but a row whose filter tag is taken off
   // leaves a filtered one, and is held where it stood until the selection

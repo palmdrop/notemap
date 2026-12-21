@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
-  import { spendPress } from "$lib/pick";
+  import { spendPress } from "$lib/input/pick";
 
   /**
    * One row of a list a **line** walks, as opposed to one a pointer clicks.

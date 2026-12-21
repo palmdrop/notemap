@@ -5,7 +5,7 @@
   import Box from "$components/primitives/blocks/Box.svelte";
   import Facts from "$components/primitives/rows/Facts.svelte";
   import ComposerTags from "$components/routing/ComposerTags.svelte";
-  import { nameOf } from "$lib/destinations";
+  import { nameOf } from "$lib/destinations/destinations";
 
   import type { Decision } from "./decision.svelte";
   import Preview from "./Preview.svelte";

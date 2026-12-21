@@ -1,8 +1,12 @@
 <script lang="ts">
   import Box from "$components/primitives/blocks/Box.svelte";
-  import { copyable } from "$lib/clipboard";
-  import { attachmentCount, wordsOf, type RefusedCapture } from "$lib/refused";
-  import { timeOf } from "$lib/stamp";
+  import { copyable } from "$lib/input/clipboard";
+  import {
+    attachmentCount,
+    wordsOf,
+    type RefusedCapture,
+  } from "$lib/capture/refused";
+  import { timeOf } from "$lib/time/stamp";
 
   import Entry from "./Entry.svelte";
 

@@ -9,7 +9,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
 
-  import { ASKING, slowToAnswer } from "$lib/said";
+  import { ASKING, slowToAnswer } from "$lib/status/said";
 
   import Spinner from "./Spinner.svelte";
 

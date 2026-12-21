@@ -4,7 +4,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { anItem, json, routeOf } from "@notemap/client/testing";
 
 import { pool } from "$testing/pool";
-import { log } from "$lib/log.svelte";
+import { log } from "$lib/log/log.svelte";
 import Order from "./Order.svelte";
 
 /** One of a few, a segmented row: the end not being read is pressed. */

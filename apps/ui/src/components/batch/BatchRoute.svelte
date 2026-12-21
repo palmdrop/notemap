@@ -5,13 +5,13 @@
   import Icon from "$components/primitives/icon/Icon.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
   import Sheet from "$components/primitives/sheets/Sheet.svelte";
-  import { askForTemplate, type Step } from "$lib/asked";
-  import { takenAs } from "$lib/candidate-list";
-  import { itemCount } from "$lib/batching";
-  import { client } from "$lib/client";
-  import { nameOf } from "$lib/destinations";
-  import { placeOf } from "$lib/templates";
-  import { steady } from "$lib/steady";
+  import { askForTemplate, type Step } from "$lib/templates/asked";
+  import { takenAs } from "$lib/destinations/candidate-list";
+  import { itemCount } from "$lib/batch/batching";
+  import { client } from "$lib/client/client";
+  import { nameOf } from "$lib/destinations/destinations";
+  import { placeOf } from "$lib/templates/templates";
+  import { steady } from "$lib/list/steady";
 
   /**
    * A batch is routed by a template with a trigger tag, or not at all. Its

@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Attachment } from "svelte/attachments";
 
-  import { dayOf, weekdayOf } from "$lib/stamp";
-  import { slide } from "$lib/motion";
+  import { dayOf, weekdayOf } from "$lib/time/stamp";
+  import { slide } from "$lib/motion/motion";
 
   import { band, watch } from "./stuck.svelte";
 

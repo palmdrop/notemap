@@ -1,7 +1,7 @@
 <script lang="ts">
   import Segmented from "$components/primitives/blocks/Segmented.svelte";
-  import { impliedOf, labelOf } from "$lib/schema-form";
-  import { actionOf, labelFor, wordFor } from "$lib/vocabulary";
+  import { impliedOf, labelOf } from "$lib/destinations/schema-form";
+  import { actionOf, labelFor, wordFor } from "$lib/routing/vocabulary";
 
   import type { Decision } from "./decision.svelte";
   import StepHead from "./StepHead.svelte";

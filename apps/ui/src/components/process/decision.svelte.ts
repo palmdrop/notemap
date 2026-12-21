@@ -1,5 +1,5 @@
 import { untrack } from "svelte";
-import { observed } from "$lib/observed.svelte";
+import { observed } from "$lib/client/observed.svelte";
 
 import {
   saidAs,
@@ -12,13 +12,13 @@ import {
 } from "@notemap/client";
 import { placeOf } from "@notemap/output-markdown/naming";
 
-import { OWN_ARGUMENTS, sameArguments } from "$lib/arguments";
-import { carriesAssets } from "$lib/capability";
-import { client } from "$lib/client";
-import { nameOf } from "$lib/destinations";
-import { leafOf, type Said } from "$lib/forecast";
-import { folderIn, withFolder } from "$lib/output";
-import { placeNamed, readingOf } from "$lib/routing";
+import { OWN_ARGUMENTS, sameArguments } from "$lib/templates/arguments";
+import { carriesAssets } from "$lib/routing/capability";
+import { client } from "$lib/client/client";
+import { nameOf } from "$lib/destinations/destinations";
+import { leafOf, type Said } from "$lib/routing/forecast";
+import { folderIn, withFolder } from "$lib/routing/output";
+import { placeNamed, readingOf } from "$lib/routing/routing";
 import {
   effectiveOf,
   fieldsOf,
@@ -27,8 +27,8 @@ import {
   presetsFrom,
   valuesFrom,
   type Field,
-} from "$lib/schema-form";
-import { whenOf } from "$lib/when";
+} from "$lib/destinations/schema-form";
+import { whenOf } from "$lib/time/when";
 
 /** What the typed line drives: the capability that decides at delivery. */
 const CREATE_OR_APPEND = "create-or-append";

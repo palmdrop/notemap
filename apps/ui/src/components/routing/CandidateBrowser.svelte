@@ -11,9 +11,9 @@
   import Walked from "$components/primitives/composer/Walked.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
   import { commits } from "$lib/command/keys";
-  import { nameOf } from "$lib/destinations";
-  import { caretFollows } from "$lib/caret";
-  import { client } from "$lib/client";
+  import { nameOf } from "$lib/destinations/destinations";
+  import { caretFollows } from "$lib/input/caret";
+  import { client } from "$lib/client/client";
   import {
     completed,
     narrowed,
@@ -21,10 +21,10 @@
     resolved,
     takenAs,
     type Form,
-  } from "$lib/candidate-list";
-  import { recall, remember } from "$lib/candidate-cache";
-  import { following } from "$lib/motion";
-  import { learn } from "$lib/names.svelte";
+  } from "$lib/destinations/candidate-list";
+  import { recall, remember } from "$lib/destinations/candidate-cache";
+  import { following } from "$lib/motion/motion";
+  import { learn } from "$lib/destinations/names.svelte";
 
   /**
    * The schema-driven control: one line holding the field, with what the

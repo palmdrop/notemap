@@ -5,15 +5,15 @@
   import type { Key, Order } from "@notemap/client";
 
   import OrderSelector from "$components/primitives/controls/OrderSelector.svelte";
-  import { client } from "$lib/client";
-  import { log } from "$lib/log.svelte";
+  import { client } from "$lib/client/client";
+  import { log } from "$lib/log/log.svelte";
   import {
     remember,
     rememberKey,
     withKey,
     withOrder,
     type Surface,
-  } from "$lib/order";
+  } from "$lib/list/order";
 
   const queue = client.queue;
   const feed = client.feed;

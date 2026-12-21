@@ -2,7 +2,7 @@
   import type { Snippet } from "svelte";
 
   import Icon, { type IconName } from "$components/primitives/icon/Icon.svelte";
-  import { folderCut } from "$lib/cut";
+  import { folderCut } from "$lib/routing/cut";
 
   /**
    * A row that goes somewhere or does one thing: an icon, a name with a line

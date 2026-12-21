@@ -5,8 +5,8 @@
   import { resolve } from "$app/paths";
 
   import Band from "$components/primitives/blocks/Band.svelte";
-  import { width } from "$lib/breakpoint";
-  import { headed } from "$lib/heading.svelte";
+  import { width } from "$lib/frame/breakpoint";
+  import { headed } from "$lib/frame/heading.svelte";
 
   import { trailTo } from "./href";
 

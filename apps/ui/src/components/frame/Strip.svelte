@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from "$components/primitives/icon/Icon.svelte";
-  import { fade } from "$lib/motion";
-  import { notices } from "$lib/notices.svelte";
+  import { fade } from "$lib/motion/motion";
+  import { notices } from "$lib/status/notices.svelte";
 
   /**
    * The one popup: a delivery turned down after its window closed, said once

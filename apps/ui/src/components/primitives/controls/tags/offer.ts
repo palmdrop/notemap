@@ -1,7 +1,7 @@
 import type { CandidateEntry } from "@notemap/client";
 import { match } from "@notemap/text";
 
-import { narrowed, takenAs } from "$lib/candidate-list";
+import { narrowed, takenAs } from "$lib/destinations/candidate-list";
 
 /** One row of the offer. */
 export type Row = {

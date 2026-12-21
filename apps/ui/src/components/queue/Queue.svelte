@@ -11,14 +11,14 @@
 </script>
 
 <script lang="ts">
-  import { handedness } from "$lib/handedness.svelte";
-  import { swiped } from "$lib/swiped.svelte";
+  import { handedness } from "$lib/frame/handedness.svelte";
+  import { swiped } from "$lib/input/swiped.svelte";
   import { resolve } from "$app/paths";
 
   import Icon from "$components/primitives/icon/Icon.svelte";
-  import { width } from "$lib/breakpoint";
-  import { sayLanded } from "$lib/landed";
-  import { heldHint } from "$lib/held-hint.svelte";
+  import { width } from "$lib/frame/breakpoint";
+  import { sayLanded } from "$lib/capture/landed";
+  import { heldHint } from "$lib/list/held-hint.svelte";
   import { onDestroy, onMount, untrack } from "svelte";
 
   import { replaceState } from "$app/navigation";
@@ -30,13 +30,13 @@
   import Drained from "$components/queue/Drained.svelte";
   import List from "$components/list/List.svelte";
   import { listing } from "$components/list/listing.svelte";
-  import { isCapture } from "$lib/refused";
+  import { isCapture } from "$lib/capture/refused";
   import RefusedRow from "./RefusedRow.svelte";
-  import { client } from "$lib/client";
-  import { placeOf } from "$lib/held";
-  import { firings, phaseOf } from "$lib/firings.svelte";
-  import { leave } from "$lib/leaving.svelte";
-  import { observed } from "$lib/observed.svelte";
+  import { client } from "$lib/client/client";
+  import { placeOf } from "$lib/list/held";
+  import { firings, phaseOf } from "$lib/routing/firings.svelte";
+  import { leave } from "$lib/frame/leaving.svelte";
+  import { observed } from "$lib/client/observed.svelte";
 
   /** On the queue's address, once, on the way back from processing. */
   const SELECTED = "selected";

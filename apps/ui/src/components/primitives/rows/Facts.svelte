@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from "$components/primitives/icon/Icon.svelte";
-  import type { Fact } from "$lib/vocabulary";
+  import type { Fact } from "$lib/routing/vocabulary";
 
   /** What a route, a record or a destination holds: ruled rows, label beside value. */
   let { facts }: { facts: readonly Fact[] } = $props();

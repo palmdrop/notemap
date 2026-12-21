@@ -6,12 +6,12 @@
   import TagSet from "./TagSet.svelte";
   import type { CandidateEntry } from "@notemap/client";
 
-  import type { Ask, Supplied } from "$lib/asked";
-  import { completed } from "$lib/candidate-list";
-  import { width } from "$lib/breakpoint";
-  import { keyboard } from "$lib/keyboard.svelte";
-  import { drawOut, grow, pinned, slide } from "$lib/motion";
-  import { steady } from "$lib/steady";
+  import type { Ask, Supplied } from "$lib/templates/asked";
+  import { completed } from "$lib/destinations/candidate-list";
+  import { width } from "$lib/frame/breakpoint";
+  import { keyboard } from "$lib/input/keyboard.svelte";
+  import { drawOut, grow, pinned, slide } from "$lib/motion/motion";
+  import { steady } from "$lib/list/steady";
 
   import { Asking } from "./asking.svelte";
   import Carried from "./Carried.svelte";

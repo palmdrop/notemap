@@ -1,6 +1,6 @@
 <script lang="ts">
   import Dialog from "$components/primitives/sheets/Dialog.svelte";
-  import { sizeOf } from "$lib/attachments";
+  import { sizeOf } from "$lib/capture/attachments";
 
   /**
    * Files many or large enough to have arrived by accident, laid out before

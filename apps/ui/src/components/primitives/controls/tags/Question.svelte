@@ -1,10 +1,10 @@
 <script lang="ts">
   import Icon from "$components/primitives/icon/Icon.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
-  import type { Step } from "$lib/asked";
-  import { width } from "$lib/breakpoint";
-  import { fade, fromFoot, rise } from "$lib/motion";
-  import { triggerName } from "$lib/trigger";
+  import type { Step } from "$lib/templates/asked";
+  import { width } from "$lib/frame/breakpoint";
+  import { fade, fromFoot, rise } from "$lib/motion/motion";
+  import { triggerName } from "$lib/templates/trigger";
 
   import Offer from "./Offer.svelte";
   import type { Row } from "./offer";

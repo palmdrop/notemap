@@ -1,14 +1,14 @@
 import type { Item, ItemId, OperationId } from "@notemap/client";
 import { saidBy } from "@notemap/client";
 
-import type { Supplied } from "$lib/asked";
-import { isImage, nameOf } from "$lib/attachments";
-import { WEB } from "$lib/channels";
-import { client } from "$lib/client";
-import { sayItFired } from "$lib/firing";
-import { leave } from "$lib/leaving.svelte";
-import { notices } from "$lib/notices.svelte";
-import { sorted } from "$lib/picking";
+import type { Supplied } from "$lib/templates/asked";
+import { isImage, nameOf } from "$lib/capture/attachments";
+import { WEB } from "$lib/capture/channels";
+import { client } from "$lib/client/client";
+import { sayItFired } from "$lib/routing/firing";
+import { leave } from "$lib/frame/leaving.svelte";
+import { notices } from "$lib/status/notices.svelte";
+import { sorted } from "$lib/capture/picking";
 
 type Carried = {
   readonly kind: "carried";

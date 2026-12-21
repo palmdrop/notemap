@@ -7,11 +7,11 @@ import { anItem, json, routeOf } from "@notemap/client/testing";
 
 import { asked, client, pool, sentUrls } from "$testing/pool";
 import { clipboard, keyboard, viewport } from "$testing/dom";
-import { rememberKey } from "$lib/order";
-import { remember as rememberView } from "$lib/view";
-import { NO_MORE_OFFLINE, NOTHING_CAPTURED } from "$lib/said";
-import { quick } from "$lib/quicking.svelte";
-import { forgetSecondTap } from "$lib/pick";
+import { rememberKey } from "$lib/list/order";
+import { remember as rememberView } from "$lib/list/view";
+import { NO_MORE_OFFLINE, NOTHING_CAPTURED } from "$lib/status/said";
+import { quick } from "$lib/routing/quicking.svelte";
+import { forgetSecondTap } from "$lib/input/pick";
 import Feed from "./Feed.svelte";
 
 keyboard();
@@ -20,8 +20,8 @@ keyboard();
 const slid = vi.hoisted(() => ({
   calls: [] as { node: Element; still: boolean | undefined }[],
 }));
-vi.mock("$lib/motion", async (actual) => {
-  const motion = await actual<typeof import("$lib/motion")>();
+vi.mock("$lib/motion/motion", async (actual) => {
+  const motion = await actual<typeof import("$lib/motion/motion")>();
   return {
     ...motion,
     slide: (node: Element, params?: Parameters<typeof motion.slide>[1]) => {

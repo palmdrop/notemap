@@ -1,8 +1,8 @@
 <script lang="ts">
   import Asking from "$components/primitives/marks/Asking.svelte";
-  import { client } from "$lib/client";
-  import { excerptOf } from "$lib/excerpt";
-  import { log } from "$lib/log.svelte";
+  import { client } from "$lib/client/client";
+  import { excerptOf } from "$lib/item/excerpt";
+  import { log } from "$lib/log/log.svelte";
 
   /**
    * What to call a capture where all a surface has is its id: the capture's

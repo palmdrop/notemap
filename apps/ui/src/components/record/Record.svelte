@@ -13,35 +13,35 @@
   import Dialog from "$components/primitives/sheets/Dialog.svelte";
   import Prose from "$components/primitives/text/Prose.svelte";
   import { templateFromHref } from "$components/settings/href";
-  import { copyable } from "$lib/clipboard";
-  import { client } from "$lib/client";
+  import { copyable } from "$lib/input/clipboard";
+  import { client } from "$lib/client/client";
   import {
     capabilityHeld,
     described,
     readingHeld,
-  } from "$lib/described.svelte";
-  import { aboutItem } from "$lib/excerpt";
-  import { callOff } from "$lib/firing";
-  import { firings, left, phaseOf } from "$lib/firings.svelte";
-  import { headed } from "$lib/heading.svelte";
-  import { followable } from "$lib/link";
-  import { nameFor } from "$lib/names.svelte";
-  import { resolve } from "$lib/naming";
-  import { notices } from "$lib/notices.svelte";
-  import { askingToWithdraw } from "$lib/presence";
-  import { reachable } from "$lib/reachable.svelte";
-  import { recordsOf } from "$lib/records.svelte";
+  } from "$lib/destinations/described.svelte";
+  import { aboutItem } from "$lib/item/excerpt";
+  import { callOff } from "$lib/routing/firing";
+  import { firings, left, phaseOf } from "$lib/routing/firings.svelte";
+  import { headed } from "$lib/frame/heading.svelte";
+  import { followable } from "$lib/item/link";
+  import { nameFor } from "$lib/destinations/names.svelte";
+  import { resolve } from "$lib/destinations/naming";
+  import { notices } from "$lib/status/notices.svelte";
+  import { askingToWithdraw } from "$lib/routing/presence";
+  import { reachable } from "$lib/client/reachable.svelte";
+  import { recordsOf } from "$lib/routing/records.svelte";
   import {
     cancelledKey,
     keyFor,
     placeIn,
     reinstatedKey,
     withdrawnKey,
-  } from "$lib/routing";
-  import { NO_RECORDS_OFFLINE, NO_SUCH_RECORD } from "$lib/said";
-  import { fieldsOf } from "$lib/schema-form";
-  import { dayOf, timeOf } from "$lib/stamp";
-  import { factsOf, type Fact } from "$lib/vocabulary";
+  } from "$lib/routing/routing";
+  import { NO_RECORDS_OFFLINE, NO_SUCH_RECORD } from "$lib/status/said";
+  import { fieldsOf } from "$lib/destinations/schema-form";
+  import { dayOf, timeOf } from "$lib/time/stamp";
+  import { factsOf, type Fact } from "$lib/routing/vocabulary";
 
   import Written from "./Written.svelte";
 

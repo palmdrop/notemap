@@ -1,12 +1,17 @@
 import { tick, untrack } from "svelte";
 
-import { askForTemplate, type Step as Question } from "$lib/asked";
-import { width } from "$lib/breakpoint";
-import { takenAs } from "$lib/candidate-list";
-import { nameOf } from "$lib/destinations";
-import { OWN_ARGUMENTS } from "$lib/arguments";
-import { valuesFrom } from "$lib/schema-form";
-import { actionOf, labelFor, wordFor, type Fact } from "$lib/vocabulary";
+import { askForTemplate, type Step as Question } from "$lib/templates/asked";
+import { width } from "$lib/frame/breakpoint";
+import { takenAs } from "$lib/destinations/candidate-list";
+import { nameOf } from "$lib/destinations/destinations";
+import { OWN_ARGUMENTS } from "$lib/templates/arguments";
+import { valuesFrom } from "$lib/destinations/schema-form";
+import {
+  actionOf,
+  labelFor,
+  wordFor,
+  type Fact,
+} from "$lib/routing/vocabulary";
 
 import { LINE_FIELD, type Decision } from "./decision.svelte";
 

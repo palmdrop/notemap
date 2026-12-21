@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ASKING } from "$lib/said";
+  import { ASKING } from "$lib/status/said";
 
   /**
    * What will be drawn, in grey, where there is nothing to draw it from yet:

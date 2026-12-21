@@ -15,15 +15,15 @@
   import Sheet from "$components/primitives/sheets/Sheet.svelte";
   import Order from "$components/order/Order.svelte";
   import ViewChooser from "$components/view/ViewChooser.svelte";
-  import type { View } from "$lib/view";
-  import { client } from "$lib/client";
-  import { caretFollows } from "$lib/caret";
-  import { narrowed } from "$lib/candidate-list";
-  import type { FilterKind } from "$lib/filter";
-  import { STATE_WORD } from "$lib/said";
-  import { steady } from "$lib/steady";
-  import { triggeredBy } from "$lib/templates";
-  import { triggerName } from "$lib/trigger";
+  import type { View } from "$lib/list/view";
+  import { client } from "$lib/client/client";
+  import { caretFollows } from "$lib/input/caret";
+  import { narrowed } from "$lib/destinations/candidate-list";
+  import type { FilterKind } from "$lib/list/filter";
+  import { STATE_WORD } from "$lib/status/said";
+  import { steady } from "$lib/list/steady";
+  import { triggeredBy } from "$lib/templates/templates";
+  import { triggerName } from "$lib/templates/trigger";
 
   /**
    * What a surface is read through, taken into the filter and out of it again

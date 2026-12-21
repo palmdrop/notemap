@@ -4,8 +4,8 @@ import { expect, test } from "vitest";
 import { anItem, json, routeOf } from "@notemap/client/testing";
 
 import { asked, client, pool } from "$testing/pool";
-import { NO_RECORDS_OFFLINE } from "$lib/said";
-import { dayOf } from "$lib/stamp";
+import { NO_RECORDS_OFFLINE } from "$lib/status/said";
+import { dayOf } from "$lib/time/stamp";
 import Record from "./Record.svelte";
 
 const RECORD = {

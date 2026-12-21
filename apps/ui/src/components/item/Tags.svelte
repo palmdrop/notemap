@@ -2,11 +2,11 @@
   import type { BatchAction, Item } from "@notemap/client";
 
   import TagSet from "$components/primitives/controls/tags/TagSet.svelte";
-  import { askAhead, askingFor, type Supplied } from "$lib/asked";
-  import { client } from "$lib/client";
-  import { tagged } from "$lib/firing";
-  import { offerable, triggeredBy } from "$lib/templates";
-  import { TRIGGER_NAMESPACE } from "$lib/trigger";
+  import { askAhead, askingFor, type Supplied } from "$lib/templates/asked";
+  import { client } from "$lib/client/client";
+  import { tagged } from "$lib/routing/firing";
+  import { offerable, triggeredBy } from "$lib/templates/templates";
+  import { TRIGGER_NAMESPACE } from "$lib/templates/trigger";
 
   import type { Editing } from "./editing.svelte";
 

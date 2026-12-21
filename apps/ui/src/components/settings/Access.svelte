@@ -6,11 +6,11 @@
   import Icon from "$components/primitives/icon/Icon.svelte";
   import LinkRow from "$components/primitives/rows/LinkRow.svelte";
   import Section from "$components/settings/Section.svelte";
-  import { client } from "$lib/client";
-  import { copyable } from "$lib/clipboard";
-  import { log } from "$lib/log.svelte";
-  import { session } from "$lib/session.svelte";
-  import { forgetOutputs } from "$lib/outputs";
+  import { client } from "$lib/client/client";
+  import { copyable } from "$lib/input/clipboard";
+  import { log } from "$lib/log/log.svelte";
+  import { session } from "$lib/client/session.svelte";
+  import { forgetOutputs } from "$lib/routing/outputs";
 
   const who = session();
 

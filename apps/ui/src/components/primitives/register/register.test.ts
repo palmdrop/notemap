@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { SHOWN_AFTER } from "$components/primitives/marks/Asking.svelte";
-import { NO_MORE_OFFLINE } from "$lib/said";
+import { NO_MORE_OFFLINE } from "$lib/status/said";
 
 import Day from "./Day.svelte";
 import More from "./More.svelte";

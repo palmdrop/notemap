@@ -3,9 +3,9 @@
   import RadioRows from "$components/primitives/blocks/RadioRows.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
   import PathLine from "$components/routing/PathLine.svelte";
-  import { nameOf } from "$lib/destinations";
-  import { impliedOf } from "$lib/schema-form";
-  import { labelFor, lineFor, wordFor } from "$lib/vocabulary";
+  import { nameOf } from "$lib/destinations/destinations";
+  import { impliedOf } from "$lib/destinations/schema-form";
+  import { labelFor, lineFor, wordFor } from "$lib/routing/vocabulary";
 
   import Control from "./Control.svelte";
   import type { Decision } from "./decision.svelte";

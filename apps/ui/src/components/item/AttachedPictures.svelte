@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Attachment } from "@notemap/client";
 
-  import { drawn } from "$lib/attachments";
-  import { revealed } from "$lib/motion";
+  import { drawn } from "$lib/capture/attachments";
+  import { revealed } from "$lib/motion/motion";
 
   /**
    * The pictures an item carries that are drawn, above its words, bounded by

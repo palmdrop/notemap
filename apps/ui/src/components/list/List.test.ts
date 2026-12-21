@@ -20,16 +20,16 @@ import { anItem, json, read, routeOf } from "@notemap/client/testing";
 import { asked, client, pool, sent } from "$testing/pool";
 import { keyboard, online, viewport } from "$testing/dom";
 import { registering, said } from "$testing/highlights";
-import { arriving } from "$lib/arrival";
+import { arriving } from "$lib/list/arrival";
 import { commandOf } from "$lib/command/stack.svelte";
-import { editOnOpen } from "$lib/edit-on-open.svelte";
-import { notices } from "$lib/notices.svelte";
-import { remember } from "$lib/order";
-import { forgetSecondTap } from "$lib/pick";
-import { quick } from "$lib/quicking.svelte";
-import { NO_MORE_OFFLINE } from "$lib/said";
-import { drawing } from "$lib/shown.svelte";
-import { remember as rememberView } from "$lib/view";
+import { editOnOpen } from "$lib/item/edit-on-open.svelte";
+import { notices } from "$lib/status/notices.svelte";
+import { remember } from "$lib/list/order";
+import { forgetSecondTap } from "$lib/input/pick";
+import { quick } from "$lib/routing/quicking.svelte";
+import { NO_MORE_OFFLINE } from "$lib/status/said";
+import { drawing } from "$lib/motion/shown.svelte";
+import { remember as rememberView } from "$lib/list/view";
 import { PAGE } from "@notemap/client";
 import Listed from "./List.fixture.svelte";
 
@@ -39,8 +39,8 @@ keyboard();
 const slid = vi.hoisted(() => ({
   calls: [] as { node: Element; still: boolean | undefined }[],
 }));
-vi.mock("$lib/motion", async (actual) => {
-  const motion = await actual<typeof import("$lib/motion")>();
+vi.mock("$lib/motion/motion", async (actual) => {
+  const motion = await actual<typeof import("$lib/motion/motion")>();
   return {
     ...motion,
     slide: (node: Element, params?: Parameters<typeof motion.slide>[1]) => {

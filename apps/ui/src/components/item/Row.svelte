@@ -18,15 +18,15 @@
   import Became from "$components/primitives/marks/Became.svelte";
 
   import { itemHref } from "$components/item/href";
-  import { width } from "$lib/breakpoint";
-  import type { Firing } from "$lib/firings.svelte";
-  import { NOT_DELIVERED, REJECTED } from "$lib/action-log";
-  import { editOnOpen, openItem } from "$lib/edit-on-open.svelte";
-  import { lastOpened } from "$lib/last-opened.svelte";
-  import { secondTap } from "$lib/pick";
-  import { modality } from "$lib/modality.svelte";
-  import { notices } from "$lib/notices.svelte";
-  import { became, editable } from "$lib/lineage";
+  import { width } from "$lib/frame/breakpoint";
+  import type { Firing } from "$lib/routing/firings.svelte";
+  import { NOT_DELIVERED, REJECTED } from "$lib/log/action-log";
+  import { editOnOpen, openItem } from "$lib/item/edit-on-open.svelte";
+  import { lastOpened } from "$lib/item/last-opened.svelte";
+  import { secondTap } from "$lib/input/pick";
+  import { modality } from "$lib/input/modality.svelte";
+  import { notices } from "$lib/status/notices.svelte";
+  import { became, editable } from "$lib/item/lineage";
   import {
     bringIntoView,
     fade,
@@ -34,18 +34,23 @@
     leave,
     settled,
     slide,
-  } from "$lib/motion";
-  import { pickedBy, type Picked } from "$lib/marking.svelte";
-  import { Holding } from "$lib/holding.svelte";
-  import { copyable } from "$lib/clipboard";
-  import { client } from "$lib/client";
+  } from "$lib/motion/motion";
+  import { pickedBy, type Picked } from "$lib/batch/marking.svelte";
+  import { Holding } from "$lib/input/holding.svelte";
+  import { copyable } from "$lib/input/clipboard";
+  import { client } from "$lib/client/client";
   import { copy } from "$lib/command/item";
-  import { DISCARD, MANUAL, refusalFor, type ByHand } from "$lib/processing";
-  import { discard, manual } from "$lib/quick";
-  import { swiped } from "$lib/swiped.svelte";
-  import { Swiping } from "$lib/swiping.svelte";
-  import { recordsOf } from "$lib/records.svelte";
-  import { undrainedSince } from "$lib/undrained-since";
+  import {
+    DISCARD,
+    MANUAL,
+    refusalFor,
+    type ByHand,
+  } from "$lib/routing/processing";
+  import { discard, manual } from "$lib/routing/quick";
+  import { swiped } from "$lib/input/swiped.svelte";
+  import { Swiping } from "$lib/input/swiping.svelte";
+  import { recordsOf } from "$lib/routing/records.svelte";
+  import { undrainedSince } from "$lib/client/undrained-since";
 
   /**
    * One row, on either register. What became of an item is said in a word

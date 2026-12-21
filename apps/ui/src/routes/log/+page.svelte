@@ -6,9 +6,9 @@
   import { BATCH_PARAM } from "$components/log/href";
   import Log from "$components/log/Log.svelte";
   import { kindsIn } from "$components/log/views";
-  import { cameBack } from "$lib/arrival";
-  import { log } from "$lib/log.svelte";
-  import { orderFor } from "$lib/order";
+  import { cameBack } from "$lib/list/arrival";
+  import { log } from "$lib/log/log.svelte";
+  import { orderFor } from "$lib/list/order";
 
   let fromStart = !cameBack();
 

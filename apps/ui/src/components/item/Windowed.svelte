@@ -1,7 +1,7 @@
 <script lang="ts">
   import Spinner from "$components/primitives/marks/Spinner.svelte";
-  import { cancelRouting } from "$lib/firing";
-  import { firings, left, type Firing } from "$lib/firings.svelte";
+  import { cancelRouting } from "$lib/routing/firing";
+  import { firings, left, type Firing } from "$lib/routing/firings.svelte";
 
   /** A route in its window, said in the box grey: what, the seconds left, and Cancel. */
   let {

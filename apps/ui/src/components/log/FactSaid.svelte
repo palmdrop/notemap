@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Fact } from "$lib/actions";
-  import { TRIGGER_NAMESPACE } from "$lib/trigger";
+  import type { Fact } from "$lib/log/actions";
+  import { TRIGGER_NAMESPACE } from "$lib/templates/trigger";
 
   let { fact }: { fact: Fact } = $props();
 

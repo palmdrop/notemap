@@ -7,7 +7,7 @@ import { anItem, json, routeOf } from "@notemap/client/testing";
 import { client, pool } from "$testing/pool";
 import { address } from "$testing/address.svelte";
 import { keyboard, viewport } from "$testing/dom";
-import { held } from "$lib/leaving.svelte";
+import { held } from "$lib/frame/leaving.svelte";
 import Item from "./Item.svelte";
 import ItemHead from "./ItemHead.svelte";
 

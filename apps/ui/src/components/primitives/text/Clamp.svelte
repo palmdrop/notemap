@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick, type Snippet } from "svelte";
 
-  import { grow } from "$lib/motion";
+  import { grow } from "$lib/motion/motion";
 
   let { children }: { children: Snippet } = $props();
 

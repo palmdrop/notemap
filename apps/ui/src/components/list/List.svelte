@@ -13,9 +13,9 @@
   import Register from "$components/primitives/register/Register.svelte";
   import Index from "$components/queue/Index.svelte";
   import FilterPanel from "$components/tags/FilterPanel.svelte";
-  import type { Drawn } from "$lib/days";
-  import type { Firing } from "$lib/firings.svelte";
-  import { pending } from "$lib/pending.svelte";
+  import type { Drawn } from "$lib/time/days";
+  import type { Firing } from "$lib/routing/firings.svelte";
+  import { pending } from "$lib/client/pending.svelte";
 
   import type { Listing } from "./listing.svelte";
 

@@ -78,14 +78,17 @@ Depends on nothing.
 
 Depends on Phases 1 and 2, and on no other UI branch being open.
 
-- [ ] Write the grouping under **Design**, folders by concern: the vocabulary of `CONTEXT.md`
+- [x] _(2026-12-21)_ Write the grouping under **Design**, folders by concern: the vocabulary of `CONTEXT.md`
       where it fits (routing, tagging, capture, the log…), then the shell's mechanics (motion,
       input, layout). Keep it short, and get no folder to a single file
-- [ ] Move the files with their tests, and rewrite the imports. Add `$lib/<folder>` aliases only
+- [x] _(2026-12-21)_ Move the files with their tests, and rewrite the imports. Add `$lib/<folder>` aliases only
       if ADR 0025's rule calls for them
+      _(14 folders; 112 files and their tests and fixtures moved, 202 files' imports rewritten; no
+      new alias)_
 - [ ] Verify: `pnpm check`, then build the UI and open it staged
       (`agent stage agent/ui-split`): the queue, the feed, an item, the route page, settings
-- [ ] Commit
+      _(`pnpm check` and the build green, 2026-12-21; the staged walk-through is the developer's)_
+- [x] _(2026-12-21)_ Commit
 
 ### Phase 4: close
 
@@ -193,6 +196,31 @@ The trigger tag's name without `route/` is written out in six places; it becomes
 
 A row reads its notice through an index kept by `notices`, keyed by item, in place of
 `history.findLast` per row.
+
+### Phase 3: `lib/` grouped
+
+By the vocabulary first, then by the shell's mechanics. Tests and fixtures go with their files;
+`command/`, `installed/`, `sharing/` and `worker/` stay as they are.
+
+| Folder | What it holds |
+| --- | --- |
+| `capture/` | draft, attachments, channels, dropped, receiving, walking, picking, refused, landed |
+| `routing/` | routing, firing, firings, processing, quick, quicking, records, outputs, output, forecast, path-line, cut, presence, vocabulary, capability |
+| `templates/` | templates, template-draft, template-state, trigger, arguments, asked |
+| `destinations/` | destinations, destination-state, described, roots, looks, names, naming, candidate-browsers, candidate-cache, candidate-list, schema-form |
+| `item/` | lineage, excerpt, edit-on-open, last-opened, markdown, link, unfurls, highlighting |
+| `batch/` | batched, batching, marking, selecting |
+| `list/` | filter, filtering, order, view, held, held-hint, paging, refusal, scroll-mark, arrival, by-name, steady |
+| `log/` | log, actions, batch-log, kinds, action-log |
+| `status/` | notices, outgoing, tallies, said |
+| `client/` | client, session, reachable, observed, pending, undrained-since, waited |
+| `input/` | pick, swipe, swiped, swiping, holding, keyboard, modality, caret, clipboard |
+| `motion/` | motion, moving, anchored, shown |
+| `frame/` | breakpoint, handedness, theme, heading, framed, fitted, visible, trail, lasting, preload, leaving |
+| `time/` | stamp, when, days |
+
+No `$lib/<folder>` aliases: `$lib` already reaches every folder, and ADR 0025 adds an alias only
+where a folder is crossed into relatively.
 
 ---
 

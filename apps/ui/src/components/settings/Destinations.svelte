@@ -16,12 +16,12 @@
   import DestinationPage from "$components/settings/Destination.svelte";
   import DestinationForm from "$components/settings/DestinationForm.svelte";
   import Section from "$components/settings/Section.svelte";
-  import { byName } from "$lib/by-name";
-  import { client } from "$lib/client";
-  import { alarming, standingOf } from "$lib/destination-state";
-  import { kindIcon, kindName } from "$lib/looks";
-  import { reachable } from "$lib/reachable.svelte";
-  import { timeOf } from "$lib/stamp";
+  import { byName } from "$lib/list/by-name";
+  import { client } from "$lib/client/client";
+  import { alarming, standingOf } from "$lib/destinations/destination-state";
+  import { kindIcon, kindName } from "$lib/destinations/looks";
+  import { reachable } from "$lib/client/reachable.svelte";
+  import { timeOf } from "$lib/time/stamp";
 
   import { openHref, newHref, settingsHref } from "./href";
 

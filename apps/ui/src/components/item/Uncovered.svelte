@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from "$components/primitives/icon/Icon.svelte";
-  import { DISCARD, MANUAL, type ByHand } from "$lib/processing";
-  import { ENOUGH } from "$lib/swiping.svelte";
+  import { DISCARD, MANUAL, type ByHand } from "$lib/routing/processing";
+  import { ENOUGH } from "$lib/input/swiping.svelte";
 
   /**
    * What a swiped row uncovers, drawn under it: at its right edge the route a

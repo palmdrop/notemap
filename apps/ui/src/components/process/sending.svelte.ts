@@ -1,4 +1,4 @@
-import { observed } from "$lib/observed.svelte";
+import { observed } from "$lib/client/observed.svelte";
 
 import {
   saidBy,
@@ -9,16 +9,16 @@ import {
 
 import { processHref } from "$components/item/href";
 import { resolve } from "$app/paths";
-import { client } from "$lib/client";
-import { nameOf } from "$lib/destinations";
-import { cancelRouting, routeHere } from "$lib/firing";
-import { firings, left, offerOf, phaseOf } from "$lib/firings.svelte";
-import { notices } from "$lib/notices.svelte";
-import { recordsOf } from "$lib/records.svelte";
-import { cancelledKey, keyFor } from "$lib/routing";
-import { templatable } from "$lib/template-draft";
-import { trail } from "$lib/trail.svelte";
-import type { Fact } from "$lib/vocabulary";
+import { client } from "$lib/client/client";
+import { nameOf } from "$lib/destinations/destinations";
+import { cancelRouting, routeHere } from "$lib/routing/firing";
+import { firings, left, offerOf, phaseOf } from "$lib/routing/firings.svelte";
+import { notices } from "$lib/status/notices.svelte";
+import { recordsOf } from "$lib/routing/records.svelte";
+import { cancelledKey, keyFor } from "$lib/routing/routing";
+import { templatable } from "$lib/templates/template-draft";
+import { trail } from "$lib/frame/trail.svelte";
+import type { Fact } from "$lib/routing/vocabulary";
 
 import type { Decision, Sent } from "./decision.svelte";
 import type { Steps } from "./steps.svelte";

@@ -2,7 +2,7 @@
   import { page } from "$app/state";
 
   import Icon from "$components/primitives/icon/Icon.svelte";
-  import { client } from "$lib/client";
+  import { client } from "$lib/client/client";
 
   import { GROUPS, SECTIONS, settingsHref, type Section } from "./href";
 

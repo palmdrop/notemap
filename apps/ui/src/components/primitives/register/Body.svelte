@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
-  import type { Picked } from "$lib/marking.svelte";
-  import { doubled, pickable, unselecting } from "$lib/pick";
+  import type { Picked } from "$lib/batch/marking.svelte";
+  import { doubled, pickable, unselecting } from "$lib/input/pick";
 
   let {
     selected = false,

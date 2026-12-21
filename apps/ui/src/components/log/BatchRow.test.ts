@@ -5,7 +5,7 @@ import type { Action } from "@notemap/client";
 import { anItem, json, routeOf } from "@notemap/client/testing";
 
 import { client, pool, sentUrls } from "$testing/pool";
-import { log } from "$lib/log.svelte";
+import { log } from "$lib/log/log.svelte";
 import Log from "./Log.svelte";
 
 afterEach(() => {

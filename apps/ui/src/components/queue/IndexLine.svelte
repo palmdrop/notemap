@@ -5,16 +5,16 @@
   import Icon from "$components/primitives/icon/Icon.svelte";
   import Gutter from "$components/primitives/marks/Gutter.svelte";
   import Stamp from "$components/primitives/marks/Stamp.svelte";
-  import { width } from "$lib/breakpoint";
-  import { Holding } from "$lib/holding.svelte";
-  import { pickedBy, type Picked } from "$lib/marking.svelte";
-  import { modality } from "$lib/modality.svelte";
-  import { pickable, unselecting } from "$lib/pick";
-  import { MANUAL, refusalFor, type ByHand } from "$lib/processing";
-  import { discard, manual } from "$lib/quick";
-  import { swiped } from "$lib/swiped.svelte";
-  import { Swiping } from "$lib/swiping.svelte";
-  import { triggerName } from "$lib/trigger";
+  import { width } from "$lib/frame/breakpoint";
+  import { Holding } from "$lib/input/holding.svelte";
+  import { pickedBy, type Picked } from "$lib/batch/marking.svelte";
+  import { modality } from "$lib/input/modality.svelte";
+  import { pickable, unselecting } from "$lib/input/pick";
+  import { MANUAL, refusalFor, type ByHand } from "$lib/routing/processing";
+  import { discard, manual } from "$lib/routing/quick";
+  import { swiped } from "$lib/input/swiped.svelte";
+  import { Swiping } from "$lib/input/swiping.svelte";
+  import { triggerName } from "$lib/templates/trigger";
 
   /**
    * One line of the index: the stamp, the first words, the tags. On a phone it

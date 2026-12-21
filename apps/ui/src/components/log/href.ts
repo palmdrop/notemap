@@ -1,6 +1,6 @@
 import type { ActionKind, Order } from "@notemap/client";
 
-import { PARAM } from "$lib/order";
+import { PARAM } from "$lib/list/order";
 
 import { KIND_PARAM } from "./views";
 

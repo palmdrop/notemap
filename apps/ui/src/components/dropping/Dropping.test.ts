@@ -7,9 +7,9 @@ import {
 } from "@testing-library/svelte";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { notices } from "$lib/notices.svelte";
-import { receives, type Receiver } from "$lib/receiving.svelte";
-import type { Entry } from "$lib/walking";
+import { notices } from "$lib/status/notices.svelte";
+import { receives, type Receiver } from "$lib/capture/receiving.svelte";
+import type { Entry } from "$lib/capture/walking";
 
 import Dropping from "./Dropping.svelte";
 

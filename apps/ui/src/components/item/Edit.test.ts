@@ -11,8 +11,8 @@ import {
 
 import Capture from "$components/capture/Capture.svelte";
 import Dropping from "$components/dropping/Dropping.svelte";
-import { unsaved } from "$lib/leaving.svelte";
-import { notices } from "$lib/notices.svelte";
+import { unsaved } from "$lib/frame/leaving.svelte";
+import { notices } from "$lib/status/notices.svelte";
 import { client, heldBlobs, pool } from "$testing/pool";
 import Edit from "./Edit.fixture.svelte";
 

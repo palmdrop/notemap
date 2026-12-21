@@ -7,13 +7,18 @@
   import Spinner from "$components/primitives/marks/Spinner.svelte";
   import Sheet from "$components/primitives/sheets/Sheet.svelte";
   import { publish } from "$lib/command/stack.svelte";
-  import { left, offerOf, phaseOf, type Firing } from "$lib/firings.svelte";
-  import { slide } from "$lib/motion";
-  import type { Said } from "$lib/notices.svelte";
-  import { outgoing } from "$lib/outgoing";
-  import { NO_NOTICES } from "$lib/said";
-  import type { RefusedCapture } from "$lib/refused";
-  import { timeOf } from "$lib/stamp";
+  import {
+    left,
+    offerOf,
+    phaseOf,
+    type Firing,
+  } from "$lib/routing/firings.svelte";
+  import { slide } from "$lib/motion/motion";
+  import type { Said } from "$lib/status/notices.svelte";
+  import { outgoing } from "$lib/status/outgoing";
+  import { NO_NOTICES } from "$lib/status/said";
+  import type { RefusedCapture } from "$lib/capture/refused";
+  import { timeOf } from "$lib/time/stamp";
 
   import Entry from "./Entry.svelte";
   import Refused from "./Refused.svelte";

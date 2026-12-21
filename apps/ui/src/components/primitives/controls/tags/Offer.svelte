@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from "$components/primitives/icon/Icon.svelte";
   import Walked from "$components/primitives/composer/Walked.svelte";
-  import { triggerName } from "$lib/trigger";
+  import { triggerName } from "$lib/templates/trigger";
 
   import type { Row } from "./offer";
 

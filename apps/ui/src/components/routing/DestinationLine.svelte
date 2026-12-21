@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from "$components/primitives/icon/Icon.svelte";
   import { search } from "@notemap/text";
-  import type { Takeable } from "$lib/processing";
+  import type { Takeable } from "$lib/routing/processing";
 
   /**
    * Typing narrows the bands drawn under this line by name. An accelerator

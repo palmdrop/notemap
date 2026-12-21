@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { dayOf, timeOf } from "$lib/stamp";
+  import { dayOf, timeOf } from "$lib/time/stamp";
 
   /** `inline` keeps date and time on one line at every width: the index's. */
   let {

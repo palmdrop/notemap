@@ -5,10 +5,10 @@
   import Asks from "$components/primitives/rows/Asks.svelte";
   import LinkRow from "$components/primitives/rows/LinkRow.svelte";
   import DestinationLine from "$components/routing/DestinationLine.svelte";
-  import { nameOf } from "$lib/destinations";
-  import { kindIcon, templateIcon, whereOf } from "$lib/looks";
-  import { slide } from "$lib/motion";
-  import { DISCARD, HAND, MANUAL } from "$lib/processing";
+  import { nameOf } from "$lib/destinations/destinations";
+  import { kindIcon, templateIcon, whereOf } from "$lib/destinations/looks";
+  import { slide } from "$lib/motion/motion";
+  import { DISCARD, HAND, MANUAL } from "$lib/routing/processing";
 
   import type { Choosing } from "./choosing.svelte";
   import type { Decision } from "./decision.svelte";

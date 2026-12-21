@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { quick } from "$lib/quicking.svelte";
+  import { quick } from "$lib/routing/quicking.svelte";
 
   import Quick from "./Quick.svelte";
 

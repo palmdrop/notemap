@@ -5,7 +5,7 @@
   import Toggle from "$components/primitives/blocks/Toggle.svelte";
   import Sheet from "$components/primitives/sheets/Sheet.svelte";
   import { publish } from "$lib/command/stack.svelte";
-  import { log } from "$lib/log.svelte";
+  import { log } from "$lib/log/log.svelte";
 
   import { logHref } from "./href";
   import { toggled, viewsIn, VIEWS, type View } from "./views";

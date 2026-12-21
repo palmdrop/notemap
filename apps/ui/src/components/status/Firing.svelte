@@ -1,7 +1,12 @@
 <script lang="ts">
   import Spinner from "$components/primitives/marks/Spinner.svelte";
-  import { itemCount } from "$lib/batching";
-  import { left, offerOf, phaseOf, type Firing } from "$lib/firings.svelte";
+  import { itemCount } from "$lib/batch/batching";
+  import {
+    left,
+    offerOf,
+    phaseOf,
+    type Firing,
+  } from "$lib/routing/firings.svelte";
 
   /**
    * Routes in flight, on the line's left. One says which of its three steps it

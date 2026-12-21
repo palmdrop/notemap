@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { asked as sentTo, json, routeOf } from "@notemap/client/testing";
 
-import { firings } from "$lib/firings.svelte";
+import { firings } from "$lib/routing/firings.svelte";
 import { pool } from "$testing/pool";
 import Routing from "./Routing.svelte";
 

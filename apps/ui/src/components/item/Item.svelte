@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { quick } from "$lib/quicking.svelte";
+  import { quick } from "$lib/routing/quicking.svelte";
   import { untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import { saidBy, type ItemState } from "@notemap/client";
@@ -16,27 +16,27 @@
   import Pending from "$components/primitives/marks/Pending.svelte";
   import Skeleton from "$components/primitives/marks/Skeleton.svelte";
   import Prose from "$components/primitives/text/Prose.svelte";
-  import { client } from "$lib/client";
+  import { client } from "$lib/client/client";
   import { commandsFor, whileEditing } from "$lib/command/item";
   import { publish } from "$lib/command/stack.svelte";
-  import { firings } from "$lib/firings.svelte";
-  import { notices } from "$lib/notices.svelte";
-  import { cancelledKey, keyFor } from "$lib/routing";
-  import { pending } from "$lib/pending.svelte";
-  import { width } from "$lib/breakpoint";
-  import { editOnOpen } from "$lib/edit-on-open.svelte";
-  import { framed } from "$lib/framed.svelte";
-  import { doubled } from "$lib/pick";
-  import { reachable } from "$lib/reachable.svelte";
-  import { trail } from "$lib/trail.svelte";
-  import { recordsOf } from "$lib/records.svelte";
+  import { firings } from "$lib/routing/firings.svelte";
+  import { notices } from "$lib/status/notices.svelte";
+  import { cancelledKey, keyFor } from "$lib/routing/routing";
+  import { pending } from "$lib/client/pending.svelte";
+  import { width } from "$lib/frame/breakpoint";
+  import { editOnOpen } from "$lib/item/edit-on-open.svelte";
+  import { framed } from "$lib/frame/framed.svelte";
+  import { doubled } from "$lib/input/pick";
+  import { reachable } from "$lib/client/reachable.svelte";
+  import { trail } from "$lib/frame/trail.svelte";
+  import { recordsOf } from "$lib/routing/records.svelte";
   import {
     NO_ITEM_OFFLINE,
     NO_RECORDS_OFFLINE,
     NO_SUCH_ITEM,
     SAVED_AS_REVISION,
-  } from "$lib/said";
-  import { undrainedSince } from "$lib/undrained-since";
+  } from "$lib/status/said";
+  import { undrainedSince } from "$lib/client/undrained-since";
 
   import { itemHref } from "./href";
   import { walkOf } from "./walk.svelte";

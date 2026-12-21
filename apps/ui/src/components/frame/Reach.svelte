@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { timeOf } from "$lib/stamp";
+  import { timeOf } from "$lib/time/stamp";
 
   /**
    * Whether the pool answers, at the menu's foot, and who this is. Offline is

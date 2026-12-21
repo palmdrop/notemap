@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { notices } from "$lib/notices.svelte";
+import { notices } from "$lib/status/notices.svelte";
 import { viewport } from "$testing/dom";
 
 import Drawer from "./Drawer.svelte";

@@ -1,7 +1,7 @@
 import type { Item, ListState } from "@notemap/client";
 
 import { resolve } from "$app/paths";
-import { client } from "$lib/client";
+import { client } from "$lib/client/client";
 
 /**
  * Where an item stands in the list it is read in: the queue while it is work,

@@ -14,19 +14,19 @@ import { anItem, json, read, routeOf } from "@notemap/client/testing";
 import Queue from "$components/queue/Queue.svelte";
 import { asked, client, pool } from "$testing/pool";
 import { keyboard, viewport } from "$testing/dom";
-import { firings } from "$lib/firings.svelte";
-import { notices } from "$lib/notices.svelte";
-import { quick } from "$lib/quicking.svelte";
-import { editOnOpen } from "$lib/edit-on-open.svelte";
-import { framed } from "$lib/framed.svelte";
-import { arriving } from "$lib/arrival";
-import { remember } from "$lib/order";
+import { firings } from "$lib/routing/firings.svelte";
+import { notices } from "$lib/status/notices.svelte";
+import { quick } from "$lib/routing/quicking.svelte";
+import { editOnOpen } from "$lib/item/edit-on-open.svelte";
+import { framed } from "$lib/frame/framed.svelte";
+import { arriving } from "$lib/list/arrival";
+import { remember } from "$lib/list/order";
 import { address } from "$testing/address.svelte";
 import {
   NO_ITEM_OFFLINE,
   NO_RECORDS_OFFLINE,
   SAVED_AS_REVISION,
-} from "$lib/said";
+} from "$lib/status/said";
 import Item from "./Item.svelte";
 
 keyboard();
@@ -1063,7 +1063,7 @@ test("the bar says nothing of a notice about another item", async () => {
 });
 
 test("a route in its window is said on its record's line, with Cancel, and after the words", async () => {
-  const { firings } = await import("$lib/firings.svelte");
+  const { firings } = await import("$lib/routing/firings.svelte");
   pool(routed([{ ...RECORD, state: "pending" }]));
   firings.opened({
     record: "rec",
@@ -1084,7 +1084,7 @@ test("a route in its window is said on its record's line, with Cancel, and after
 });
 
 test("two routes in their windows whose records are not read yet are both said, each with Cancel", async () => {
-  const { firings } = await import("$lib/firings.svelte");
+  const { firings } = await import("$lib/routing/firings.svelte");
   pool(routed([]));
   const until = Date.now() + 20_000;
   firings.opened({ record: "r1", item: "routed", name: "Vault", until });

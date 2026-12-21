@@ -5,10 +5,10 @@
   import { page } from "$app/state";
 
   import Capture from "$components/capture/Capture.svelte";
-  import { client } from "$lib/client";
-  import { headed } from "$lib/heading.svelte";
-  import { session } from "$lib/session.svelte";
-  import { sayLanded } from "$lib/landed";
+  import { client } from "$lib/client/client";
+  import { headed } from "$lib/frame/heading.svelte";
+  import { session } from "$lib/client/session.svelte";
+  import { sayLanded } from "$lib/capture/landed";
   import { shareIntoDraft } from "$lib/sharing/into-draft";
 
   const queue = client.queue;

@@ -2,7 +2,7 @@
   import { untrack } from "svelte";
 
   import Header from "$components/frame/Header.svelte";
-  import { client } from "$lib/client";
+  import { client } from "$lib/client/client";
 
   import List from "./List.svelte";
   import { listing } from "./listing.svelte";

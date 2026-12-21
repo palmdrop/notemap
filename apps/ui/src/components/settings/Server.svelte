@@ -8,9 +8,9 @@
   import Box from "$components/primitives/blocks/Box.svelte";
   import Lead from "$components/primitives/text/Lead.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
-  import { client } from "$lib/client";
-  import { reachable } from "$lib/reachable.svelte";
-  import { since } from "$lib/stamp";
+  import { client } from "$lib/client/client";
+  import { reachable } from "$lib/client/reachable.svelte";
+  import { since } from "$lib/time/stamp";
 
   const address = $derived(
     import.meta.env.VITE_API_URL ??

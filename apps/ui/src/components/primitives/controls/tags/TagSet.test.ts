@@ -3,7 +3,7 @@ import { expect, test, vi } from "vitest";
 
 import TagSet from "./TagSet.svelte";
 import { viewport } from "$testing/dom";
-import type { Ask } from "$lib/asked";
+import type { Ask } from "$lib/templates/asked";
 
 function tagSet(
   props: Partial<{

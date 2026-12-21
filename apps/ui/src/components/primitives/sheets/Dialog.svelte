@@ -1,7 +1,7 @@
 <script lang="ts" generics="T">
   import type { Snippet } from "svelte";
 
-  import { fade, rise } from "$lib/motion";
+  import { fade, rise } from "$lib/motion/motion";
 
   /**
    * What needs an answer before anything else: losing changes, a delete that

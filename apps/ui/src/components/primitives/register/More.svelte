@@ -4,7 +4,7 @@
   import Box from "$components/primitives/blocks/Box.svelte";
   import Skeleton from "$components/primitives/marks/Skeleton.svelte";
   import Foot from "$components/primitives/register/Foot.svelte";
-  import { NO_MORE_OFFLINE } from "$lib/said";
+  import { NO_MORE_OFFLINE } from "$lib/status/said";
 
   let {
     loading,

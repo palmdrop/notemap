@@ -1,6 +1,6 @@
 import type { CandidateEntry } from "@notemap/client";
 
-import type { Ask, Supplied } from "$lib/asked";
+import type { Ask, Supplied } from "$lib/templates/asked";
 
 /**
  * A trigger tag taken, and the values it is being given before it lands.

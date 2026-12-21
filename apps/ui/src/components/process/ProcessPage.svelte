@@ -4,8 +4,8 @@
   import Process from "$components/process/Process.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
   import Prose from "$components/primitives/text/Prose.svelte";
-  import { client } from "$lib/client";
-  import { NO_ITEM_OFFLINE, NO_SUCH_ITEM } from "$lib/said";
+  import { client } from "$lib/client/client";
+  import { NO_ITEM_OFFLINE, NO_SUCH_ITEM } from "$lib/status/said";
 
   /** One item being processed, read the way its own surface reads it. */
   let { id }: { id: string } = $props();

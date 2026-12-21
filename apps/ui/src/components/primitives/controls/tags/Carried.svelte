@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from "$components/primitives/icon/Icon.svelte";
-  import { bringAlongRow, unfold } from "$lib/motion";
-  import { triggerName } from "$lib/trigger";
+  import { bringAlongRow, unfold } from "$lib/motion/motion";
+  import { triggerName } from "$lib/templates/trigger";
 
   let {
     name,

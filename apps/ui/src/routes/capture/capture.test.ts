@@ -7,7 +7,7 @@ import { json } from "@notemap/client/testing";
 
 import { pool } from "$testing/pool";
 import { holding, posted } from "$testing/shares";
-import { clearDraft, readDraft } from "$lib/draft";
+import { clearDraft, readDraft } from "$lib/capture/draft";
 import { holdShare, type Holding } from "$lib/sharing/held";
 import CapturePage from "./+page.svelte";
 

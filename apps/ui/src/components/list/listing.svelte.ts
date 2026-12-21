@@ -12,27 +12,32 @@ import {
   type Order,
 } from "@notemap/client";
 
-import { anchored } from "$lib/anchored.svelte";
-import { cameBack } from "$lib/arrival";
-import { batched } from "$lib/batched.svelte";
-import { client } from "$lib/client";
+import { anchored } from "$lib/motion/anchored.svelte";
+import { cameBack } from "$lib/list/arrival";
+import { batched } from "$lib/batch/batched.svelte";
+import { client } from "$lib/client/client";
 import type { Command } from "$lib/command/command";
 import { commandsFor, whileEditing } from "$lib/command/item";
 import { listCommands, markCommands } from "$lib/command/list";
 import { publish } from "$lib/command/stack.svelte";
-import { byDay, dayAtFor } from "$lib/days";
-import { filtering } from "$lib/filtering.svelte";
-import { holding } from "$lib/held";
-import { leave } from "$lib/leaving.svelte";
-import { Marking, PLAINLY, picked, type Picked } from "$lib/marking.svelte";
-import { moving } from "$lib/moving.svelte";
-import { observed } from "$lib/observed.svelte";
-import { readPast } from "$lib/paging";
-import { quick } from "$lib/quicking.svelte";
-import { reachable } from "$lib/reachable.svelte";
-import { refusalIn } from "$lib/refusal";
-import { shownFirst } from "$lib/shown.svelte";
-import { remember, viewFor, withView, type View } from "$lib/view";
+import { byDay, dayAtFor } from "$lib/time/days";
+import { filtering } from "$lib/list/filtering.svelte";
+import { holding } from "$lib/list/held";
+import { leave } from "$lib/frame/leaving.svelte";
+import {
+  Marking,
+  PLAINLY,
+  picked,
+  type Picked,
+} from "$lib/batch/marking.svelte";
+import { moving } from "$lib/motion/moving.svelte";
+import { observed } from "$lib/client/observed.svelte";
+import { readPast } from "$lib/list/paging";
+import { quick } from "$lib/routing/quicking.svelte";
+import { reachable } from "$lib/client/reachable.svelte";
+import { refusalIn } from "$lib/list/refusal";
+import { shownFirst } from "$lib/motion/shown.svelte";
+import { remember, viewFor, withView, type View } from "$lib/list/view";
 
 import { searching } from "$components/frame/searching.svelte";
 import { itemHref } from "$components/item/href";

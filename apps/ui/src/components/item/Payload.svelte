@@ -5,7 +5,7 @@
   import Figure from "$components/primitives/text/Figure.svelte";
   import Prose from "$components/primitives/text/Prose.svelte";
   import Unfurls from "$components/unfurl/Unfurls.svelte";
-  import { client } from "$lib/client";
+  import { client } from "$lib/client/client";
 
   import AttachedLines from "./AttachedLines.svelte";
   import AttachedPictures from "./AttachedPictures.svelte";
