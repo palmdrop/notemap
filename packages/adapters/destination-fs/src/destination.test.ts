@@ -270,8 +270,10 @@ describe("a note somebody else writes while a delivery is under way", () => {
       ]),
     );
 
-    expect(outcome).toMatchObject({ kind: "unreachable" });
-    expect(await readFile(note, "utf8")).toBe("## Notes\n\nMINE\n");
+    expect(outcome).toMatchObject({ kind: "delivered" });
+    expect(await readFile(note, "utf8")).toBe(
+      "## Notes\n\nMINE\n\na thought\n",
+    );
   });
 });
 

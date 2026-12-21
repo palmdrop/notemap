@@ -132,30 +132,20 @@ export function appending(fixture: FolderFixture): void {
         assets,
       });
 
-    it("is not overwritten: the attempt is retried, and the next lands on what they wrote", async () => {
+    it("is not overwritten: the note is read again, and lands on what they wrote", async () => {
       const folder = await open();
       await folder.write("daily.md", "## Notes\n\nmine\n");
 
-      const outcome = await folder.deliver(
-        appended([
-          meanwhile(() =>
-            folder.write("daily.md", "## Notes\n\nmine, edited\n"),
-          ),
-        ]),
+      const photo = meanwhile(() =>
+        folder.write("daily.md", "## Notes\n\nmine, edited\n"),
       );
+      const outcome = await folder.deliver(appended([photo]));
 
-      expect(outcome).toEqual({
-        kind: "unreachable",
-        detail: "daily.md changed after it was read",
-      });
-      expect(await folder.read("daily.md")).toBe("## Notes\n\nmine, edited\n");
-
-      expect(await folder.deliver(appended())).toMatchObject({
-        kind: "delivered",
-      });
+      expect(outcome).toMatchObject({ kind: "delivered", pointer: "daily.md" });
       expect(await folder.read("daily.md")).toBe(
         "## Notes\n\nmine, edited\n\na thought\n",
       );
+      expect(photo.opens()).toBe(1);
     });
 
     it("is not overwritten where it appeared after the delivery found none", async () => {
@@ -165,11 +155,9 @@ export function appending(fixture: FolderFixture): void {
         appended([meanwhile(() => folder.write("daily.md", "theirs\n"))]),
       );
 
-      expect(outcome).toEqual({
-        kind: "unreachable",
-        detail: "daily.md appeared after it was read",
-      });
-      expect(await folder.read("daily.md")).toBe("theirs\n");
+      expect(outcome).toMatchObject({ kind: "delivered", pointer: "daily.md" });
+      expect(await folder.read("daily.md")).toMatch(/^theirs\n/);
+      expect(await folder.read("daily.md")).toContain("a thought\n");
     });
   });
 

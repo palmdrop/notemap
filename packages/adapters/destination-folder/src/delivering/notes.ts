@@ -76,6 +76,14 @@ export async function createOrAppendToNote<Path extends Located, Version>(
     : append(through, under(place.directory, place.filename), place.heading);
 }
 
+/** How many times an append reads a note again after losing it to somebody else's write. */
+export const TRIES = 4;
+
+/**
+ * A note somebody else wrote between the read and the write is read again in
+ * the same attempt: a note open in a sync client is written often, and the
+ * runner's backoff would spend its attempts on that.
+ */
 async function append<Path extends Located, Version>(
   through: Through<Path, Version>,
   target: string,
@@ -83,28 +91,40 @@ async function append<Path extends Located, Version>(
 ): Promise<Landed> {
   const { medium, signal } = through;
   const note = await locateNote(through, target);
-  const there = await noteAt(through, note);
   await requireFolder(through, note);
 
   const rendered = render(through, note);
-  const existing = there ? await medium.read(note, signal) : undefined;
+  let placed = false;
 
-  if (existing === undefined) {
-    const file = fresh(rendered, heading);
-    await placeAssets(through, note);
-    if ((await medium.create(note, file, signal)) === "taken") {
-      throw new Unreachable(`${note.relative} appeared after it was read`);
+  for (let tried = 1; tried <= TRIES; tried += 1) {
+    const there = await noteAt(through, note);
+    const existing = there ? await medium.read(note, signal) : undefined;
+
+    if (!placed) await placeAssets(through, note);
+    placed = true;
+
+    if (existing === undefined) {
+      const file = fresh(rendered, heading);
+      if ((await medium.create(note, file, signal)) === "written") {
+        return { pointer: note.relative, written: file, ...said(rendered) };
+      }
+      continue;
     }
-    return { pointer: note.relative, written: file, ...said(rendered) };
+
+    const { file, inserted } = insertUnder(
+      existing.text,
+      rendered.body,
+      heading,
+    );
+    const replaced = await medium.replace(note, file, existing.version, signal);
+    if (replaced === "written") {
+      return { pointer: note.relative, written: inserted, ...said(rendered) };
+    }
   }
 
-  const { file, inserted } = insertUnder(existing.text, rendered.body, heading);
-  await placeAssets(through, note);
-  const replaced = await medium.replace(note, file, existing.version, signal);
-  if (replaced === "changed") {
-    throw new Unreachable(`${note.relative} changed after it was read`);
-  }
-  return { pointer: note.relative, written: inserted, ...said(rendered) };
+  throw new Unreachable(
+    `${note.relative} was written by somebody else during each of ${String(TRIES)} tries`,
+  );
 }
 
 /**
@@ -160,6 +180,7 @@ export async function previewNote<Path extends Located, Version>(
     case CREATE: {
       const note = await locateNote(through, createTargetOf(delivery));
       await refuseTaken(through, note);
+      await requireFolder(through, note);
       const rendered = render(through, note);
       return { text: whole(rendered), ...said(rendered) };
     }
@@ -198,6 +219,7 @@ async function previewCreateOrAppend<Path extends Located, Version>(
     through,
     under(place.directory, deriveFilename(through.delivery)),
   );
+  await requireFolder(through, note);
   const rendered = render(through, note);
   return { text: fresh(rendered, place.heading), ...said(rendered) };
 }
@@ -209,6 +231,7 @@ async function previewAppend<Path extends Located, Version>(
 ): Promise<{ text: string; dropped?: string }> {
   const note = await locateNote(through, target);
   const there = await noteAt(through, note);
+  await requireFolder(through, note);
   const rendered = render(through, note);
   const existing = there
     ? await through.medium.read(note, through.signal)

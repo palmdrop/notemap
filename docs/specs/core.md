@@ -1006,15 +1006,19 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   which is what a daily note whose sections appear as things are filed into them needs.
 - **A folder of notes delivers alike, whatever reaches it.** The two file kinds differ in their
   medium and nowhere else:
-  - A note somebody else writes between a delivery's read and its write is never written over. The
-    attempt is `unreachable`, and the retry reads what they wrote.
+  - A note somebody else writes between a delivery's read and its write is never written over. It
+    is read again and the fragment lands on what they wrote, in the same attempt, up to four times;
+    after the fourth the attempt is `unreachable`, for the runner to retry.
   - A name derived from the item that is taken between the read and the write is walked past, to
     the next name, in the same attempt.
-  - A create whose name is taken is refused before any asset is written, and its preview is
-    refused for the same reason.
+  - A create whose name is already taken is refused before any asset is written. One taken between
+    the look and the write is refused too, with its assets left beside it, never overwritten.
+  - A preview is refused wherever the delivery would be refused before writing: a create whose name
+    is taken, a folder `require` asks for that is not there, something other than a note in its
+    place.
   - A retry that finds its own earlier note under a derived name writes nothing, assets included.
   - A folder, or anything else that is not a note, where the note should be is refused before
-    anything is written.
+    anything is written; so is anything but a folder where attachments placed alone should go.
 - **A capability's accepted payload types may be a wildcard**, for a destination whose fallback
   genuinely handles anything. It is a promise rather than a shrug: claiming it trades away the
   refusal core would otherwise make up front, so what would have been an immediate

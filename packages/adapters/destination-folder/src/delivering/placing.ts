@@ -38,6 +38,9 @@ export async function composePlacing<Path extends Located, Version>(
 
   const folder = await medium.locate(args.directory);
   const found = await medium.look(folder, signal);
+  if (found !== undefined && found.kind !== "folder") {
+    throw new Refused(`${folder.relative} is not a folder`);
+  }
 
   // A folder that is not there holds nothing, and asking after each name in it would be a request apiece.
   const placed = await placements(

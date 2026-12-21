@@ -194,6 +194,21 @@ export function placingAlone(fixture: FolderFixture): void {
       expect(await folder.files()).toEqual([]);
     });
 
+    it("is rejected where a file stands in the folder's place", async () => {
+      const folder = await open();
+      await folder.write("library", "a note\n");
+
+      const outcome = await folder.deliver(
+        placing("library", [attachment("000", "paper.pdf", "PDF")]),
+      );
+
+      expect(outcome).toEqual({
+        kind: "rejected",
+        detail: "library is not a folder",
+      });
+      expect(await folder.files()).toEqual(["library"]);
+    });
+
     it("places into a folder it requires that is there", async () => {
       const folder = await open();
       await folder.makeFolder("library");

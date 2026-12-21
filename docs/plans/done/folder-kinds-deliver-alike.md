@@ -1,9 +1,9 @@
 # Folder kinds deliver alike
 
 **Date**: 2026-12-17
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/core.md`
-**Closed**:
+**Closed**: 2026-12-21
 
 ---
 
@@ -13,10 +13,10 @@
 > `@notemap/destination-folder`, over a port each kind implements. Each kind's own code is its
 > medium only, and the contract suite states every delivery rule once, for both.
 
-Follows [adapters-share-their-plumbing](done/adapters-share-their-plumbing.md), which took its
+Follows [adapters-share-their-plumbing](adapters-share-their-plumbing.md), which took its
 fallback: the two kinds share their decisions, but each runs its own delivery
-([review](../reviews/done/adapters-share-their-plumbing-2026-12-17.md) #1). This plan comes before
-[client-split](client-split.md).
+([review](../../reviews/done/adapters-share-their-plumbing-2026-12-17.md) #1). This plan comes before
+[client-split](../client-split.md).
 
 ---
 
@@ -36,7 +36,7 @@ using the app sees at most a different outcome on a rare race.
 
 | Case | Both kinds now | Was |
 | --- | --- | --- |
-| A note written by somebody else between the read and the write | The attempt fails `unreachable`, and the runner retries it after its backoff | fs; webdav retried four times within the attempt |
+| A note written by somebody else between the read and the write | Read again and written again, four times within the attempt, then `unreachable` for the runner | webdav; fs failed the attempt |
 | A derived name taken between the read and the write | The walk moves on to the next name in the same attempt | webdav; fs failed the attempt |
 | A create whose name is taken | Refused before any asset is written | fs; webdav wrote the assets first |
 | Preview of a create whose name is taken | Refused, as the delivery would be | fs; webdav's preview showed the note |
@@ -44,6 +44,10 @@ using the app sees at most a different outcome on a rare race.
 | A folder where the note should be | Looked for before anything is written | fs; webdav looked once a write had failed |
 
 The cost is one extra existence check per WebDAV create, append and preview.
+
+The first row was first taken the other way, fs's, and reversed at
+[review](../../reviews/done/folder-kinds-deliver-alike-2026-12-17.md) #1: the runner's five attempts
+and their backoff would be spent on a note a sync client keeps saving.
 
 ---
 
@@ -90,10 +94,10 @@ Depends on Phase 1.
 
 - [x] `docs/specs/core.md`, where it describes create and append, states the rules in the table
       as the behaviour of a folder of notes, whatever it is reached by
-- [x] [audit-2026-12](audit-2026-12.md): Phase 6's first item notes this plan
+- [x] [audit-2026-12](../audit-2026-12.md): Phase 6's first item notes this plan
 - [x] Record lines removed: `git diff --shortstat main...HEAD`, split into source and tests
       _(from where this branch left PR 167: source +890 −1,367, tests +600 −314)_
-- [ ] Open the PR, review it into `docs/reviews/`, resolve the review
+- [x] Open the PR, review it into `docs/reviews/`, resolve the review
 
 ---
 
@@ -201,12 +205,13 @@ The order every note follows, which is what makes the table hold:
 5. The assets, each `create`d beside the note; `taken` is the asset already there. Once per
    delivery, whatever a walk does after.
 6. The note: `create`, or `replace` against what step 4 read. Lost to somebody else: a walk takes
-   the next name from step 1; anything else fails `unreachable`, "… changed after it was read" or
-   "… appeared after it was read".
+   the next name from step 1; an append goes back to step 2, four times in all, and then fails
+   `unreachable`, "… was written by somebody else during each of 4 tries" _(at review #1; it
+   first failed on the first loss)_.
 
 A walk step whose note `besideTaken` calls `ours` writes nothing and answers what is there.
 
-Preview runs steps 1, 2 and 4. A create-or-append with a derived name does not walk: the note is
+Preview runs steps 1 to 4 _(step 3 added at review #3)_. A create-or-append with a derived name does not walk: the note is
 new under whichever name, and renders the same for all of them.
 
 Placing assets alone runs over the same medium: `locate` the folder, `look` at it (a folder not
@@ -234,9 +239,8 @@ deletes the field.
 - **Whether appending under a heading fits "replace if unchanged".** Both kinds read, splice and
   write back today, so it should. If one medium cannot promise the version check, the port
   names that, and the sequence treats a write it cannot check as unchanged.
-- **Whether the runner's backoff is too slow for a busy WebDAV folder.** A sync client writing
-  the note often would now delay a delivery by the backoff rather than by milliseconds. If
-  staging or use shows that, the fix is a short in-attempt retry in the sequence, for both kinds.
+- **Whether the runner's backoff is too slow for a busy WebDAV folder.** _Settled at review #1:
+  it is, on paper, so the sequence retries an append within the attempt, for both kinds._
 
 ---
 

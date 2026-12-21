@@ -71,7 +71,8 @@ read or written. A file still there may have been emptied or rewritten since.
 - **Nothing is overwritten.** A note whose name is taken is refused before any asset is written,
   and so is its preview, which costs one `PROPFIND` first. The create itself is `PUT` with
   `If-None-Match: *`, the request that means *only if it is not there*, so a name taken after the
-  `PROPFIND` is refused rather than replaced, and two creates racing leave one note and one refusal. That is this kind's promise and not `create`'s: the capability says a new thing rather
+  `PROPFIND` is refused rather than replaced, and two creates racing leave one note and one
+  refusal. That is this kind's promise and not `create`'s: the capability says a new thing rather
   than an addition to one, and a kind whose protocol offers no conditional create cannot promise
   more.
 - **An asset placed alone is named on the filesystem kind's terms**: the uploaded name, then
@@ -82,13 +83,14 @@ read or written. A file still there may have been emptied or rewritten since.
   write is the same conditional `PUT`, so a file landing between the walk and the write is never
   written over; that attempt is unreachable and retried, and the retry walks past it.
 - **No append loses a concurrent write.** The note is read, its `ETag` kept, and written back with
-  `If-Match`. A `412` means somebody wrote in between, so the attempt is unreachable and the retry
-  reads what they wrote, rather than a routing decision being thrown away over somebody else
-  typing. A note served with no `ETag` — or a weak one, which no conditional write can match
+  `If-Match`. A `412` means somebody wrote in between, so it is read again and tried again, four
+  times, and then reported as unreachable rather than a routing decision being thrown away over
+  somebody else typing. A note served with no `ETag` — or a weak one, which no conditional write can match
   however quiet the vault is — is reported rather than written over blind.
 - **The root is never created.** Collections below it are made with `MKCOL` a level at a time, each
-  once per delivery, since a `PUT` will not make its own parent; the root itself is not among them, because a vault that is
-  not there is an account somebody has not set up rather than a folder to conjure.
+  once per delivery, since a `PUT` will not make its own parent; the root itself is not among them,
+  because a vault that is not there is an account somebody has not set up rather than a folder to
+  conjure.
 - **An asset is never buffered.** The opener's stream is handed to `fetch` as it is, so an hour of
   audio goes chunked and is never gathered up to be measured first.
 
@@ -102,7 +104,7 @@ The distinction decides whether a delivery is retried, so it is not about severi
 | An account that is not declared, or a secret that will not read | `unreachable` | The settings are fine; a config edit fixes it |
 | `401` or `403` | `unreachable` | A password that has just been rotated is the ordinary case |
 | A `3xx` | `unreachable` | The credential is not carried to it, and a redirect may be temporary |
-| An appended note changed, or appeared, after it was read | `unreachable` | Contention, and the runner's business |
+| An appended note was written by somebody else during each of four tries | `unreachable` | Contention, and the runner's business |
 | The note was served no `ETag`, or a weak one | `unreachable` | Something in front of the server is rewriting them |
 | Something above the target is not there | `unreachable` | The vault is not set up yet |
 | The target escapes the root | `rejected` | No later attempt makes it legal |

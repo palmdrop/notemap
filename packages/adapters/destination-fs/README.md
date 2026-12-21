@@ -100,7 +100,7 @@ The distinction decides whether a delivery is retried, so it is not about severi
 | The target escapes the root | `rejected` | No later attempt makes it legal |
 | The file is already there | `rejected` | It will be there next time too |
 | A folder is where the file would go | `rejected` | Likewise, and looked for before anything is written |
-| An appended note changed, or appeared, after it was read | `unreachable` | The next attempt reads it again |
+| An appended note was written by somebody else during each of four tries | `unreachable` | The next attempt reads it again |
 | The target is not the shape the capability declared | `rejected` | Likewise |
 | A renderer threw | `rejected` | It will throw identically |
 
@@ -116,9 +116,10 @@ section, so a `#` inside a fenced code block is not a heading, and the fragment 
 original text rather than written back from the parse.
 
 **A note that changed after it was read is not replaced.** The write compares the file's
-modification time and size with what they were at the read, and where either differs the delivery
-is `unreachable` and retried against the note as it now is. A note that appeared after an append
-found none is treated the same way. What gets past: an edit landing between that check and the
+modification time and size with what they were at the read, and where either differs the note is
+read again and the fragment inserted into it as it now is, up to four times, after which the
+delivery is `unreachable` and retried. A note that appeared after an append found none is treated
+the same way. What gets past: an edit landing between that check and the
 rename, an edit that keeps the size on a filesystem whose timestamps are too coarse to tell, and an
 editor's unsaved buffer, which overwrites whatever landed when it is next saved. Route into a file
 you are editing and you may still lose the fragment that way.

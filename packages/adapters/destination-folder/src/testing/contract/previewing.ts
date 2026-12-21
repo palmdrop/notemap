@@ -87,6 +87,32 @@ export function previewing(fixture: FolderFixture): void {
       ).rejects.toThrow(new Rejected("inbox/a.md is already there"));
     });
 
+    it("refuses where the folder it requires is not there, as a delivery would", async () => {
+      const folder = await open();
+
+      for (const each of [
+        delivery({
+          arguments: {
+            directory: "inbox",
+            filename: "a.md",
+            folder: "require",
+          },
+        }),
+        delivery({
+          capability: "append",
+          arguments: { path: "inbox/a.md", folder: "require" },
+        }),
+        delivery({
+          capability: "create-or-append",
+          arguments: { path: "inbox/", folder: "require" },
+        }),
+      ]) {
+        await expect(folder.preview(each)).rejects.toThrow(
+          new Rejected("inbox/ is missing"),
+        );
+      }
+    });
+
     it("refuses a path out of the root, as a delivery would", async () => {
       const folder = await open();
 
