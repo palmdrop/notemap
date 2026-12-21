@@ -16,3 +16,34 @@ export function placeOf(
   );
   return after === -1 ? live.length : after;
 }
+
+/**
+ * The rows drawn with the selected row held where it stood: its own copy, when
+ * the list no longer holds it, and its place, when a list read by processed
+ * time moved it for a decision made on it. It waits there until the selection
+ * leaves it.
+ */
+export function holding(
+  live: readonly Item[],
+  held: {
+    readonly selected: string | undefined;
+    readonly kept: Item | undefined;
+    readonly stood: number | undefined;
+    readonly order: Order;
+    readonly by: Key;
+  },
+): readonly Item[] {
+  const { selected, kept, stood, order, by } = held;
+  if (selected === undefined || kept === undefined) return live;
+
+  const at = live.findIndex((row) => row.id === selected);
+  if (at !== -1) {
+    if (by !== "processed" || stood === undefined || stood === at) return live;
+    const others = live.filter((row) => row.id !== selected);
+    const place = Math.min(stood, others.length);
+    return [...others.slice(0, place), live[at]!, ...others.slice(place)];
+  }
+
+  const place = Math.min(stood ?? placeOf(live, kept, order, by), live.length);
+  return [...live.slice(0, place), kept, ...live.slice(place)];
+}

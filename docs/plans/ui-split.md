@@ -45,8 +45,9 @@ Depends on nothing.
       before the code. Where the two differ in a detail nobody would miss, one side wins and the
       logic is shared. Where the difference is something a person would notice, each surface keeps
       its own
-- [ ] Extract it, as a module under `lib/` or a component, whichever the map shows. Each surface
-      keeps what is its own
+- [x] _(2026-12-21)_ Extract it, as a module under `lib/` or a component, whichever the map shows. Each surface
+      keeps what is its own _(`components/list/`: `listing.svelte.ts` and `List.svelte`, beside
+      `itemHref` and the search line they reach; the hold itself is `holding` in `lib/held.ts`)_
 - [ ] `Queue.test.ts` is table-driven where cases differ only by input. Tests of the shared part
       move beside it, run once rather than per surface
 - [ ] Verify: `pnpm check`

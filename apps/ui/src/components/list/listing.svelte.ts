@@ -1,0 +1,394 @@
+import { onMount, tick, untrack } from "svelte";
+
+import { replaceState } from "$app/navigation";
+import { page } from "$app/state";
+
+import {
+  filterSize,
+  PAGE,
+  type Item,
+  type Key,
+  type ListState,
+  type Order,
+} from "@notemap/client";
+
+import { anchored } from "$lib/anchored.svelte";
+import { cameBack } from "$lib/arrival";
+import { batched } from "$lib/batched.svelte";
+import { client } from "$lib/client";
+import type { Command } from "$lib/command/command";
+import { commandsFor, whileEditing } from "$lib/command/item";
+import { listCommands, markCommands } from "$lib/command/list";
+import { publish } from "$lib/command/stack.svelte";
+import { byDay, dayAtFor } from "$lib/days";
+import { filtering } from "$lib/filtering.svelte";
+import { holding } from "$lib/held";
+import { leave } from "$lib/leaving.svelte";
+import { Marking, PLAINLY, picked, type Picked } from "$lib/marking.svelte";
+import { moving } from "$lib/moving.svelte";
+import { observed } from "$lib/observed.svelte";
+import { readPast } from "$lib/paging";
+import { quick } from "$lib/quicking.svelte";
+import { reachable } from "$lib/reachable.svelte";
+import { refusalIn } from "$lib/refusal";
+import { shownFirst } from "$lib/shown.svelte";
+import { remember, viewFor, withView, type View } from "$lib/view";
+
+import { searching } from "$components/frame/searching.svelte";
+import { itemHref } from "$components/item/href";
+
+type Watched<T> = {
+  subscribe(next: (value: T) => void): { unsubscribe(): void };
+};
+
+/** What a key reaches into on a drawn row. */
+export type DrawnRow = {
+  reveal(): void;
+  edit(): void;
+  tag(): void;
+  isEditing(): boolean;
+};
+
+export type Listing = ReturnType<typeof listing>;
+
+/**
+ * A queue or a feed as a list a person walks, selects in, and marks for a
+ * batch. The surface says which rows its list holds; the selected row is held
+ * where it stood until the selection leaves it. Called while a component is
+ * being set up, whose lifetime its effects share.
+ */
+export function listing(of: {
+  readonly surface: "queue" | "feed";
+  readonly list: Watched<ListState>;
+  readonly load: () => Promise<void>;
+  /** The rows the surface draws before the selected row is held in them. */
+  readonly live?: (items: readonly Item[]) => readonly Item[];
+  /** Selected on arrival, and brought into view once drawn. */
+  readonly arrived?: string;
+  /** The surface edits a sealed item by revising it. */
+  readonly revises?: boolean;
+  /** Walking up off the first row, or from nothing: whether the surface took the step. */
+  readonly ontop?: (from: string | undefined) => boolean;
+  /** `enter` with no row selected: whether the surface took it. */
+  readonly onenter?: () => boolean;
+  /** Nothing is selected any more. */
+  readonly ondeselect?: () => void;
+  /** Published after the selected row's own. */
+  readonly commands?: () => readonly Command[];
+}) {
+  const state = observed(of.list);
+  const list = $derived(state.current);
+  const pool = reachable();
+
+  let selected = $state<string | undefined>(undefined);
+
+  /** Where the selected row last stood, in the reading it stood in. */
+  let stood = $state<
+    { id: string; at: number; order: Order; by: Key } | undefined
+  >(undefined);
+
+  function stoodHere(): number | undefined {
+    const was = untrack(() => stood);
+    return was !== undefined &&
+      was.id === selected &&
+      was.order === list.order &&
+      was.by === list.by
+      ? was.at
+      : undefined;
+  }
+
+  /** The selected row's own copy, which outlives its place on the list. */
+  let kept = $state.raw<Item | undefined>(undefined);
+  $effect.pre(() => {
+    const id = selected;
+    if (id === undefined) {
+      kept = undefined;
+      return;
+    }
+    const watching = client.held(id).subscribe((item) => (kept = item));
+    return () => watching.unsubscribe();
+  });
+
+  const rows = $derived(
+    holding(of.live?.(list.items) ?? list.items, {
+      selected,
+      kept,
+      stood: stoodHere(),
+      order: list.order,
+      by: list.by,
+    }),
+  );
+
+  // A selected row the client no longer holds at all is gone for good. The
+  // selection moves to the row that took its place rather than leaving
+  // nothing selected and the next `j` at the top.
+  $effect(() => {
+    const id = selected;
+    const at = rows.findIndex((row) => row.id === id);
+    if (at !== -1) {
+      // Only the list's own place for it: one this surface chose for a held
+      // row would outlive a read that has not landed yet.
+      if (!list.items.some((row) => row.id === id)) return;
+      // A row moved by its own decision keeps the place it was selected at.
+      if (list.by === "processed" && stoodHere() !== undefined) return;
+      stood = { id: id!, at, order: list.order, by: list.by };
+      return;
+    }
+    if (id === undefined || rows.length === 0) return;
+    const place = stoodHere();
+    if (place === undefined) return;
+    selected = rows[Math.min(place, rows.length - 1)]?.id;
+  });
+
+  /** The rows marked for a batch, which any number may be. */
+  const marking = new Marking();
+  const batch = batched(marking, () => rows);
+
+  // A marked row the list no longer draws is no longer one a batch could reach.
+  $effect(() => {
+    const ids = rows.map((row) => row.id);
+    untrack(() => marking.keepOnly(ids));
+  });
+
+  /** Going back and forward moves through the views a filter was taken from. */
+  let view = $derived<View>(viewFor(page.url));
+
+  const reading = filtering(
+    of.surface,
+    () => ({ view, order: list.order }),
+    () => deselect(),
+  );
+
+  /** Each row as drawn, so a key can reach into the one that is selected. */
+  const drawn = $state<Record<string, DrawnRow | undefined>>({});
+  /** The index and the filter panel, as drawn. */
+  const index = $state<{ at?: { reveal(id: string): void } }>({});
+  const panel = $state<{ at?: { show(): Promise<void> } }>({});
+
+  const current = $derived(rows.find((row) => row.id === selected));
+  const dayAt = $derived(dayAtFor(list.by));
+  const headed = $derived(byDay(rows, dayAt));
+  const refused = $derived(refusalIn(list));
+
+  /**
+   * Whether there is more is what the pool's first page answers, so rows drawn
+   * from the cache while it is read are offered nothing past them.
+   */
+  const footed = $derived(
+    list.more && !(list.fromCache && list.loading && list.items.length > 0),
+  );
+
+  const moved = moving(
+    () => list.loading,
+    () => list.items.length,
+    () => !list.loading && !list.fromCache && list.failure === undefined,
+  );
+
+  // Come back to, the list stands as it was left; come to, it starts at the top.
+  const back = cameBack();
+  const shown = shownFirst(untrack(() => rows.length) > PAGE);
+  const motion = anchored(() => rows.map((row) => row.id), moved);
+
+  onMount(() => {
+    if (of.arrived !== undefined) selected = of.arrived;
+    void (async () => {
+      await reading.arrive(!back);
+      await shown.drawn;
+      reading.drawn(back && of.arrived === undefined);
+      if (of.arrived !== undefined) reveal(of.arrived);
+    })();
+  });
+
+  function deselect() {
+    selected = undefined;
+    stood = undefined;
+    of.ondeselect?.();
+  }
+
+  function select(id: string, how: Picked = PLAINLY) {
+    leave(() => {
+      const marked = picked(
+        marking,
+        rows.map((row) => row.id),
+        id,
+        how,
+        selected,
+      );
+      // Letting go of the last mark ends the mode with nothing selected,
+      // rather than leaving the row it ended on selected with its strip.
+      if (marked !== undefined && !marking.on) deselect();
+      else if (marked !== undefined) selected = marked;
+      else if (selected === id) deselect();
+      else selected = id;
+    });
+  }
+
+  function reveal(id: string) {
+    drawn[id]?.reveal();
+    index.at?.reveal(id);
+  }
+
+  /**
+   * Moves the selection one row along, and brings it into view. Past the last
+   * row held it reads the next page first.
+   */
+  async function walk(step: 1 | -1) {
+    if (rows.length === 0) return;
+    const from = selected;
+    if (step === -1 && of.ontop !== undefined) {
+      const top = from === undefined || rows[0]?.id === from;
+      if (top && of.ontop(from)) return;
+    }
+    const last = () => rows.at(-1)?.id === from;
+    if (step === 1 && from !== undefined && last() && pool.yes) {
+      await readPast(of.list, of.load, () => selected === from && last());
+      // Somebody moved on, or let go, while the page was read.
+      if (selected !== from) return;
+    }
+    const at = rows.findIndex((row) => row.id === selected);
+    const next =
+      at === -1
+        ? step === 1
+          ? 0
+          : rows.length - 1
+        : Math.min(Math.max(at + step, 0), rows.length - 1);
+    const row = rows[next];
+    if (row === undefined) return;
+    selected = row.id;
+    void tick().then(() => reveal(row.id));
+  }
+
+  /** Marks the selected row and the one a step along, so a held `shift` walks a range. */
+  async function extend(step: 1 | -1) {
+    if (selected !== undefined) marking.mark(selected);
+    await walk(step);
+    if (selected !== undefined) marking.mark(selected);
+  }
+
+  function process(id: string) {
+    quick.open(id);
+  }
+
+  function read(wanted: View) {
+    view = wanted;
+    remember(wanted);
+    replaceState(withView(page.url, wanted), {});
+  }
+
+  // Built once and read twice: the row draws these as buttons and a chord
+  // takes the same objects.
+  const commands = $derived(
+    current === undefined
+      ? []
+      : commandsFor(current, {
+          revises: of.revises,
+          address: itemHref(current.id),
+          offline: !pool.yes,
+          onprocess: () => process(current.id),
+          onedit: () => drawn[current.id]?.edit(),
+          tag: () => drawn[current.id]?.tag(),
+        }),
+  );
+
+  /** What a key reaches on the selected row: its tags alone while it is being edited. */
+  function reached(): readonly Command[] {
+    return current !== undefined && drawn[current.id]?.isEditing() === true
+      ? whileEditing(commands)
+      : commands;
+  }
+
+  publish(() => [
+    ...listCommands({
+      ondown: () => leave(() => void walk(1)),
+      onup: () => leave(() => void walk(-1)),
+      onselect: () => {
+        if (marking.on) {
+          if (current !== undefined) marking.toggle(current.id);
+        } else if (current !== undefined) {
+          if (drawn[current.id]?.isEditing() !== true) process(current.id);
+        } else if (of.onenter?.() !== true) void walk(1);
+      },
+      ondeselect: () =>
+        leave(() => (marking.on ? marking.clear() : deselect())),
+    }),
+    ...markCommands({
+      selected: current?.id,
+      marking,
+      onextend: (step) => leave(() => void extend(step)),
+      ontag: () => {
+        if (current !== undefined) drawn[current.id]?.tag();
+      },
+    }),
+    // Nothing one row is given is offered while many are marked.
+    ...(marking.on ? [] : reached()),
+    ...(of.commands?.() ?? []),
+    {
+      id: "filter",
+      label: "filter",
+      count: filterSize(reading.filter),
+      run: () => void panel.at?.show(),
+    },
+    {
+      id: "search",
+      label: "search",
+      field: { words: reading.words, onsearch: reading.search },
+      run: () => searching.focus(),
+    },
+    {
+      id: "view",
+      label: "view",
+      run: () => read(view === "timeline" ? "index" : "timeline"),
+    },
+  ]);
+
+  return {
+    get list(): ListState {
+      return list;
+    },
+    get rows(): readonly Item[] {
+      return rows;
+    },
+    get headed() {
+      return headed;
+    },
+    get dayAt() {
+      return dayAt;
+    },
+    get selected(): string | undefined {
+      return selected;
+    },
+    set selected(id: string | undefined) {
+      selected = id;
+    },
+    get current(): Item | undefined {
+      return current;
+    },
+    get view(): View {
+      return view;
+    },
+    get refused() {
+      return refused;
+    },
+    get footed(): boolean {
+      return footed;
+    },
+    get offline(): boolean {
+      return !pool.yes;
+    },
+    surface: of.surface,
+    marking,
+    batch,
+    reading,
+    shown,
+    motion,
+    drawn,
+    index,
+    panel,
+    select,
+    deselect,
+    reveal,
+    process,
+    read,
+    load: of.load,
+  };
+}
