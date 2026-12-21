@@ -47,7 +47,7 @@ Depends on nothing.
       its own
 - [x] _(2026-12-21)_ Extract it, as a module under `lib/` or a component, whichever the map shows. Each surface
       keeps what is its own _(`components/list/`: `listing.svelte.ts` and `List.svelte`, beside
-      `itemHref` and the search line they reach; the hold itself is `holding` in `lib/held.ts`)_
+      `itemHref` and the search line they reach; the hold itself is `heldIn` in `lib/list/held.ts`)_
 - [x] _(2026-12-21)_ `Queue.test.ts` is table-driven where cases differ only by input. Tests of the shared part
       move beside it, run once rather than per surface
       _(45 queue and 8 feed tests moved to `list/List.test.ts`, run on a fixture listing; 13 feed
@@ -70,7 +70,7 @@ Depends on nothing.
       tag's drawn name is `triggerName` in `lib/trigger.ts`, in place of four copies)_
 - [x] _(2026-12-21)_ A row reads its notice without walking the whole history: an index by item, kept by
       `notices`. A test that the right notice is drawn as notices arrive and leave
-      _(`notices.about(href)`, the history grouped by where each notice points)_
+      _(`notices.pointingAt(href)`, the history grouped by where each notice points)_
 - [x] _(2026-12-21)_ Verify: `pnpm check`
 - [x] _(2026-12-21)_ Commit
 
@@ -96,7 +96,7 @@ Depends on Phases 1 and 2, and on no other UI branch being open.
       paths in shell.md; the audit's open items that point at moved code)_
 - [x] _(2026-12-21)_ [audit-2026-12](audit-2026-12.md): Phase 6's last three items, Phase 7's `Row.svelte`
       item and Phase 8's `Queue.test.ts` item ticked, each linking this plan
-- [ ] Open the PR, review it into `docs/reviews/`, resolve the review
+- [x] _(2026-12-21)_ Open the PR, review it into `docs/reviews/`, resolve the review _([review](../reviews/done/ui-split-2026-12-21.md))_
 
 ---
 
@@ -148,20 +148,23 @@ line-for-line the same: about 250 lines of script and 150 of markup in each.
 - **The feed's own.** `revises` on the row's commands, and day headings by the key it is read by
   (`dayAtFor`).
 
-**Shape.** Two pieces, since the circularity rules out one: which rows are drawn depends on what is
-selected, and selecting depends on which rows are drawn.
+**Shape.** Two pieces. The circularity, which rows are drawn depending on what is selected and
+selecting on which rows are drawn, was first meant to be the surface's: a class it builds, from
+whose `selected` it derives its rows. What landed turns it round, so the listing holds both sides.
 
-- `lib/listing.svelte.ts`: a class each surface builds, given its store, its loader, and
-  `() => rows`. It holds `selected`, the marking and the batch, and gives `select`, `deselect`,
+- `components/list/listing.svelte.ts`: a factory each surface calls while it is set up, given its
+  store, its loader, and its `surface`, which also says whether a sealed row's edit revises it (the
+  feed's do). It holds `selected` and the held row's copy, derives `rows` through `heldIn`
+  (`lib/list/held.ts`), and holds the marking and the batch, filtering, `select`, `deselect`,
   `walk`, `extend`, `reveal`, the published commands and the `footed`/`moved`/`shown`/`motion`
-  state. The surface's hooks are `ontop`, `ondeselect`, `onenter` (when nothing is selected) and
-  extra commands. A surface derives `rows` from `listing.selected`, as `batched` already reads
-  `() => rows`.
-- `components/list/List.svelte`: the markup both draw, given the listing, the rows, the view, and
-  snippets for what a surface adds around it (`empty`, `after`) and on a row (`firings`).
+  state. The surface's hooks are `live` (the rows it draws before the selected one is held in
+  them: the queue's routes in their window), `ontop`, `ondeselect`, `onenter` (when nothing is
+  selected) and extra commands. It lives in `components/` since it reads `searching` and
+  `itemHref`, which `lib/` never imports.
+- `components/list/List.svelte`: the markup both draw, given the listing and snippets for what a
+  surface adds around it (`head`, `empty`, `after`) and on a row (`firings`).
 
-Each surface keeps its own row set and furniture: the queue at about 300 lines, the feed at about
-120.
+Each surface keeps its own furniture: the queue at about 290 lines, the feed at about 50.
 
 **Tests.** Of `Queue.test.ts`'s 137 tests, about 60 are walking, marking, batching, the held row
 and the views, which are the listing's: those move to `List.test.ts` and run once, and `Feed.test.ts`

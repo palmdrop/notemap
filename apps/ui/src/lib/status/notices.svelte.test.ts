@@ -289,11 +289,11 @@ test("what points at one place is read without the rest, oldest first, as notice
   notices.raise({ what: "Rejected by", href: "/items/a", alarm: true });
   notices.raise({ what: "copied", href: "/items/a", kept: false });
 
-  expect(notices.about("/items/a").map((one) => one.what)).toEqual([
+  expect(notices.pointingAt("/items/a").map((one) => one.what)).toEqual([
     "routed",
     "Rejected by",
   ]);
-  expect(notices.about("/items/c")).toEqual([]);
+  expect(notices.pointingAt("/items/c")).toEqual([]);
 
   // A failure taking a failure's place is read back once.
   notices.raise({
@@ -308,7 +308,7 @@ test("what points at one place is read without the rest, oldest first, as notice
     alarm: true,
     only: "a",
   });
-  expect(notices.about("/items/a").map((one) => one.what)).toEqual([
+  expect(notices.pointingAt("/items/a").map((one) => one.what)).toEqual([
     "routed",
     "Rejected by",
     "Rejected by",
@@ -316,6 +316,6 @@ test("what points at one place is read without the rest, oldest first, as notice
 
   vi.advanceTimersByTime(10_000);
   notices.clearHistory();
-  expect(notices.about("/items/a")).toEqual([]);
-  expect(notices.about("/items/b")).toEqual([]);
+  expect(notices.pointingAt("/items/a")).toEqual([]);
+  expect(notices.pointingAt("/items/b")).toEqual([]);
 });

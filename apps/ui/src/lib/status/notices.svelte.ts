@@ -184,7 +184,7 @@ export const notices = {
   },
 
   /** This session's notices that point here, oldest first, live or gone. */
-  about(href: string): readonly Notice[] {
+  pointingAt(href: string): readonly Notice[] {
     return pointing[href] ?? NONE;
   },
 

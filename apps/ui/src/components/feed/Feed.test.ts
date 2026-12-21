@@ -323,6 +323,27 @@ test("selects a row in place, with what the queue's row offers through the keys"
   );
 });
 
+test("offers a routed row's Edit, which makes a revision of it", async () => {
+  pool(
+    held(
+      anItem("sent", {
+        routing: {
+          records: 1,
+          pending: 0,
+          to: [{ kind: "user" }],
+          templates: [],
+        },
+      }),
+    ),
+  );
+
+  render(Feed);
+  await screen.findByText("sent");
+  await open();
+
+  expect(commandOf("edit")).toBeDefined();
+});
+
 test("reads a row's records only once it is opened", async () => {
   pool((request) => {
     if (routeOf(request) === "GET /v1/feed") {

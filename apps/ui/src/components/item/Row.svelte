@@ -113,7 +113,7 @@
   const turned = $derived(
     surface === "queue"
       ? notices
-          .about(itemHref(item.id))
+          .pointingAt(itemHref(item.id))
           .findLast(
             (one) =>
               one.alarm === true &&

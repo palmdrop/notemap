@@ -26,7 +26,7 @@
   import FormBar from "./form/FormBar.svelte";
   import Guard from "./form/Guard.svelte";
   import type { RoutingTemplateDraft } from "$lib/templates/template-draft";
-  import { TRIGGER_NAMESPACE } from "$lib/templates/trigger";
+  import { TRIGGER_NAMESPACE, triggerName } from "$lib/templates/trigger";
   import {
     effectiveOf,
     fieldsOf,
@@ -89,9 +89,7 @@
 
   // Where the form starts, not what it holds: nothing changes under a typist.
   let name = $state(untrack(() => editing?.name ?? ""));
-  let tag = $state(
-    untrack(() => editing?.triggerTag?.slice(TRIGGER_NAMESPACE.length) ?? ""),
-  );
+  let tag = $state(untrack(() => triggerName(editing?.triggerTag ?? "")));
   const from = untrack(() => editing ?? starting);
   let destination = $state(
     from?.destination ?? untrack(() => destinations[0]?.id ?? ""),

@@ -15,12 +15,12 @@ import {
   withWords,
   wordsIn,
   type FilterKind,
-} from "$lib/list/filter";
-import { cameBack } from "$lib/list/arrival";
+} from "./filter";
+import { cameBack } from "./arrival";
 import { leave } from "$lib/frame/leaving.svelte";
-import { keyFor, orderFor } from "$lib/list/order";
-import { keepPlace, restorePlace } from "$lib/list/scroll-mark";
-import type { View } from "$lib/list/view";
+import { keyFor, orderFor } from "./order";
+import { keepPlace, restorePlace } from "./scroll-mark";
+import type { View } from "./view";
 
 export type Filtering = {
   readonly filter: Filter;

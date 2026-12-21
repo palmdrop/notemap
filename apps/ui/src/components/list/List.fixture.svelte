@@ -12,19 +12,14 @@
     headed = false,
   }: { surface?: "queue" | "feed"; headed?: boolean } = $props();
 
-  const list = listing(
-    untrack(() => surface) === "queue"
-      ? {
-          surface: "queue",
+  const list = untrack(() =>
+    surface === "queue"
+      ? listing({
+          surface,
           list: client.queue,
           load: () => client.loadQueue(),
-        }
-      : {
-          surface: "feed",
-          list: client.feed,
-          load: () => client.loadFeed(),
-          revises: true,
-        },
+        })
+      : listing({ surface, list: client.feed, load: () => client.loadFeed() }),
   );
 </script>
 

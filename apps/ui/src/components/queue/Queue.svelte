@@ -24,7 +24,7 @@
   import { replaceState } from "$app/navigation";
   import { page } from "$app/state";
 
-  import type { Item } from "@notemap/client";
+  import type { Item, ListState } from "@notemap/client";
 
   import Capture from "$components/capture/Capture.svelte";
   import Drained from "$components/queue/Drained.svelte";
@@ -36,7 +36,6 @@
   import { placeOf } from "$lib/list/held";
   import { firings, phaseOf } from "$lib/routing/firings.svelte";
   import { leave } from "$lib/frame/leaving.svelte";
-  import { observed } from "$lib/client/observed.svelte";
 
   /** On the queue's address, once, on the way back from processing. */
   const SELECTED = "selected";
@@ -50,25 +49,12 @@
   /** Back from processing with a row still selected: the keys are its, not the field's. */
   const arrived = page.url.searchParams.get(SELECTED);
 
-  const listed = observed(client.queue);
-  const list = $derived(listed.current);
-
   /** Captures the pool refused, kept on this device: rows at the queue's end. */
   const outbox = client.outbox;
-  const kept = $derived(
+  const refused = $derived(
     $outbox.filter((held) => held.state === "refused").filter(isCapture),
   );
 
-  /**
-   * A route in its window keeps its row, by hand or by trigger tag, until the
-   * window closes and the row slides out. The pool has already taken the item
-   * off the queue, so the row is drawn from what this list last held of it,
-   * or, after a reload, from the item read again, and kept as the client's
-   * copy changes.
-   */
-  $effect(() => {
-    for (const row of list.items) seen.set(row.id, row);
-  });
   /** Items read for a window, once each; one whose read failed is asked again. */
   const asked: Record<string, true> = {};
   $effect(() => {
@@ -114,18 +100,6 @@
     ].join(" "),
   );
   const keptIds = $derived(windowed === "" ? [] : windowed.split(" "));
-  // An item no longer drawn here is forgotten: routed again later, from the
-  // feed or its own page, it was not this queue's work.
-  $effect(() => {
-    const keep = new Set([
-      ...list.items.map((row) => row.id),
-      ...keptIds,
-      ...(queue.selected === undefined ? [] : [queue.selected]),
-    ]);
-    untrack(() => {
-      for (const id of seen.keys()) if (!keep.has(id)) seen.delete(id);
-    });
-  });
   // Off the queue, a kept row is still the client's item: a tag put on it
   // in its window is drawn.
   $effect(() => {
@@ -140,18 +114,14 @@
       for (const one of watching) one.unsubscribe();
     };
   });
-  const inWindow = $derived(
-    keptIds
-      .filter((id) => !list.items.some((row) => row.id === id) && seen.has(id))
-      .map((id) => seen.get(id) as Item),
-  );
-
-  function withWindows(live: readonly Item[]): readonly Item[] {
-    let drawn = [...live];
-    for (const kept of inWindow) {
-      if (drawn.some((row) => row.id === kept.id)) continue;
-      const place = placeOf(drawn, kept, list.order);
-      drawn = [...drawn.slice(0, place), kept, ...drawn.slice(place)];
+  /** The live rows, with every row in its window the pool has taken off them. */
+  function withWindows({ items, order }: ListState): readonly Item[] {
+    let drawn = [...items];
+    for (const id of keptIds) {
+      const row = seen.get(id);
+      if (row === undefined || drawn.some((one) => one.id === id)) continue;
+      const place = placeOf(drawn, row, order);
+      drawn = [...drawn.slice(0, place), row, ...drawn.slice(place)];
     }
     return drawn;
   }
@@ -160,7 +130,7 @@
     surface: "queue",
     list: client.queue,
     load: () => client.loadQueue(),
-    live: (items) => withWindows(items),
+    live: withWindows,
     arrived: arrived ?? undefined,
     ontop: (from) => {
       if (from === undefined && !atCapture) return false;
@@ -181,6 +151,31 @@
             { id: "capture", label: "capture", run: () => capture?.commit() },
           ]
         : [],
+  });
+
+  const list = $derived(queue.list);
+
+  /**
+   * A route in its window keeps its row, by hand or by trigger tag, until the
+   * window closes and the row slides out. The pool has already taken the item
+   * off the queue, so the row is drawn from what this list last held of it,
+   * or, after a reload, from the item read again, and kept as the client's
+   * copy changes.
+   */
+  $effect(() => {
+    for (const row of list.items) seen.set(row.id, row);
+  });
+  // An item no longer drawn here is forgotten: routed again later, from the
+  // feed or its own page, it was not this queue's work.
+  $effect(() => {
+    const keep = new Set([
+      ...list.items.map((row) => row.id),
+      ...keptIds,
+      ...(queue.selected === undefined ? [] : [queue.selected]),
+    ]);
+    untrack(() => {
+      for (const id of seen.keys()) if (!keep.has(id)) seen.delete(id);
+    });
   });
 
   /** A held row is still drawn, so the queue is not empty until it is let go. */
@@ -267,7 +262,7 @@
 {/snippet}
 
 {#snippet refusedRows()}
-  {#each kept as held (held.id)}
+  {#each refused as held (held.id)}
     <RefusedRow {held} />
   {/each}
 {/snippet}
@@ -279,7 +274,7 @@
   shelves
   firings={(id) => firings.open.filter((firing) => firing.item === id)}
   head={hint}
-  kept={kept.length > 0 ? refusedRows : undefined}
+  after={refused.length > 0 ? refusedRows : undefined}
 />
 
 {#if drained}

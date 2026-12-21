@@ -11,14 +11,10 @@
   import { nameOf } from "$lib/destinations/destinations";
   import { NOTHING_CAPTURED, nothingMatches } from "$lib/status/said";
 
-  // Nothing leaves the whole feed, but a row whose filter tag is taken off
-  // leaves a filtered one, and is held where it stood until the selection
-  // leaves it, as a decision's row is on the queue.
   const feed = listing({
     surface: "feed",
     list: client.feed,
     load: () => client.loadFeed(),
-    revises: true,
   });
 
   const list = $derived(feed.list);

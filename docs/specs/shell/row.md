@@ -149,7 +149,9 @@ made on. **A route in its window keeps its row** too, by hand or by trigger tag,
 closes. `esc`, `j`/`k` or selecting another row lets a held row go, and **letting go is when it
 slides out**: the selection is already on the next row while it does, and no key can land on a row
 on its way out. So `D` `D` `D` does not walk the list — `D` `j` `D` `j` does — which is the price
-of being able to read what one just did.
+of being able to read what one just did. **A selected row whose own copy is gone**, one the client no longer holds at
+all, is not held: the selection moves to the row that now stands where it stood, or to the last row
+where it stood last, on the queue and the feed alike.
 
 **In the feed, a routed row says where it went, and no word repeats it.** The feed is the pool read
 completely, so routed and discarded items are in it. A routed row carries a line per record — the

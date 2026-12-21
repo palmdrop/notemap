@@ -3,7 +3,7 @@ import type { Component } from "svelte";
 import CandidateBrowser from "$components/routing/CandidateBrowser.svelte";
 import PathLine from "$components/routing/PathLine.svelte";
 import type { Said } from "$lib/routing/forecast";
-import type { Field } from "$lib/destinations/schema-form";
+import type { Field } from "./schema-form";
 
 /**
  * A control for one listable field, and the whole of it — the text the field

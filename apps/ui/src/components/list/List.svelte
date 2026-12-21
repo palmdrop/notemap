@@ -24,7 +24,7 @@
     shelves = false,
     firings,
     head,
-    kept,
+    after,
     empty,
   }: {
     listing: Listing;
@@ -33,8 +33,8 @@
     firings?: (id: string) => readonly Firing[];
     /** Said above the rows, in either view. */
     head?: Snippet;
-    /** Rows the surface keeps apart from its list, drawn after the refusal. */
-    kept?: Snippet;
+    /** Rows the surface keeps apart from its list. */
+    after?: Snippet;
     /** Said in the register in place of the rows, the index not drawn. */
     empty?: Snippet;
   } = $props();
@@ -138,8 +138,8 @@
     >
   {/if}
 
-  {#if kept !== undefined}
-    <Register>{@render kept()}</Register>
+  {#if after !== undefined}
+    <Register>{@render after()}</Register>
   {/if}
 
   {#if !listing.shown.ready}
@@ -196,7 +196,7 @@
       {/each}
     {/if}
 
-    {@render kept?.()}
+    {@render after?.()}
 
     {#if listing.footed && listing.shown.ready}
       <More

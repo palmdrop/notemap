@@ -22,7 +22,7 @@ import { listCommands, markCommands } from "$lib/command/list";
 import { publish } from "$lib/command/stack.svelte";
 import { byDay, dayAtFor } from "$lib/time/days";
 import { filtering } from "$lib/list/filtering.svelte";
-import { holding } from "$lib/list/held";
+import { heldIn } from "$lib/list/held";
 import { leave } from "$lib/frame/leaving.svelte";
 import {
   Marking,
@@ -67,11 +67,9 @@ export function listing(of: {
   readonly list: Watched<ListState>;
   readonly load: () => Promise<void>;
   /** The rows the surface draws before the selected row is held in them. */
-  readonly live?: (items: readonly Item[]) => readonly Item[];
+  readonly live?: (list: ListState) => readonly Item[];
   /** Selected on arrival, and brought into view once drawn. */
   readonly arrived?: string;
-  /** The surface edits a sealed item by revising it. */
-  readonly revises?: boolean;
   /** Walking up off the first row, or from nothing: whether the surface took the step. */
   readonly ontop?: (from: string | undefined) => boolean;
   /** `enter` with no row selected: whether the surface took it. */
@@ -103,21 +101,21 @@ export function listing(of: {
   }
 
   /** The selected row's own copy, which outlives its place on the list. */
-  let kept = $state.raw<Item | undefined>(undefined);
+  let copy = $state.raw<Item | undefined>(undefined);
   $effect.pre(() => {
     const id = selected;
     if (id === undefined) {
-      kept = undefined;
+      copy = undefined;
       return;
     }
-    const watching = client.held(id).subscribe((item) => (kept = item));
+    const watching = client.held(id).subscribe((item) => (copy = item));
     return () => watching.unsubscribe();
   });
 
   const rows = $derived(
-    holding(of.live?.(list.items) ?? list.items, {
+    heldIn(of.live?.(list) ?? list.items, {
       selected,
-      kept,
+      copy: copy?.id === selected ? copy : undefined,
       stood: stoodHere(),
       order: list.order,
       by: list.by,
@@ -280,13 +278,11 @@ export function listing(of: {
     replaceState(withView(page.url, wanted), {});
   }
 
-  // Built once and read twice: the row draws these as buttons and a chord
-  // takes the same objects.
   const commands = $derived(
     current === undefined
       ? []
       : commandsFor(current, {
-          revises: of.revises,
+          revises: of.surface === "feed",
           address: itemHref(current.id),
           offline: !pool.yes,
           onprocess: () => process(current.id),
@@ -361,9 +357,6 @@ export function listing(of: {
     },
     get selected(): string | undefined {
       return selected;
-    },
-    set selected(id: string | undefined) {
-      selected = id;
     },
     get current(): Item | undefined {
       return current;
