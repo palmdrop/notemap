@@ -13,8 +13,8 @@
 > concerns it mixes, `Queue.test.ts` is table-driven where cases differ only by input, and
 > `apps/ui/src/lib/` is grouped into folders. A person using the shell notices no difference.
 
-The last of three plans for Phase 6 of [audit-2026-12](audit-2026-12.md), after
-[client-split](client-split.md). It also takes Phase 7's `Row.svelte` item and Phase 8's
+The last of four plans for Phase 6 of [audit-2026-12](audit-2026-12.md), after
+[client-split](done/client-split.md). It also takes Phase 7's `Row.svelte` item and Phase 8's
 `Queue.test.ts` item, which the Queue/Feed change rewrites anyway.
 
 ---

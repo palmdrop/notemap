@@ -126,57 +126,30 @@ const itemsAsked = (sent: readonly Request[]) =>
     .map((request) => new URL(request.url).searchParams.getAll("id"));
 
 describe("what the pool did while nobody was asking", () => {
-  it("takes a row off the queue when the log says it was processed", async () => {
-    vi.useFakeTimers();
-    const { client } = clientOver(
-      pool(anAction("a1", "routed", "one"), anAction("a0", "captured")),
-    );
+  const processing = {
+    "the log says it was processed": "routed",
+    "a trigger tag fires, before anything has landed": "template-fired",
+    "a person's route is held for its window, on another device":
+      "delivery-held",
+  };
 
-    await client.enter("queue");
-    expect(ids(read(client.queue))).toEqual(["one", "two"]);
+  for (const [when, kind] of Object.entries(processing)) {
+    it(`takes a row off the queue when ${when}`, async () => {
+      vi.useFakeTimers();
+      const { client } = clientOver(
+        pool(anAction("a1", kind, "one"), anAction("a0", "captured")),
+      );
 
-    const stop = watch(client);
-    await quiet();
-    await vi.advanceTimersByTimeAsync(10_000);
-    await quiet();
+      await client.enter("queue");
+      expect(ids(read(client.queue))).toEqual(["one", "two"]);
 
-    expect(ids(read(client.queue))).toEqual(["two"]);
-    stop();
-  });
+      const stop = watch(client);
+      await turn();
 
-  it("takes a row off the queue when a trigger tag fires, before anything has landed", async () => {
-    vi.useFakeTimers();
-    const { client } = clientOver(
-      pool(anAction("a1", "template-fired", "one"), anAction("a0", "captured")),
-    );
-
-    await client.enter("queue");
-
-    const stop = watch(client);
-    await quiet();
-    await vi.advanceTimersByTimeAsync(10_000);
-    await quiet();
-
-    expect(ids(read(client.queue))).toEqual(["two"]);
-    stop();
-  });
-
-  it("takes a row off the queue when a person's route is held for its window, on another device", async () => {
-    vi.useFakeTimers();
-    const { client } = clientOver(
-      pool(anAction("a1", "delivery-held", "one"), anAction("a0", "captured")),
-    );
-
-    await client.enter("queue");
-
-    const stop = watch(client);
-    await quiet();
-    await vi.advanceTimersByTimeAsync(10_000);
-    await quiet();
-
-    expect(ids(read(client.queue))).toEqual(["two"]);
-    stop();
-  });
+      expect(ids(read(client.queue))).toEqual(["two"]);
+      stop();
+    });
+  }
 
   it("reads a routed item again, so the copy it holds stops saying it is work", async () => {
     vi.useFakeTimers();
@@ -385,40 +358,59 @@ describe("what arrived from elsewhere", () => {
     stop();
   });
 
-  it("leaves a capture to the queue's next page while there is one", async () => {
-    vi.useFakeTimers();
-    const { client } = clientOver(
-      poolWith({
-        queue: { values: [anItem("one"), anItem("two")], next: MORE },
-        after: [anAction("a1", "captured", "new"), anAction("a0", "captured")],
-        items: { new: fresh("new") },
-      }),
-    );
-    await client.enter("queue");
+  const landing = [
+    {
+      lands: "leaves a capture to the queue's next page while there is one",
+      surface: "queue",
+      order: "oldest-first",
+      page: { values: [anItem("one"), anItem("two")], next: MORE },
+      drawn: ["one", "two"],
+    },
+    {
+      lands: "appends a capture to a queue read to its end",
+      surface: "queue",
+      order: "oldest-first",
+      page: { values: [anItem("one"), anItem("two")] },
+      drawn: ["one", "two", "new"],
+    },
+    {
+      lands: "lands a capture at the head of a queue read newest first",
+      surface: "queue",
+      order: "newest-first",
+      page: { values: [anItem("two"), anItem("one")], next: MORE },
+      drawn: ["new", "two", "one"],
+    },
+    {
+      lands: "leaves a capture to the next page of a feed read oldest first",
+      surface: "feed",
+      order: "oldest-first",
+      page: { values: [anItem("one"), anItem("two")], next: MORE },
+      drawn: ["one", "two"],
+    },
+  ] as const;
 
-    const stop = watch(client);
-    await turn();
+  for (const { lands, surface, order, page, drawn } of landing) {
+    it(lands, async () => {
+      vi.useFakeTimers();
+      const { client } = clientOver(
+        poolWith({
+          [surface]: page,
+          after: [
+            anAction("a1", "captured", "new"),
+            anAction("a0", "captured"),
+          ],
+          items: { new: fresh("new") },
+        }),
+      );
+      await client.enter(surface, order);
 
-    expect(ids(read(client.queue))).toEqual(["one", "two"]);
-    stop();
-  });
+      const stop = watch(client);
+      await turn();
 
-  it("appends a capture to a queue read to its end", async () => {
-    vi.useFakeTimers();
-    const { client } = clientOver(
-      poolWith({
-        after: [anAction("a1", "captured", "new"), anAction("a0", "captured")],
-        items: { new: fresh("new") },
-      }),
-    );
-    await client.enter("queue");
-
-    const stop = watch(client);
-    await turn();
-
-    expect(ids(read(client.queue))).toEqual(["one", "two", "new"]);
-    stop();
-  });
+      expect(ids(read(client[surface]))).toEqual(drawn);
+      stop();
+    });
+  }
 
   it("keeps a capture off a filter it does not match, and on the whole page beside it", async () => {
     vi.useFakeTimers();
@@ -738,42 +730,6 @@ describe("what arrived from elsewhere", () => {
 
     expect(itemsAsked(transport.sent)).toEqual([["one-again"]]);
     expect(heard[0]?.arrived).toEqual(["one-again"]);
-    stop();
-  });
-
-  it("lands a capture at the head of a queue read newest first", async () => {
-    vi.useFakeTimers();
-    const { client } = clientOver(
-      poolWith({
-        queue: { values: [anItem("two"), anItem("one")], next: MORE },
-        after: [anAction("a1", "captured", "new"), anAction("a0", "captured")],
-        items: { new: fresh("new") },
-      }),
-    );
-    await client.enter("queue", "newest-first");
-
-    const stop = watch(client);
-    await turn();
-
-    expect(ids(read(client.queue))).toEqual(["new", "two", "one"]);
-    stop();
-  });
-
-  it("leaves a capture to the next page of a feed read oldest first", async () => {
-    vi.useFakeTimers();
-    const { client } = clientOver(
-      poolWith({
-        feed: { values: [anItem("one"), anItem("two")], next: MORE },
-        after: [anAction("a1", "captured", "new"), anAction("a0", "captured")],
-        items: { new: fresh("new") },
-      }),
-    );
-    await client.enter("feed", "oldest-first");
-
-    const stop = watch(client);
-    await turn();
-
-    expect(ids(read(client.feed))).toEqual(["one", "two"]);
     stop();
   });
 });

@@ -1,5 +1,5 @@
 import type { AssetId, Item, Payload } from "#api/types";
-import type { HeldBlob } from "#state/state";
+import type { HeldBlob } from "#state/cache";
 
 /** What an item carries, as far as the pool or this client's own store can say. */
 export type Attachment = {

@@ -1,5 +1,5 @@
 import type { ItemId } from "#api/types";
-import type { ClientState } from "./state";
+import type { ClientState } from "./cache";
 
 export type Undo = (state: ClientState) => ClientState;
 

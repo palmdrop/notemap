@@ -8,7 +8,9 @@ import { read, until } from "#testing/observing";
 import { anItem } from "#testing/pool";
 import { json, mockTransport } from "#testing/transport";
 import { HISTORY, retained } from "./retention";
-import { cached, emptyPage, emptyState, filterOf } from "./state";
+import { cached, emptyState } from "./cache";
+import { emptyPage } from "./pages";
+import { filterOf } from "./filters";
 
 /** Feed history: processed, so it is nobody's working set. */
 function history(id: string, at: string): Item {
@@ -91,6 +93,25 @@ describe("retention", () => {
 
     expect(kept.has("drawn")).toBe(true);
     expect(kept.size).toBe(HISTORY + 1);
+  });
+
+  it("evicts again when the rows drawn change over the same cache", () => {
+    const empty = emptyState();
+    const old = [...Array(HISTORY + 2).keys()].map((at) =>
+      history(`old-${String(at)}`, anHourIn((at % 23) + 1)),
+    );
+    const drawnOver = (ids: readonly string[]) => ({
+      ...empty,
+      items: cached(empty, old),
+      feed: { ...empty.feed, ids },
+    });
+    const all = drawnOver(old.map((item) => item.id));
+    const one = { ...all, feed: { ...all.feed, ids: ["old-0"] } };
+
+    expect(retained(all)).toBe(all);
+    expect(retained(all)).toBe(all);
+    expect(retained(one).items.size).toBe(HISTORY + 1);
+    expect(retained(one).items.has("old-0")).toBe(true);
   });
 
   it("spares every item a batch still to be sent names", () => {

@@ -55,7 +55,7 @@ import type { Refused } from "./errors";
 
 import type { SessionState } from "./session/session";
 import type { Batch } from "#state/batches";
-import type { Filter, FilterNamed, Surface } from "#state/state";
+import type { Filter, FilterNamed, Surface } from "#state/filters";
 
 import type { ActionsSince } from "./actions/watching";
 import type { OperationId, PendingOperation } from "#outbox/operations";

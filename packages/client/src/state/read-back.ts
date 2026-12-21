@@ -1,5 +1,5 @@
 import type { Item, ItemId } from "#api/types";
-import { forget, settle, type ClientState } from "./state";
+import { forget, settle, type ClientState } from "./cache";
 
 /**
  * Whether what a read answered for an item may replace the copy held of it.
@@ -32,14 +32,15 @@ export function readBack(
   unsent: ReadonlySet<ItemId>,
 ): ClientState {
   const fresh = new Map(answered.map((item) => [item.id, item]));
-  let next = state;
+  const gone: ItemId[] = [];
+  const standing: Item[] = [];
   for (const id of asked) {
     const item = fresh.get(id);
     if (item === undefined) {
-      if (!unsent.has(id)) next = forget(next, id);
-    } else if (answerStands(next, item, unsent)) {
-      next = settle(next, item);
+      if (!unsent.has(id)) gone.push(id);
+    } else if (answerStands(state, item, unsent)) {
+      standing.push(item);
     }
   }
-  return next;
+  return forget(settle(state, standing), gone);
 }

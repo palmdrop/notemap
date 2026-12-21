@@ -1,6 +1,6 @@
 import type { ItemId } from "#api/types";
 import type { Applied } from "#state/applied";
-import type { ClientState } from "#state/state";
+import type { ClientState } from "#state/cache";
 import type { OperationId } from "./operations";
 import { redrawOperation, targetsOf } from "./registry";
 import { waiting } from "./undrained";

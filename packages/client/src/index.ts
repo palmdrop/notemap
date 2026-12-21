@@ -17,12 +17,12 @@ export {
   filterOf,
   filterSize,
   isWhole,
-  rank,
   unprocessed,
   WHOLE,
-} from "#state/state";
-export type { Filter, FilterNamed, FilterState } from "#state/state";
-export type { Surface } from "#state/state";
+} from "#state/filters";
+export { rank } from "#state/pages";
+export type { Filter, FilterNamed, FilterState } from "#state/filters";
+export type { Surface } from "#state/filters";
 export type { Batch } from "#state/batches";
 export { MAX_BATCH } from "#state/batches";
 export { PAGE } from "./surfaces/reads";

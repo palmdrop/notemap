@@ -13,7 +13,7 @@ import type { Writable } from "../observable/observable";
 import type { PendingOperation } from "#outbox/operations";
 import type { ClientStore } from "#ports/store";
 import { namedBy } from "#assets/assets";
-import { emptyState, type ClientState, type HeldBlob } from "./state";
+import { emptyState, type ClientState, type HeldBlob } from "./cache";
 
 /**
  * The store read back into the cache it follows, and what it read.

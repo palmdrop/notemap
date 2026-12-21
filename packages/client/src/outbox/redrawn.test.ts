@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Item } from "#api/types";
-import { cached, emptyState, type ClientState } from "#state/state";
+import { cached, emptyState, type ClientState } from "#state/cache";
 import { anItem } from "#testing/pool";
 import type { Operation, PendingOperation } from "./operations";
 import { redrawn } from "./redrawn";

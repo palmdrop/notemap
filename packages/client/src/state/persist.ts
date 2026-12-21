@@ -10,7 +10,7 @@ import {
 import type { Item, ItemId } from "#api/types";
 import type { Writable } from "../observable/observable";
 import type { ClientStore } from "#ports/store";
-import type { ClientState } from "./state";
+import type { ClientState } from "./cache";
 
 export type Persisting = {
   /** Stops following the cache, and answers once every write already queued has reached the store. */

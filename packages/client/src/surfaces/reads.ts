@@ -8,25 +8,27 @@ import type { Writable } from "../observable/observable";
 import { readBack } from "#state/read-back";
 import {
   belongs,
-  emptyPage,
   filterFor,
   filterOf,
+  isWhole,
+  sameFilter,
+  WHOLE,
+  type FilterNamed,
+  type Surface,
+} from "#state/filters";
+import {
+  emptyPage,
   fromCache,
   intoPage,
-  isWhole,
   reading,
   rejoined,
-  sameFilter,
   unfiltered,
   unpositioned,
   withReading,
-  WHOLE,
   withIds,
-  type ClientState,
-  type FilterNamed,
   type ListPage,
-  type Surface,
-} from "#state/state";
+} from "#state/pages";
+import { type ClientState } from "#state/cache";
 import type { Key, Order } from "../types";
 
 const SURFACES: readonly Surface[] = ["feed", "queue"];
@@ -81,9 +83,10 @@ function loading(page: ListPage): ListPage {
 }
 
 function extended(page: ListPage, slice: ItemSlice): ListPage {
+  const holding = new Set(page.ids);
   const arriving = slice.values
     .map((item) => item.id)
-    .filter((id) => !page.ids.includes(id));
+    .filter((id) => !holding.has(id));
 
   const next = slice.next === undefined ? undefined : positionIn(slice.next);
 
@@ -120,7 +123,8 @@ function whileReading(page: ListPage, held: ListPage): ListPage {
  * stay gone: a read that started before they left does not carry them back.
  */
 function stillHeld(page: ListPage, held: ListPage): ListPage {
-  const kept = page.ids.filter((id) => held.ids.includes(id));
+  const holding = new Set(held.ids);
+  const kept = page.ids.filter((id) => holding.has(id));
   return kept.length === page.ids.length ? page : { ...page, ids: kept };
 }
 
@@ -191,8 +195,8 @@ async function walk(
         unsent,
       );
       const { items } = current;
-      const standing = slice.values.filter(
-        (item) => items.get(item.id) === item,
+      const standing = new Set(
+        slice.values.filter((item) => items.get(item.id) === item),
       );
       const held = answering(current, surface, page);
       if (held === undefined) return current;
@@ -215,7 +219,7 @@ async function walk(
         values: slice.values.filter((item) => {
           const kept = items.get(item.id);
           return (
-            standing.includes(item) ||
+            standing.has(item) ||
             (kept !== undefined && belongs(surface, held, kept))
           );
         }),

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import type { Item, Tag } from "#api/types";
-import { cached, emptyState, forget, type ClientState } from "#state/state";
+import { cached, emptyState, forget, type ClientState } from "#state/cache";
+import { filterOf } from "#state/filters";
+import { emptyPage } from "#state/pages";
 import { anItem } from "#testing/pool";
 import { tagged, untagging } from "./tags";
 
@@ -55,6 +57,23 @@ describe("a tag", () => {
     expect(namesIn(applied.undo(applied.state))).toEqual(["b"]);
   });
 
+  it("puts the row on a page read through it, and undone takes it off again", () => {
+    const state = {
+      ...holding(anItem("one")),
+      filtered: {
+        queue: {
+          ...emptyPage("oldest-first", filterOf({ tags: ["a"] })),
+          exhausted: true,
+          answered: true,
+        },
+      },
+    };
+    const applied = tagged(state, { item: "one", tag: "a" }, AT);
+
+    expect(applied.state.filtered.queue?.ids).toEqual(["one"]);
+    expect(applied.undo(applied.state).filtered.queue?.ids).toEqual([]);
+  });
+
   it("undone after the item was forgotten leaves it forgotten", () => {
     const applied = tagged(
       holding(anItem("one")),
@@ -62,7 +81,7 @@ describe("a tag", () => {
       AT,
     );
 
-    const gone = forget(applied.state, "one");
+    const gone = forget(applied.state, ["one"]);
 
     expect(applied.undo(gone).items.has("one")).toBe(false);
   });

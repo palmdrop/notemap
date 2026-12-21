@@ -15,7 +15,7 @@
 > nothing stored or observable changes.
 
 The first of three plans for Phase 6 of [audit-2026-12](../audit-2026-12.md): its first three items,
-and Phase 8's destination contract suite. [client-split](../client-split.md) and
+and Phase 8's destination contract suite. [client-split](client-split.md) and
 [ui-split](../ui-split.md) follow, in that order.
 
 ---

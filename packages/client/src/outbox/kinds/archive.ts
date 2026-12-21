@@ -1,16 +1,10 @@
 import { answered } from "#api/http";
 import type { Item, ItemId } from "#api/types";
 import { unchanged, type Applied } from "#state/applied";
-import {
-  cached,
-  leaving,
-  resorted,
-  sameFilter,
-  processedLater,
-  unprocessed,
-  withIds,
-  type ClientState,
-} from "#state/state";
+import { cached, type ClientState } from "#state/cache";
+import { leaving, resorted, withIds } from "#state/pages";
+import { sameFilter, unprocessed } from "#state/filters";
+import { processedLater } from "#state/summaries";
 import { replacing, type Handler } from "../handler";
 import type { Operation } from "../operations";
 
@@ -107,7 +101,7 @@ export function archiving(
     state: resorted(
       leaving(
         { ...state, items: cached(state, [archived]) },
-        operation.item,
+        [operation.item],
         "queue",
       ),
       operation.item,

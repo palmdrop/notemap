@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ANSWERED_KEPT, withBatch, type Batch } from "./batches";
-import { emptyState } from "./state";
+import { emptyState } from "./cache";
 
 const answered = (id: string): Batch => ({
   id,

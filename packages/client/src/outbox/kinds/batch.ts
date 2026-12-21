@@ -2,7 +2,7 @@ import { answered } from "#api/http";
 import type { ItemId } from "#api/types";
 import type { Applied, Undo } from "#state/applied";
 import { withBatch, withoutBatch } from "#state/batches";
-import { settle, type ClientState } from "#state/state";
+import { settle, type ClientState } from "#state/cache";
 import type { Handler } from "../handler";
 import type { Operation } from "../operations";
 import { archiving } from "./archive";
@@ -116,12 +116,12 @@ export const batch: Handler<"batch"> = {
     );
 
     return (state, revert) => {
-      let settled = revert(state);
-      for (const outcome of answer.values) {
-        if (outcome.outcome !== "refused") {
-          settled = settle(settled, outcome.item);
-        }
-      }
+      const settled = settle(
+        revert(state),
+        answer.values.flatMap((outcome) =>
+          outcome.outcome === "refused" ? [] : [outcome.item],
+        ),
+      );
       return withBatch(settled, {
         id: operation.batch,
         action: operation.action,

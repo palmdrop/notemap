@@ -1,5 +1,6 @@
 import type { BatchAction, BatchOutcome, ItemId } from "#api/types";
-import type { ClientState } from "./state";
+import type { ClientState } from "./cache";
+import { Refused } from "../errors";
 
 /**
  * A batch this client made, from when it was made until the client closes,
@@ -16,6 +17,19 @@ export type Batch = {
 
 /** The most items one batch may name: what the pool takes in one request. */
 export const MAX_BATCH = 500;
+
+/**
+ * Refused here rather than by the pool: queued, a batch over the limit would
+ * be applied, sent, refused whole and taken back.
+ */
+export function refusedBatch(items: readonly ItemId[]): Refused | undefined {
+  return new Set(items).size > MAX_BATCH
+    ? new Refused(
+        "limit-too-large",
+        `a batch names at most ${String(MAX_BATCH)} notes`,
+      )
+    : undefined;
+}
 
 /** How many answered batches are held. One the pool has not answered yet is always held. */
 export const ANSWERED_KEPT = 50;
