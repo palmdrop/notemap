@@ -14,7 +14,7 @@
   import { discard, manual } from "$lib/quick";
   import { swiped } from "$lib/swiped.svelte";
   import { Swiping } from "$lib/swiping.svelte";
-  import { TRIGGER_NAMESPACE } from "$lib/trigger";
+  import { triggerName } from "$lib/trigger";
 
   /**
    * One line of the index: the stamp, the first words, the tags. On a phone it
@@ -154,10 +154,7 @@
     <span class="py-2 pr-gutter text-right whitespace-nowrap max-wide:hidden">
       <span class="inline-flex gap-1">
         {#each tags as tag (tag.name)}
-          {@const name =
-            tag.fires && tag.name.startsWith(TRIGGER_NAMESPACE)
-              ? tag.name.slice(TRIGGER_NAMESPACE.length)
-              : tag.name}
+          {@const name = tag.fires ? triggerName(tag.name) : tag.name}
           <span
             class="inline-flex min-h-6 items-center gap-1 rounded-tag border border-tag-line bg-tag px-1.5 text-small text-tag-ink"
           >

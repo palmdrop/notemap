@@ -9,7 +9,7 @@
   import BarAction from "$components/primitives/blocks/BarAction.svelte";
   import Box from "$components/primitives/blocks/Box.svelte";
   import Icon from "$components/primitives/icon/Icon.svelte";
-  import TagSet from "$components/primitives/controls/TagSet.svelte";
+  import TagSet from "$components/primitives/controls/tags/TagSet.svelte";
   import HeldAttachment from "$components/item/HeldAttachment.svelte";
   import { askAhead, askingFor, saidFor, type Supplied } from "$lib/asked";
   import { isImage } from "$lib/attachments";

@@ -107,12 +107,13 @@
    */
   const turned = $derived(
     surface === "queue"
-      ? notices.history.findLast(
-          (one) =>
-            one.alarm === true &&
-            one.href === itemHref(item.id) &&
-            (one.what === REJECTED || one.what === NOT_DELIVERED),
-        )
+      ? notices
+          .about(itemHref(item.id))
+          .findLast(
+            (one) =>
+              one.alarm === true &&
+              (one.what === REJECTED || one.what === NOT_DELIVERED),
+          )
       : undefined,
   );
 

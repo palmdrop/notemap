@@ -62,12 +62,17 @@ Depends on nothing.
 
 Depends on nothing.
 
-- [ ] `TagSet.svelte` split along its concerns, named in **Design** first. Its tests follow the
+- [x] _(2026-12-21)_ `TagSet.svelte` split along its concerns, named in **Design** first. Its tests follow the
       pieces
-- [ ] A row reads its notice without walking the whole history: an index by item, kept by
+      _(`controls/tags/`: TagSet from 917 lines to 559, beside `Carried`, `Offer`, `Question`,
+      `asking.svelte.ts` and `offer.ts`. The two TagSet tests that checked only which rows are
+      offered moved to `offer.test.ts`, with `valueRows`, which had no direct test. A trigger
+      tag's drawn name is `triggerName` in `lib/trigger.ts`, in place of four copies)_
+- [x] _(2026-12-21)_ A row reads its notice without walking the whole history: an index by item, kept by
       `notices`. A test that the right notice is drawn as notices arrive and leave
-- [ ] Verify: `pnpm check`
-- [ ] Commit
+      _(`notices.about(href)`, the history grouped by where each notice points)_
+- [x] _(2026-12-21)_ Verify: `pnpm check`
+- [x] _(2026-12-21)_ Commit
 
 ### Phase 3: `lib/` in folders
 
@@ -164,6 +169,30 @@ differ only by input; the count before and after goes in the commit.
 **Open.** The audit's open item on a batch or an edit leaving a row drawn where it stood until the
 selection moves is about the hold rule this phase moves. The extraction keeps the behaviour as it
 is; settling that item is its own change.
+
+### Phase 2: what `TagSet.svelte` mixes
+
+Five concerns in one file, which move into a folder of their own,
+`components/primitives/controls/tags/`:
+
+- **A carried tag**: its chip, the states it is drawn in (filed, waiting, filtered, on only some,
+  a trigger tag), and its `×`. `Carried.svelte`.
+- **Which rows are offered**: the empty line's handful with trigger tags apart, the narrowed list,
+  the row for a fresh name and where it goes, and a field's values. Pure, so `offer.ts`, with its
+  own unit tests.
+- **The offer drawn**: the listbox of rows, walked and taken, used both under the line and in the
+  question. `Offer.svelte`.
+- **A trigger tag's question**: which field is asked, what the destination lists for it, giving a
+  value and stepping back. `asking.svelte.ts`, and the dialog it is drawn in, `Question.svelte`.
+- **The control itself**: the line, its keys, the `+`, the field layout and the phone's sheet.
+  `TagSet.svelte`, which composes the rest.
+
+`controls.test.ts` holds the order selector's tests and TagSet's: each goes beside its component.
+The trigger tag's name without `route/` is written out in six places; it becomes one function in
+`lib/trigger.ts`.
+
+A row reads its notice through an index kept by `notices`, keyed by item, in place of
+`history.findLast` per row.
 
 ---
 

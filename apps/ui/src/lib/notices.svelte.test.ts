@@ -282,3 +282,40 @@ test("a delivery turned down after its window is said once in the strip, and goe
   expect(notices.strip).toBeUndefined();
   vi.useRealTimers();
 });
+
+test("what points at one place is read without the rest, oldest first, as notices come and go", () => {
+  notices.raise({ what: "routed", href: "/items/a" });
+  notices.raise({ what: "routed", href: "/items/b" });
+  notices.raise({ what: "Rejected by", href: "/items/a", alarm: true });
+  notices.raise({ what: "copied", href: "/items/a", kept: false });
+
+  expect(notices.about("/items/a").map((one) => one.what)).toEqual([
+    "routed",
+    "Rejected by",
+  ]);
+  expect(notices.about("/items/c")).toEqual([]);
+
+  // A failure taking a failure's place is read back once.
+  notices.raise({
+    what: "Not delivered to",
+    href: "/items/a",
+    alarm: true,
+    only: "a",
+  });
+  notices.raise({
+    what: "Rejected by",
+    href: "/items/a",
+    alarm: true,
+    only: "a",
+  });
+  expect(notices.about("/items/a").map((one) => one.what)).toEqual([
+    "routed",
+    "Rejected by",
+    "Rejected by",
+  ]);
+
+  vi.advanceTimersByTime(10_000);
+  notices.clearHistory();
+  expect(notices.about("/items/a")).toEqual([]);
+  expect(notices.about("/items/b")).toEqual([]);
+});

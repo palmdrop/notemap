@@ -72,6 +72,17 @@ let held = $state<Notice[]>([]);
 let past = $state<Notice[]>([]);
 let minted = 0;
 
+const NONE: readonly Notice[] = [];
+
+/** The history by where each notice points, so one item's are read without the rest. */
+const pointing = $derived.by(() => {
+  const found: Record<string, Notice[]> = {};
+  for (const notice of past) {
+    if (notice.href !== undefined) (found[notice.href] ??= []).push(notice);
+  }
+  return found;
+});
+
 /** Somebody is at the status line, so nothing in it leaves. */
 let holding = $state(false);
 
@@ -170,6 +181,11 @@ export const notices = {
       ...notice,
       live: live.includes(notice.id),
     }));
+  },
+
+  /** This session's notices that point here, oldest first, live or gone. */
+  about(href: string): readonly Notice[] {
+    return pointing[href] ?? NONE;
   },
 
   /** The id it was given, or nothing where this had already been said. */

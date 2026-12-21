@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { BatchAction, Item } from "@notemap/client";
 
-  import TagSet from "$components/primitives/controls/TagSet.svelte";
+  import TagSet from "$components/primitives/controls/tags/TagSet.svelte";
   import { askAhead, askingFor, type Supplied } from "$lib/asked";
   import { client } from "$lib/client";
   import { tagged } from "$lib/firing";

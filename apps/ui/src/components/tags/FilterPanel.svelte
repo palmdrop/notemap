@@ -23,7 +23,7 @@
   import { STATE_WORD } from "$lib/said";
   import { steady } from "$lib/steady";
   import { triggeredBy } from "$lib/templates";
-  import { TRIGGER_NAMESPACE } from "$lib/trigger";
+  import { triggerName } from "$lib/trigger";
 
   /**
    * What a surface is read through, taken into the filter and out of it again
@@ -256,9 +256,7 @@
   }
 
   function said(one: Line): string {
-    return one.template !== undefined && one.name.startsWith(TRIGGER_NAMESPACE)
-      ? one.name.slice(TRIGGER_NAMESPACE.length)
-      : one.name;
+    return one.template !== undefined ? triggerName(one.name) : one.name;
   }
 </script>
 

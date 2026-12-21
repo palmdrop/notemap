@@ -4,7 +4,7 @@
 
   import ActionBar from "$components/primitives/blocks/ActionBar.svelte";
   import BarAction from "$components/primitives/blocks/BarAction.svelte";
-  import TagSet from "$components/primitives/controls/TagSet.svelte";
+  import TagSet from "$components/primitives/controls/tags/TagSet.svelte";
   import Sheet from "$components/primitives/sheets/Sheet.svelte";
   import { client } from "$lib/client";
   import { steady } from "$lib/steady";

@@ -1,43 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { expect, test, vi } from "vitest";
 
-import OrderSelector from "./OrderSelector.svelte";
 import TagSet from "./TagSet.svelte";
 import { viewport } from "$testing/dom";
 import type { Ask } from "$lib/asked";
-
-test("the order selector reports which end the reader wants to start from", async () => {
-  const chose = vi.fn();
-  render(OrderSelector, { order: "oldest-first", onchoose: chose });
-
-  const oldest = screen.getByRole("radio", { name: "Oldest first" });
-  expect(oldest.getAttribute("aria-checked")).toBe("true");
-
-  await fireEvent.click(screen.getByRole("radio", { name: "Newest first" }));
-  expect(chose).toHaveBeenCalledWith("newest-first", "capture");
-});
-
-test("offers the feed the key as well as the end", async () => {
-  const chose = vi.fn();
-  render(OrderSelector, {
-    order: "newest-first",
-    by: "processed",
-    keyed: true,
-    onchoose: chose,
-  });
-
-  expect(
-    screen
-      .getByRole("radio", { name: "When processed" })
-      .getAttribute("aria-checked"),
-  ).toBe("true");
-
-  await fireEvent.click(screen.getByRole("radio", { name: "Oldest first" }));
-  expect(chose).toHaveBeenCalledWith("oldest-first", "processed");
-
-  await fireEvent.click(screen.getByRole("radio", { name: "When captured" }));
-  expect(chose).toHaveBeenCalledWith("newest-first", "capture");
-});
 
 function tagSet(
   props: Partial<{
@@ -126,19 +92,6 @@ test("a fresh name goes ahead of what only holds its letters, and enter takes it
   expect(options()).toEqual(["+ crt", "chart"]);
   await pressed(line, "Enter");
   expect(added).toHaveBeenCalledWith("crt");
-});
-
-/** A long offer is a sample while the line is empty, and the whole list once typing narrows it. */
-test("offers a handful while the line is empty, and the whole narrowed list once typing", async () => {
-  const many = Array.from({ length: 12 }, (_, at) => `tag-${String(at)}`);
-  tagSet({ offered: many });
-
-  await opened();
-  expect(options()).toHaveLength(8);
-
-  await typed(screen.getByRole("combobox"), "tag-1");
-  // "tag-1", "tag-10" and "tag-11" all match, and none is held back.
-  expect(options()).toHaveLength(3);
 });
 
 /** The pool reads its tags again as classification drains, which must not move a row under the pointer. */
@@ -368,15 +321,6 @@ test("the pointer marks a row it moves over, and the walk goes on from there", a
   await pressed(line, "Enter");
 
   expect(added).toHaveBeenCalledWith("writing");
-});
-
-test("a carried tag typed again is not offered as new", async () => {
-  tagSet({ names: ["reading"], offered: ["reading"] });
-
-  const line = await opened();
-  await typed(line, "reading");
-
-  expect(options()).toEqual([]);
 });
 
 test("a trigger tag is marked with the template it applies, carried or offered", async () => {
