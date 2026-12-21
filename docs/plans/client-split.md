@@ -61,7 +61,7 @@ Depends on nothing.
 
 Depends on Phase 1.
 
-- [ ] Design first: write which concerns leave `createClient`, and into which existing folder
+- [x] _(2026-12-21)_ Design first: write which concerns leave `createClient`, and into which existing folder
       (`surfaces/`, `routing/`, `outbox/`, `session/`…), under **Design** below, and commit it
       before the code. `createClient` stays the place the client is wired, and keeps no logic
       the folders could hold
@@ -109,7 +109,34 @@ Depends on Phase 2.
 
 ## Design
 
-_(Phase 2's split goes here before its code.)_
+What leaves `createClient`, each into a folder that already exists:
+
+- `pool/reporting.ts`: the transport wrapper that reports reach and a lapsed `401`
+  (`reporting`, `askedAgain`).
+- `pool/health.ts`: `GET /v1/health` and the pool identity it carries (`askedHealth`,
+  `isThePoolWeCached`). Reachability asks it through a closure, as today.
+- `assets/limits.ts`: the pool's upload limit as the client holds it, `createLimits` returning
+  `ask`, `forget` and `refused`.
+- `assets/attaching.ts`: `attach`, `detach`, an asset's bytes, an item's attachments, and the
+  release of bytes an operation leaving the outbox held.
+- `surfaces/items.ts`: reading items by id and folding the answer in: `item()`, `hold()`,
+  `reread`, `rereadAll` and routing's `reread`. `hold` and `rereadAll` share one chunked read.
+- `surfaces/lists.ts`: the feed's and the queue's lists as a shell draws them (`listOf`,
+  `sameList`, `sameIds`). Phase 3's memoisation lands here.
+- `outbox/draining.ts`: the queued drain and what it refreshes after (counts, tags), the drain
+  when a lease lapses, `mutate`, and waiting for one operation to drain.
+- `actions/applied.ts`: what the action watcher hears, applied to the cache.
+- `state/retained.ts`: the state every write to which passes through retention.
+
+`createClient` keeps the config (`timeoutOf`, the timeouts), hydration and `ready`, the
+subscriptions, `close()`, and the mutations, each a line mapping a `Client` method to an
+operation. The batch limit moves beside `MAX_BATCH` in `state/batches.ts`.
+
+The root-level tests move beside these: `cache.test.ts` to `surfaces/`, `hydration.test.ts` to
+`state/`, `assets.test.ts` to `assets/`, `editing.test.ts` to `outbox/kinds/`, and
+`client.test.ts` by `describe`, keeping capturing and the wiring. `errors.test.ts` already sits
+beside `errors.ts`. Most of them still drive the whole client: they move to the concern they
+check, not into unit tests.
 
 ---
 
