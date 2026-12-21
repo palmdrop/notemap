@@ -118,17 +118,22 @@ Depends on Phase 2.
 
 Depends on Phase 2.
 
-- [ ] The catching-up tests that differ only by input become table-driven
-- [ ] Placements nothing checks, which Phase 3's mutation run found in code it touched: `placed`
+- [x] _(2026-12-21)_ The catching-up tests that differ only by input become table-driven
+      _(the processing kinds that take a row off the queue, and where a capture made elsewhere
+      lands by surface, order and whether the page reads on)_
+- [x] _(2026-12-21)_ Placements nothing checks, which Phase 3's mutation run found in code it touched: `placed`
       after an edit's amendment and its undo (`outbox/kinds/edit.ts`), a tag's undo
       (`outbox/kinds/tags.ts`), an unarchive's undo (`outbox/kinds/unarchive.ts`) and `holding`
       (`state/summaries.ts`) each survive with no id placed; and `stillHeld`
       (`surfaces/reads.ts`), which keeps a row that left during a read off the page it answered,
-      survives returning the page whole
-- [ ] `outbox/kinds/edit.test.ts` and `state/hydrate.test.ts` build their clients through
+      survives returning the page whole _(each placement tested, each test failing with no id
+      placed. `stillHeld` is not: it trims rows only where a read lands after the surface's
+      position moved without a rejoin, and no path found does that to a page holding rows
+      while the read is out)_
+- [x] _(2026-12-21)_ `outbox/kinds/edit.test.ts` and `state/hydrate.test.ts` build their clients through
       `#testing/client`, as the other moved tests do
-- [ ] Verify: `pnpm check`
-- [ ] Commit
+- [x] _(2026-12-21)_ Verify: `pnpm check`
+- [x] _(2026-12-21)_ Commit
 
 ### Phase 5: close
 

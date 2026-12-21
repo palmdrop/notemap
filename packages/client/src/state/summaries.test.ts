@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ItemId, RoutingRecord } from "#api/types";
 import { anItem } from "#testing/pool";
 import { cached, emptyState, type ClientState } from "./cache";
-import { processed, summarise } from "./summaries";
+import { holding as holdingRecords, processed, summarise } from "./summaries";
 
 const ITEM = "one" as ItemId;
 
@@ -84,5 +84,22 @@ describe("folding a routing decision matches summarising the records", () => {
   it("names the templates whose records stand, once each", () => {
     const records = cases["the same template twice, which names it once"] ?? [];
     expect(summarise(records)?.templates).toEqual(["tpl-research"]);
+  });
+});
+
+describe("a decision cancelled", () => {
+  it("returns an item holding no record that stands to a queue read to its end", () => {
+    const state = holding(toVault("r1", "vault", "pending"));
+    const read = {
+      ...state,
+      queue: { ...state.queue, exhausted: true, answered: true },
+    };
+    expect(read.queue.ids).toEqual([]);
+
+    const back = holdingRecords(read, ITEM, [
+      { ...toVault("r1", "vault", "pending"), withdrawnAt: "now" },
+    ]);
+    expect(back.items.get(ITEM)?.routing).toBeUndefined();
+    expect(back.queue.ids).toEqual([ITEM]);
   });
 });

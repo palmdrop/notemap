@@ -1,36 +1,27 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMemoryStore } from "../adapters/memory-store";
 import { saidBy } from "../errors";
 import type { Item } from "#api/types";
-import { createClient } from "../client";
 import { envelopeFor } from "#capture/envelope";
 import type { PendingOperation } from "#outbox/operations";
 import type { ClientStore } from "#ports/store";
-import type { Client } from "../types";
+import { clientsOver } from "#testing/client";
 import { read, until } from "#testing/observing";
 import { anItem, asked, routeOf, stoppedClock } from "#testing/pool";
-import { json, mockTransport, refusal, type Handler } from "#testing/transport";
+import { json, refusal, type Handler } from "#testing/transport";
 
 const clock = stoppedClock();
 
-const built: Client[] = [];
-
-afterEach(() => {
-  for (const client of built.splice(0)) client.close();
-});
+const over = clientsOver({ now: clock.now });
 
 function clientOver(store: ClientStore, handler: Handler) {
-  const transport = mockTransport(handler);
   const reported: unknown[] = [];
-  const client = createClient({
-    transport,
+  const built = over(handler, {
     store,
-    now: clock.now,
     onError: (error) => reported.push(error),
   });
-  built.push(client);
-  return { client, transport, reported };
+  return { ...built, reported };
 }
 
 const unreachable = () => json(200, {});

@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { createMemoryStore } from "../../adapters/memory-store";
 import type { Item } from "#api/types";
-import { createClient } from "../../client";
+import { cached, emptyState } from "#state/cache";
+import { filterOf } from "#state/filters";
+import { emptyPage } from "#state/pages";
+import { clientsOver } from "#testing/client";
 import { read } from "#testing/observing";
 import { anItem, routeOf, stoppedClock } from "#testing/pool";
-import { json, mockTransport, refusal, type Handler } from "#testing/transport";
+import { json, refusal, type Handler } from "#testing/transport";
+import { edit } from "./edit";
 import type { ListState } from "../../types";
 
 /** The channel the shell's edits arrive through, as its captures do. */
@@ -13,15 +16,7 @@ const TYPED = "web-manual";
 
 const clock = stoppedClock();
 
-function clientOver(handler: Handler) {
-  const transport = mockTransport(handler);
-  const client = createClient({
-    transport,
-    store: createMemoryStore(),
-    now: clock.now,
-  });
-  return { client, transport };
-}
+const clientOver = clientsOver({ now: clock.now });
 
 const ids = (list: ListState) => list.items.map((item) => item.id);
 const says = (list: ListState) =>
@@ -469,5 +464,42 @@ describe("classification", () => {
     expect(read(client.queue).items[0]?.tags?.map((tag) => tag.name)).toEqual([
       "kind/quote",
     ]);
+  });
+});
+
+describe("an amendment drawn before it is sent", () => {
+  it("leaves a page read through words it no longer says, and undone comes back", () => {
+    const empty = emptyState();
+    const state = {
+      ...empty,
+      items: cached(empty, [
+        anItem("one", { payload: payload("a bike rack") }),
+      ]),
+      filtered: {
+        feed: {
+          ...emptyPage("newest-first", filterOf({ words: ["bike"] })),
+          ids: ["one"],
+          exhausted: true,
+          answered: true,
+        },
+      },
+    };
+    if (edit.apply === undefined) throw new Error("an edit applies nothing");
+    const applied = edit.apply(
+      state,
+      {
+        kind: "edit",
+        item: "one",
+        envelope: {
+          source: TYPED,
+          sourceItemId: "rev",
+          payload: payload("a book"),
+        },
+      },
+      "2026-08-17T12:00:00.000Z",
+    );
+
+    expect(applied.state.filtered.feed?.ids).toEqual([]);
+    expect(applied.undo(applied.state).filtered.feed?.ids).toEqual(["one"]);
   });
 });
