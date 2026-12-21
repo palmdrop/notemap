@@ -22,7 +22,7 @@ export type Landed = {
 };
 
 export function replacing(item: Item): Settlement {
-  return (state) => settle(state, item);
+  return (state) => settle(state, [item]);
 }
 
 /** Everything one operation knows about itself. */

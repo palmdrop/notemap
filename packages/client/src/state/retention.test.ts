@@ -95,6 +95,25 @@ describe("retention", () => {
     expect(kept.size).toBe(HISTORY + 1);
   });
 
+  it("evicts again when the rows drawn change over the same cache", () => {
+    const empty = emptyState();
+    const old = [...Array(HISTORY + 2).keys()].map((at) =>
+      history(`old-${String(at)}`, anHourIn((at % 23) + 1)),
+    );
+    const drawnOver = (ids: readonly string[]) => ({
+      ...empty,
+      items: cached(empty, old),
+      feed: { ...empty.feed, ids },
+    });
+    const all = drawnOver(old.map((item) => item.id));
+    const one = { ...all, feed: { ...all.feed, ids: ["old-0"] } };
+
+    expect(retained(all)).toBe(all);
+    expect(retained(all)).toBe(all);
+    expect(retained(one).items.size).toBe(HISTORY + 1);
+    expect(retained(one).items.has("old-0")).toBe(true);
+  });
+
   it("spares every item a batch still to be sent names", () => {
     const empty = emptyState();
     const old = [...Array(HISTORY + 2).keys()].map((at) =>

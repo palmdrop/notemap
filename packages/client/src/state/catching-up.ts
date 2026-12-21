@@ -59,7 +59,7 @@ function reclassifiedBy(state: ClientState, action: Action): ClientState {
 
   return placed(
     { ...state, items: cached(state, [{ ...item, tags: [...tags] }]) },
-    item.id,
+    [item.id],
   );
 }
 
@@ -88,7 +88,7 @@ export function caughtUp(
       action.subject !== undefined &&
       !sending.has(action.subject)
     ) {
-      current = leaving(current, action.subject, "queue");
+      current = leaving(current, [action.subject], "queue");
     }
   }
   return current;

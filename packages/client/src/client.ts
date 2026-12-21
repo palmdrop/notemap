@@ -371,7 +371,7 @@ export function createClient(config: ClientConfig): Client {
         after(() => {
           state.update((current) =>
             outbox.drawnOver(
-              items.reduce(settle, current),
+              settle(current, items),
               items.map((item) => item.id),
             ),
           );

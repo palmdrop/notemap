@@ -61,10 +61,9 @@ export const edit: Handler<"edit"> = {
     };
 
     return {
-      state: placed(
-        { ...state, items: cached(state, [amended]) },
+      state: placed({ ...state, items: cached(state, [amended]) }, [
         operation.item,
-      ),
+      ]),
       // Only what this wrote goes back: a settlement reverts long after the
       // apply, and a tag drawn since is not this guess's to discard.
       undo: (current) => {
@@ -103,10 +102,9 @@ export const edit: Handler<"edit"> = {
               }),
         };
 
-        return placed(
-          { ...current, items: cached(current, [restored]) },
+        return placed({ ...current, items: cached(current, [restored]) }, [
           operation.item,
-        );
+        ]);
       },
     };
   },

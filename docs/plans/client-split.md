@@ -79,25 +79,54 @@ Depends on Phase 1.
 
 Depends on Phase 2.
 
-- [ ] A benchmark first: a cache of 5,000 items with a filter, timing an emission, a page
+- [x] _(2026-12-21)_ A benchmark first: a cache of 5,000 items with a filter, timing an emission, a page
       merge, and a page written to the cache. Record the numbers here. It is a script or a
-      Vitest bench, outside `pnpm test`
-- [ ] An item's folded words are computed once per version of the item, not per match
-- [ ] An emission reuses the sorted and filtered list when neither the items nor the filter it
-      came from changed
-- [ ] `cached()` and `forget()` have a whole-batch form that copies the Map once, and every
-      caller writing more than one item uses it
-- [ ] The page merge is linear in the page and the list
-- [ ] Re-run the benchmark and record the numbers beside the first
-- [ ] `pnpm --filter @notemap/client mutation`, survivors in the changed code read
-- [ ] Verify: `pnpm check`
-- [ ] Commit
+      Vitest bench, outside `pnpm test` _(`src/surfaces/surfaces.bench.ts`, run by
+      `pnpm --filter @notemap/client bench`)_
+- [x] _(2026-12-21)_ An item's folded words are computed once per version of the item, not per match
+      _(the audit's "folded twice" did not hold: once per match, on every emission)_
+- [x] _(2026-12-21)_ An emission reuses the sorted and filtered list when neither the items nor the filter it
+      came from changed _(and an item's rank is made once per copy; retention, which every
+      write passes through, reuses its last answer while no item, row or outbox entry moved)_
+- [x] _(2026-12-21)_ `cached()` and `forget()` have a whole-batch form that copies the Map once, and every
+      caller writing more than one item uses it _(`cached` already took a batch. `forget`,
+      `settle`, `placed` and `leaving` take a list, so a read-back, a batch's answer and routing's
+      `landed` each copy the Map once and walk each page once)_
+- [x] _(2026-12-21)_ The page merge is linear in the page and the list _(`stillHeld`, `extended`,
+      `rejoined` and a walk's standing answers looked ids up in arrays)_
+- [x] _(2026-12-21)_ Re-run the benchmark and record the numbers beside the first
+
+  Mean per operation, 5,000 items, on the developer's machine:
+
+  | Case | Before | After |
+  | --- | --- | --- |
+  | Emission, a write touching no item | 5.57 ms | 0.0005 ms |
+  | Emission, a write settling one item | 6.15 ms | 0.72 ms |
+  | The next page walked onto 5,000 rows | 10.3 ms | 3.2 ms |
+  | A fresh head rejoined to the walked tail | 0.78 ms | 0.22 ms |
+  | 25 items read back | 5.1 ms | 0.40 ms |
+  | 500 items read back | 102 ms | 1.09 ms |
+
+- [x] _(2026-12-21)_ `pnpm --filter @notemap/client mutation`, survivors in the changed code read
+      _(a memo's own guard survives by nature: turned off, it answers the same, slower. Each
+      memo's invalidation is tested instead, and each such test fails with it removed. An empty
+      fresh head given to `rejoined` was untested, and is now. The rest are listed under Phase 4)_
+- [x] _(2026-12-21)_ Verify: `pnpm check`, and `pnpm test:stack`
+- [x] _(2026-12-21)_ Commit
 
 ### Phase 4: tests
 
 Depends on Phase 2.
 
 - [ ] The catching-up tests that differ only by input become table-driven
+- [ ] Placements nothing checks, which Phase 3's mutation run found in code it touched: `placed`
+      after an edit's amendment and its undo (`outbox/kinds/edit.ts`), a tag's undo
+      (`outbox/kinds/tags.ts`), an unarchive's undo (`outbox/kinds/unarchive.ts`) and `holding`
+      (`state/summaries.ts`) each survive with no id placed; and `stillHeld`
+      (`surfaces/reads.ts`), which keeps a row that left during a read off the page it answered,
+      survives returning the page whole
+- [ ] `outbox/kinds/edit.test.ts` and `state/hydrate.test.ts` build their clients through
+      `#testing/client`, as the other moved tests do
 - [ ] Verify: `pnpm check`
 - [ ] Commit
 
@@ -149,8 +178,10 @@ check, not into unit tests.
 - **Whether memoising an emission holds with the cache's immutable updates.** It needs a
   reliable "nothing this list depends on changed", and the Map is copied on every write. If
   identity is not enough, the fallback is a version counter on the state, bumped by each write.
-- **What the benchmark shows.** If an item is already cheap at 5,000, it is recorded as such
-  and dropped here, rather than optimised for its own sake.
+  Settled 2026-12-21: identity is enough. A write that changes an item replaces the Map, so the
+  memo is keyed by it, and an item's own memos by the copy.
+- **What the benchmark shows.** Settled 2026-12-21: the pool grows without bound, so each item
+  is optimised where that is fairly easy, whatever it costs at 5,000.
 
 ---
 

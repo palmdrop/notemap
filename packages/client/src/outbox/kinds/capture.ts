@@ -13,7 +13,7 @@ export const capture: Handler<"capture"> = {
 
     return {
       state: arrived(state, item),
-      undo: (current) => forget(current, item.id),
+      undo: (current) => forget(current, [item.id]),
     };
   },
 

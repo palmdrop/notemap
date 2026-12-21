@@ -180,11 +180,15 @@ export function cached(
   return items;
 }
 
-export function forget(state: ClientState, id: ItemId): ClientState {
+export function forget(
+  state: ClientState,
+  ids: readonly ItemId[],
+): ClientState {
+  if (ids.length === 0) return state;
   const items = new Map(state.items);
-  items.delete(id);
+  for (const id of ids) items.delete(id);
 
-  return leaving({ ...state, items }, id);
+  return leaving({ ...state, items }, ids);
 }
 
 /**
@@ -193,7 +197,7 @@ export function forget(state: ClientState, id: ItemId): ClientState {
  * the newest arrival is at the head of one and past the end of the other.
  */
 export function arrived(state: ClientState, item: Item): ClientState {
-  return placed({ ...state, items: cached(state, [item]) }, item.id);
+  return placed({ ...state, items: cached(state, [item]) }, [item.id]);
 }
 
 /** The item it came from leaves the queue processed, not pointed at. */
@@ -213,7 +217,7 @@ export function revised(
               { ...from, revisedInto: [...from.revisedInto, revision.id] },
             ]),
           },
-          revisionOf,
+          [revisionOf],
           "queue",
         );
 
@@ -221,12 +225,19 @@ export function revised(
 }
 
 /**
- * Replaces the optimistic copy with what the pool recorded, and puts the item
- * on the right side of every page: the pool decides whether it is still work,
- * and which tags it carries. Nothing re-ranks it — the key is capture time,
- * which no mutation moves — so an item a page still holds keeps the place it
- * was drawn in.
+ * Replaces the optimistic copies with what the pool recorded, and puts each
+ * item on the right side of every page: the pool decides whether it is still
+ * work, and which tags it carries. Nothing re-ranks one — the key is capture
+ * time, which no mutation moves — so an item a page still holds keeps the
+ * place it was drawn in.
  */
-export function settle(state: ClientState, item: Item): ClientState {
-  return placed({ ...state, items: cached(state, [item]) }, item.id);
+export function settle(
+  state: ClientState,
+  items: readonly Item[],
+): ClientState {
+  if (items.length === 0) return state;
+  return placed(
+    { ...state, items: cached(state, items) },
+    items.map((item) => item.id),
+  );
 }

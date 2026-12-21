@@ -62,7 +62,7 @@ describe("a tag", () => {
       AT,
     );
 
-    const gone = forget(applied.state, "one");
+    const gone = forget(applied.state, ["one"]);
 
     expect(applied.undo(gone).items.has("one")).toBe(false);
   });

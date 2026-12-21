@@ -63,12 +63,22 @@ export function unfiltered(state: ClientState, surface: Surface): ClientState {
   return { ...state, filtered: rest };
 }
 
+/** Keyed by the copy, which the cache replaces rather than changes. */
+const ranks: { readonly [by in Key]: WeakMap<Item, string> } = {
+  capture: new WeakMap(),
+  processed: new WeakMap(),
+};
+
 /**
  * Where every surface reads an item: its capture time, with the id only to
  * break a tie, since mint order is not guaranteed to follow it.
  */
 export function rank(item: Item, by: Key = "capture"): string {
-  return `${keyOf(item, by)}|${item.id}`;
+  const made = ranks[by].get(item);
+  if (made !== undefined) return made;
+  const ranked = `${keyOf(item, by)}|${item.id}`;
+  ranks[by].set(item, ranked);
+  return ranked;
 }
 
 function keyOf(item: Item, by: Key): string {
@@ -94,41 +104,55 @@ function eachPage(
   };
 }
 
-/** The item off every page of one surface, or of both. */
+/** The items off every page of one surface, or of both. */
 export function leaving(
   state: ClientState,
-  id: ItemId,
+  ids: readonly ItemId[],
   only?: Surface,
 ): ClientState {
-  return eachPage(state, (surface, page) =>
-    (only === undefined || surface === only) && page.ids.includes(id)
-      ? withIds(page, without(page.ids, id))
-      : page,
-  );
+  const going = new Set(ids);
+  return eachPage(state, (surface, page) => {
+    if (only !== undefined && surface !== only) return page;
+    const kept = page.ids.filter((id) => !going.has(id));
+    return kept.length === page.ids.length ? page : withIds(page, kept);
+  });
 }
 
 /**
- * The held copy of an item put where it belongs: off every page it no longer
+ * The held copy of each item put where it belongs: off every page it no longer
  * belongs on, and onto every one it does where the page reaches. A page that
  * already holds it keeps it where it was drawn.
  */
-export function placed(state: ClientState, id: ItemId): ClientState {
-  const item = state.items.get(id);
-  if (item === undefined) return state;
+export function placed(
+  state: ClientState,
+  ids: readonly ItemId[],
+): ClientState {
+  const items = ids.flatMap((id) => {
+    const item = state.items.get(id);
+    return item === undefined ? [] : [item];
+  });
+  if (items.length === 0) return state;
 
   return eachPage(state, (surface, page) => {
-    const held = page.ids.includes(id);
-    if (!belongs(surface, page, item)) {
-      return held ? withIds(page, without(page.ids, id)) : page;
-    }
-    // Read by when it was processed, a row whose key moved goes where it now sorts, or off
-    // the page where that is past what the page has read.
-    if (held && page.by === "capture") return page;
-    const from = held ? withIds(page, without(page.ids, id)) : page;
+    const held = new Set(page.ids);
+    let current = page;
+    for (const item of items) {
+      const has = held.has(item.id);
+      if (!belongs(surface, page, item)) {
+        if (has) current = withIds(current, without(current.ids, item.id));
+        continue;
+      }
+      // Read by when it was processed, a row whose key moved goes where it now sorts, or off
+      // the page where that is past what the page has read.
+      if (has && page.by === "capture") continue;
+      const from = has
+        ? withIds(current, without(current.ids, item.id))
+        : current;
 
-    const ids = intoPage(from, id, state.items);
-    if (held) return withIds(page, ids);
-    return ids === page.ids ? page : withIds(page, ids);
+      const placing = intoPage(from, item.id, state.items);
+      if (has || placing !== current.ids) current = withIds(current, placing);
+    }
+    return current;
   });
 }
 
@@ -147,19 +171,40 @@ export function fromCache(page: ListPage): boolean {
   return !page.answered;
 }
 
+/**
+ * The last drawing of each surface, by the items it was drawn from: a change
+ * that writes no item draws the surface as it was.
+ */
+const drawings = new WeakMap<
+  ReadonlyMap<ItemId, Item>,
+  Map<Surface, { readonly key: string; readonly items: readonly Item[] }>
+>();
+
 export function drawnFrom(
   state: ClientState,
   surface: Surface,
 ): readonly Item[] {
   const page = reading(state, surface);
   const { order } = page;
+  const key = JSON.stringify([order, page.by, page.filter ?? WHOLE]);
+
+  let drawn = drawings.get(state.items);
+  const last = drawn?.get(surface);
+  if (last?.key === key) return last.items;
+
   const held = [...state.items.values()].filter((item) =>
     belongs(surface, page, item),
   );
-
-  return held.sort((one, other) =>
+  const items = held.sort((one, other) =>
     behind(order, rank(one, page.by), rank(other, page.by)) ? 1 : -1,
   );
+
+  if (drawn === undefined) {
+    drawn = new Map();
+    drawings.set(state.items, drawn);
+  }
+  drawn.set(surface, { key, items });
+  return items;
 }
 
 /**
@@ -234,15 +279,17 @@ export function rejoined(
   const edge = fresh.ids.at(-1);
   const far = edge === undefined ? undefined : items.get(edge);
 
+  const named = new Set(fresh.ids);
+  const edgeRank = far === undefined ? undefined : rank(far, fresh.by);
   const tail =
-    far === undefined
+    edgeRank === undefined
       ? []
       : held.ids.filter((id) => {
-          if (fresh.ids.includes(id)) return false;
+          if (named.has(id)) return false;
           const item = items.get(id);
           return (
             item !== undefined &&
-            behind(fresh.order, rank(item, fresh.by), rank(far, fresh.by))
+            behind(fresh.order, rank(item, fresh.by), edgeRank)
           );
         });
 

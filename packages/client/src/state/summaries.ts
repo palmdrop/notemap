@@ -97,7 +97,7 @@ export function processed(
       ? routed
       : cached({ ...state, items: routed }, [processedLater(item, record.at)]);
 
-  return resorted(leaving({ ...state, items }, id, "queue"), id);
+  return resorted(leaving({ ...state, items }, [id], "queue"), id);
 }
 
 /** An item processed at `at`, which moves its key on and never back. */
@@ -119,5 +119,5 @@ export function holding(
   const held = { ...state, items: withRouting(state, id, summary) };
   if (summary !== undefined) return held;
 
-  return placed(held, id);
+  return placed(held, [id]);
 }

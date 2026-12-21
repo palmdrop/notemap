@@ -19,6 +19,7 @@ export const base = {
   mutate: [
     "src/**/*.ts",
     "!src/**/*.test.ts",
+    "!src/**/*.bench.ts",
     "!src/testing/**",
     "!src/**/arbitraries.ts",
   ],

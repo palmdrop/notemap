@@ -27,7 +27,7 @@ function reclassified(
   const changed: Item = { ...previous, tags: [...tags(previous.tags ?? [])] };
 
   return {
-    state: placed({ ...state, items: cached(state, [changed]) }, item),
+    state: placed({ ...state, items: cached(state, [changed]) }, [item]),
     undo: (current) => {
       const held = current.items.get(item);
       return held === undefined
@@ -39,7 +39,7 @@ function reclassified(
                 { ...held, tags: [...back(held.tags ?? [])] },
               ]),
             },
-            item,
+            [item],
           );
     },
   };

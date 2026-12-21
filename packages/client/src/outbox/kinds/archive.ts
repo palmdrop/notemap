@@ -101,7 +101,7 @@ export function archiving(
     state: resorted(
       leaving(
         { ...state, items: cached(state, [archived]) },
-        operation.item,
+        [operation.item],
         "queue",
       ),
       operation.item,

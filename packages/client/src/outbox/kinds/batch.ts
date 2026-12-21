@@ -116,12 +116,12 @@ export const batch: Handler<"batch"> = {
     );
 
     return (state, revert) => {
-      let settled = revert(state);
-      for (const outcome of answer.values) {
-        if (outcome.outcome !== "refused") {
-          settled = settle(settled, outcome.item);
-        }
-      }
+      const settled = settle(
+        revert(state),
+        answer.values.flatMap((outcome) =>
+          outcome.outcome === "refused" ? [] : [outcome.item],
+        ),
+      );
       return withBatch(settled, {
         id: operation.batch,
         action: operation.action,

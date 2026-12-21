@@ -147,14 +147,21 @@ function anyOf<T>(named: readonly T[], holds: (each: T) => boolean): boolean {
   return named.length === 0 || named.some(holds);
 }
 
-/** What the pool reads an item's words as: its text and its attachments' names. */
-function saying(item: Item, terms: readonly string[]): boolean {
-  if (terms.length === 0) return true;
+/** Keyed by the copy, which the cache replaces rather than changes. */
+const folded = new WeakMap<Item, string>();
+
+/** What the pool reads an item's words as: its text and its attachments' names, folded. */
+function wordsOf(item: Item): string {
+  const held = folded.get(item);
+  if (held !== undefined) return held;
   const names = (item.assets ?? []).map((asset) => asset.filename);
-  return holds(
-    fold([...stringsIn(item.payload.content), ...names].join("\n")),
-    terms,
-  );
+  const words = fold([...stringsIn(item.payload.content), ...names].join("\n"));
+  folded.set(item, words);
+  return words;
+}
+
+function saying(item: Item, terms: readonly string[]): boolean {
+  return terms.length === 0 || holds(wordsOf(item), terms);
 }
 
 function meets(item: Item, filter: Filter = WHOLE): boolean {

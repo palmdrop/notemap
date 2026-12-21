@@ -70,7 +70,7 @@ describe("an archive undone", () => {
     const one = anItem("one");
     const applied = archiving(queued(one), archive, AT);
 
-    expect(applied.undo(forget(applied.state, "one")).items.get("one")).toBe(
+    expect(applied.undo(forget(applied.state, ["one"])).items.get("one")).toBe(
       one,
     );
   });
@@ -117,7 +117,7 @@ describe("an unarchive undone", () => {
     const one = anItem("one", { archived: ARCHIVED });
     const applied = unarchiving(queued(one), { item: "one" });
 
-    expect(applied.undo(forget(applied.state, "one")).items.get("one")).toBe(
+    expect(applied.undo(forget(applied.state, ["one"])).items.get("one")).toBe(
       one,
     );
   });

@@ -15,7 +15,9 @@ export function unarchiving(
   const { archived: _archived, ...alive } = previous;
 
   return {
-    state: placed({ ...state, items: cached(state, [alive]) }, operation.item),
+    state: placed({ ...state, items: cached(state, [alive]) }, [
+      operation.item,
+    ]),
     // Only the archive goes back: what was drawn on the item since is not
     // this undo's to discard.
     undo: (current) => {
@@ -29,10 +31,9 @@ export function unarchiving(
                 ? {}
                 : { archived: previous.archived }),
             };
-      return placed(
-        { ...current, items: cached(current, [back]) },
+      return placed({ ...current, items: cached(current, [back]) }, [
         operation.item,
-      );
+      ]);
     },
   };
 }
