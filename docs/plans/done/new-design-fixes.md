@@ -1,9 +1,9 @@
 # Fixes after the phone-first rebuild
 
 **Date**: 2026-11-30
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/shell.md`
-**Closed**:
+**Closed**: 2026-12-21
 
 ---
 
@@ -189,16 +189,16 @@ happens at phone width only, not when wide.
   standalone window, the system font size, a real keyboard. Needs the developer: which of a
   browser tab or the installed app, how far it scrolls, and ideally a remote-debugging look from
   the phone.
-- [ ] (was) Measure on stage at phone width: on a short note, compare
+- [-] (was) Measure on stage at phone width: on a short note, compare
   `document.scrollingElement.scrollHeight` with `innerHeight`, and find which box overflows.
   Suspects, none confirmed: the item's `h-28` spacer for the fixed `ItemBar` *and* the sheet's
   `pb-24` (`clears`, there for the phone's `+`) both leaving foot room, inside a `min-h-dvh` pane;
   the phone header or `Strip` being taller than the wide one; the safe-area padding. Whatever it
   is, it has to be something that applies only below `wide`, so diff the item page's boxes
   between the two widths first. `vh` itself is ruled out: the frame uses `dvh` throughout.
-- [ ] Fix whatever the measurement shows. The item page probably wants one foot allowance, not
+- [-] Fix whatever the measurement shows. The item page probably wants one foot allowance, not
   two.
-- [ ] Commit.
+- [-] Commit. _(closed 2026-12-21: not reproduced in emulation, so moved to `docs/todo.md` until it is seen on a phone)_
 
 **Verify:** on stage at phone and wide sizes, a one-line note does not scroll; a long one still
 scrolls to its last line clear of the bar.

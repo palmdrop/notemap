@@ -1,9 +1,9 @@
 # Drop and paste attachments
 
 **Date**: 2026-10-28
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/shell.md`, `CONTEXT.md`
-**Closed**:
+**Closed**: 2026-12-21
 
 ---
 
@@ -95,8 +95,8 @@ Depends on phase 1, for the word.
   - paste with and without `text/plain`
   - paste in an unrelated field is ignored
   - files dropped on the box and on an edit are held _(2026-10-28)_
-- [ ] Verify: typecheck, lint, tests. Then try it by hand on staging (`agent stage`) in Firefox and
-  a Chromium. Automated checks green; by hand is left to staging.
+- [-] Verify: typecheck, lint, tests. Then try it by hand on staging (`agent stage`) in Firefox and
+  a Chromium. Automated checks green; by hand is left to staging. _(closed 2026-12-21 unrecorded: on `main` since #119, and later work built on it)_
 - [x] Commit `feat(ui): drop or paste files onto the page to attach them` _(2026-10-28)_
 
 ### Phase 3 — folders and confirmation
@@ -117,8 +117,8 @@ Depends on phase 2.
     ceiling
   - the threshold rule at its edges
   - the dialog attaches or attaches nothing _(2026-10-28)_
-- [ ] Verify: typecheck, lint, tests, then by hand on staging with a nested folder and with a large
-  one. Automated checks green; by hand is left to staging.
+- [-] Verify: typecheck, lint, tests, then by hand on staging with a nested folder and with a large
+  one. Automated checks green; by hand is left to staging. _(closed 2026-12-21 unrecorded: on `main` since #119, and later work built on it)_
 - [x] Commit `feat(ui): a dropped folder attaches what it holds, and a large drop asks first` _(2026-10-28)_
 
 ---

@@ -3,7 +3,7 @@
 **Date**: 2026-10-28
 **Status**: Resolved
 **Scope**: `apps/ui/src/components/dropping/`, `apps/ui/src/lib/{receiving.svelte,dropped,walking}.ts`, registrations in `Capture.svelte` and `Edit.svelte`, the remove rename, `CONTEXT.md`, `docs/specs/shell.md` (PR #119)
-**Plan**: `docs/plans/drag-in-attachments.md`
+**Plan**: `docs/plans/done/drag-in-attachments.md`
 **Spec**: `docs/specs/shell.md` — Dropping and pasting files
 
 ---

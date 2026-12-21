@@ -3,7 +3,7 @@
 **Date**: 2026-11-30
 **Status**: Resolved — every finding taken on the branch, 2026-11-30; 3 by recording the behaviour rather than changing it
 **Scope**: `git diff main...agent/new-design-fixes`, `apps/ui/src/**`, `apps/ui/static/manifest.webmanifest`, `docs/specs/shell.md`
-**Plan**: `docs/plans/new-design-fixes.md`
+**Plan**: `docs/plans/done/new-design-fixes.md`
 **Spec**: `docs/specs/shell.md`
 
 ---

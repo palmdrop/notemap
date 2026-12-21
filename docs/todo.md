@@ -18,6 +18,10 @@
 - [ ] **One observer for the feed's rows.** `Row.svelte`'s `onScreen` makes one
   `IntersectionObserver` per row. A cleanup, not a speed-up (12ms for 125 rows).
 
+- [ ] **The item page scrolls on a phone with nothing to scroll.** Not reproduced in emulation
+  (2026-11-30): needs which of a tab or the installed app, and a remote-debugging look
+  ([plan](plans/done/new-design-fixes.md#phase-6-the-item-page-scrolls-when-it-has-nothing-to-scroll)).
+
 - [ ] routing icon favicon with transparent background so it does not look square in the browser tab
 
 ## Composer and capture

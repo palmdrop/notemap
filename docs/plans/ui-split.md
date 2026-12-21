@@ -29,8 +29,8 @@ The last of four plans for Phase 6 of [audit-2026-12](audit-2026-12.md), after
 - `apps/ui/src/lib/` is flat, with 183 entries apart from the `command/`, `installed/`,
   `sharing/` and `worker/` folders. `$lib` reaches it from everywhere, so moving a file rewrites
   imports across the app.
-- Other UI branches are open in plans (`new-design-fixes.md`, `drag-in-attachments.md`). The
-  `lib/` move conflicts with any of them, so it lands when none is open.
+- The `lib/` move conflicts with any other open UI branch, so it lands when none is open. None is
+  on 2026-12-21: `new-design-fixes` and `drag-in-attachments`, both merged, were closed that day.
 
 ---
 
@@ -41,7 +41,7 @@ The last of four plans for Phase 6 of [audit-2026-12](audit-2026-12.md), after
 Depends on nothing.
 
 - [x] _(2026-12-21)_ Create branch `agent/ui-split`
-- [ ] Map what the two lists share and where they differ, under **Design** below, and commit it
+- [x] _(2026-12-21)_ Map what the two lists share and where they differ, under **Design** below, and commit it
       before the code. Where the two differ in a detail nobody would miss, one side wins and the
       logic is shared. Where the difference is something a person would notice, each surface keeps
       its own
