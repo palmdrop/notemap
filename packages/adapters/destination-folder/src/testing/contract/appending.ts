@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { delivery } from "../builders";
 import type { FolderFixture } from "../folder";
-import { opener } from "./support";
+import { meanwhile, opener } from "./support";
 
 const lines = (...each: string[]) => each.join("\n");
 
@@ -124,6 +124,43 @@ export function appending(fixture: FolderFixture): void {
     });
   });
 
+  describe("a note somebody else writes while a delivery is under way", () => {
+    const appended = (assets: ReturnType<typeof meanwhile>[] = []) =>
+      delivery({
+        capability: "append",
+        arguments: { path: "daily.md", heading: "Notes" },
+        assets,
+      });
+
+    it("is not overwritten: the note is read again, and lands on what they wrote", async () => {
+      const folder = await open();
+      await folder.write("daily.md", "## Notes\n\nmine\n");
+
+      const photo = meanwhile(() =>
+        folder.write("daily.md", "## Notes\n\nmine, edited\n"),
+      );
+      const outcome = await folder.deliver(appended([photo]));
+
+      expect(outcome).toMatchObject({ kind: "delivered", pointer: "daily.md" });
+      expect(await folder.read("daily.md")).toBe(
+        "## Notes\n\nmine, edited\n\na thought\n",
+      );
+      expect(photo.opens()).toBe(1);
+    });
+
+    it("is not overwritten where it appeared after the delivery found none", async () => {
+      const folder = await open();
+
+      const outcome = await folder.deliver(
+        appended([meanwhile(() => folder.write("daily.md", "theirs\n"))]),
+      );
+
+      expect(outcome).toMatchObject({ kind: "delivered", pointer: "daily.md" });
+      expect(await folder.read("daily.md")).toMatch(/^theirs\n/);
+      expect(await folder.read("daily.md")).toContain("a thought\n");
+    });
+  });
+
   describe("a folder a delivery requires", () => {
     it("writes as ever where the folder is there", async () => {
       const folder = await open();
@@ -186,6 +223,19 @@ export function appending(fixture: FolderFixture): void {
           ),
         ).toEqual({ kind: "rejected", detail: "journal/ is missing" });
       }
+    });
+
+    it("requires the folder a derived name goes in", async () => {
+      const folder = await open();
+
+      expect(
+        await folder.deliver(
+          delivery({
+            capability: "create-or-append",
+            arguments: { path: "journal/", folder: "require" },
+          }),
+        ),
+      ).toEqual({ kind: "rejected", detail: "journal/ is missing" });
     });
   });
 }

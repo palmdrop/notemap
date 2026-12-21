@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { collectionOf, collectionsUnder, contain } from "./paths";
+import { collectionsUnder, contain, parent } from "./paths";
 
 function contained(root: string, target: string) {
   const result = contain(root, target);
@@ -90,7 +90,7 @@ describe("what has to exist first", () => {
   });
 
   it("says which collection a note sits in, which is where its assets go", () => {
-    expect(collectionOf(contained("Vault", "a/note.md"))).toBe("Vault/a");
-    expect(collectionOf(contained("Vault", "note.md"))).toBe("Vault");
+    expect(parent(contained("Vault", "a/note.md")).encoded).toBe("Vault/a");
+    expect(parent(contained("Vault", "note.md")).encoded).toBe("Vault");
   });
 });

@@ -40,7 +40,7 @@ every composer choice kind-specific for no gain. That includes a derived name un
 `create-or-append`, which is never appended to: the first free `name-1`, `name-2`, … is created with
 `If-None-Match: *`, passing over a collection of that name, and a name taken between the `GET` and
 the `PUT` moves the walk on. On a retry, a note holding exactly what this delivery would write is
-its own earlier attempt, and is landed on.
+its own earlier attempt, and nothing is written.
 
 The place fields offer **candidates**, one `PROPFIND` at `Depth: 1` per level browsed: collections
 for a folder field, collections and notes for a field naming a note. A heading offers the headings
@@ -68,10 +68,11 @@ read or written. A file still there may have been emptied or rewritten since.
   percent-encoded segment at a time, so nothing a name holds, `..` and `/` and `?` included, can
   address anything the base URL does not contain. Vault folders have spaces in them, which is the
   ordinary reason the encoding is there at all.
-- **Nothing is overwritten.** A create is `PUT` with `If-None-Match: *`, which is the request that
-  means *only if it is not there*, so a name that is taken is refused rather than replaced and two
-  creates racing leave one note and one refusal. Asking first and then writing would have lost one
-  silently. That is this kind's promise and not `create`'s: the capability says a new thing rather
+- **Nothing is overwritten.** A note whose name is taken is refused before any asset is written,
+  and so is its preview, which costs one `PROPFIND` first. The create itself is `PUT` with
+  `If-None-Match: *`, the request that means *only if it is not there*, so a name taken after the
+  `PROPFIND` is refused rather than replaced, and two creates racing leave one note and one
+  refusal. That is this kind's promise and not `create`'s: the capability says a new thing rather
   than an addition to one, and a kind whose protocol offers no conditional create cannot promise
   more.
 - **An asset placed alone is named on the filesystem kind's terms**: the uploaded name, then
@@ -82,13 +83,14 @@ read or written. A file still there may have been emptied or rewritten since.
   write is the same conditional `PUT`, so a file landing between the walk and the write is never
   written over; that attempt is unreachable and retried, and the retry walks past it.
 - **No append loses a concurrent write.** The note is read, its `ETag` kept, and written back with
-  `If-Match`. A `412` means somebody wrote in between, so it re-reads and tries again, four times,
-  and then reports contention as unreachable rather than throwing a routing decision away over
-  somebody else typing. A note served with no `ETag` — or a weak one, which no conditional write
-  can match however quiet the vault is — is reported rather than written over blind.
-- **The root is never created.** Collections below it are made with `MKCOL` a level at a time, since
-  a `PUT` will not make its own parent; the root itself is not among them, because a vault that is
-  not there is an account somebody has not set up rather than a folder to conjure.
+  `If-Match`. A `412` means somebody wrote in between, so it is read again and tried again, four
+  times, and then reported as unreachable rather than a routing decision being thrown away over
+  somebody else typing. A note served with no `ETag` — or a weak one, which no conditional write can match
+  however quiet the vault is — is reported rather than written over blind.
+- **The root is never created.** Collections below it are made with `MKCOL` a level at a time, each
+  once per delivery, since a `PUT` will not make its own parent; the root itself is not among them,
+  because a vault that is not there is an account somebody has not set up rather than a folder to
+  conjure.
 - **An asset is never buffered.** The opener's stream is handed to `fetch` as it is, so an hour of
   audio goes chunked and is never gathered up to be measured first.
 
@@ -102,12 +104,12 @@ The distinction decides whether a delivery is retried, so it is not about severi
 | An account that is not declared, or a secret that will not read | `unreachable` | The settings are fine; a config edit fixes it |
 | `401` or `403` | `unreachable` | A password that has just been rotated is the ordinary case |
 | A `3xx` | `unreachable` | The credential is not carried to it, and a redirect may be temporary |
-| Every append attempt lost its race | `unreachable` | Contention, and the runner's business |
+| An appended note was written by somebody else during each of four tries | `unreachable` | Contention, and the runner's business |
 | The note was served no `ETag`, or a weak one | `unreachable` | Something in front of the server is rewriting them |
 | Something above the target is not there | `unreachable` | The vault is not set up yet |
 | The target escapes the root | `rejected` | No later attempt makes it legal |
 | The note is already there | `rejected` | It will be there next time too |
-| A folder is where the note would go | `rejected` | Looked for once a write has failed, since every server fails it differently — a `405`, a `412`, a listing with no `ETag` |
+| A folder is where the note would go | `rejected` | Looked for with `PROPFIND` before anything is written, since a write to one fails differently on every server — a `405`, a `412`, a listing with no `ETag` |
 | The arguments are not the shape the capability declared | `rejected` | Likewise |
 | A renderer threw | `rejected` | It will throw identically |
 
