@@ -44,14 +44,14 @@ it, the test stays.
 
 Depends on nothing.
 
-- [ ] One factory builds a capability's schema from its name, what it accepts and its properties.
+- [x] One factory builds a capability's schema from its name, what it accepts and its properties.
       It replaces the hand-written `CREATE*`, `APPEND`, `CREATE_OR_APPEND*`, `CREATE_SPLIT`,
       `BOARD_*`, `PLACE_ASSETS` constants.
-- [ ] The `serving*` and `routing` helpers that differ only in what they serve become one helper
+- [x] The `serving*` and `routing` helpers that differ only in what they serve become one helper
       with options, wherever that reads more plainly.
-- [ ] Verify: `pnpm --filter @notemap/ui test`. Process has the same test count before and after
+- [x] Verify: `pnpm --filter @notemap/ui test`. Process has the same test count before and after
       (`vitest list`).
-- [ ] Commit
+- [x] Commit
 
 ### Phase 2: Process repeats nothing narrower
 

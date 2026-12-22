@@ -125,148 +125,114 @@ const WHEN = "2026-09-04T10:00:00.000Z";
 const VAULT = "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a77";
 const BOARD = "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a78";
 
-const CREATE = {
-  name: "create",
-  accepts: ["text"],
-  argumentsSchema: {
-    type: "object",
-    required: ["directory"],
-    properties: {
-      directory: { type: "string" },
-      filename: { type: "string" },
-    },
-  },
-};
+const TEXT = { type: "string" };
+const ENUM = { type: "string", enum: ["full", "none"] };
+const ASKABLE = { type: "string", "x-notemap-candidates": true };
+const FOLDER_MODE = { type: "string", enum: ["create", "require"] };
+const DIRECTORY_REQUIRED = { required: ["directory"] };
 
-const CREATE_ASKABLE = {
-  name: "create",
-  accepts: ["text"],
-  argumentsSchema: {
-    type: "object",
-    required: ["directory"],
-    properties: {
-      directory: { type: "string", "x-notemap-candidates": true },
-      filename: { type: "string" },
-    },
-  },
-};
+/** A capability as a kind declares it: its name, and the arguments it takes, if any. */
+function capability(
+  name: string,
+  properties?: Record<string, Record<string, unknown>>,
+  schema: Record<string, unknown> = {},
+) {
+  return {
+    name,
+    accepts: ["text"],
+    ...(properties === undefined
+      ? {}
+      : { argumentsSchema: { type: "object", ...schema, properties } }),
+  };
+}
+
+/** What a destination says it can do. */
+function describes(...capabilities: readonly Record<string, unknown>[]) {
+  return { kind: "described", capabilities };
+}
+
+const CREATE = capability(
+  "create",
+  { directory: TEXT, filename: TEXT },
+  DIRECTORY_REQUIRED,
+);
+
+const CREATE_ASKABLE = capability(
+  "create",
+  { directory: ASKABLE, filename: TEXT },
+  DIRECTORY_REQUIRED,
+);
 
 /** A field that may name only what the destination has, as an are.na channel is. */
-const CREATE_OFFERED_ONLY = {
-  ...CREATE_ASKABLE,
-  argumentsSchema: {
-    ...CREATE_ASKABLE.argumentsSchema,
-    properties: {
-      ...CREATE_ASKABLE.argumentsSchema.properties,
-      directory: {
-        type: "string",
-        "x-notemap-candidates": true,
-        "x-notemap-offered-only": true,
-      },
-    },
+const CREATE_OFFERED_ONLY = capability(
+  "create",
+  {
+    directory: { ...ASKABLE, "x-notemap-offered-only": true },
+    filename: TEXT,
   },
-};
+  DIRECTORY_REQUIRED,
+);
 
-const CREATE_ASKABLE_PATH = {
-  name: "create",
-  accepts: ["text"],
-  argumentsSchema: {
-    type: "object",
-    required: ["directory"],
-    properties: {
-      directory: {
-        type: "string",
-        "x-notemap-candidates": true,
-        "x-notemap-path": "folders",
-      },
-      filename: { type: "string", "x-notemap-path": "leaf" },
-    },
+const CREATE_ASKABLE_PATH = capability(
+  "create",
+  {
+    directory: { ...ASKABLE, "x-notemap-path": "folders" },
+    filename: { ...TEXT, "x-notemap-path": "leaf" },
   },
-};
+  DIRECTORY_REQUIRED,
+);
 
-const CREATE_WITH_ENUM = {
-  name: "create",
-  accepts: ["text"],
-  argumentsSchema: {
-    type: "object",
-    required: ["directory"],
-    properties: {
-      directory: { type: "string" },
-      frontmatter: { type: "string", enum: ["full", "none"] },
-    },
-  },
-};
+const CREATE_WITH_ENUM = capability(
+  "create",
+  { directory: TEXT, frontmatter: ENUM },
+  DIRECTORY_REQUIRED,
+);
 
 /** The markdown kinds' switches, as they declare them: two that inherit, one offered only while tags go. */
-const CREATE_WITH_SWITCHES = {
-  name: "create",
-  accepts: ["text"],
-  argumentsSchema: {
-    type: "object",
-    required: ["directory"],
-    properties: {
-      directory: { type: "string" },
-      frontmatter: {
-        type: "string",
-        enum: ["full", "none"],
-        default: "none",
-        "x-notemap-inherits": true,
-      },
-      hashtags: {
-        type: "boolean",
-        default: false,
-        "x-notemap-inherits": true,
-      },
-      triggerTags: {
-        type: "boolean",
-        title: "trigger tags",
-        "x-notemap-when": [
-          { field: "frontmatter", is: ["full"] },
-          { field: "hashtags", is: [true] },
-        ],
-      },
+const CREATE_WITH_SWITCHES = capability(
+  "create",
+  {
+    directory: TEXT,
+    frontmatter: { ...ENUM, default: "none", "x-notemap-inherits": true },
+    hashtags: { type: "boolean", default: false, "x-notemap-inherits": true },
+    triggerTags: {
+      type: "boolean",
+      title: "trigger tags",
+      "x-notemap-when": [
+        { field: "frontmatter", is: ["full"] },
+        { field: "hashtags", is: [true] },
+      ],
     },
+  },
+  DIRECTORY_REQUIRED,
+);
+
+const CREATE_WITH_DEFAULT = capability(
+  "create",
+  { directory: { ...TEXT, default: "inbox" }, filename: TEXT },
+  DIRECTORY_REQUIRED,
+);
+
+const APPEND = capability("append");
+
+/** The line's fields, as the adapter declares them, titles and sentences and all. */
+const LINE = {
+  path: {
+    type: "string",
+    title: "place",
+    description:
+      "The note, relative to the vault's root. Ending in `/` names a folder, and the filename is derived.",
+    "x-notemap-candidates": true,
+    "x-notemap-path": true,
+  },
+  heading: {
+    type: "string",
+    title: "under",
+    description: "The heading to append under.",
   },
 };
 
-const CREATE_WITH_DEFAULT = {
-  name: "create",
-  accepts: ["text"],
-  argumentsSchema: {
-    type: "object",
-    required: ["directory"],
-    properties: {
-      directory: { type: "string", default: "inbox" },
-      filename: { type: "string" },
-    },
-  },
-};
-
-const APPEND = { name: "append", accepts: ["text"] };
-
-/** As the adapter declares it, titles and sentences and all. */
-const CREATE_OR_APPEND = {
-  name: "create-or-append",
-  accepts: ["text"],
-  argumentsSchema: {
-    type: "object",
-    properties: {
-      path: {
-        type: "string",
-        title: "place",
-        description:
-          "The note, relative to the vault's root. Ending in `/` names a folder, and the filename is derived.",
-        "x-notemap-candidates": true,
-        "x-notemap-path": true,
-      },
-      heading: {
-        type: "string",
-        title: "under",
-        description: "The heading to append under.",
-      },
-    },
-  },
-};
+const CREATE_OR_APPEND = capability("create-or-append", LINE);
 
 /** What the route settled on, drawn where the destination line was. */
 function settled(): HTMLElement {
@@ -284,29 +250,55 @@ function aDestination(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function serving(
-  held: readonly Record<string, unknown>[],
-  description: Record<string, unknown> = {
-    kind: "described",
-    capabilities: [CREATE],
+const answered = (entries: readonly Record<string, unknown>[]) => ({
+  kind: "answered",
+  entries,
+  truncated: false,
+});
+
+const PREVIEWED = {
+  kind: "previewed",
+  content: {
+    mediaType: "text/markdown",
+    text: "# a thought\n",
+    truncated: false,
   },
-  preview: Record<string, unknown> = {
-    kind: "previewed",
-    content: {
-      mediaType: "text/markdown",
-      text: "# a thought\n",
-      truncated: false,
-    },
-  },
-  templates: readonly Record<string, unknown>[] = [],
-) {
+};
+
+/** What a pool serves; a route left out is one it does not know. */
+type Served = {
+  readonly destinations?: readonly Record<string, unknown>[];
+  readonly description?: Record<string, unknown>;
+  readonly templates?: readonly Record<string, unknown>[];
+  /** What a taken template resolves to. */
+  readonly resolved?: Record<string, unknown>;
+  /** A browse's answer, by what it was asked. */
+  readonly candidates?: (asked: URLSearchParams) => Record<string, unknown>;
+  readonly preview?: Record<string, unknown>;
+};
+
+/** A pool holding destinations, answering for whichever is taken, and taking every decision sent. */
+function serving({
+  destinations = [aDestination()],
+  description = describes(CREATE),
+  templates = [],
+  resolved,
+  candidates,
+  preview = PREVIEWED,
+}: Served = {}) {
   return pool((request) => {
     const route = routeOf(request);
-    if (route === "GET /v1/destinations") return json(200, { values: held });
-    if (route === "GET /v1/templates") {
-      return json(200, { values: templates });
+    if (route === "GET /v1/destinations") {
+      return json(200, { values: destinations });
+    }
+    if (route === "GET /v1/templates") return json(200, { values: templates });
+    if (route === "GET /v1/items/one/route/resolve" && resolved !== undefined) {
+      return json(200, resolved);
     }
     if (route.endsWith("/description")) return json(200, description);
+    if (route.endsWith("/candidates") && candidates !== undefined) {
+      return json(200, candidates(new URL(request.url).searchParams));
+    }
     if (route === "POST /v1/items/one/route/preview") {
       return json(200, preview);
     }
@@ -338,38 +330,27 @@ function serving(
 }
 
 /**
- * A destination whose `create` capability's `directory` can be browsed. The
- * field is marked as no path, so this draws the schema-driven browser; a field
- * marked as one draws the typed line, exercised in `PathLine.test.ts`.
+ * A destination whose capability's `directory` can be browsed. The field is
+ * marked as no path, so this draws the schema-driven browser; a field marked
+ * as one draws the typed line, exercised in `PathLine.test.ts`.
  */
 function servingBrowsable(
   answerAt: (scope: string | undefined) => Record<string, unknown>,
-  capability: Record<string, unknown> = CREATE_ASKABLE,
+  offered: Record<string, unknown> = CREATE_ASKABLE,
 ) {
-  return pool((request) => {
-    const route = routeOf(request);
-    if (route === "GET /v1/destinations") {
-      return json(200, { values: [aDestination({ kind: "kanban" })] });
-    }
-    if (route.endsWith("/description")) {
-      return json(200, {
-        kind: "described",
-        capabilities: [capability],
-      });
-    }
-    if (route.endsWith("/candidates")) {
-      const scope = new URL(request.url).searchParams.get("scope") ?? undefined;
-      return json(200, answerAt(scope));
-    }
-    if (route === "POST /v1/items/one/route") {
-      return json(200, {
-        id: "r",
-        item: "one",
-        state: "delivered",
-        target: {},
-      });
-    }
-    return json(404, { error: { code: "unknown-route" } });
+  return serving({
+    destinations: [aDestination({ kind: "kanban" })],
+    description: describes(offered),
+    candidates: (asked) => answerAt(asked.get("scope") ?? undefined),
+  });
+}
+
+/** A filesystem vault holding these at its root, so the line has something to forecast against. */
+function servingVault(entries: readonly Record<string, unknown>[]) {
+  return serving({
+    description: describes(CREATE_OR_APPEND),
+    candidates: (asked) =>
+      asked.get("scope") === null ? answered(entries) : answered([]),
   });
 }
 
@@ -455,39 +436,15 @@ const RESEARCH = {
   triggerTag: "route/research",
 };
 
-/** Answers the resolve every taken template asks for, and the route it commits with. */
-function servingTemplates(
-  templates: readonly Record<string, unknown>[] = [RESEARCH],
-  resolved: Record<string, unknown> = {
-    destination: VAULT,
-    capability: "create",
-    arguments: { directory: "research/2026-09-04" },
-  },
-  capabilities: readonly Record<string, unknown>[] = [CREATE],
-) {
-  return pool((request) => {
-    const route = routeOf(request);
-    if (route === "GET /v1/destinations") {
-      return json(200, { values: [aDestination()] });
-    }
-    if (route === "GET /v1/templates") return json(200, { values: templates });
-    if (route === "GET /v1/items/one/route/resolve") {
-      return json(200, resolved);
-    }
-    if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities });
-    }
-    if (route === "POST /v1/items/one/route") {
-      return json(200, {
-        id: "r",
-        item: "one",
-        state: "delivered",
-        target: {},
-      });
-    }
-    return json(404, { error: { code: "unknown-route" } });
-  });
-}
+/** What a taken `research` resolves to. */
+const RESOLVED = {
+  destination: VAULT,
+  capability: "create",
+  arguments: { directory: "research/2026-09-04" },
+};
+
+/** A pool offering `research`, and answering the resolve taking it asks for. */
+const RESEARCHING = { templates: [RESEARCH], resolved: RESOLVED };
 
 /**
  * Whatever kind the template's destination is, taking it draws what it resolved
@@ -495,7 +452,7 @@ function servingTemplates(
  * already made, and `edit` is the way to correct it.
  */
 test("takes a template, draws what it resolved to, and leaves it editable", async () => {
-  servingTemplates();
+  serving(RESEARCHING);
 
   draw();
   await choose("research");
@@ -523,26 +480,13 @@ test("takes a template, draws what it resolved to, and leaves it editable", asyn
  * nothing left to ask about and must not stand there asking.
  */
 test("a template whose destination cannot describe itself leaves nothing applied, and asks nothing", async () => {
-  pool((request) => {
-    const route = routeOf(request);
-    if (route === "GET /v1/destinations") {
-      return json(200, { values: [aDestination()] });
-    }
-    if (route === "GET /v1/templates") return json(200, { values: [RESEARCH] });
-    if (route === "GET /v1/items/one/route/resolve") {
-      return json(200, {
-        destination: VAULT,
-        capability: "create",
-        arguments: {},
-      });
-    }
-    if (route.endsWith("/description")) {
-      return json(200, {
-        kind: "unusable",
-        detail: "nothing here speaks the kanban kind",
-      });
-    }
-    return json(404, { error: { code: "unknown-route" } });
+  serving({
+    templates: [RESEARCH],
+    resolved: { ...RESOLVED, arguments: {} },
+    description: {
+      kind: "unusable",
+      detail: "nothing here speaks the kanban kind",
+    },
   });
 
   draw();
@@ -556,26 +500,10 @@ test("a template whose destination cannot describe itself leaves nothing applied
 
 /** The capability choice is part of the form, so a taken template hides it too. */
 test("a template's summary hides the capability choice until edit", async () => {
-  pool((request) => {
-    const route = routeOf(request);
-    if (route === "GET /v1/destinations") {
-      return json(200, { values: [aDestination({ kind: "arena" })] });
-    }
-    if (route === "GET /v1/templates") return json(200, { values: [RESEARCH] });
-    if (route === "GET /v1/items/one/route/resolve") {
-      return json(200, {
-        destination: VAULT,
-        capability: "create",
-        arguments: { directory: "research/2026-09-04" },
-      });
-    }
-    if (route.endsWith("/description")) {
-      return json(200, {
-        kind: "described",
-        capabilities: [CREATE, APPEND],
-      });
-    }
-    return json(404, { error: { code: "unknown-route" } });
+  serving({
+    ...RESEARCHING,
+    destinations: [aDestination({ kind: "arena" })],
+    description: describes(CREATE, APPEND),
   });
 
   draw();
@@ -602,36 +530,11 @@ test("a template's summary hides the capability choice until edit", async () => 
  * `establish` template would never learn its folder was there.
  */
 test("keeps the capability a template resolved to, over the one the line settles", async () => {
-  const transport = pool((request) => {
-    const route = routeOf(request);
-    if (route === "GET /v1/destinations") {
-      return json(200, { values: [aDestination()] });
-    }
-    if (route === "GET /v1/templates") return json(200, { values: [RESEARCH] });
-    if (route === "GET /v1/items/one/route/resolve") {
-      return json(200, {
-        destination: VAULT,
-        capability: "create",
-        arguments: { directory: "research/2026-09-04" },
-      });
-    }
-    if (route.endsWith("/description")) {
-      // Declares the line's capability too, which is what used to win.
-      return json(200, {
-        kind: "described",
-        capabilities: [CREATE_OR_APPEND, CREATE],
-      });
-    }
-    if (route === "POST /v1/items/one/route") {
-      return json(200, {
-        id: "r",
-        item: "one",
-        state: "delivered",
-        target: {},
-      });
-    }
-    return json(404, { error: { code: "unknown-route" } });
-  });
+  const transport = // Declares the line's capability too, which is what used to win.
+    serving({
+      ...RESEARCHING,
+      description: describes(CREATE_OR_APPEND, CREATE),
+    });
 
   draw();
   await choose("research");
@@ -660,7 +563,7 @@ test("keeps the capability a template resolved to, over the one the line settles
 });
 
 test("commits an untouched template as the template, so the record names it", async () => {
-  servingTemplates();
+  serving(RESEARCHING);
 
   draw();
   await choose("research");
@@ -678,15 +581,14 @@ test("commits an untouched template as the template, so the record names it", as
  * no longer offers the field the template holds. Nothing was corrected.
  */
 test("a template holding a field the form does not offer is still untouched", async () => {
-  servingTemplates(
-    [RESEARCH],
-    {
-      destination: VAULT,
-      capability: "create",
-      arguments: { directory: "research/2026-09-04", triggerTags: true },
+  serving({
+    templates: [RESEARCH],
+    resolved: {
+      ...RESOLVED,
+      arguments: { ...RESOLVED.arguments, triggerTags: true },
     },
-    [CREATE_WITH_SWITCHES],
-  );
+    description: describes(CREATE_WITH_SWITCHES),
+  });
 
   draw();
   await choose("research");
@@ -700,7 +602,7 @@ test("a template holding a field the form does not offer is still untouched", as
 });
 
 test("commits a corrected one as the decision it became", async () => {
-  servingTemplates();
+  serving(RESEARCHING);
 
   draw();
   await choose("research");
@@ -735,14 +637,10 @@ test("puts a template's trigger tag on the item it routed", async () => {
     }
     if (route === "GET /v1/templates") return json(200, { values: [RESEARCH] });
     if (route === "GET /v1/items/one/route/resolve") {
-      return json(200, {
-        destination: VAULT,
-        capability: "create",
-        arguments: { directory: "research/2026-09-04" },
-      });
+      return json(200, RESOLVED);
     }
     if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [CREATE] });
+      return json(200, describes(CREATE));
     }
     if (route === "POST /v1/items/one/route") {
       return json(200, {
@@ -803,14 +701,10 @@ test("undoing a template's route lets its trigger tag land before calling the ro
     }
     if (route === "GET /v1/templates") return json(200, { values: [RESEARCH] });
     if (route === "GET /v1/items/one/route/resolve") {
-      return json(200, {
-        destination: VAULT,
-        capability: "create",
-        arguments: { directory: "research/2026-09-04" },
-      });
+      return json(200, RESOLVED);
     }
     if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [CREATE] });
+      return json(200, describes(CREATE));
     }
     if (route === "POST /v1/items/one/route") return json(200, record);
     if (route === "GET /v1/items/one/routing") {
@@ -849,7 +743,7 @@ test("undoing a template's route lets its trigger tag land before calling the ro
 
 /** Corrected, the decision is the person's own, and their tags are their own too. */
 test("leaves a corrected template's tag off the item", async () => {
-  const transport = servingTemplates();
+  const transport = serving(RESEARCHING);
 
   draw();
   await choose("research");
@@ -881,38 +775,16 @@ const LINED_RESEARCH = {
 };
 
 /** A template whose destination draws the typed line, for the read-only place. */
-function servingLinedTemplate(
-  templates: readonly Record<string, unknown>[] = [LINED_RESEARCH],
-  resolved: Record<string, unknown> = {
+const LINED_TEMPLATE = {
+  templates: [LINED_RESEARCH],
+  resolved: {
     destination: VAULT,
     capability: "create-or-append",
     arguments: { path: "research/2026-09-04.md" },
   },
-) {
-  return pool((request) => {
-    const route = routeOf(request);
-    if (route === "GET /v1/destinations") {
-      return json(200, { values: [aDestination({ kind: "filesystem" })] });
-    }
-    if (route === "GET /v1/templates") return json(200, { values: templates });
-    if (route === "GET /v1/items/one/route/resolve") {
-      return json(200, resolved);
-    }
-    if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [CREATE_OR_APPEND] });
-    }
-    if (route.endsWith("/candidates")) return json(200, answered([]));
-    if (route === "POST /v1/items/one/route") {
-      return json(200, {
-        id: "r",
-        item: "one",
-        state: "delivered",
-        target: {},
-      });
-    }
-    return json(404, { error: { code: "unknown-route" } });
-  });
-}
+  description: describes(CREATE_OR_APPEND),
+  candidates: () => answered([]),
+};
 
 /**
  * A template whose destination draws the typed line: taking it resolves the
@@ -920,7 +792,7 @@ function servingLinedTemplate(
  * template is a decision somebody already made.
  */
 test("a lined template draws its place read-only, with edit to reopen the line", async () => {
-  servingLinedTemplate();
+  serving(LINED_TEMPLATE);
 
   draw();
   await choose("research");
@@ -942,7 +814,7 @@ test("a lined template draws its place read-only, with edit to reopen the line",
 
 /** Opening the line and touching nothing is not a correction. */
 test("a lined template edited and left alone still commits as the template", async () => {
-  servingLinedTemplate();
+  serving(LINED_TEMPLATE);
 
   draw();
   await choose("research");
@@ -960,7 +832,7 @@ test("a lined template edited and left alone still commits as the template", asy
 
 /** Taking a destination directly still draws the line at once: only a template starts read-only. */
 test("choosing a destination directly draws the line, not the read-only summary", async () => {
-  servingLinedTemplate();
+  serving(LINED_TEMPLATE);
 
   draw();
   await choose(/Vault/);
@@ -971,7 +843,7 @@ test("choosing a destination directly draws the line, not the read-only summary"
 
 /** `change`, behind the template's own line, gives the decision back, including the place. */
 test("changing the destination after a lined template gives the line back", async () => {
-  servingLinedTemplate();
+  serving(LINED_TEMPLATE);
 
   draw();
   await choose("research");
@@ -989,7 +861,7 @@ test("changing the destination after a lined template gives the line back", asyn
  * until that is committed.
  */
 test("takes the template of a trigger tag typed in its own row, and routes nothing", async () => {
-  servingTemplates();
+  serving(RESEARCHING);
 
   draw();
   await screen.findByText("tags");
@@ -1039,7 +911,10 @@ test("draws a tag taken in its own row as taken, at once", async () => {
 });
 
 test("draws a stranded template with its reason rather than removing it", async () => {
-  servingTemplates([{ ...RESEARCH, destination: BOARD }]);
+  serving({
+    templates: [{ ...RESEARCH, destination: BOARD }],
+    resolved: RESOLVED,
+  });
 
   draw();
 
@@ -1049,7 +924,9 @@ test("draws a stranded template with its reason rather than removing it", async 
 
 /** The list is pool state; what one can do is I/O, and only the chosen one pays for it. */
 test("describes the destination that was chosen and no other", async () => {
-  serving([aDestination(), aDestination({ id: BOARD, name: "Board" })]);
+  serving({
+    destinations: [aDestination(), aDestination({ id: BOARD, name: "Board" })],
+  });
 
   draw();
   await screen.findByRole("button", { name: /Vault/ });
@@ -1064,7 +941,7 @@ test("describes the destination that was chosen and no other", async () => {
 });
 
 test("composes a decision one step at a time and sends it", async () => {
-  serving([aDestination()]);
+  serving();
 
   draw();
   await choose(/Vault/);
@@ -1079,7 +956,7 @@ test("composes a decision one step at a time and sends it", async () => {
 
 /** One capability that asks for nothing: taking the destination is the whole decision. */
 test("a capability that asks for nothing is one choice away from routed", async () => {
-  serving([aDestination()], { kind: "described", capabilities: [APPEND] });
+  serving({ description: describes(APPEND) });
 
   draw();
   await choose(/Vault/);
@@ -1096,9 +973,11 @@ test("a capability that asks for nothing is one choice away from routed", async 
 });
 
 test("an unavailable destination stays in the list, says why, and is not routable", async () => {
-  serving([aDestination()], {
-    kind: "unusable",
-    detail: "nothing here speaks the kanban kind",
+  serving({
+    description: {
+      kind: "unusable",
+      detail: "nothing here speaks the kanban kind",
+    },
   });
 
   draw();
@@ -1113,10 +992,12 @@ test("an unavailable destination stays in the list, says why, and is not routabl
 });
 
 test("a disabled destination is not offered at all", async () => {
-  serving([
-    aDestination({ retired: true }),
-    aDestination({ id: BOARD, name: "Board" }),
-  ]);
+  serving({
+    destinations: [
+      aDestination({ retired: true }),
+      aDestination({ id: BOARD, name: "Board" }),
+    ],
+  });
 
   draw();
 
@@ -1131,7 +1012,7 @@ test("a disabled destination is not offered at all", async () => {
 });
 
 test("draws the capture in the head", async () => {
-  serving([aDestination()]);
+  serving();
 
   draw();
 
@@ -1249,12 +1130,6 @@ test("a field marked as a path gets the typed line instead", async () => {
   ).toBeNull();
 });
 
-const answered = (entries: readonly Record<string, unknown>[]) => ({
-  kind: "answered",
-  entries,
-  truncated: false,
-});
-
 test("walks through an entry that is only somewhere to look, and takes the one past it", async () => {
   servingBrowsable((scope) =>
     scope === undefined
@@ -1329,10 +1204,7 @@ test("drops an answer for a scope it has already left", async () => {
       return json(200, { values: [aDestination({ kind: "kanban" })] });
     }
     if (route.endsWith("/description")) {
-      return json(200, {
-        kind: "described",
-        capabilities: [CREATE_ASKABLE],
-      });
+      return json(200, describes(CREATE_ASKABLE));
     }
     if (route.endsWith("/candidates")) {
       if (new URL(request.url).searchParams.get("scope") === null) {
@@ -1363,35 +1235,6 @@ test("drops an answer for a scope it has already left", async () => {
   expect(screen.getByText("inbox/")).toBeDefined();
 });
 
-/** A filesystem vault holding one note, so the line has something to forecast against. */
-function servingVault(entries: readonly Record<string, unknown>[]) {
-  return pool((request) => {
-    const route = routeOf(request);
-    if (route === "GET /v1/destinations") {
-      return json(200, { values: [aDestination({ kind: "filesystem" })] });
-    }
-    if (route.endsWith("/description")) {
-      return json(200, {
-        kind: "described",
-        capabilities: [CREATE_OR_APPEND],
-      });
-    }
-    if (route.endsWith("/candidates")) {
-      const scope = new URL(request.url).searchParams.get("scope");
-      return json(200, scope === null ? answered(entries) : answered([]));
-    }
-    if (route === "POST /v1/items/one/route") {
-      return json(200, {
-        id: "r",
-        item: "one",
-        state: "delivered",
-        target: {},
-      });
-    }
-    return json(404, { error: { code: "unknown-route" } });
-  });
-}
-
 /** A destination whose route answers whatever the delivery did. */
 function routing(
   record: Record<string, unknown>,
@@ -1403,7 +1246,7 @@ function routing(
       return json(200, { values: [aDestination()] });
     }
     if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [APPEND] });
+      return json(200, describes(APPEND));
     }
     if (route === "POST /v1/items/one/route") return json(200, record);
     if (route === "GET /v1/items/one/routing") {
@@ -1583,10 +1426,7 @@ test("an argument taken again stays taken, the default being drawn as picked", a
 
 /** A switch about the tags means nothing while no tags go, so it is not offered. */
 test("offers a conditional argument only once the others make it mean something", async () => {
-  const transport = serving([aDestination()], {
-    kind: "described",
-    capabilities: [CREATE_WITH_SWITCHES],
-  });
+  const transport = serving({ description: describes(CREATE_WITH_SWITCHES) });
 
   draw();
   await choose(/Vault/);
@@ -1618,9 +1458,9 @@ test("offers a conditional argument only once the others make it mean something"
 
 /** The destination's own setting is what an untouched argument comes out as, so it is what decides. */
 test("judges a conditional argument against what the destination's settings imply", async () => {
-  serving([aDestination({ settings: { frontmatter: "full" } })], {
-    kind: "described",
-    capabilities: [CREATE_WITH_SWITCHES],
+  serving({
+    destinations: [aDestination({ settings: { frontmatter: "full" } })],
+    description: describes(CREATE_WITH_SWITCHES),
   });
 
   draw();
@@ -1634,10 +1474,7 @@ test("judges a conditional argument against what the destination's settings impl
 });
 
 async function pickingFrontmatter(taken: readonly string[]) {
-  const transport = serving([aDestination()], {
-    kind: "described",
-    capabilities: [CREATE_WITH_ENUM],
-  });
+  const transport = serving({ description: describes(CREATE_WITH_ENUM) });
 
   draw();
   await choose(/Vault/);
@@ -1686,7 +1523,7 @@ test("a tag taken in the composer stays applied when the route fails", async () 
       });
     }
     if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [CREATE_OR_APPEND] });
+      return json(200, describes(CREATE_OR_APPEND));
     }
     if (route.endsWith("/candidates")) return json(200, answered([]));
     if (route === "GET /v1/items/one") return json(200, aCapture());
@@ -1730,7 +1567,9 @@ const typing = () =>
   screen.getByRole("combobox", { name: "what became of it" });
 
 test("takes a destination by typing enough of its name", async () => {
-  serving([aDestination(), aDestination({ id: BOARD, name: "Board" })]);
+  serving({
+    destinations: [aDestination(), aDestination({ id: BOARD, name: "Board" })],
+  });
 
   draw();
   await screen.findByRole("button", { name: /Vault/ });
@@ -1744,10 +1583,12 @@ test("takes a destination by typing enough of its name", async () => {
 
 /** Taking one of several would be a guess, and the line does not guess. */
 test("an ambiguous prefix takes nothing", async () => {
-  serving([
-    aDestination({ name: "Vault one" }),
-    aDestination({ id: BOARD, name: "Vault two" }),
-  ]);
+  serving({
+    destinations: [
+      aDestination({ name: "Vault one" }),
+      aDestination({ id: BOARD, name: "Vault two" }),
+    ],
+  });
 
   draw();
   await screen.findByRole("button", { name: /Vault one/ });
@@ -1765,7 +1606,7 @@ test("an ambiguous prefix takes nothing", async () => {
 
 /** It never becomes a segment of anything, so a space in it needs no rule. */
 test("completes a name with a space in it", async () => {
-  serving([aDestination({ name: "obsidian vault" })]);
+  serving({ destinations: [aDestination({ name: "obsidian vault" })] });
 
   draw();
   await screen.findByRole("button", { name: /obsidian vault/ });
@@ -1777,7 +1618,7 @@ test("completes a name with a space in it", async () => {
 });
 
 test("the destination leaves the line and reads settled in its section", async () => {
-  serving([aDestination()]);
+  serving();
 
   draw();
   await choose(/Vault/);
@@ -1814,9 +1655,11 @@ test("backspacing out of an empty line gives the destination back", async () => 
 
 /** Present and unavailable is not the same as unreachable, and it stays visible. */
 test("an unusable destination is not takeable by typing either", async () => {
-  serving([aDestination()], {
-    kind: "unusable",
-    detail: "nothing here speaks the kanban kind",
+  serving({
+    description: {
+      kind: "unusable",
+      detail: "nothing here speaks the kanban kind",
+    },
   });
 
   draw();
@@ -1831,7 +1674,7 @@ test("an unusable destination is not takeable by typing either", async () => {
 });
 
 test("the list still works, typing being an accelerator and not a replacement", async () => {
-  serving([aDestination()]);
+  serving();
 
   draw();
   await choose(/Vault/);
@@ -1851,7 +1694,7 @@ test("an unreachable destination is still routable", async () => {
       return json(200, { values: [aDestination({ kind: "filesystem" })] });
     }
     if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [CREATE_OR_APPEND] });
+      return json(200, describes(CREATE_OR_APPEND));
     }
     if (route.endsWith("/remembered")) {
       return json(200, { truncated: false, places: [] });
@@ -2149,7 +1992,7 @@ test("draws what it was told last time while it asks again", async () => {
       return json(200, { values: [aDestination({ kind: "kanban" })] });
     }
     if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [CREATE_ASKABLE] });
+      return json(200, describes(CREATE_ASKABLE));
     }
     if (route.endsWith("/candidates")) {
       asks += 1;
@@ -2289,9 +2132,9 @@ test("gives the destination back from an empty field", async () => {
 
 /** More than one and it is asked, its capabilities being its own to pick among. */
 test("a kind that draws the browser chooses among two", async () => {
-  serving([aDestination({ kind: "kanban" })], {
-    kind: "described",
-    capabilities: [CREATE, APPEND],
+  serving({
+    destinations: [aDestination({ kind: "kanban" })],
+    description: describes(CREATE, APPEND),
   });
 
   draw();
@@ -2473,14 +2316,10 @@ function routingToDrafts() {
       return json(200, { values: [RESEARCH] });
     }
     if (route === "GET /v1/items/one/route/resolve") {
-      return json(200, {
-        destination: VAULT,
-        capability: "create",
-        arguments: { directory: "research/2026-09-04" },
-      });
+      return json(200, RESOLVED);
     }
     if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [CREATE] });
+      return json(200, describes(CREATE));
     }
     if (route === "GET /v1/items/one") return json(200, aCapture());
     if (route === "POST /v1/items/one/route") return json(200, record);
@@ -2909,7 +2748,7 @@ test("a refusal stays at the control, and the corner is left alone", async () =>
       return json(200, { values: [aDestination()] });
     }
     if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [APPEND] });
+      return json(200, describes(APPEND));
     }
     if (route === "POST /v1/items/one/route") {
       return json(400, { error: { code: "arguments-invalid" } });
@@ -2927,7 +2766,7 @@ test("a refusal stays at the control, and the corner is left alone", async () =>
 });
 
 test("asks for the preview once the place is settled, and not before", async () => {
-  serving([aDestination()]);
+  serving();
 
   draw();
   await choose(/Vault/);
@@ -2953,7 +2792,7 @@ test("asks again when the decision under it changes, keeping the last answer mea
       return json(200, { values: [aDestination()] });
     }
     if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [CREATE] });
+      return json(200, describes(CREATE));
     }
     if (route === "POST /v1/items/one/route/preview") {
       answered += 1;
@@ -2991,7 +2830,7 @@ test("drops a preview that resolves after the decision moved on", async () => {
       return json(200, { values: [aDestination()] });
     }
     if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [CREATE] });
+      return json(200, describes(CREATE));
     }
     if (route === "POST /v1/items/one/route/preview") {
       return new Promise<Response>((resolve) => releases.push(resolve));
@@ -3027,9 +2866,11 @@ test("drops a preview that resolves after the decision moved on", async () => {
 });
 
 test("says what a preview would write that it cannot show", async () => {
-  serving([aDestination()], undefined, {
-    kind: "previewed",
-    content: { mediaType: "application/pdf", truncated: false },
+  serving({
+    preview: {
+      kind: "previewed",
+      content: { mediaType: "application/pdf", truncated: false },
+    },
   });
 
   draw();
@@ -3049,7 +2890,7 @@ test("clears a failed preview's message when the next one succeeds", async () =>
       return json(200, { values: [aDestination()] });
     }
     if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [CREATE] });
+      return json(200, describes(CREATE));
     }
     if (route === "POST /v1/items/one/route/preview") {
       if (fail) {
@@ -3087,7 +2928,7 @@ test("clears a failed preview's message when the next one succeeds", async () =>
 });
 
 test("draws a kind that offers no preview as such, and still routes", async () => {
-  serving([aDestination()], undefined, { kind: "not-offered" });
+  serving({ preview: { kind: "not-offered" } });
 
   draw();
   await choose(/Vault/);
@@ -3102,9 +2943,11 @@ test("draws a kind that offers no preview as such, and still routes", async () =
 });
 
 test("says a destination that could not be reached, and routing is still available", async () => {
-  serving([aDestination()], undefined, {
-    kind: "unreachable",
-    detail: "the vault is asleep",
+  serving({
+    preview: {
+      kind: "unreachable",
+      detail: "the vault is asleep",
+    },
   });
 
   draw();
@@ -3121,7 +2964,7 @@ test("says a destination that could not be reached, and routing is still availab
 
 /** The head line the schema-driven form's arguments name, above the preview. */
 test("the preview's head says the destination and the full place it names", async () => {
-  serving([aDestination()]);
+  serving();
 
   draw();
   await choose(/Vault/);
@@ -3134,18 +2977,8 @@ test("the preview's head says the destination and the full place it names", asyn
 });
 
 test("a preview whose arguments name no place heads nothing, rather than an undefined one", async () => {
-  serving([aDestination()], {
-    kind: "described",
-    capabilities: [
-      {
-        name: "create",
-        accepts: ["text"],
-        argumentsSchema: {
-          type: "object",
-          properties: { title: { type: "string" } },
-        },
-      },
-    ],
+  serving({
+    description: describes(capability("create", { title: TEXT })),
   });
 
   draw();
@@ -3156,37 +2989,9 @@ test("a preview whose arguments name no place heads nothing, rather than an unde
   expect(screen.queryByText(/undefined/)).toBeNull();
 });
 
-/** A destination whose place is the typed line, with a preview to head. */
-function servingLinedPreview(entries: readonly Record<string, unknown>[] = []) {
-  return pool((request) => {
-    const route = routeOf(request);
-    if (route === "GET /v1/destinations") {
-      return json(200, { values: [aDestination({ kind: "filesystem" })] });
-    }
-    if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [CREATE_OR_APPEND] });
-    }
-    if (route.endsWith("/candidates")) {
-      const scope = new URL(request.url).searchParams.get("scope");
-      return json(200, scope === null ? answered(entries) : answered([]));
-    }
-    if (route === "POST /v1/items/one/route/preview") {
-      return json(200, {
-        kind: "previewed",
-        content: {
-          mediaType: "text/markdown",
-          text: "# a thought\n",
-          truncated: false,
-        },
-      });
-    }
-    return json(404, { error: { code: "unknown-route" } });
-  });
-}
-
 /** The name a blank leaf would get is the same code the line forecasts with. */
 test("the preview's head says the full path the typed line names", async () => {
-  servingLinedPreview([]);
+  servingVault([]);
 
   drawAbout({ text: "a thought" });
   await choose(/Vault/);
@@ -3200,7 +3005,7 @@ test("the preview's head says the full path the typed line names", async () => {
 
 /** The two layouts, by width: asserted as the classes that make them. */
 test("stacks below the wide breakpoint and takes two columns from it", async () => {
-  serving([aDestination()]);
+  serving();
 
   const { container } = draw();
   const frame = container.firstElementChild as HTMLElement;
@@ -3249,18 +3054,9 @@ test("keeps the field where the line would append to a note that is there", asyn
 
 /** No forecast is no evidence, and a field is not dropped on none. */
 test("keeps the field where the destination could not be asked at all", async () => {
-  pool((request) => {
-    const route = routeOf(request);
-    if (route === "GET /v1/destinations") {
-      return json(200, { values: [aDestination({ kind: "filesystem" })] });
-    }
-    if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [CREATE_OR_APPEND] });
-    }
-    if (route.endsWith("/candidates")) {
-      return json(200, { kind: "unreachable", detail: "not mounted" });
-    }
-    return json(404, { error: { code: "unknown-route" } });
+  serving({
+    description: describes(CREATE_OR_APPEND),
+    candidates: () => ({ kind: "unreachable", detail: "not mounted" }),
   });
 
   drawAbout({ text: "a thought" });
@@ -3278,7 +3074,7 @@ test("keeps the field where the destination could not be asked at all", async ()
  * destination is only the commonest answer. The other two are the shell's own.
  */
 test("offers manual and discard below the destinations", async () => {
-  serving([aDestination()]);
+  serving();
   draw();
 
   await screen.findByRole("button", { name: /Vault/ });
@@ -3287,7 +3083,7 @@ test("offers manual and discard below the destinations", async () => {
 });
 
 test("taking discard archives the item, closes, and offers it back", async () => {
-  const transport = serving([aDestination()]);
+  const transport = serving();
   draw();
 
   await choose("Discard");
@@ -3308,7 +3104,7 @@ test("taking discard archives the item, closes, and offers it back", async () =>
 });
 
 test("taking the offer unarchives it", async () => {
-  const transport = serving([aDestination()]);
+  const transport = serving();
   draw();
 
   await choose("Discard");
@@ -3328,7 +3124,7 @@ test("taking the offer unarchives it", async () => {
 });
 
 test("discard is typed like any other entry", async () => {
-  const transport = serving([aDestination()]);
+  const transport = serving();
   draw();
 
   const line = await screen.findByRole("combobox", {
@@ -3350,7 +3146,9 @@ test("discard is typed like any other entry", async () => {
  * matched, rather than preferring either the pool's entry or its own.
  */
 test("a destination that shares a prefix with one of the two takes nothing", async () => {
-  const transport = serving([aDestination({ name: "discography" })]);
+  const transport = serving({
+    destinations: [aDestination({ name: "discography" })],
+  });
   draw();
 
   const line = await screen.findByRole("combobox", {
@@ -3367,7 +3165,7 @@ test("a destination that shares a prefix with one of the two takes nothing", asy
 });
 
 test("an entry that cannot apply stays in the list and says why", async () => {
-  serving([aDestination()]);
+  serving();
   draw(
     aCapture({
       archived: { archivedAt: WHEN },
@@ -3387,7 +3185,7 @@ test("an entry that cannot apply stays in the list and says why", async () => {
 /** The row's `done` field, moved to where the decision is made. */
 /** The `otherwise` band acts at once, as the row does: no note, no second step. */
 test("manual marks processed at once, says so with an undo, and advances", async () => {
-  const transport = serving([aDestination()]);
+  const transport = serving();
   draw();
 
   await choose("Manual");
@@ -3409,7 +3207,7 @@ test("manual marks processed at once, says so with an undo, and advances", async
  * open offline is a queue that cannot be drained offline.
  */
 test("with the pool out of reach the composer opens and discards", async () => {
-  const transport = serving([aDestination()]);
+  const transport = serving();
   online(false);
 
   draw();
@@ -3437,7 +3235,7 @@ test("with the pool out of reach the composer opens and discards", async () => {
 });
 
 test("the surface's tags are offered whatever the pool is doing", async () => {
-  serving([aDestination()]);
+  serving();
   online(false);
   draw();
 
@@ -3450,7 +3248,7 @@ test("the surface's tags are offered whatever the pool is doing", async () => {
  * leaves the field.
  */
 test("esc returns to the queue with the item selected, once the caret is out of a field", async () => {
-  serving([aDestination()]);
+  serving();
   draw();
 
   await choose(/Vault/);
@@ -3586,7 +3384,7 @@ test("a decision made on the page moves on without asking", async () => {
 });
 
 test("esc leaves at once, asking nothing, where nothing was entered", async () => {
-  serving([aDestination()]);
+  serving();
   draw();
   await screen.findByRole("button", { name: /Vault/ });
 
@@ -3597,7 +3395,7 @@ test("esc leaves at once, asking nothing, where nothing was entered", async () =
 });
 
 test("esc asks before leaving once a destination was chosen, and leave leaves", async () => {
-  serving([aDestination()]);
+  serving();
   draw();
   await choose(/Vault/);
   await described();
@@ -3612,7 +3410,7 @@ test("esc asks before leaving once a destination was chosen, and leave leaves", 
 });
 
 test("cancelling the question, with a second esc, returns to the composer intact", async () => {
-  serving([aDestination()]);
+  serving();
   draw();
   await choose(/Vault/);
   const directory = await described();
@@ -3639,7 +3437,7 @@ test("cancelling the question, with a second esc, returns to the composer intact
 });
 
 test("esc leaves at once where the words were opened and left as they were", async () => {
-  serving([aDestination()], { kind: "described", capabilities: [APPEND] });
+  serving({ description: describes(APPEND) });
   draw();
   await screen.findByRole("button", { name: /Vault/ });
 
@@ -3653,7 +3451,7 @@ test("esc leaves at once where the words were opened and left as they were", asy
 });
 
 test("a rewrite of the words is a change", async () => {
-  serving([aDestination()], { kind: "described", capabilities: [APPEND] });
+  serving({ description: describes(APPEND) });
   draw();
   await screen.findByRole("button", { name: /Vault/ });
 
@@ -3669,7 +3467,7 @@ test("a rewrite of the words is a change", async () => {
 });
 
 test("words put back, by restore or by typing them again, are nothing to lose", async () => {
-  serving([aDestination()], { kind: "described", capabilities: [APPEND] });
+  serving({ description: describes(APPEND) });
   draw();
   await screen.findByRole("button", { name: /Vault/ });
 
@@ -3684,7 +3482,7 @@ test("words put back, by restore or by typing them again, are nothing to lose", 
 });
 
 test("words typed back to what the capture says are nothing to lose", async () => {
-  serving([aDestination()], { kind: "described", capabilities: [APPEND] });
+  serving({ description: describes(APPEND) });
   draw();
   await screen.findByRole("button", { name: /Vault/ });
 
@@ -3716,7 +3514,7 @@ test("a destination given back is nothing to lose", async () => {
 });
 
 test("words a route carried are nothing to lose after it", async () => {
-  serving([aDestination()]);
+  serving();
   draw();
 
   await choose("Edit");
@@ -3740,7 +3538,7 @@ test("words a route carried are nothing to lose after it", async () => {
 });
 
 test("a press outside the question returns to the composer", async () => {
-  serving([aDestination()]);
+  serving();
   draw();
   await choose(/Vault/);
   await described();
@@ -3755,7 +3553,7 @@ test("a press outside the question returns to the composer", async () => {
 });
 
 test("esc in the place line steps back where a row was walked to as well", async () => {
-  servingLinedPreview([]);
+  servingVault([]);
   drawAbout({ text: "a thought" });
   await choose(/Vault/);
 
@@ -3769,7 +3567,7 @@ test("esc in the place line steps back where a row was walked to as well", async
 });
 
 test("esc that ends a composition in the place line leaves the path alone", async () => {
-  servingLinedPreview([]);
+  servingVault([]);
   drawAbout({ text: "a thought" });
   await choose(/Vault/);
 
@@ -3781,7 +3579,7 @@ test("esc that ends a composition in the place line leaves the path alone", asyn
 });
 
 test("esc in the place line steps back a segment and does not leave", async () => {
-  servingLinedPreview([]);
+  servingVault([]);
   drawAbout({ text: "a thought" });
   await choose(/Vault/);
 
@@ -3795,7 +3593,7 @@ test("esc in the place line steps back a segment and does not leave", async () =
 });
 
 test("a tag added in the composer is not a draft", async () => {
-  serving([aDestination()]);
+  serving();
   draw();
   await screen.findByRole("button", { name: /Vault/ });
   const line = await addingTag();
@@ -3813,7 +3611,7 @@ test("a tag added in the composer is not a draft", async () => {
 
 /** One press does one thing: putting a field away is not leaving the surface. */
 test("esc leaving the tag field leaves the surface where it was", async () => {
-  serving([aDestination()]);
+  serving();
   draw();
 
   await choose(/Vault/);
@@ -3845,7 +3643,7 @@ test("offers no trigger tag that has never filed anything yet", async () => {
       });
     }
     if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [CREATE_OR_APPEND] });
+      return json(200, describes(CREATE_OR_APPEND));
     }
     if (route.endsWith("/candidates")) return json(200, answered([]));
     return json(404, { error: { code: "unknown-route" } });
@@ -3880,7 +3678,7 @@ test("offers no trigger tag the pool has seen in use", async () => {
       });
     }
     if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [CREATE_OR_APPEND] });
+      return json(200, describes(CREATE_OR_APPEND));
     }
     if (route.endsWith("/candidates")) return json(200, answered([]));
     return json(404, { error: { code: "unknown-route" } });
@@ -3945,10 +3743,7 @@ test("draws a trigger tag that filed the item as inert, not a control", async ()
 
 /** A destination that says where a field starts is answered: it starts there. */
 test("draws a field's default and sends it", async () => {
-  const transport = serving([aDestination()], {
-    kind: "described",
-    capabilities: [CREATE_WITH_DEFAULT],
-  });
+  const transport = serving({ description: describes(CREATE_WITH_DEFAULT) });
 
   draw();
   await choose(/Vault/);
@@ -3976,10 +3771,7 @@ test("draws a field's default and sends it", async () => {
 
 /** Typed over is typed over, including emptied: a default is where a field starts. */
 test("keeps what is typed over a default", async () => {
-  serving([aDestination()], {
-    kind: "described",
-    capabilities: [CREATE_WITH_DEFAULT],
-  });
+  serving({ description: describes(CREATE_WITH_DEFAULT) });
 
   draw();
   await choose(/Vault/);
@@ -4002,34 +3794,9 @@ test("keeps what is typed over a default", async () => {
  * stop naming the template.
  */
 test("leaves a template's own arguments alone", async () => {
-  const transport = pool((request) => {
-    const route = routeOf(request);
-    if (route === "GET /v1/destinations") {
-      return json(200, { values: [aDestination()] });
-    }
-    if (route === "GET /v1/templates") return json(200, { values: [RESEARCH] });
-    if (route === "GET /v1/items/one/route/resolve") {
-      return json(200, {
-        destination: VAULT,
-        capability: "create",
-        arguments: { directory: "research/2026-09-04" },
-      });
-    }
-    if (route.endsWith("/description")) {
-      return json(200, {
-        kind: "described",
-        capabilities: [CREATE_WITH_DEFAULT],
-      });
-    }
-    if (route === "POST /v1/items/one/route") {
-      return json(200, {
-        id: "r",
-        item: "one",
-        state: "delivered",
-        target: {},
-      });
-    }
-    return json(404, { error: { code: "unknown-route" } });
+  const transport = serving({
+    ...RESEARCHING,
+    description: describes(CREATE_WITH_DEFAULT),
   });
 
   draw();
@@ -4058,7 +3825,7 @@ test("leaves a template's own arguments alone", async () => {
 const head = () => screen.getByText(/a note/, { selector: "div" });
 
 test("the head draws the capture, read-only until edit", async () => {
-  serving([aDestination()]);
+  serving();
 
   draw();
 
@@ -4068,7 +3835,7 @@ test("the head draws the capture, read-only until edit", async () => {
 });
 
 test("edit opens the capture's words in a box, and routing sends what was typed", async () => {
-  serving([aDestination()]);
+  serving();
 
   draw();
   await choose("Edit");
@@ -4105,7 +3872,7 @@ test("edit opens the capture's words in a box, and routing sends what was typed"
 
 /** The item page is where words are edited; a double tap here edits nothing. */
 test("e opens editing too, and no double click on the words does", async () => {
-  serving([aDestination()]);
+  serving();
 
   draw();
   await fireEvent.keyDown(window, { key: "e" });
@@ -4131,7 +3898,9 @@ test("e opens editing too, and no double click on the words does", async () => {
 
 /** A place in one vault means nothing in another; words are not about the destination at all. */
 test("changing destination keeps the words and clears the arguments", async () => {
-  serving([aDestination(), aDestination({ id: BOARD, name: "Board" })]);
+  serving({
+    destinations: [aDestination(), aDestination({ id: BOARD, name: "Board" })],
+  });
 
   draw();
   await choose("Edit");
@@ -4158,10 +3927,7 @@ test("changing destination keeps the words and clears the arguments", async () =
 
 /** A preview of words that have since changed is indistinguishable from a good one. */
 test("the preview is asked for again when the words change, with the words it would carry", async () => {
-  const transport = serving([aDestination()], {
-    kind: "described",
-    capabilities: [APPEND],
-  });
+  const transport = serving({ description: describes(APPEND) });
 
   draw();
   await choose("Vault");
@@ -4186,7 +3952,7 @@ test("the preview is asked for again when the words change, with the words it wo
 
 /** No rule invented here: a capture carrying assets and no text is already legitimate. */
 test("an empty rewrite sends the words the payload schema allows", async () => {
-  serving([aDestination()]);
+  serving();
 
   draw();
   await choose("Edit");
@@ -4213,7 +3979,7 @@ test("an empty rewrite sends the words the payload schema allows", async () => {
 
 /** The presence of `content` on the record is the claim that somebody rewrote it. */
 test("opening the words and typing nothing carries nothing", async () => {
-  serving([aDestination()]);
+  serving();
 
   draw();
   await choose("Edit");
@@ -4238,7 +4004,7 @@ test("opening the words and typing nothing carries nothing", async () => {
 });
 
 test("restoring the capture's words draws them again and carries nothing", async () => {
-  serving([aDestination()]);
+  serving();
 
   draw();
   await choose("Edit");
@@ -4274,7 +4040,7 @@ test("restoring the capture's words draws them again and carries nothing", async
  * this surface exists to spare.
  */
 test("⌘⏎ routes from inside a field, where esc only leaves the field", async () => {
-  serving([aDestination()], { kind: "described", capabilities: [APPEND] });
+  serving({ description: describes(APPEND) });
 
   draw();
   await choose(/Vault/);
@@ -4300,7 +4066,7 @@ test("⌘⏎ routes from inside a field, where esc only leaves the field", async
 
 /** Nowhere to send it is a refusal, and a refused command has no key either. */
 test("⌘⏎ sends nothing while no destination is taken", async () => {
-  serving([aDestination()]);
+  serving();
 
   draw();
   await screen.findByRole("button", { name: /Vault/ });
@@ -4322,7 +4088,7 @@ function holding(held: string) {
       return json(200, { values: [aDestination()] });
     }
     if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [CREATE] });
+      return json(200, describes(CREATE));
     }
     if (route === "POST /v1/items/one/route/preview") {
       return json(200, {
@@ -4409,7 +4175,7 @@ test("a browse being asked stands the mark where its entries will be", async () 
       return json(200, { values: [aDestination({ kind: "kanban" })] });
     }
     if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities: [CREATE_ASKABLE] });
+      return json(200, describes(CREATE_ASKABLE));
     }
     if (route.endsWith("/candidates")) {
       return new Promise<Response>((resolve) => (answer = resolve));
@@ -4439,7 +4205,7 @@ test("a browse being asked stands the mark where its entries will be", async () 
 });
 
 test("draws the item's tags in the composer alone, not in the head", async () => {
-  serving([aDestination()]);
+  serving();
   const tagged = aCapture({ tags: [{ name: "seedling", addedAt: WHEN }] });
 
   draw(tagged);
@@ -4449,7 +4215,7 @@ test("draws the item's tags in the composer alone, not in the head", async () =>
 });
 
 test("the tags section is open with no tags, its + drawn", async () => {
-  serving([aDestination()]);
+  serving();
 
   draw();
 
@@ -4458,13 +4224,9 @@ test("the tags section is open with no tags, its + drawn", async () => {
 });
 
 test("a template whose destination is disabled says so", async () => {
-  pool((request) => {
-    const route = routeOf(request);
-    if (route === "GET /v1/destinations") {
-      return json(200, { values: [aDestination({ retired: true })] });
-    }
-    if (route === "GET /v1/templates") return json(200, { values: [RESEARCH] });
-    return json(404, { error: { code: "unknown-route" } });
+  serving({
+    destinations: [aDestination({ retired: true })],
+    templates: [RESEARCH],
   });
 
   draw();
@@ -4475,10 +4237,7 @@ test("a template whose destination is disabled says so", async () => {
 
 /** The settling wait is a wait on the preview too: what is up answers a decision that no longer stands. */
 test("the asking mark stands from the keystroke, before the next preview is asked", async () => {
-  const transport = serving([aDestination()], {
-    kind: "described",
-    capabilities: [APPEND],
-  });
+  const transport = serving({ description: describes(APPEND) });
 
   draw();
   await choose("Vault");
@@ -4553,43 +4312,29 @@ test("says where the item has gone already, on one line under its stamp", async 
 });
 
 /** As the file kinds declare it: a folder and nothing a note is shaped by. */
-const PLACE_ASSETS = {
-  name: "place-assets",
-  accepts: ["text"],
-  argumentsSchema: {
-    type: "object",
-    additionalProperties: false,
-    "x-notemap-carries": "assets",
-    properties: {
-      directory: {
-        type: "string",
-        title: "Folder",
-        "x-notemap-candidates": true,
-        "x-notemap-path": "folders",
-      },
-      folder: { type: "string", enum: ["create", "require"] },
+const PLACE_ASSETS = capability(
+  "place-assets",
+  {
+    directory: {
+      ...ASKABLE,
+      title: "Folder",
+      "x-notemap-path": "folders",
     },
+    folder: FOLDER_MODE,
   },
-};
+  { additionalProperties: false, "x-notemap-carries": "assets" },
+);
 
 /** The markdown kinds' `create`, split into folders and a leaf, with its folder mode. */
-const CREATE_SPLIT = {
-  name: "create",
-  accepts: ["text"],
-  argumentsSchema: {
-    type: "object",
-    additionalProperties: false,
-    properties: {
-      directory: {
-        type: "string",
-        "x-notemap-candidates": true,
-        "x-notemap-path": "folders",
-      },
-      filename: { type: "string", "x-notemap-path": "leaf" },
-      folder: { type: "string", enum: ["create", "require"] },
-    },
+const CREATE_SPLIT = capability(
+  "create",
+  {
+    directory: { ...ASKABLE, "x-notemap-path": "folders" },
+    filename: { ...TEXT, "x-notemap-path": "leaf" },
+    folder: FOLDER_MODE,
   },
-};
+  { additionalProperties: false },
+);
 
 /** A capture carrying a PDF, which is what "attachments only" is about. */
 function aPaper() {
@@ -4612,44 +4357,14 @@ function aPaper() {
   });
 }
 
-function servingCarrier(
-  template?: Record<string, unknown>,
-  resolved?: Record<string, unknown>,
-  capabilities: readonly Record<string, unknown>[] = [
-    CREATE_OR_APPEND,
-    CREATE_SPLIT,
-    PLACE_ASSETS,
-  ],
-) {
-  return pool((request) => {
-    const route = routeOf(request);
-    if (route === "GET /v1/destinations") {
-      return json(200, { values: [aDestination()] });
-    }
-    if (route === "GET /v1/templates") {
-      return json(200, { values: template === undefined ? [] : [template] });
-    }
-    if (route === "GET /v1/items/one/route/resolve" && resolved !== undefined) {
-      return json(200, resolved);
-    }
-    if (route.endsWith("/description")) {
-      return json(200, { kind: "described", capabilities });
-    }
-    if (route.endsWith("/candidates")) return json(200, answered([]));
-    if (route === "POST /v1/items/one/route") {
-      return json(200, {
-        id: "r",
-        item: "one",
-        state: "delivered",
-        target: {},
-      });
-    }
-    return json(404, { error: { code: "unknown-route" } });
-  });
-}
+/** A vault offering a note, a note split into folders and a leaf, and its carrier. */
+const CARRIER = {
+  description: describes(CREATE_OR_APPEND, CREATE_SPLIT, PLACE_ASSETS),
+  candidates: () => answered([]),
+};
 
 test("offers attachments only where the item has attachments and the destination a carrier", async () => {
-  servingCarrier();
+  serving(CARRIER);
 
   draw(aPaper());
   await choose(/Vault/);
@@ -4662,7 +4377,7 @@ test("offers attachments only where the item has attachments and the destination
 });
 
 test("does not offer attachments only for a capture with none", async () => {
-  servingCarrier();
+  serving(CARRIER);
 
   draw();
   await choose(/Vault/);
@@ -4672,7 +4387,7 @@ test("does not offer attachments only for a capture with none", async () => {
 });
 
 test("attachments only routes the carrier to the folder the line had typed", async () => {
-  servingCarrier();
+  serving(CARRIER);
 
   draw(aPaper());
   await choose(/Vault/);
@@ -4700,7 +4415,7 @@ test("attachments only routes the carrier to the folder the line had typed", asy
 });
 
 test("taking everything gives the line back as it was, in the folder as it stands", async () => {
-  servingCarrier();
+  serving(CARRIER);
 
   draw(aPaper());
   await choose(/Vault/);
@@ -4718,7 +4433,7 @@ test("taking everything gives the line back as it was, in the folder as it stand
 });
 
 test("draws no edit while only the attachments go, and lets a rewrite go", async () => {
-  servingCarrier();
+  serving(CARRIER);
 
   draw(aPaper());
   await choose(/Vault/);
@@ -4770,10 +4485,14 @@ const routeSent = async () => {
 };
 
 test("a template placing the attachments alone draws attachments only taken, and commits as itself", async () => {
-  servingCarrier(LIBRARY, {
-    destination: VAULT,
-    capability: "place-assets",
-    arguments: { directory: "library" },
+  serving({
+    ...CARRIER,
+    templates: [LIBRARY],
+    resolved: {
+      destination: VAULT,
+      capability: "place-assets",
+      arguments: { directory: "library" },
+    },
   });
 
   draw(aPaper());
@@ -4794,10 +4513,14 @@ test("a template placing the attachments alone draws attachments only taken, and
 
 /** Only the toggle used to let a rewrite go, so a template reached after one sent it. */
 test("a rewrite made before taking an attachments-only template is neither drawn nor sent", async () => {
-  servingCarrier(LIBRARY, {
-    destination: VAULT,
-    capability: "place-assets",
-    arguments: { directory: "library" },
+  serving({
+    ...CARRIER,
+    templates: [LIBRARY],
+    resolved: {
+      destination: VAULT,
+      capability: "place-assets",
+      arguments: { directory: "library" },
+    },
   });
 
   draw(aPaper());
@@ -4817,10 +4540,14 @@ test("a rewrite made before taking an attachments-only template is neither drawn
 });
 
 test("attachments only keeps a create template's folder and its folder mode", async () => {
-  servingCarrier(FILED, {
-    destination: VAULT,
-    capability: "create",
-    arguments: { directory: "research", filename: "a.md", folder: "require" },
+  serving({
+    ...CARRIER,
+    templates: [FILED],
+    resolved: {
+      destination: VAULT,
+      capability: "create",
+      arguments: { directory: "research", filename: "a.md", folder: "require" },
+    },
   });
 
   draw(aPaper());
@@ -4842,10 +4569,14 @@ test("attachments only keeps a create template's folder and its folder mode", as
 
 /** Back as it was, so nothing was corrected and it commits as the template. */
 test("everything gives a create template back as itself", async () => {
-  servingCarrier(FILED, {
-    destination: VAULT,
-    capability: "create",
-    arguments: { directory: "research", filename: "a.md", folder: "require" },
+  serving({
+    ...CARRIER,
+    templates: [FILED],
+    resolved: {
+      destination: VAULT,
+      capability: "create",
+      arguments: { directory: "research", filename: "a.md", folder: "require" },
+    },
   });
 
   draw(aPaper());
@@ -4859,37 +4590,21 @@ test("everything gives a create template back as itself", async () => {
 });
 
 /** A board's two: both take the channel, and neither is a path, so the surface settles nothing. */
-const BOARD_CREATE = {
-  name: "create",
-  accepts: ["text"],
-  argumentsSchema: {
-    type: "object",
-    required: ["channel"],
-    properties: {
-      channel: { type: "string", title: "channel" },
-    },
-  },
-};
+const CHANNEL = { channel: { type: "string", title: "channel" } };
+const BOARD_CREATE = capability("create", CHANNEL, { required: ["channel"] });
+const BOARD_PLACE_ASSETS = capability("place-assets", CHANNEL, {
+  required: ["channel"],
+  "x-notemap-carries": "assets",
+});
 
-const BOARD_PLACE_ASSETS = {
-  ...BOARD_CREATE,
-  name: "place-assets",
-  argumentsSchema: {
-    ...BOARD_CREATE.argumentsSchema,
-    "x-notemap-carries": "assets",
-  },
+const BOARDED = {
+  destinations: [aDestination({ id: BOARD, name: "Board", kind: "arena" })],
+  description: describes(BOARD_CREATE, BOARD_PLACE_ASSETS),
 };
-
-function servingBoard() {
-  return serving([aDestination({ id: BOARD, name: "Board", kind: "arena" })], {
-    kind: "described",
-    capabilities: [BOARD_CREATE, BOARD_PLACE_ASSETS],
-  });
-}
 
 /** A kind that settles nothing offers the carrier under `do` rather than as a switch. */
 test("a kind that settles nothing offers both capabilities for a capture with attachments", async () => {
-  servingBoard();
+  serving(BOARDED);
 
   draw(aPaper());
   await choose(/Board/);
@@ -4905,7 +4620,7 @@ test("a kind that settles nothing offers both capabilities for a capture with at
  * alone the kind settles that one, and the place is asked at once.
  */
 test("a capability carrying the attachments alone is not offered for a capture with none", async () => {
-  servingBoard();
+  serving(BOARDED);
 
   draw();
   await choose(/Board/);
@@ -4921,10 +4636,14 @@ test("a capability carrying the attachments alone is not offered for a capture w
  * decision commits as the template rather than as nothing.
  */
 test("a template that placed the attachments alone still draws for a capture with none", async () => {
-  servingCarrier(LIBRARY, {
-    destination: VAULT,
-    capability: "place-assets",
-    arguments: { directory: "library" },
+  serving({
+    ...CARRIER,
+    templates: [LIBRARY],
+    resolved: {
+      destination: VAULT,
+      capability: "place-assets",
+      arguments: { directory: "library" },
+    },
   });
 
   draw();
@@ -4944,74 +4663,44 @@ test("a template that placed the attachments alone still draws for a capture wit
 });
 
 /** The markdown kinds' line as they now declare it: a heading browsed given the note, and a shape. */
-const CREATE_OR_APPEND_HEADED = {
-  name: "create-or-append",
-  accepts: ["text"],
-  argumentsSchema: {
-    type: "object",
-    properties: {
-      path: {
-        type: "string",
-        title: "place",
-        "x-notemap-candidates": true,
-        "x-notemap-path": true,
-      },
-      heading: {
-        type: "string",
-        title: "under",
-        "x-notemap-candidates": true,
-        "x-notemap-candidates-given": ["path"],
-      },
-      conversion: {
-        type: "string",
-        title: "as",
-        enum: ["block", "list-item", "task"],
-        default: "block",
-      },
-      frontmatter: {
-        type: "string",
-        enum: ["full", "none"],
-        default: "none",
-        "x-notemap-inherits": true,
-        "x-notemap-when": [{ field: "conversion", is: ["block"] }],
-      },
-    },
+const CREATE_OR_APPEND_HEADED = capability("create-or-append", {
+  path: {
+    ...ASKABLE,
+    title: "place",
+    "x-notemap-path": true,
   },
-};
+  heading: {
+    ...ASKABLE,
+    title: "under",
+    "x-notemap-candidates-given": ["path"],
+  },
+  conversion: {
+    type: "string",
+    title: "as",
+    enum: ["block", "list-item", "task"],
+    default: "block",
+  },
+  frontmatter: {
+    ...ENUM,
+    default: "none",
+    "x-notemap-inherits": true,
+    "x-notemap-when": [{ field: "conversion", is: ["block"] }],
+  },
+});
 
+/** A vault holding `todo.md`, whose headings are what `headings` answers given the note. */
 function servingHeadings(
   headings: (path: string) => Record<string, unknown> = (path) =>
     answered(
       path === "todo.md" ? [{ label: "## Templates", value: "Templates" }] : [],
     ),
 ) {
-  return pool((request) => {
-    const route = routeOf(request);
-    if (route === "GET /v1/destinations") {
-      return json(200, { values: [aDestination({ kind: "filesystem" })] });
-    }
-    if (route.endsWith("/description")) {
-      return json(200, {
-        kind: "described",
-        capabilities: [CREATE_OR_APPEND_HEADED],
-      });
-    }
-    if (route.endsWith("/candidates")) {
-      const query = new URL(request.url).searchParams;
-      if (query.get("field") === "heading") {
-        return json(200, headings(query.get("given[path]") ?? ""));
-      }
-      return json(200, answered([{ label: "todo.md", value: "todo.md" }]));
-    }
-    if (route === "POST /v1/items/one/route") {
-      return json(200, {
-        id: "r",
-        item: "one",
-        state: "delivered",
-        target: {},
-      });
-    }
-    return json(404, { error: { code: "unknown-route" } });
+  return serving({
+    description: describes(CREATE_OR_APPEND_HEADED),
+    candidates: (asked) =>
+      asked.get("field") === "heading"
+        ? headings(asked.get("given[path]") ?? "")
+        : answered([{ label: "todo.md", value: "todo.md" }]),
   });
 }
 
@@ -5109,7 +4798,7 @@ const ASKING = {
 };
 
 test("a template that asks draws the field open, gives it the caret, and commits as the template", async () => {
-  servingTemplates([ASKING]);
+  serving({ templates: [ASKING], resolved: RESOLVED });
 
   draw();
   await choose("research");
@@ -5134,7 +4823,7 @@ test("a template that asks draws the field open, gives it the caret, and commits
 });
 
 test("a trigger tag typed in whose template asks takes the template, asking here", async () => {
-  servingTemplates([ASKING]);
+  serving({ templates: [ASKING], resolved: RESOLVED });
 
   draw();
   await choose(/Vault/);
@@ -5157,19 +4846,9 @@ const onScreen = () =>
 
 /** A capability whose arguments are only these, each a fixed set of values. */
 function picking(properties: Record<string, Record<string, unknown>>) {
-  return {
-    kind: "described",
-    capabilities: [
-      {
-        name: "create",
-        accepts: ["text"],
-        argumentsSchema: { type: "object", properties },
-      },
-    ],
-  };
+  return describes(capability("create", properties));
 }
 
-const ENUM = { type: "string", enum: ["full", "none"] };
 const COLUMN = {
   type: "string",
   enum: ["Inbox", "Later"],
@@ -5180,10 +4859,7 @@ const next = () => screen.queryByRole("button", { name: "Next" });
 
 test("on a phone a how step holding one choice draws no Next until it holds a value, and moves on as it is picked", async () => {
   viewport(390);
-  serving([aDestination()], {
-    kind: "described",
-    capabilities: [CREATE_WITH_ENUM],
-  });
+  serving({ description: describes(CREATE_WITH_ENUM) });
   draw();
 
   await choose("Vault");
@@ -5203,10 +4879,9 @@ test("on a phone a how step holding one choice draws no Next until it holds a va
 
 test("on a phone a how step whose one choice has a default draws Next", async () => {
   viewport(390);
-  serving(
-    [aDestination()],
-    picking({ frontmatter: { ...ENUM, default: "full" } }),
-  );
+  serving({
+    description: picking({ frontmatter: { ...ENUM, default: "full" } }),
+  });
   draw();
 
   await choose("Vault");
@@ -5218,10 +4893,7 @@ test("on a phone a how step whose one choice has a default draws Next", async ()
 
 test("on a phone the arrows change a one-choice how step's pick without moving on", async () => {
   viewport(390);
-  serving([aDestination()], {
-    kind: "described",
-    capabilities: [CREATE_WITH_ENUM],
-  });
+  serving({ description: describes(CREATE_WITH_ENUM) });
   draw();
 
   await choose("Vault");
@@ -5243,18 +4915,15 @@ test("on a phone the arrows change a one-choice how step's pick without moving o
 
 test("on a phone a pick that leaves a how step one choice does not move on", async () => {
   viewport(390);
-  const shaped = {
-    ...CREATE_OR_APPEND,
-    argumentsSchema: {
-      ...CREATE_OR_APPEND.argumentsSchema,
-      properties: {
-        ...CREATE_OR_APPEND.argumentsSchema.properties,
-        frontmatter: ENUM,
-        shape: ENUM,
-      },
-    },
-  };
-  servingCarrier(undefined, undefined, [shaped, CREATE_SPLIT, PLACE_ASSETS]);
+  const shaped = capability("create-or-append", {
+    ...LINE,
+    frontmatter: ENUM,
+    shape: ENUM,
+  });
+  serving({
+    ...CARRIER,
+    description: describes(shaped, CREATE_SPLIT, PLACE_ASSETS),
+  });
   draw(aPaper());
 
   await choose(/Vault/);
@@ -5270,10 +4939,11 @@ test("on a phone a pick that leaves a how step one choice does not move on", asy
 
 test("on a phone a single browsed place field keeps Next, though it holds a fixed set", async () => {
   viewport(390);
-  serving(
-    [aDestination()],
-    picking({ column: { ...COLUMN, "x-notemap-candidates": true } }),
-  );
+  serving({
+    description: picking({
+      column: { ...COLUMN, "x-notemap-candidates": true },
+    }),
+  });
   draw();
 
   await choose("Vault");
@@ -5285,7 +4955,7 @@ test("on a phone a single browsed place field keeps Next, though it holds a fixe
 
 test("on a phone a how step holding more than one choice draws Next, and stays as one is picked", async () => {
   viewport(390);
-  serving([aDestination()], picking({ frontmatter: ENUM, shape: ENUM }));
+  serving({ description: picking({ frontmatter: ENUM, shape: ENUM }) });
   draw();
 
   await choose("Vault");
@@ -5304,7 +4974,7 @@ test("on a phone a how step holding more than one choice draws Next, and stays a
 
 test("on a phone a place step holding one pick draws no Next until it holds a value, and moves on as it is picked", async () => {
   viewport(390);
-  serving([aDestination()], picking({ column: COLUMN }));
+  serving({ description: picking({ column: COLUMN }) });
   draw();
 
   await choose("Vault");
@@ -5324,10 +4994,12 @@ test("on a phone a place step holding one pick draws no Next until it holds a va
 
 test("on a phone a place step holding more than one pick draws Next", async () => {
   viewport(390);
-  serving(
-    [aDestination()],
-    picking({ column: COLUMN, lane: { ...COLUMN, enum: ["Top", "Bottom"] } }),
-  );
+  serving({
+    description: picking({
+      column: COLUMN,
+      lane: { ...COLUMN, enum: ["Top", "Bottom"] },
+    }),
+  });
   draw();
 
   await choose("Vault");
@@ -5341,7 +5013,7 @@ test("on a phone a place step holding more than one pick draws Next", async () =
 
 test("on a phone the steps come one at a time: where, then the place, then the check", async () => {
   viewport(390);
-  serving([aDestination()]);
+  serving();
   draw();
 
   await screen.findByRole("button", { name: "Vault" });
@@ -5379,7 +5051,7 @@ test("on a phone back takes a step back before it leaves the route", async () =>
   );
   const open = () => watching.filter((one) => !one.destroyed);
   viewport(390);
-  serving([aDestination()]);
+  serving();
   draw();
 
   await screen.findByRole("button", { name: "Vault" });
@@ -5401,7 +5073,7 @@ test("on a phone back takes a step back before it leaves the route", async () =>
 
 test("on a phone a template that fixes its place goes from where to the check", async () => {
   viewport(390);
-  servingTemplates();
+  serving(RESEARCHING);
   draw();
 
   await choose("research");
@@ -5410,7 +5082,7 @@ test("on a phone a template that fixes its place goes from where to the check", 
 
 test("when wide every step is on the one surface", async () => {
   viewport(1440);
-  serving([aDestination()]);
+  serving();
   draw();
 
   await screen.findByRole("button", { name: "Vault" });
@@ -5420,7 +5092,7 @@ test("when wide every step is on the one surface", async () => {
 
 test("on a phone the header says which step of how many, and a fact on the check opens its step", async () => {
   viewport(390);
-  serving([aDestination()]);
+  serving();
   draw();
 
   await screen.findByRole("button", { name: "Vault" });
@@ -5441,7 +5113,7 @@ test("on a phone the header says which step of how many, and a fact on the check
 });
 
 test("a place a template fixed is changed for one route, which then goes as a decision of its own", async () => {
-  servingTemplates();
+  serving(RESEARCHING);
   draw();
 
   await choose("research");
