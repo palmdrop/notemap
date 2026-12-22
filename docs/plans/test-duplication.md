@@ -128,7 +128,7 @@ Depends on nothing.
 
 ### Phase 6: close
 
-- [ ] Each Phase 8 line in [audit-2026-12](audit-2026-12.md) ticked with this plan's link.
+- [x] Each Phase 8 line in [audit-2026-12](audit-2026-12.md) ticked with this plan's link.
 - [ ] Open the PR, review it into `docs/reviews/`, resolve the review.
 
 ---
@@ -138,9 +138,13 @@ Depends on nothing.
 - **A mock shared across files.** `vi.mock` is hoisted per file, and `went` is state the mock
   writes. Importing it from a shared module is how `$testing/router` works. If the hoisting
   refuses, each file declares the mock itself, built by a function from the shared module.
+  _(Two modules: `app.fixture.ts` for `$app/*` and `went`, `process.fixture.ts` for the rest.
+  Mocking from the fixture itself hangs, since it imports `Process.svelte`.)_
 - **A Process test may be the only one of its wiring.** The completion tests in `Process` may be
   the only ones that see an answer reach the route sent. The rule keeps one per wiring. If a
   candidate turns out to be the only one, it stays, and the commit says why.
+  _(The two "completes…" tests guarded nothing: they passed with completion cut. One
+  `CandidateBrowser` test that tells completion from the walk replaced them.)_
 - **A route test that looks like domain may be reading the body.** Examples are "files under the
   value a tag carries" and "routes from the template with the value". Each is narrowed to whether
   the value arrives, not dropped.
@@ -148,9 +152,9 @@ Depends on nothing.
   nothing else covers it, the two kept full-stack tests are what does. They stay whatever the
   count.
 - **The audit's estimate of 600–1000 template lines may not hold.** It counted all four layers.
-  The count is reported in the PR, and nothing is removed to reach it.
+  The count is reported in the PR, and nothing is removed to reach it. _(About 150 lines.)_
 - **Wall time.** Splitting lets Vitest run Process's files in parallel, but the pool's size may
-  cap it. This is reported, not a goal.
+  cap it. This is reported, not a goal. _(36 s to 29 s.)_
 
 ---
 
