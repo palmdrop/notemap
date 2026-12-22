@@ -113,7 +113,8 @@ there, as Check again asks. Where it answers `rejected`, the form stays open und
 `Second brain is misconfigured`, with the destination's own words and the line that it is saved
 and can be routed to, but deliveries to it fail until this is put right: **Change it** goes back
 to the fields, the kind now fixed, and the next Save changes what the first one made; **Keep it**
-leaves as a save does. Any other answer, or none, leaves at once. Routing never waits on this
+leaves as a save does. Any other answer, or none, leaves once it is in: Save stays working until
+the check answers, and a form left meanwhile is not come back to when it does. Routing never waits on this
 check, which is one moment: a destination that is asleep stays routable.
 
 **Templates** lists every template by name: its icon, the place it files to and the destination's

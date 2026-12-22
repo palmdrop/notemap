@@ -907,6 +907,7 @@ test("read by when rows were processed, a batch discard moves every row it took,
   rememberKey("processed");
   pool(
     held(
+      anItem("four", { createdAt: "2026-09-12T11:00:00.000Z" }),
       anItem("three", { createdAt: "2026-09-12T10:00:00.000Z" }),
       anItem("two", { createdAt: "2026-09-12T09:00:00.000Z" }),
       anItem("one", { createdAt: "2026-09-12T08:00:00.000Z" }),
@@ -917,9 +918,12 @@ test("read by when rows were processed, a batch discard moves every row it took,
   await screen.findByText("one");
   await discardMarked("two", "one");
 
+  // Held, the selected row would stay last. The selection steps onto
+  // `three`, which keeps its own place while the two discarded go first.
   const last = () =>
     [...document.querySelectorAll("[data-row]")].at(-1)?.textContent;
-  await vi.waitFor(() => expect(last()).toContain("three"));
+  await vi.waitFor(() => expect(last()).toContain("four"));
+  expect(stampOf("three").getAttribute("aria-expanded")).toBe("true");
 });
 
 test("backing out of the question sends nothing and keeps the rows marked", async () => {
@@ -1024,6 +1028,32 @@ test("a tag added on a marked row goes on every marked row at once, unasked", as
       action: { kind: "tag", tag: "reading" },
     }),
   );
+});
+
+test("after a batch tag that takes nothing off, a discard on the selected row still holds it", async () => {
+  pool(queued("one", "two", "three"));
+
+  render(Listed, { props: { headed: true } });
+  await screen.findByText("one");
+  await fireEvent.click(stampOf("one"), { metaKey: true });
+  await fireEvent.click(stampOf("two"), { metaKey: true });
+  await fireEvent.keyDown(window, { key: "t" });
+  const line = screen.getByRole("combobox", {
+    name: "Add a tag to every selected item",
+  });
+  await fireEvent.input(line, { target: { value: "reading" } });
+  await fireEvent.keyDown(line, { key: "Enter" });
+  await vi.waitFor(() => {
+    expect(asked()).toContain("POST /v1/batches");
+  });
+  (document.activeElement as HTMLElement | null)?.blur();
+
+  await fireEvent.keyDown(window, { key: "Escape" });
+  expect(stampOf("two").getAttribute("aria-expanded")).toBe("true");
+  await discard();
+
+  await screen.findByText("Discarded");
+  expect(screen.getByText("two")).toBeDefined();
 });
 
 test("a tag taken off a marked row comes off every marked row", async () => {

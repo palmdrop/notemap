@@ -18,13 +18,13 @@ type Asked = {
 /**
  * What a surface's marked rows are given. What processes them — a discard, a
  * tag that applies a template — is asked about first; the rest is sent at
- * once, being undone the same way it was done. `sending` is told which rows
- * as each batch goes.
+ * once, being undone the same way it was done. `taking` is told which rows a
+ * batch that was asked about is about to take, as it is sent.
  */
 export function batched(
   marking: Marking,
   rows: () => readonly Item[],
-  sending?: (items: readonly string[]) => void,
+  taking?: (items: readonly string[]) => void,
 ) {
   // Raw, because what it holds is handed to the outbox, which copies it, and a
   // proxy cannot be copied.
@@ -34,7 +34,6 @@ export function batched(
     items: readonly string[],
     action: BatchAction,
   ): Promise<void> {
-    sending?.(items);
     try {
       await client.batch(items, action);
     } catch {
@@ -81,6 +80,7 @@ export function batched(
       if (!go || sending === undefined) return;
 
       marking.clear();
+      taking?.(sending.items);
       await send(sending.items, sending.action);
     },
   };

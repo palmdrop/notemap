@@ -2409,6 +2409,22 @@ test("when wide, a row under the pointer offers + tag, and taking a tag keeps th
   expect(went.to).toEqual([]);
 });
 
+test("when wide the circle on a row marks that row alone, not the one selected", async () => {
+  pool(queued("one", "two"));
+  render(Listed);
+  await screen.findByText("one");
+  await open(0);
+
+  const row = screen.getByText("two").closest("[data-row]") as HTMLElement;
+  await fireEvent.pointerEnter(row);
+  await fireEvent.mouseEnter(row);
+  await fireEvent.click(
+    await within(row).findByRole("button", { name: "Select" }),
+  );
+
+  expect(await screen.findByText("1 selected")).toBeDefined();
+});
+
 test("when wide a click selects a row, and a click on the selected row opens its item", async () => {
   pool(queued("one", "two"));
   render(Listed);

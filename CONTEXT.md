@@ -366,7 +366,9 @@ _Avoid_: type, driver, backend, provider
 
 **Unavailable** / **unusable** / **stranded**:
 Said of a destination a shell cannot route to now. **Unavailable** is a check that failed, said with
-the destination's own reason, and passes when the place answers again. **Unusable** is a destination
+the destination's own reason, and passes when the place answers again. The web shell says
+**misconfigured** where the check reached the destination and it answered `rejected`, keeping
+`unavailable` for a check that could not reach it. **Unusable** is a destination
 the running code cannot make sense of — a kind it does not have, settings that kind's schema
 refuses, or one its adapter declares unusable — and lasts until that changes. A routing template on
 an unusable destination is **stranded**: kept, and offered nowhere until its destination is usable.

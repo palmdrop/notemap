@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { onDestroy, untrack } from "svelte";
 
   import {
     saidBy,
@@ -34,7 +34,7 @@
     editing,
     disabled,
     done,
-    onprobed,
+    check,
   }: {
     kinds: readonly DestinationKind[];
     /** What a root is checked against — every destination the pool already holds. */
@@ -42,8 +42,8 @@
     editing?: Destination;
     disabled: boolean;
     done: () => void;
-    /** Each save is checked, and what the check answered is told. */
-    onprobed?: (id: string, answer: DestinationProbe) => void;
+    /** Whether a destination is really there, asked of each save. */
+    check: (one: Destination) => Promise<DestinationProbe>;
   } = $props();
 
   // Where the form starts, not what it holds: nothing changes under a typist.
@@ -111,13 +111,16 @@
   });
 
   let started = untrack(() => JSON.stringify([name, typed]));
+  /** Left while a save or its check was out: what answers late leads nowhere. */
+  let gone = false;
+  onDestroy(() => (gone = true));
   let saved = false;
   const changed = (): boolean =>
     !saved && JSON.stringify([name, typed]) !== started;
 
   headed(() => ({
-    title: editing === undefined ? "new destination" : "edit destination",
-    trail: trailTo("destinations", editing),
+    title: saving === undefined ? "new destination" : "edit destination",
+    trail: trailTo("destinations", saving),
     out: { icon: "close", label: "Cancel", run: done },
   }));
 
@@ -135,7 +138,8 @@
           : await client.destinations.update(saving.id, { name, settings });
       if (saving === undefined) made = one;
       started = JSON.stringify([name, typed]);
-      const answer = await checked(one);
+      const answer = gone ? undefined : await checked(one);
+      if (gone) return;
       if (answer?.kind === "rejected") {
         refused = { name: one.name, detail: answer.detail };
         return;
@@ -154,9 +158,7 @@
     one: Destination,
   ): Promise<DestinationProbe | undefined> {
     try {
-      const answer = await client.destinations.probe(one.id);
-      onprobed?.(one.id, answer);
-      return answer;
+      return await check(one);
     } catch {
       return undefined;
     }
@@ -187,7 +189,7 @@
   </Dialog>
 {/if}
 
-<Guard about={editing?.name ?? "a new destination"} {changed} />
+<Guard about={saving?.name ?? "a new destination"} {changed} />
 
 <form onsubmit={submit} data-settings>
   <Band>destination</Band>

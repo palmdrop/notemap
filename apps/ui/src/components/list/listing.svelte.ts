@@ -22,7 +22,7 @@ import { listCommands, markCommands } from "$lib/command/list";
 import { publish } from "$lib/command/stack.svelte";
 import { byDay, dayAtFor } from "$lib/time/days";
 import { filtering } from "$lib/list/filtering.svelte";
-import { heldIn } from "$lib/list/held";
+import { besideTaken, heldIn } from "$lib/list/held";
 import { leave } from "$lib/frame/leaving.svelte";
 import {
   Marking,
@@ -62,8 +62,8 @@ const left: { queue?: string; feed?: string } = {};
 /**
  * A queue or a feed as a list a person walks, selects in, and marks for a
  * batch. The surface says which rows its list holds; the selected row is held
- * where it stood until the selection leaves it, unless a batch acted on it.
- * Called while a component is being set up, whose lifetime its effects share.
+ * where it stood until the selection leaves it. Called while a component is
+ * being set up, whose lifetime its effects share.
  */
 export function listing(of: {
   readonly surface: "queue" | "feed";
@@ -122,16 +122,10 @@ export function listing(of: {
     return () => watching.unsubscribe();
   });
 
-  /** The selected row a batch acted on: it moves with the rest rather than being held. */
-  let unheld = $state<string | undefined>(undefined);
-  $effect.pre(() => {
-    if (selected !== untrack(() => unheld)) unheld = undefined;
-  });
-
   const rows = $derived(
     heldIn(of.live?.(list) ?? list.items, {
       selected,
-      copy: copy?.id === selected && unheld !== selected ? copy : undefined,
+      copy: copy?.id === selected ? copy : undefined,
       stood: stoodHere(),
       order: list.order,
       by: list.by,
@@ -164,8 +158,17 @@ export function listing(of: {
   const batch = batched(
     marking,
     () => rows,
+    // A batch holds nothing: the selection steps off the rows it takes, so
+    // none of them is held where it stood.
     (items) => {
-      if (selected !== undefined && items.includes(selected)) unheld = selected;
+      if (selected === undefined || !items.includes(selected)) return;
+      const next = besideTaken(
+        rows.map((row) => row.id),
+        selected,
+        items,
+      );
+      if (next === undefined) deselect();
+      else selected = next;
     },
   );
 

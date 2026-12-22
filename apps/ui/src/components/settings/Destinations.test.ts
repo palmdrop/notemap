@@ -390,6 +390,10 @@ test("a save its own check refuses asks, with the check's words, and Keep it lea
   expect(asked().filter((route) => route === "POST /v1/destinations")).toEqual([
     "POST /v1/destinations",
   ]);
+  // The form's check and the list's are one question.
+  expect(
+    asked().filter((route) => route === "GET /v1/destinations/new/probe"),
+  ).toHaveLength(1);
 });
 
 test("Change it keeps the form open, and the next save changes what the first one made", async () => {
@@ -414,6 +418,53 @@ test("Change it keeps the form open, and the next save changes what the first on
     asked().filter((route) => route.startsWith("POST /v1/destinations")),
   ).toEqual(["POST /v1/destinations"]);
   expect(asked()).toContain("PATCH /v1/destinations/new");
+});
+
+test("a check that answers after the form was left leads nowhere", async () => {
+  let answer: (response: Response) => void = () => {};
+  serving([], {
+    "GET /v1/destinations/new/probe": () =>
+      new Promise<Response>((done) => (answer = done)),
+  });
+  await addSecondBrain();
+  await vi.waitFor(() =>
+    expect(asked()).toContain("GET /v1/destinations/new/probe"),
+  );
+
+  await press("Cancel");
+  address.path = "/feed";
+  answer(json(200, { kind: "ready" }));
+  await new Promise((settle) => setTimeout(settle, 0));
+
+  expect(address.path).toBe("/feed");
+});
+
+test("an edit whose check now answers ready reads available, where it read misconfigured", async () => {
+  let checks = 0;
+  serving([aDestination()], {
+    [`GET /v1/destinations/${VAULT}/description`]: () => described(),
+    [`GET /v1/destinations/${VAULT}/probe`]: () => {
+      checks += 1;
+      return checks === 1
+        ? json(200, { kind: "rejected", detail: "~/notes is not there" })
+        : json(200, { kind: "ready" });
+    },
+    [`PATCH /v1/destinations/${VAULT}`]: () =>
+      json(200, aDestination({ settings: { root: "~/vault" } })),
+  });
+
+  render(Destinations);
+  const vault = await screen.findByRole("link", { name: "Vault" });
+  await vi.waitFor(() => expect(vault.textContent).toContain("misconfigured"));
+  await open("Vault");
+  await go("Edit");
+  await fireEvent.input(await screen.findByLabelText("root"), {
+    target: { value: "~/vault" },
+  });
+  await press("Save");
+
+  await screen.findByText(/^Available\./);
+  expect(checks).toBe(2);
 });
 
 test("a save whose check cannot reach the destination asks nothing", async () => {

@@ -168,8 +168,8 @@ routed by a template with a trigger tag. The shell says **selected** for marked
   the header says so.
 - `space` marks or unmarks the cursor's row. `J` and `K` walk the list as `j` and `k` do, and mark
   both the row they leave and the row they reach.
-- Entering the mode with a row already selected marks that row as well. The person was already
-  pointing at it.
+- Entering the mode by a click with `mod` held, with a row already selected, marks that row as
+  well. The person was already pointing at it. A hold or the circle marks only the row it is on.
 - While the mode is on, a plain click or tap, or `⏎`, marks or unmarks a row without letting go of
   the others.
 - The mode ends when the last row is unmarked, leaving nothing selected; and on `esc` and on the

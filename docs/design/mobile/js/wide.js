@@ -1,6 +1,6 @@
 // The queue on a wide window: writing from the box at the top, selecting with a pointer, and the
 // keyboard. The keys are the shell's own: j and k (or the arrows) walk the rows, and with an item
-// open they open the next; enter opens; p routes; m is done, D discards, e edits, t tags; [ and ]
+// open they open the next; enter opens; r routes; m is done, D discards, e edits, t tags; [ and ]
 // step the opened item; space selects, and J and K select as they walk; / searches, f filters,
 // n opens the notices; k on the first row goes up into the box to write in.
 
@@ -110,7 +110,7 @@ placeBatch();
 matchMedia("(min-width: 900px)").addEventListener("change", placeBatch);
 
 // Every button that has a key says it, where a pointer can hover.
-const KEYS = { "[data-iv=route]": "p", "[data-iv=done]": "m", "[data-iv=discard]": "D", "[data-iv=prev]": "[", "[data-iv=next]": "]",
+const KEYS = { "[data-iv=route]": "r", "[data-iv=done]": "m", "[data-iv=discard]": "D", "[data-iv=prev]": "[", "[data-iv=next]": "]",
   "[data-iv=close]": "esc", "[data-open=view]": "f", "[data-open=notices]": "n", "[data-search=open]": "/", "[data-iv=save]": "ctrl+enter" };
 for (const [sel, key] of Object.entries(KEYS))
   for (const b of $$(sel)) b.title = `${b.getAttribute("aria-label") ?? b.textContent.trim()} (${key})`;
@@ -159,7 +159,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (marking) return;
   if (k === "Enter" && current()) return $(".row-face", current()).click();
-  if (k === "p") return paneOpen() ? $("[data-iv=route]").click() : $("[data-row-route]", current() ?? document.body)?.click();
+  if (k === "r") return paneOpen() ? $("[data-iv=route]").click() : $("[data-row-route]", current() ?? document.body)?.click();
   if (k === "m") return onItem("[data-iv=done]");
   if (k === "D") return onItem("[data-iv=discard]");
   if (k === "e") return onItem("[data-iv=edit]");

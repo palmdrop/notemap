@@ -103,9 +103,9 @@ Depends on nothing. Read the unknown below first.
 
 Depends on Phases 1–4.
 
-- [ ] `pnpm check`
+- [x] _(2026-12-22)_ `pnpm check`
 - [ ] Each audit line in [audit-2026-12](audit-2026-12.md) ticked with this plan's link
-- [ ] Open the PR, review it into `docs/reviews/`, resolve the review
+- [x] _(2026-12-22)_ Open the PR, review it into `docs/reviews/`, resolve the review _([review](../reviews/done/shell-staging-findings-2026-12-22.md))_
 
 ---
 
