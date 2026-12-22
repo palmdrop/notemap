@@ -57,7 +57,7 @@ Depends on nothing.
 
 Depends on Phase 1.
 
-- [ ] Completion tests that `PathLine.test.ts`, `CandidateBrowser.test.ts`,
+- [x] Completion tests that `PathLine.test.ts`, `CandidateBrowser.test.ts`,
       `lib/destinations/candidate-list.test.ts` or `lib/routing/path-line.test.ts` already make
       go. Candidates:
       - the channel-browsing family from "completes a title typed…" to "says so where nothing
@@ -65,15 +65,15 @@ Depends on Phase 1.
       - the path line's enter and mod-shift-enter cases (`:1506`, `:1532`).
       One test per wiring stays: a completion that reaches the route sent, and a resolution that
       reaches the route sent.
-- [ ] The leaving family is made table-driven, like `WAYS_OUT`:
+- [x] The leaving family is made table-driven, like `WAYS_OUT`:
       - the "…is nothing to lose" cases (`:3641`–`:3718`);
       - esc in the place line (`:3757`–`:3783`).
-- [ ] The phone's Next cases are made table-driven: the how step or the place step, with one choice
+- [x] The phone's Next cases are made table-driven: the how step or the place step, with one choice
       or several, held or not (`:5181`–`:5325`).
-- [ ] Each table row asserts what the test it replaces asserted. For every table, break once the
+- [x] Each table row asserts what the test it replaces asserted. For every table, break once the
       behaviour one of its rows guards, and watch that row fail.
-- [ ] Verify: `pnpm --filter @notemap/ui test`.
-- [ ] Commit, naming each removed test and what covers it.
+- [x] Verify: `pnpm --filter @notemap/ui test`.
+- [x] Commit, naming each removed test and what covers it.
 
 ### Phase 3: Process split by step
 

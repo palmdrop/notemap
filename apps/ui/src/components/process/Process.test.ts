@@ -1371,35 +1371,6 @@ test("enter on a half-typed place completes it and routes nothing, and mod-enter
   });
 });
 
-/** Written into the line rather than sent: committing stays `⌘/ctrl+⏎`'s. */
-test("mod-shift-enter writes the free name beside a taken one, and mod-enter routes it", async () => {
-  const transport = servingVault([
-    { label: "decisions.md", value: "notes/decisions.md" },
-  ]);
-
-  drawAbout({ text: "a thought" });
-  await choose(/Vault/);
-
-  const line = (await screen.findByRole("combobox")) as HTMLInputElement;
-  await fireEvent.input(line, { target: { value: "decisions.md" } });
-  await screen.findByText("append here");
-  await fireEvent.keyDown(line, {
-    key: "Enter",
-    shiftKey: true,
-    metaKey: true,
-  });
-
-  expect(line.value).toBe("decisions-1.md");
-  await fireEvent.keyDown(line, { key: "Enter", metaKey: true });
-
-  await vi.waitFor(async () => {
-    expect(await routed(transport)).toMatchObject({
-      capability: "create-or-append",
-      arguments: { path: "decisions-1.md" },
-    });
-  });
-});
-
 /** Typed from memory before this: the values are the field, so they are offered. */
 test("chooses an argument the schema fixes rather than typing it", async () => {
   const transport = await pickingFrontmatter(["full"]);
@@ -1794,48 +1765,6 @@ async function browsingChannels() {
   return (await screen.findByLabelText("directory")) as HTMLInputElement;
 }
 
-test("draws what the destination offers under the field", async () => {
-  await browsingChannels();
-
-  expect(await screen.findByText("Reading")).toBeDefined();
-  expect(screen.getByText("Field Recordings")).toBeDefined();
-});
-
-test("narrows what is drawn to what is typed", async () => {
-  const field = await browsingChannels();
-  await screen.findByText("Reading");
-
-  await fireEvent.input(field, { target: { value: "read" } });
-
-  expect(screen.getByText("Reading")).toBeDefined();
-  expect(screen.getByText("Reading Notes")).toBeDefined();
-  expect(screen.queryByText("Field Recordings")).toBeNull();
-});
-
-/** A title is what a person types; a slug is what the field is sent with. */
-test("completes a title typed to the value the field holds", async () => {
-  const field = await browsingChannels();
-  await screen.findByText("Reading");
-
-  await fireEvent.input(field, { target: { value: "Field" } });
-  await fireEvent.keyDown(field, { key: "Tab" });
-
-  expect(field.value).toBe("field-recordings");
-  // Still matched, so the one it resolved to stays under the field.
-  expect(screen.getByText("Field Recordings")).toBeDefined();
-});
-
-/** As far as the two slugs agree, in the spelling the field will be sent with. */
-test("completes only as far as several agree", async () => {
-  const field = await browsingChannels();
-  await screen.findByText("Reading");
-
-  await fireEvent.input(field, { target: { value: "Readi" } });
-  await fireEvent.keyDown(field, { key: "Tab" });
-
-  expect(field.value).toBe("reading");
-});
-
 /**
  * `⇥` on a prefix several answers share leaves what they agree on and no more,
  * so the next press is what walks them: pressing it four times is what a person
@@ -2064,51 +1993,6 @@ test("resolves enough of a title that only one channel still matches", async () 
     expect((await routed(transport)).arguments).toEqual({
       directory: "field-recordings",
     });
-  });
-});
-
-/** Unmarked, a field may hold what nothing lists, so the head of a title is a value of its own. */
-test("routes the head of a title as typed where the field may hold something new", async () => {
-  const transport = servingBrowsable(() => answered(CHANNELS));
-  draw();
-  await choose(/Vault/);
-  const field = (await screen.findByLabelText("directory")) as HTMLInputElement;
-  await screen.findByText("Reading");
-
-  await fireEvent.input(field, { target: { value: "Field" } });
-  await fireEvent.keyDown(field, { key: "Enter", metaKey: true });
-
-  await vi.waitFor(async () => {
-    expect((await routed(transport)).arguments).toEqual({ directory: "Field" });
-  });
-});
-
-test("resolves it on leaving the line too, so the pointer gets there as well", async () => {
-  servingBrowsable(() => answered(CHANNELS));
-  draw();
-  await choose(/Vault/);
-  const field = (await screen.findByLabelText("directory")) as HTMLInputElement;
-  await screen.findByText("Reading");
-
-  await fireEvent.input(field, { target: { value: "field recordings" } });
-  await fireEvent.blur(field);
-
-  expect(field.value).toBe("field-recordings");
-});
-
-/** An answer is one page of what a destination holds, so not being in it is not being wrong. */
-test("leaves something it does not recognise exactly as written, and still routes", async () => {
-  const transport = servingBrowsable(() => answered(CHANNELS));
-  draw();
-  await choose(/Vault/);
-  const field = (await screen.findByLabelText("directory")) as HTMLInputElement;
-  await screen.findByText("Reading");
-
-  await fireEvent.input(field, { target: { value: "12345" } });
-  await fireEvent.keyDown(field, { key: "Enter", metaKey: true });
-
-  await vi.waitFor(async () => {
-    expect((await routed(transport)).arguments).toEqual({ directory: "12345" });
   });
 });
 
@@ -3383,16 +3267,147 @@ test("a decision made on the page moves on without asking", async () => {
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-test("esc leaves at once, asking nothing, where nothing was entered", async () => {
-  serving();
+const esc = (target: Window | HTMLElement = window) =>
+  fireEvent.keyDown(target, { key: "Escape" });
+
+/** The words opened, by `e` or by the button, and the field they are in. */
+async function wordsOpened(by: "e" | "Edit"): Promise<HTMLElement> {
+  serving({ description: describes(APPEND) });
   draw();
   await screen.findByRole("button", { name: /Vault/ });
+  if (by === "e") await fireEvent.keyDown(window, { key: "e" });
+  else await choose("Edit");
+  return screen.findByLabelText("words");
+}
 
-  await fireEvent.keyDown(window, { key: "Escape" });
+/**
+ * Whether there is anything to lose by leaving, which is whether esc asks:
+ * each way of getting there, ending on the press that leaves or asks.
+ */
+const ON_ESC: readonly (readonly [
+  string,
+  () => Promise<unknown>,
+  "leaves" | "asks",
+])[] = [
+  [
+    "esc leaves at once, asking nothing, where nothing was entered",
+    async () => {
+      serving();
+      draw();
+      await screen.findByRole("button", { name: /Vault/ });
+      await esc();
+    },
+    "leaves",
+  ],
+  [
+    "esc leaves at once where the words were opened and left as they were",
+    async () => {
+      await esc(await wordsOpened("e"));
+      await esc();
+      await esc();
+    },
+    "leaves",
+  ],
+  [
+    "a rewrite of the words is a change",
+    async () => {
+      const words = await wordsOpened("e");
+      await fireEvent.input(words, { target: { value: "something else" } });
+      await esc(words);
+      await esc();
+      await esc();
+    },
+    "asks",
+  ],
+  [
+    "words put back, by restore or by typing them again, are nothing to lose",
+    async () => {
+      await fireEvent.input(await wordsOpened("Edit"), {
+        target: { value: "something else" },
+      });
+      await choose("Restore");
+      await esc();
+    },
+    "leaves",
+  ],
+  [
+    "words typed back to what the capture says are nothing to lose",
+    async () => {
+      const words = await wordsOpened("Edit");
+      await fireEvent.input(words, { target: { value: "something else" } });
+      await fireEvent.input(words, { target: { value: "a note" } });
+      await esc(words);
+      await esc();
+      await esc();
+    },
+    "leaves",
+  ],
+  [
+    "a destination given back is nothing to lose",
+    async () => {
+      servingVault([]);
+      drawAbout({ text: "a thought" });
+      await choose(/Vault/);
+      await fireEvent.keyDown(
+        await screen.findByRole("combobox", { name: "place" }),
+        { key: "Backspace" },
+      );
+      await screen.findByRole("combobox", { name: "what became of it" });
+      await esc();
+      await esc();
+    },
+    "leaves",
+  ],
+  [
+    "words a route carried are nothing to lose after it",
+    async () => {
+      serving();
+      draw();
+      await choose("Edit");
+      await fireEvent.input(await screen.findByLabelText("words"), {
+        target: { value: "a note, tidied" },
+      });
+      await choose("Use these words");
+      await choose("Vault");
+      await fireEvent.input(await described(), { target: { value: "inbox" } });
+      await commit();
+      await stayed();
+      await esc();
+      await esc();
+    },
+    "leaves",
+  ],
+  [
+    "a tag added in the composer is not a draft",
+    async () => {
+      serving();
+      draw();
+      await screen.findByRole("button", { name: /Vault/ });
+      const line = await addingTag();
+      await fireEvent.input(line, { target: { value: "research" } });
+      await fireEvent.keyDown(line, { key: "Enter" });
+      await vi.waitFor(() => {
+        expect(asked()).toContain("POST /v1/items/one/tag");
+      });
+      await esc();
+    },
+    "leaves",
+  ],
+];
 
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(left()).toBe("/");
-});
+for (const [name, reached, then] of ON_ESC) {
+  test(name, async () => {
+    await reached();
+
+    if (then === "leaves") {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(left()).toBe("/");
+    } else {
+      expect(screen.getByRole("dialog")).toBeDefined();
+      expect(left()).toBeUndefined();
+    }
+  });
+}
 
 test("esc asks before leaving once a destination was chosen, and leave leaves", async () => {
   serving();
@@ -3436,107 +3451,6 @@ test("cancelling the question, with a second esc, returns to the composer intact
   expect(left()).toBeUndefined();
 });
 
-test("esc leaves at once where the words were opened and left as they were", async () => {
-  serving({ description: describes(APPEND) });
-  draw();
-  await screen.findByRole("button", { name: /Vault/ });
-
-  await fireEvent.keyDown(window, { key: "e" });
-  const words = await screen.findByLabelText("words");
-  await fireEvent.keyDown(words, { key: "Escape" });
-  await fireEvent.keyDown(window, { key: "Escape" });
-  await fireEvent.keyDown(window, { key: "Escape" });
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(left()).toBe("/");
-});
-
-test("a rewrite of the words is a change", async () => {
-  serving({ description: describes(APPEND) });
-  draw();
-  await screen.findByRole("button", { name: /Vault/ });
-
-  await fireEvent.keyDown(window, { key: "e" });
-  const words = await screen.findByLabelText("words");
-  await fireEvent.input(words, { target: { value: "something else" } });
-  await fireEvent.keyDown(words, { key: "Escape" });
-  await fireEvent.keyDown(window, { key: "Escape" });
-  await fireEvent.keyDown(window, { key: "Escape" });
-
-  expect(screen.getByRole("dialog")).toBeDefined();
-  expect(left()).toBeUndefined();
-});
-
-test("words put back, by restore or by typing them again, are nothing to lose", async () => {
-  serving({ description: describes(APPEND) });
-  draw();
-  await screen.findByRole("button", { name: /Vault/ });
-
-  await choose("Edit");
-  await fireEvent.input(await screen.findByLabelText("words"), {
-    target: { value: "something else" },
-  });
-  await choose("Restore");
-  await fireEvent.keyDown(window, { key: "Escape" });
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(left()).toBe("/");
-});
-
-test("words typed back to what the capture says are nothing to lose", async () => {
-  serving({ description: describes(APPEND) });
-  draw();
-  await screen.findByRole("button", { name: /Vault/ });
-
-  await choose("Edit");
-  const words = await screen.findByLabelText("words");
-  await fireEvent.input(words, { target: { value: "something else" } });
-  await fireEvent.input(words, { target: { value: "a note" } });
-  await fireEvent.keyDown(words, { key: "Escape" });
-  await fireEvent.keyDown(window, { key: "Escape" });
-  await fireEvent.keyDown(window, { key: "Escape" });
-
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(left()).toBe("/");
-});
-
-test("a destination given back is nothing to lose", async () => {
-  servingVault([]);
-  drawAbout({ text: "a thought" });
-  await choose(/Vault/);
-
-  const line = await screen.findByRole("combobox", { name: "place" });
-  await fireEvent.keyDown(line, { key: "Backspace" });
-  await screen.findByRole("combobox", { name: "what became of it" });
-  await fireEvent.keyDown(window, { key: "Escape" });
-  await fireEvent.keyDown(window, { key: "Escape" });
-
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(left()).toBe("/");
-});
-
-test("words a route carried are nothing to lose after it", async () => {
-  serving();
-  draw();
-
-  await choose("Edit");
-  await fireEvent.input(await screen.findByLabelText("words"), {
-    target: { value: "a note, tidied" },
-  });
-  await choose("Use these words");
-  await choose("Vault");
-  await described();
-  await fireEvent.input(await screen.findByLabelText("directory"), {
-    target: { value: "inbox" },
-  });
-  await commit();
-  await stayed();
-
-  await fireEvent.keyDown(window, { key: "Escape" });
-  await fireEvent.keyDown(window, { key: "Escape" });
-
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(left()).toBe("/");
-});
-
 test("a press outside the question returns to the composer", async () => {
   serving();
   draw();
@@ -3552,62 +3466,46 @@ test("a press outside the question returns to the composer", async () => {
   expect(left()).toBeUndefined();
 });
 
-test("esc in the place line steps back where a row was walked to as well", async () => {
-  servingVault([]);
-  drawAbout({ text: "a thought" });
-  await choose(/Vault/);
+/** What esc does to a half-typed place, which is never to leave the page. */
+const ESC_IN_THE_PLACE: readonly (readonly [
+  string,
+  readonly KeyboardEventInit[],
+  string,
+])[] = [
+  [
+    "esc in the place line steps back a segment and does not leave",
+    [{ key: "Escape" }],
+    "research/",
+  ],
+  [
+    "esc in the place line steps back where a row was walked to as well",
+    [{ key: "ArrowDown" }, { key: "Escape" }],
+    "research/",
+  ],
+  [
+    "esc that ends a composition in the place line leaves the path alone",
+    [{ key: "Escape", isComposing: true }],
+    "research/new",
+  ],
+];
 
-  const line = await screen.findByRole("combobox", { name: "place" });
-  await fireEvent.input(line, { target: { value: "research/new" } });
-  await fireEvent.keyDown(line, { key: "ArrowDown" });
-  await fireEvent.keyDown(line, { key: "Escape" });
+for (const [name, keys, then] of ESC_IN_THE_PLACE) {
+  test(name, async () => {
+    servingVault([]);
+    drawAbout({ text: "a thought" });
+    await choose(/Vault/);
 
-  expect((line as HTMLInputElement).value).toBe("research/");
-  expect(left()).toBeUndefined();
-});
+    const line = (await screen.findByRole("combobox", {
+      name: "place",
+    })) as HTMLInputElement;
+    await fireEvent.input(line, { target: { value: "research/new" } });
+    for (const key of keys) await fireEvent.keyDown(line, key);
 
-test("esc that ends a composition in the place line leaves the path alone", async () => {
-  servingVault([]);
-  drawAbout({ text: "a thought" });
-  await choose(/Vault/);
-
-  const line = await screen.findByRole("combobox", { name: "place" });
-  await fireEvent.input(line, { target: { value: "research/new" } });
-  await fireEvent.keyDown(line, { key: "Escape", isComposing: true });
-
-  expect((line as HTMLInputElement).value).toBe("research/new");
-});
-
-test("esc in the place line steps back a segment and does not leave", async () => {
-  servingVault([]);
-  drawAbout({ text: "a thought" });
-  await choose(/Vault/);
-
-  const line = await screen.findByRole("combobox", { name: "place" });
-  await fireEvent.input(line, { target: { value: "research/new" } });
-  await fireEvent.keyDown(line, { key: "Escape" });
-
-  expect((line as HTMLInputElement).value).toBe("research/");
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(left()).toBeUndefined();
-});
-
-test("a tag added in the composer is not a draft", async () => {
-  serving();
-  draw();
-  await screen.findByRole("button", { name: /Vault/ });
-  const line = await addingTag();
-  await fireEvent.input(line, { target: { value: "research" } });
-  await fireEvent.keyDown(line, { key: "Enter" });
-  await vi.waitFor(() => {
-    expect(asked()).toContain("POST /v1/items/one/tag");
+    expect(line.value).toBe(then);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(left()).toBeUndefined();
   });
-
-  await fireEvent.keyDown(window, { key: "Escape" });
-
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(left()).toBe("/");
-});
+}
 
 /** One press does one thing: putting a field away is not leaving the surface. */
 test("esc leaving the tag field leaves the surface where it was", async () => {
@@ -4857,159 +4755,185 @@ const COLUMN = {
 
 const next = () => screen.queryByRole("button", { name: "Next" });
 
-test("on a phone a how step holding one choice draws no Next until it holds a value, and moves on as it is picked", async () => {
-  viewport(390);
-  serving({ description: describes(CREATE_WITH_ENUM) });
-  draw();
+/**
+ * A phone's step that holds one choice moves on as it is picked, so its Next
+ * waits for a value; one holding several, or a field typed into, keeps Next.
+ */
+type Stepping = {
+  readonly step: "how" | "place";
+  readonly serve: () => unknown;
+  readonly item?: () => ReturnType<typeof aCapture>;
+  /** Waited for, or checked, before Next is. */
+  readonly ready?: () => unknown;
+  /** Whether Next is drawn before anything is picked. */
+  readonly next: boolean;
+  readonly pick?: () => Promise<unknown>;
+  /** The step on screen once picked. */
+  readonly then?: "how" | "place" | "check";
+  readonly holds?: () => void;
+};
 
-  await choose("Vault");
-  await vi.waitFor(() => expect(onScreen()).toEqual(["how"]));
-  expect(next()).toBeNull();
-
-  await choose("none");
-  expect(onScreen()).toEqual(["place"]);
-  expect(next()).not.toBeNull();
-
-  await fireEvent.click(screen.getByRole("button", { name: "Back" }));
-  expect(onScreen()).toEqual(["how"]);
-  await fireEvent.click(next()!);
-  expect(onScreen()).toEqual(["place"]);
-  viewport(1024);
-});
-
-test("on a phone a how step whose one choice has a default draws Next", async () => {
-  viewport(390);
-  serving({
-    description: picking({ frontmatter: { ...ENUM, default: "full" } }),
-  });
-  draw();
-
-  await choose("Vault");
-  await vi.waitFor(() => expect(onScreen()).toEqual(["how"]));
-  await fireEvent.click(next()!);
-  expect(onScreen()).toEqual(["place"]);
-  viewport(1024);
-});
-
-test("on a phone the arrows change a one-choice how step's pick without moving on", async () => {
-  viewport(390);
-  serving({ description: describes(CREATE_WITH_ENUM) });
-  draw();
-
-  await choose("Vault");
-  await vi.waitFor(() => expect(onScreen()).toEqual(["how"]));
-  await fireEvent.keyDown(
-    screen.getByRole("radiogroup", { name: "frontmatter" }),
+const STEPPING: readonly (readonly [string, Stepping])[] = [
+  [
+    "a how step holding one choice draws no Next until it holds a value, and moves on as it is picked",
     {
-      key: "ArrowRight",
+      step: "how",
+      serve: () => serving({ description: describes(CREATE_WITH_ENUM) }),
+      next: false,
+      pick: () => choose("none"),
+      then: "place",
+      holds: () => expect(next()).not.toBeNull(),
     },
-  );
+  ],
+  [
+    "a how step whose one choice has a default draws Next",
+    {
+      step: "how",
+      serve: () =>
+        serving({
+          description: picking({ frontmatter: { ...ENUM, default: "full" } }),
+        }),
+      next: true,
+      pick: () => fireEvent.click(next()!),
+      then: "place",
+    },
+  ],
+  [
+    "the arrows change a one-choice how step's pick without moving on",
+    {
+      step: "how",
+      serve: () => serving({ description: describes(CREATE_WITH_ENUM) }),
+      next: false,
+      pick: () =>
+        fireEvent.keyDown(
+          screen.getByRole("radiogroup", { name: "frontmatter" }),
+          { key: "ArrowRight" },
+        ),
+      then: "how",
+      holds: () =>
+        expect(
+          screen
+            .getByRole("radio", { name: "none" })
+            .getAttribute("aria-checked"),
+        ).toBe("true"),
+    },
+  ],
+  [
+    "a pick that leaves a how step one choice does not move on",
+    {
+      step: "how",
+      serve: () =>
+        serving({
+          ...CARRIER,
+          description: describes(
+            capability("create-or-append", {
+              ...LINE,
+              frontmatter: ENUM,
+              shape: ENUM,
+            }),
+            CREATE_SPLIT,
+            PLACE_ASSETS,
+          ),
+        }),
+      item: aPaper,
+      ready: () => expect(screen.getAllByRole("radiogroup")).toHaveLength(3),
+      next: true,
+      pick: () => choose("Attachments only"),
+      then: "how",
+    },
+  ],
+  [
+    "a single browsed place field keeps Next, though it holds a fixed set",
+    {
+      step: "place",
+      serve: () =>
+        serving({
+          description: picking({
+            column: { ...COLUMN, "x-notemap-candidates": true },
+          }),
+        }),
+      ready: () => screen.findByRole("combobox", { name: "column" }),
+      next: true,
+    },
+  ],
+  [
+    "a how step holding more than one choice draws Next, and stays as one is picked",
+    {
+      step: "how",
+      serve: () =>
+        serving({ description: picking({ frontmatter: ENUM, shape: ENUM }) }),
+      next: true,
+      pick: () =>
+        fireEvent.click(
+          within(screen.getByRole("radiogroup", { name: "shape" })).getByRole(
+            "radio",
+            { name: "none" },
+          ),
+        ),
+      then: "how",
+    },
+  ],
+  [
+    "a place step holding one pick draws no Next until it holds a value, and moves on as it is picked",
+    {
+      step: "place",
+      serve: () => serving({ description: picking({ column: COLUMN }) }),
+      ready: () => screen.findByRole("radio", { name: "Later" }),
+      next: false,
+      pick: () => choose("Later"),
+      then: "check",
+    },
+  ],
+  [
+    "a place step holding more than one pick draws Next",
+    {
+      step: "place",
+      serve: () =>
+        serving({
+          description: picking({
+            column: COLUMN,
+            lane: { ...COLUMN, enum: ["Top", "Bottom"] },
+          }),
+        }),
+      next: true,
+      pick: () => choose("Later"),
+      then: "place",
+    },
+  ],
+];
 
-  expect(onScreen()).toEqual(["how"]);
-  expect(
-    screen.getByRole("radio", { name: "none" }).getAttribute("aria-checked"),
-  ).toBe("true");
-  expect(next()).not.toBeNull();
-  viewport(1024);
-});
+for (const [
+  name,
+  { step, serve, item, ready, next: drawn, pick, then, holds },
+] of STEPPING) {
+  test(`on a phone ${name}`, async () => {
+    viewport(390);
+    try {
+      serve();
+      draw(item?.());
+      await choose(/Vault/);
+      await vi.waitFor(() => expect(onScreen()).toEqual([step]));
+      await ready?.();
+      expect(next() !== null).toBe(drawn);
+      if (pick === undefined) return;
 
-test("on a phone a pick that leaves a how step one choice does not move on", async () => {
-  viewport(390);
-  const shaped = capability("create-or-append", {
-    ...LINE,
-    frontmatter: ENUM,
-    shape: ENUM,
+      await pick();
+      expect(onScreen()).toEqual([then]);
+      holds?.();
+      if (then === step) {
+        expect(next()).not.toBeNull();
+        return;
+      }
+
+      await fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      expect(onScreen()).toEqual([step]);
+      await fireEvent.click(next()!);
+      expect(onScreen()).toEqual([then]);
+    } finally {
+      viewport(1024);
+    }
   });
-  serving({
-    ...CARRIER,
-    description: describes(shaped, CREATE_SPLIT, PLACE_ASSETS),
-  });
-  draw(aPaper());
-
-  await choose(/Vault/);
-  await vi.waitFor(() => expect(onScreen()).toEqual(["how"]));
-  expect(screen.getAllByRole("radiogroup")).toHaveLength(3);
-  expect(next()).not.toBeNull();
-
-  await choose("Attachments only");
-  expect(onScreen()).toEqual(["how"]);
-  expect(next()).not.toBeNull();
-  viewport(1024);
-});
-
-test("on a phone a single browsed place field keeps Next, though it holds a fixed set", async () => {
-  viewport(390);
-  serving({
-    description: picking({
-      column: { ...COLUMN, "x-notemap-candidates": true },
-    }),
-  });
-  draw();
-
-  await choose("Vault");
-  await vi.waitFor(() => expect(onScreen()).toEqual(["place"]));
-  await screen.findByRole("combobox", { name: "column" });
-  expect(next()).not.toBeNull();
-  viewport(1024);
-});
-
-test("on a phone a how step holding more than one choice draws Next, and stays as one is picked", async () => {
-  viewport(390);
-  serving({ description: picking({ frontmatter: ENUM, shape: ENUM }) });
-  draw();
-
-  await choose("Vault");
-  await vi.waitFor(() => expect(onScreen()).toEqual(["how"]));
-  expect(next()).not.toBeNull();
-
-  await fireEvent.click(
-    within(screen.getByRole("radiogroup", { name: "shape" })).getByRole(
-      "radio",
-      { name: "none" },
-    ),
-  );
-  expect(onScreen()).toEqual(["how"]);
-  viewport(1024);
-});
-
-test("on a phone a place step holding one pick draws no Next until it holds a value, and moves on as it is picked", async () => {
-  viewport(390);
-  serving({ description: picking({ column: COLUMN }) });
-  draw();
-
-  await choose("Vault");
-  await vi.waitFor(() => expect(onScreen()).toEqual(["place"]));
-  await screen.findByRole("radio", { name: "Later" });
-  expect(next()).toBeNull();
-
-  await choose("Later");
-  expect(onScreen()).toEqual(["check"]);
-
-  await fireEvent.click(screen.getByRole("button", { name: "Back" }));
-  expect(onScreen()).toEqual(["place"]);
-  await fireEvent.click(next()!);
-  expect(onScreen()).toEqual(["check"]);
-  viewport(1024);
-});
-
-test("on a phone a place step holding more than one pick draws Next", async () => {
-  viewport(390);
-  serving({
-    description: picking({
-      column: COLUMN,
-      lane: { ...COLUMN, enum: ["Top", "Bottom"] },
-    }),
-  });
-  draw();
-
-  await choose("Vault");
-  await vi.waitFor(() => expect(onScreen()).toEqual(["place"]));
-  expect(next()).not.toBeNull();
-
-  await choose("Later");
-  expect(onScreen()).toEqual(["place"]);
-  viewport(1024);
-});
+}
 
 test("on a phone the steps come one at a time: where, then the place, then the check", async () => {
   viewport(390);
