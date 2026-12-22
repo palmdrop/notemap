@@ -51,14 +51,10 @@ test("sets what it lists apart from the line", async () => {
 });
 
 /**
- * Typed into and left, the way the composer drives it: the field is
- * controlled, so the harness holds the value and re-renders on every change.
+ * Driven the way the composer drives it: the field is controlled, so the
+ * harness holds the value and re-renders on every change.
  */
-async function settledFrom(
-  typed: string,
-  props: Record<string, unknown>,
-  listed: string,
-): Promise<string> {
+function controlled(props: Record<string, unknown> = {}) {
   let held = "";
   const { rerender } = render(CandidateBrowser, {
     props: {
@@ -75,12 +71,24 @@ async function settledFrom(
       ...props,
     } as never,
   });
-  const line = screen.getByRole("combobox", { name: "under" });
+  return {
+    line: screen.getByRole("combobox", { name: "under" }) as HTMLInputElement,
+    held: () => held,
+  };
+}
+
+/** Typed into and left. */
+async function settledFrom(
+  typed: string,
+  props: Record<string, unknown>,
+  listed: string,
+): Promise<string> {
+  const { line, held } = controlled(props);
   await fireEvent.focus(line);
   await screen.findByText(listed);
   await fireEvent.input(line, { target: { value: typed } });
   await fireEvent.blur(line);
-  return held;
+  return held();
 }
 
 /** A heading that is not there is written, so the head of one that is names a new one. */
@@ -104,4 +112,20 @@ test("settles the head of one title to its value where only what is there may be
   expect(
     await settledFrom("Fie", { offeredOnly: true }, "Field Recordings"),
   ).toBe("field-recordings");
+});
+
+/** What several agree on is none of them, so walking to the first would be a guess. */
+test("completes as far as several agree before it walks them", async () => {
+  serving([
+    { label: "Field Notes", value: "field-notes" },
+    { label: "Field Recordings", value: "field-recordings" },
+  ]);
+  const { line } = controlled({ given: { path: "fields.md" } });
+  await fireEvent.focus(line);
+  await screen.findByText("Field Notes");
+
+  await fireEvent.input(line, { target: { value: "fi" } });
+  await fireEvent.keyDown(line, { key: "Tab" });
+
+  expect(line.value).toBe("field-");
 });

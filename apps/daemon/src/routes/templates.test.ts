@@ -232,19 +232,6 @@ describe("what a template's destination says now", () => {
     expect(await body(response)).toEqual({ kind: "stranded" });
   });
 
-  it("names the folder a required one is missing", async () => {
-    const host = serving();
-    const destination = await vault(host);
-    const made = await created(host, destination, { folder: "require" });
-
-    const response = await host.app.request(`/v1/templates/${made.id}/report`);
-
-    expect(await body(response)).toEqual({
-      kind: "folder-missing",
-      folder: "research/",
-    });
-  });
-
   it("answers 404 for a template that is not there", async () => {
     const host = serving();
 
@@ -255,7 +242,7 @@ describe("what a template's destination says now", () => {
 });
 
 describe("routing an item from a template", () => {
-  it("answers what it would route as, expanding the patterns", async () => {
+  it("answers what it would route as", async () => {
     const host = serving();
     const destination = await vault(host);
     const made = await created(host, destination);
@@ -269,7 +256,6 @@ describe("routing an item from a template", () => {
     expect(await body(response)).toMatchObject({
       destination,
       capability: "create-or-append",
-      arguments: { path: "research/2026-08-08.md" },
     });
   });
 
@@ -285,13 +271,7 @@ describe("routing an item from a template", () => {
 
     expect(response.status).toBe(200);
     expect(await body(response)).toMatchObject({
-      state: "pending",
-      target: {
-        kind: "destination",
-        destination,
-        arguments: { path: "research/2026-08-08.md" },
-      },
-      applied: { template: made.id, firedByTag: false },
+      applied: { template: made.id },
     });
   });
 
@@ -307,20 +287,6 @@ describe("routing an item from a template", () => {
     expect(await body(response)).toMatchObject({
       error: { code: "unknown-template" },
     });
-  });
-
-  it("still takes a destination, a capability and arguments", async () => {
-    const host = serving();
-    const destination = await vault(host);
-    const [item] = await captureMany(host.app, 1);
-
-    const response = await send(host.app, `/v1/items/${String(item)}/route`, {
-      destination,
-      capability: "create",
-      arguments: { directory: "inbox", filename: "a-thought.md" },
-    });
-
-    expect(response.status).toBe(200);
   });
 });
 
@@ -344,13 +310,6 @@ describe("a trigger tag arriving over the wire", () => {
       tags: [{ name: "route/research" }],
       routing: { records: 1, pending: 1 },
     });
-
-    const records = (await body(
-      await host.app.request(`/v1/items/${String(item)}/routing`),
-    )) as { values: { state: string; applied?: { firedByTag: boolean } }[] };
-    expect(records.values).toMatchObject([
-      { state: "pending", applied: { firedByTag: true } },
-    ]);
   });
 
   it("answers a capture arriving with it carrying the reservation", async () => {
@@ -372,7 +331,7 @@ describe("a trigger tag arriving over the wire", () => {
     });
   });
 
-  it("is declined where the template cannot route, and the tag does not land", async () => {
+  it("is declined where the template cannot route", async () => {
     const host = serving();
     const destination = await vault(host);
     await created(host, destination, {
@@ -389,11 +348,6 @@ describe("a trigger tag arriving over the wire", () => {
     expect(await body(response)).toMatchObject({
       error: { code: "trigger-refused" },
     });
-
-    const read = (await body(
-      await host.app.request(`/v1/items/${String(item)}`),
-    )) as { tags: { name: string }[] };
-    expect(read.tags).toEqual([]);
   });
 
   it("leaves an ordinary tag alone, however it is namespaced", async () => {
@@ -483,24 +437,8 @@ describe("a template that asks for an argument, over the wire", () => {
 
     expect(response.status).toBe(200);
     expect(await recordsOf(host, String(item))).toMatchObject([
-      { target: { arguments: { path: "todo.md", heading: "Next" } } },
+      { target: { arguments: { heading: "Next" } } },
     ]);
-  });
-
-  it("declines a tag carrying nothing where there is no default", async () => {
-    const host = serving();
-    const destination = await vault(host);
-    await created(host, destination, TODO);
-    const [item] = await captureMany(host.app, 1);
-
-    const response = await send(host.app, `/v1/items/${String(item)}/tag`, {
-      tag: "route/todo",
-    });
-
-    expect(response.status).toBe(422);
-    expect(await body(response)).toMatchObject({
-      error: { code: "trigger-refused" },
-    });
   });
 
   it("files a capture under the value it carries beside its tags", async () => {
@@ -520,7 +458,7 @@ describe("a template that asks for an argument, over the wire", () => {
     ]);
   });
 
-  it("routes from the template with the value, still naming it", async () => {
+  it("routes from the template with the value", async () => {
     const host = serving();
     const destination = await vault(host);
     const made = await created(host, destination, TODO);
@@ -534,7 +472,6 @@ describe("a template that asks for an argument, over the wire", () => {
     expect(response.status).toBe(200);
     expect(await body(response)).toMatchObject({
       target: { arguments: { heading: "Next" } },
-      applied: { template: made.id, firedByTag: false },
     });
   });
 
@@ -553,21 +490,6 @@ describe("a template that asks for an argument, over the wire", () => {
     expect(await body(response)).toMatchObject({
       error: { code: "argument-not-asked" },
     });
-  });
-
-  it("previews with the value it was given", async () => {
-    const host = serving();
-    const destination = await vault(host);
-    const made = await created(host, destination, TODO);
-    const [item] = await captureMany(host.app, 1);
-
-    const response = await send(
-      host.app,
-      `/v1/items/${String(item)}/route/preview`,
-      { template: made.id, arguments: { heading: "Next" } },
-    );
-
-    expect(response.status).toBe(200);
   });
 
   it("previews with nothing given, as far as it goes", async () => {

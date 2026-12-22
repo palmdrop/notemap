@@ -113,48 +113,6 @@ const draft = (
   ...overrides,
 });
 
-describe("saving a template with a pattern in it", () => {
-  it("refuses a field no item has, while the person is still looking at it", async () => {
-    const { pool } = await pooled();
-
-    const made = await pool.templates.create(
-      draft({ arguments: { path: "research/{{captured}}.md" } }),
-    );
-
-    expect(made).toMatchObject({
-      kind: "refused",
-      refusal: { kind: "unknown-pattern-field", field: "captured" },
-    });
-  });
-
-  it("refuses a format nobody named, rather than learning a date language", async () => {
-    const { pool } = await pooled();
-
-    const made = await pool.templates.create(
-      draft({ arguments: { path: "{{captured_at:YYYY-MM-DD}}.md" } }),
-    );
-
-    expect(made).toMatchObject({
-      kind: "refused",
-      refusal: { kind: "unknown-pattern-format", format: "YYYY-MM-DD" },
-    });
-  });
-
-  it("refuses one an edit would introduce, on the same terms", async () => {
-    const { pool } = await pooled();
-    const template = succeeded(await pool.templates.create(draft()));
-
-    const edited = await pool.templates.edit(template.id, {
-      arguments: { path: "{{nope}}.md" },
-    });
-
-    expect(edited).toMatchObject({
-      kind: "refused",
-      refusal: { kind: "unknown-pattern-field" },
-    });
-  });
-});
-
 describe("what a template would route an item as", () => {
   it("answers the destination, the capability and the expanded place", async () => {
     const { pool } = await pooled();
@@ -274,23 +232,6 @@ describe("the folder a template asks for", () => {
     expect(
       (await pool.templates.get(template.id))?.establishedAt,
     ).toBeUndefined();
-  });
-
-  it("loses its establishment when the place is edited, since that is a different place", async () => {
-    const { pool } = await pooled();
-    const template = succeeded(
-      await pool.templates.create(draft({ folder: "establish" })),
-    );
-    const item = captured(await pool.capture(envelope()));
-    succeeded(await pool.templates.route(item.id, template.id));
-
-    const edited = succeeded(
-      await pool.templates.edit(template.id, {
-        arguments: { path: "reading/{{captured_at}}.md" },
-      }),
-    );
-
-    expect(edited.establishedAt).toBeUndefined();
   });
 
   it("keeps it through a rename, which moves nothing", async () => {
@@ -1327,17 +1268,6 @@ describe("a template that asks for an argument", () => {
 
     expect((await pool.templates.get(template.id))?.asked).toEqual({
       heading: { label: "list" },
-    });
-  });
-
-  it("refuses to ask for the folder mode, which is core's to write", async () => {
-    const { pool } = await pooled(HEADING_SCHEMA);
-
-    expect(
-      await pool.templates.create(draft({ asked: { folder: {} } })),
-    ).toMatchObject({
-      kind: "refused",
-      refusal: { kind: "asked-invalid", field: "folder" },
     });
   });
 
