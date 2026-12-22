@@ -100,18 +100,18 @@ Depends on Phase 2.
 
 Depends on nothing.
 
-- [ ] `apps/daemon/src/routes/templates.test.ts` is held to the route layer. A test that asserts
+- [x] `apps/daemon/src/routes/templates.test.ts` is held to the route layer. A test that asserts
       core's decision goes when integration or core already asserts that decision. Examples are
       the records' expanded arguments and what a template fits. A test that asserts a field
       arriving from the body stays, narrowed to that field.
-- [ ] `tests/integration/src/templates.test.ts` and `packages/core/src/pool/templates/templates.test.ts`
+- [x] `tests/integration/src/templates.test.ts` and `packages/core/src/pool/templates/templates.test.ts`
       are compared case by case. Integration keeps what the store adds, and core keeps the rest.
       Where the same input gives the same answer at both layers, the integration case goes.
-- [ ] `store-sqlite`'s and `client`'s template tests are compared the same way. They are
+- [x] `store-sqlite`'s and `client`'s template tests are compared the same way. They are
       expected to overlap little.
-- [ ] Verify: `pnpm check`, and `pnpm --filter @notemap/core mutation` scores the same before and
+- [x] Verify: `pnpm check`, and `pnpm --filter @notemap/core mutation` scores the same before and
       after on `pool/templates/`.
-- [ ] Commit, naming each removed test and what covers it.
+- [x] Commit, naming each removed test and what covers it.
 
 ### Phase 5: the session cookie, once
 
