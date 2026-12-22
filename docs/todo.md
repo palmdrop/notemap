@@ -2,6 +2,7 @@
 
 ## Shell — layout and interaction
 
+
 - [ ] command palette
 
 - [ ] more vim keybindings - full vim editor in capture input (desktop, configurable) and vim shortcuts like "gg" and "G" in other parts of the app.
@@ -143,6 +144,8 @@
 - [ ] linux notemap inbox similar to raycast, short command, tui maybe, to input, same features as the raycast command.
 
 - [ ] are.na relay: maybe do not push edits as revisions? often, ingestion is a one-time occurrence
+
+- [ ] obsidian extension for notemap? see notes in obsidian, route straight to vault easily?
 
 ## Pool, store and correctness
 
