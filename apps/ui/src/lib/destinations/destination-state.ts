@@ -6,12 +6,14 @@ import type {
 
 /**
  * Where a destination stands, in one word and the destination's own reason:
- * available, unavailable (a check that failed), unusable (a kind the pool no
- * longer has, or one that cannot describe itself), disabled, or being checked.
+ * available, misconfigured (a check it answered and refused), unavailable (a
+ * check that could not reach it), unusable (a kind the pool no longer has, or
+ * one that cannot describe itself), disabled, or being checked.
  */
 export type Standing = {
   readonly word:
     | "available"
+    | "misconfigured"
     | "unavailable"
     | "unusable"
     | "disabled"
@@ -32,6 +34,9 @@ export function standingOf(
   }
   if (probed !== undefined && probed.kind !== "not-offered") {
     if (probed.kind === "ready") return { word: "available" };
+    if (probed.kind === "rejected") {
+      return { word: "misconfigured", why: probed.detail };
+    }
     return { word: "unavailable", why: probed.detail };
   }
   if (asking) return { word: "checking" };
@@ -40,5 +45,9 @@ export function standingOf(
 }
 
 export function alarming(standing: Standing): boolean {
-  return standing.word === "unavailable" || standing.word === "unusable";
+  return (
+    standing.word === "misconfigured" ||
+    standing.word === "unavailable" ||
+    standing.word === "unusable"
+  );
 }

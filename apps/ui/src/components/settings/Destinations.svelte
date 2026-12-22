@@ -100,6 +100,12 @@
     }
   }
 
+  /** A form's own check, so the list says what a save was just told. */
+  function heard(id: string, answer: DestinationProbe): void {
+    probed = { ...probed, [id]: answer };
+    checkedAt = { ...checkedAt, [id]: new Date().toISOString() };
+  }
+
   /** Anything else is worth asking again when the pool comes back into reach. */
   const SETTLED: readonly DestinationProbe["kind"][] = [
     "ready",
@@ -145,6 +151,7 @@
     existing={$destinations}
     disabled={!pool.yes}
     done={back}
+    onprobed={heard}
   />
 {:else if one !== undefined && editing}
   <DestinationForm
@@ -153,6 +160,7 @@
     editing={one}
     disabled={!pool.yes}
     done={back}
+    onprobed={heard}
   />
 {:else if one !== undefined}
   <DestinationPage

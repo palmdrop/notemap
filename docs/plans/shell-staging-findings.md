@@ -84,20 +84,20 @@ Depends on nothing.
 
 Depends on nothing. Read the unknown below first.
 
-- [ ] Settings draws a `rejected` probe apart from `unreachable`
+- [x] _(2026-12-22)_ Settings draws a `rejected` probe apart from `unreachable`
       (`lib/destinations/destination-state.ts:34-35`). `unreachable` keeps `unavailable`, and
       `rejected` gets its own word, with the probe's words as its reason. Tests: the two read
       differently in the destination list and on the destination's page.
-- [ ] Saving a destination, new or edited, whose probe answers `rejected` asks first, with the
-      probe's words, and offers to save anyway (`components/settings/DestinationForm.svelte`).
+- [x] _(2026-12-22)_ Saving a destination, new or edited, whose probe answers `rejected` asks, with the
+      probe's words, once saved: Change it or Keep it (`components/settings/DestinationForm.svelte`).
       A probe that answers `unreachable`, or one that cannot be made, does not ask. Routing stays
-      ungated: the route picker is unchanged. Tests: a save whose probe is `rejected` asks, and
-      "save anyway" saves. A save whose probe is `unreachable` does not ask.
-- [ ] Spec: `settings.md`'s words paragraph (`:74`), the destination form, and the behaviour list
+      ungated: the route picker is unchanged. Tests: a save whose probe is `rejected` asks, Keep it
+      leaves, and Change it then Save changes what was made rather than making another. A save whose probe is `unreachable` does not ask.
+- [x] _(2026-12-22)_ Spec: `settings.md`'s words paragraph (`:74`), the destination form, and the behaviour list
       (`:272`).
-- [ ] Verify: `pnpm --filter @notemap/ui test`, and the same save against a staged WebDAV
-      destination whose root is missing (`agent stage`).
-- [ ] Commit
+- [x] _(2026-12-22)_ Verify: `pnpm --filter @notemap/ui test`.
+- [ ] The same save against a staged WebDAV destination whose root is missing (`agent stage`)
+- [x] _(2026-12-22)_ Commit
 
 ### Phase 5: close
 
