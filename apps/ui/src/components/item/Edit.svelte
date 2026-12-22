@@ -4,12 +4,17 @@
   import { SvelteMap } from "svelte/reactivity";
 
   import { commits } from "$lib/command/keys";
-  import { fitted } from "$lib/fitted.svelte";
+  import { fitted } from "$lib/frame/fitted.svelte";
   import { publish } from "$lib/command/stack.svelte";
-  import { aboutItem } from "$lib/excerpt";
-  import { markingHidden, showingNewest, slide } from "$lib/motion";
-  import { answer, opened, question, type Open } from "$lib/leaving.svelte";
-  import { receives } from "$lib/receiving.svelte";
+  import { aboutItem } from "$lib/item/excerpt";
+  import { markingHidden, showingNewest, slide } from "$lib/motion/motion";
+  import {
+    answer,
+    opened,
+    question,
+    type Open,
+  } from "$lib/frame/leaving.svelte";
+  import { receives } from "$lib/capture/receiving.svelte";
 
   import HeldAttachment from "./HeldAttachment.svelte";
   import { isPicked, type Editing, type Held } from "./editing.svelte";

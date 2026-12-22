@@ -4,7 +4,7 @@ import { anItem, json } from "@notemap/client/testing";
 
 import { clipboard } from "$testing/dom";
 import { pool } from "$testing/pool";
-import { notices } from "$lib/notices.svelte";
+import { notices } from "$lib/status/notices.svelte";
 
 import { commandsFor, type Surroundings } from "./item";
 

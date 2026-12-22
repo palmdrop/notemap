@@ -1,7 +1,7 @@
 import { saidBy, type RoutingPreview } from "@notemap/client";
 
-import { client } from "$lib/client";
-import { valuesFrom } from "$lib/schema-form";
+import { client } from "$lib/client/client";
+import { valuesFrom } from "$lib/destinations/schema-form";
 
 import type { Decision } from "./decision.svelte";
 

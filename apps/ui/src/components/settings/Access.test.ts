@@ -5,7 +5,7 @@ import { json, routeOf } from "@notemap/client/testing";
 
 import { asked, pool } from "$testing/pool";
 import Access from "./Access.svelte";
-import { keepOutput, outputOf } from "$lib/outputs";
+import { keepOutput, outputOf } from "$lib/routing/outputs";
 
 const said = (
   authenticated: boolean,

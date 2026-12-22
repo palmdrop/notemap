@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { RoutingTemplate } from "@notemap/client";
 
-  import TagSet from "$components/primitives/controls/TagSet.svelte";
-  import { client } from "$lib/client";
-  import { triggeredBy } from "$lib/templates";
+  import TagSet from "$components/primitives/controls/tags/TagSet.svelte";
+  import { client } from "$lib/client/client";
+  import { triggeredBy } from "$lib/templates/templates";
 
   /**
    * The classification the row makes, offered where routing is decided, less

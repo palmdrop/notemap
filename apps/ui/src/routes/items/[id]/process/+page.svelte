@@ -1,6 +1,6 @@
 <script lang="ts">
   import ProcessPage from "$components/process/ProcessPage.svelte";
-  import { lasting } from "$lib/lasting.svelte";
+  import { lasting } from "$lib/frame/lasting.svelte";
 
   let { data }: { data: { id: string } } = $props();
 

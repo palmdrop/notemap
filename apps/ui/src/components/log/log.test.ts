@@ -7,8 +7,8 @@ import { anItem, json, refusal, routeOf } from "@notemap/client/testing";
 
 import { asked, client, pool, sentUrls } from "$testing/pool";
 import { commandOf } from "$lib/command/stack.svelte";
-import { log } from "$lib/log.svelte";
-import { NOTHING_LOGGED } from "$lib/said";
+import { log } from "$lib/log/log.svelte";
+import { NOTHING_LOGGED } from "$lib/status/said";
 import Log from "./Log.svelte";
 import LogRow from "./LogRow.svelte";
 

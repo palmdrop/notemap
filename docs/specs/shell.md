@@ -800,7 +800,7 @@ role belongs, a duration, delay or easing of its own, or any of the retired role
   carried tag's sides and the least a tag line opens at. `radius-control` and `radius-tag`.
 - **Breakpoints, two.** `wide` at 900px, below which every piece is drawn in its phone's form,
   and `full` at 1200px, from which the menu is a column rather than a rail. They are in pixels,
-  since they are the window's width and not the type's. `lib/breakpoint.ts` holds the same two for
+  since they are the window's width and not the type's. `lib/frame/breakpoint.ts` holds the same two for
   the pieces that are a different component at each width, and reads them reactively.
 
 **Durations are the one scale named by magnitude**: `duration-short` for what opens in place,
@@ -900,7 +900,7 @@ in Vault".
 the page scrolls.
 
 **Motion.** Movement says what changed, and never delays a press or the next read; everything is
-still under `prefers-reduced-motion`. The transitions the pieces share are in `lib/motion.ts`:
+still under `prefers-reduced-motion`. The transitions the pieces share are in `lib/motion/motion.ts`:
 `fromFoot`, a sheet rising its whole height; `fromSide`, a panel or the drawer coming in from its
 side; `fade`, the veil behind a sheet or a dialog, the line over a bar; `rise`, a dialog; and
 `leave`, a row going out sideways while the rows below close up behind it, half the time each.

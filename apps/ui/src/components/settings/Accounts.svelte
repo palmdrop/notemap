@@ -9,9 +9,9 @@
   import Dialog from "$components/primitives/sheets/Dialog.svelte";
   import AccountForm from "$components/settings/AccountForm.svelte";
   import Section from "$components/settings/Section.svelte";
-  import { client } from "$lib/client";
-  import { kindName } from "$lib/looks";
-  import { reachable } from "$lib/reachable.svelte";
+  import { client } from "$lib/client/client";
+  import { kindName } from "$lib/destinations/looks";
+  import { reachable } from "$lib/client/reachable.svelte";
 
   import { newHref, openHref, settingsHref } from "./href";
 

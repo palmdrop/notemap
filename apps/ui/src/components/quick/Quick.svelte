@@ -7,15 +7,19 @@
   import Icon, { type IconName } from "$components/primitives/icon/Icon.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
   import Sheet from "$components/primitives/sheets/Sheet.svelte";
-  import { askForTemplate, type Step, type Supplied } from "$lib/asked";
-  import { client } from "$lib/client";
-  import { takenAs } from "$lib/candidate-list";
-  import { excerptOf } from "$lib/excerpt";
-  import { routeHere } from "$lib/firing";
-  import { slide } from "$lib/motion";
-  import { reachable } from "$lib/reachable.svelte";
-  import { steady } from "$lib/steady";
-  import { templateIcon, whereOf } from "$lib/looks";
+  import {
+    askForTemplate,
+    type Step,
+    type Supplied,
+  } from "$lib/templates/asked";
+  import { client } from "$lib/client/client";
+  import { takenAs } from "$lib/destinations/candidate-list";
+  import { excerptOf } from "$lib/item/excerpt";
+  import { routeHere } from "$lib/routing/firing";
+  import { slide } from "$lib/motion/motion";
+  import { reachable } from "$lib/client/reachable.svelte";
+  import { steady } from "$lib/list/steady";
+  import { templateIcon, whereOf } from "$lib/destinations/looks";
 
   /**
    * The quick route: the templates by name and icon, each with where it

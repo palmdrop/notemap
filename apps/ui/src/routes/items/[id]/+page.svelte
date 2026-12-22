@@ -1,6 +1,6 @@
 <script lang="ts">
   import Item from "$components/item/Item.svelte";
-  import { lasting } from "$lib/lasting.svelte";
+  import { lasting } from "$lib/frame/lasting.svelte";
 
   let { data }: { data: { id: string } } = $props();
 

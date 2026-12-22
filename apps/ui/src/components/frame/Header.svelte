@@ -5,10 +5,10 @@
 
   import { searching } from "./searching.svelte";
   import Icon from "$components/primitives/icon/Icon.svelte";
-  import { width } from "$lib/breakpoint";
+  import { width } from "$lib/frame/breakpoint";
   import { commandOf } from "$lib/command/stack.svelte";
-  import { heading } from "$lib/heading.svelte";
-  import { selecting } from "$lib/selecting.svelte";
+  import { heading } from "$lib/frame/heading.svelte";
+  import { selecting } from "$lib/batch/selecting.svelte";
 
   /**
    * The head of every page: on a phone the menu, the title, and on a list the

@@ -5,7 +5,7 @@
   import Facts from "$components/primitives/rows/Facts.svelte";
   import LinkRow from "$components/primitives/rows/LinkRow.svelte";
   import { templateFromHref } from "$components/settings/href";
-  import { rise } from "$lib/motion";
+  import { rise } from "$lib/motion/motion";
 
   import type { Routed, Sending } from "./sending.svelte";
 

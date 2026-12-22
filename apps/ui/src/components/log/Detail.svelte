@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isCode, type Pair } from "$lib/actions";
+  import { isCode, type Pair } from "$lib/log/actions";
 
   /**
    * `failed` carries the row's accent down to the refusal's own name, which is

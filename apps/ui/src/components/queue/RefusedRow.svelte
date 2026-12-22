@@ -3,7 +3,7 @@
   import Icon from "$components/primitives/icon/Icon.svelte";
   import Body from "$components/primitives/register/Body.svelte";
   import Rail from "$components/primitives/register/Rail.svelte";
-  import { copyable } from "$lib/clipboard";
+  import { copyable } from "$lib/input/clipboard";
   import {
     attachmentCount,
     copyRefused,
@@ -11,8 +11,8 @@
     editRefused,
     wordsOf,
     type RefusedCapture,
-  } from "$lib/refused";
-  import { timeOf } from "$lib/stamp";
+  } from "$lib/capture/refused";
+  import { timeOf } from "$lib/time/stamp";
 
   /**
    * A capture the pool refused, as a row of the queue: its words, why, and

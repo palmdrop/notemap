@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { holdFiles } from "$lib/draft";
-import { opened } from "$lib/leaving.svelte";
-import { notices } from "$lib/notices.svelte";
+import { holdFiles } from "$lib/capture/draft";
+import { opened } from "$lib/frame/leaving.svelte";
+import { notices } from "$lib/status/notices.svelte";
 
 import { loadInstead, reload } from "./version";
 

@@ -1,9 +1,9 @@
 import { dev } from "$app/environment";
 import { updated } from "$app/state";
 
-import { heldFiles } from "$lib/draft";
-import { leave, unsaved } from "$lib/leaving.svelte";
-import { notices } from "$lib/notices.svelte";
+import { heldFiles } from "$lib/capture/draft";
+import { leave, unsaved } from "$lib/frame/leaving.svelte";
+import { notices } from "$lib/status/notices.svelte";
 
 export function registerWorker(): void {
   if (dev || !("serviceWorker" in navigator)) return;

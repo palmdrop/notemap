@@ -4,12 +4,12 @@
 
   import ActionBar from "$components/primitives/blocks/ActionBar.svelte";
   import BarAction from "$components/primitives/blocks/BarAction.svelte";
-  import TagSet from "$components/primitives/controls/TagSet.svelte";
+  import TagSet from "$components/primitives/controls/tags/TagSet.svelte";
   import Sheet from "$components/primitives/sheets/Sheet.svelte";
-  import { client } from "$lib/client";
-  import { steady } from "$lib/steady";
-  import { triggeredBy } from "$lib/templates";
-  import { TRIGGER_NAMESPACE } from "$lib/trigger";
+  import { client } from "$lib/client/client";
+  import { steady } from "$lib/list/steady";
+  import { triggeredBy } from "$lib/templates/templates";
+  import { TRIGGER_NAMESPACE } from "$lib/templates/trigger";
 
   /**
    * The tags the selected rows carry, taken and added the way a row's are: a

@@ -4,7 +4,7 @@
   import { SHORT } from "$components/primitives/blocks/ActionBar.svelte";
   import { chordFor } from "$lib/command/bindings";
   import { spoken } from "$lib/command/keys";
-  import { width } from "$lib/breakpoint";
+  import { width } from "$lib/frame/breakpoint";
   import Icon, { type IconName } from "$components/primitives/icon/Icon.svelte";
   import Working from "$components/primitives/marks/Working.svelte";
 

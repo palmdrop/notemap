@@ -2,7 +2,12 @@
   import { onMount } from "svelte";
 
   import Dialog from "$components/primitives/sheets/Dialog.svelte";
-  import { answer, opened, question, type Open } from "$lib/leaving.svelte";
+  import {
+    answer,
+    opened,
+    question,
+    type Open,
+  } from "$lib/frame/leaving.svelte";
 
   /**
    * A settings form with changes asks before it is left, by its own Cancel or

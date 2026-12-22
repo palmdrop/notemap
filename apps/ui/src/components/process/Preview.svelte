@@ -5,14 +5,14 @@
     NO_PREVIEW_OFFERED,
     PREVIEW_NOT_TEXT,
     PREVIEW_UNREACHABLE,
-  } from "$lib/said";
+  } from "$lib/status/said";
 
   import { tick } from "svelte";
 
   import AttachedLines from "$components/item/AttachedLines.svelte";
   import AttachedPictures from "$components/item/AttachedPictures.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
-  import { grow } from "$lib/motion";
+  import { grow } from "$lib/motion/motion";
 
   /**
    * The head of the file the destination would write, in a ruled block: five

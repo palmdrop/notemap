@@ -10,23 +10,23 @@
   import Trigger from "$components/primitives/marks/Trigger.svelte";
   import LinkRow from "$components/primitives/rows/LinkRow.svelte";
   import StateBox from "$components/primitives/rows/StateBox.svelte";
-  import { headed } from "$lib/heading.svelte";
-  import { whereOf } from "$lib/looks";
-  import { reportSaid } from "$lib/template-state";
-  import { actionOf, labelFor, wordFor } from "$lib/vocabulary";
+  import { headed } from "$lib/frame/heading.svelte";
+  import { whereOf } from "$lib/destinations/looks";
+  import { reportSaid } from "$lib/templates/template-state";
+  import { actionOf, labelFor, wordFor } from "$lib/routing/vocabulary";
 
   import { editHref, openHref, settingsHref, trailTo } from "./href";
-  import { carriesAssets } from "$lib/capability";
-  import { argumentsOf } from "$lib/arguments";
-  import { askedOf } from "$lib/asked";
+  import { carriesAssets } from "$lib/routing/capability";
+  import { argumentsOf } from "$lib/templates/arguments";
+  import { askedOf } from "$lib/templates/asked";
   import {
     capabilityHeld,
     described,
     readingHeld,
-  } from "$lib/described.svelte";
-  import { nameFor } from "$lib/names.svelte";
-  import { resolve } from "$lib/naming";
-  import { placeOf } from "$lib/templates";
+  } from "$lib/destinations/described.svelte";
+  import { nameFor } from "$lib/destinations/names.svelte";
+  import { resolve } from "$lib/destinations/naming";
+  import { placeOf } from "$lib/templates/templates";
 
   let {
     one,

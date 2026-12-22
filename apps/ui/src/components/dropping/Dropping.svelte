@@ -10,17 +10,17 @@
     foldersOf,
     isField,
     pastedFiles,
-  } from "$lib/dropped";
-  import { fade } from "$lib/motion";
-  import { notices } from "$lib/notices.svelte";
+  } from "$lib/capture/dropped";
+  import { fade } from "$lib/motion/motion";
+  import { notices } from "$lib/status/notices.svelte";
   import {
     isReceiving,
     owner,
     receiver,
     type Receiver,
     type Told,
-  } from "$lib/receiving.svelte";
-  import { CEILING, walk, type Entry } from "$lib/walking";
+  } from "$lib/capture/receiving.svelte";
+  import { CEILING, walk, type Entry } from "$lib/capture/walking";
 
   import Asking from "./Asking.svelte";
 

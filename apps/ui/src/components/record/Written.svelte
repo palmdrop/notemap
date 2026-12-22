@@ -12,9 +12,9 @@
   import AttachedPictures from "$components/item/AttachedPictures.svelte";
   import Box from "$components/primitives/blocks/Box.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
-  import { client } from "$lib/client";
-  import { keepOutput, outputOf } from "$lib/outputs";
-  import { NOTHING_KEPT, OUTPUT_UNREADABLE } from "$lib/said";
+  import { client } from "$lib/client/client";
+  import { keepOutput, outputOf } from "$lib/routing/outputs";
+  import { NOTHING_KEPT, OUTPUT_UNREADABLE } from "$lib/status/said";
 
   /**
    * What a delivery wrote, exactly as it was sent and not rendered: the

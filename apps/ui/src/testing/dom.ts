@@ -1,19 +1,19 @@
 import { afterEach, beforeEach, onTestFinished, vi } from "vitest";
 import { cleanup, createEvent, fireEvent } from "@testing-library/svelte";
-import { arriving } from "$lib/arrival";
-import { forgetEverything } from "$lib/candidate-cache";
+import { arriving } from "$lib/list/arrival";
+import { forgetEverything } from "$lib/destinations/candidate-cache";
 import { chordFor } from "$lib/command/bindings";
 import { dispatch } from "$lib/command/dispatch";
 import { published } from "$lib/command/stack.svelte";
-import { clearDraft } from "$lib/draft";
-import { firings } from "$lib/firings.svelte";
-import { forgetEveryName } from "$lib/names.svelte";
-import { forgetOutputs } from "$lib/outputs";
+import { clearDraft } from "$lib/capture/draft";
+import { firings } from "$lib/routing/firings.svelte";
+import { forgetEveryName } from "$lib/destinations/names.svelte";
+import { forgetOutputs } from "$lib/routing/outputs";
 
 // The real one opens IndexedDB, which jsdom does not have, and starts a probe
 // nothing closes — and this file reaches it for every test file, through the
 // caches it clears.
-vi.mock("$lib/client", () => import("$testing/pool"));
+vi.mock("$lib/client/client", () => import("$testing/pool"));
 
 /**
  * jsdom lays nothing out, so it implements neither scrolling nor a scroll
@@ -234,7 +234,7 @@ beforeEach(async () => {
   // this process already read out of it.
   forgetEverything();
   forgetEveryName();
-  (await import("$lib/described.svelte")).forgetDescriptions();
+  (await import("$lib/destinations/described.svelte")).forgetDescriptions();
   forgetOutputs();
   clearDraft();
   firings.clear();

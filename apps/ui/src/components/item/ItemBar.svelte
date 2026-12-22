@@ -5,9 +5,9 @@
   import BarAction from "$components/primitives/blocks/BarAction.svelte";
   import Box from "$components/primitives/blocks/Box.svelte";
   import type { Command } from "$lib/command/command";
-  import { notices } from "$lib/notices.svelte";
-  import { SAVED_AS_REVISION } from "$lib/said";
-  import { trail } from "$lib/trail.svelte";
+  import { notices } from "$lib/status/notices.svelte";
+  import { SAVED_AS_REVISION } from "$lib/status/said";
+  import { trail } from "$lib/frame/trail.svelte";
 
   import { itemHref } from "./href";
 

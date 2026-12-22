@@ -5,16 +5,16 @@
   import Icon from "$components/primitives/icon/Icon.svelte";
   import Gutter from "$components/primitives/marks/Gutter.svelte";
   import Stamp from "$components/primitives/marks/Stamp.svelte";
-  import { width } from "$lib/breakpoint";
-  import { Holding } from "$lib/holding.svelte";
-  import { pickedBy, type Picked } from "$lib/marking.svelte";
-  import { modality } from "$lib/modality.svelte";
-  import { pickable, unselecting } from "$lib/pick";
-  import { MANUAL, refusalFor, type ByHand } from "$lib/processing";
-  import { discard, manual } from "$lib/quick";
-  import { swiped } from "$lib/swiped.svelte";
-  import { Swiping } from "$lib/swiping.svelte";
-  import { TRIGGER_NAMESPACE } from "$lib/trigger";
+  import { width } from "$lib/frame/breakpoint";
+  import { Holding } from "$lib/input/holding.svelte";
+  import { pickedBy, type Picked } from "$lib/batch/marking.svelte";
+  import { modality } from "$lib/input/modality.svelte";
+  import { pickable, unselecting } from "$lib/input/pick";
+  import { MANUAL, refusalFor, type ByHand } from "$lib/routing/processing";
+  import { discard, manual } from "$lib/routing/quick";
+  import { swiped } from "$lib/input/swiped.svelte";
+  import { Swiping } from "$lib/input/swiping.svelte";
+  import { triggerName } from "$lib/templates/trigger";
 
   /**
    * One line of the index: the stamp, the first words, the tags. On a phone it
@@ -154,10 +154,7 @@
     <span class="py-2 pr-gutter text-right whitespace-nowrap max-wide:hidden">
       <span class="inline-flex gap-1">
         {#each tags as tag (tag.name)}
-          {@const name =
-            tag.fires && tag.name.startsWith(TRIGGER_NAMESPACE)
-              ? tag.name.slice(TRIGGER_NAMESPACE.length)
-              : tag.name}
+          {@const name = tag.fires ? triggerName(tag.name) : tag.name}
           <span
             class="inline-flex min-h-6 items-center gap-1 rounded-tag border border-tag-line bg-tag px-1.5 text-small text-tag-ink"
           >

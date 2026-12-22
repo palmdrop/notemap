@@ -3,8 +3,8 @@
 
   import ActionBar from "$components/primitives/blocks/ActionBar.svelte";
   import BarAction from "$components/primitives/blocks/BarAction.svelte";
-  import { width } from "$lib/breakpoint";
-  import { selects, type BatchDeed } from "$lib/selecting.svelte";
+  import { width } from "$lib/frame/breakpoint";
+  import { selects, type BatchDeed } from "$lib/batch/selecting.svelte";
 
   import BatchRoute from "./BatchRoute.svelte";
   import BatchTags from "./BatchTags.svelte";

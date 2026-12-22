@@ -6,9 +6,9 @@
   import Box from "$components/primitives/blocks/Box.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
   import Lead from "$components/primitives/text/Lead.svelte";
-  import { client } from "$lib/client";
-  import { reachable } from "$lib/reachable.svelte";
-  import { sizeOf } from "$lib/attachments";
+  import { client } from "$lib/client/client";
+  import { reachable } from "$lib/client/reachable.svelte";
+  import { sizeOf } from "$lib/capture/attachments";
 
   const pool = reachable();
 

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { highlighting } from "$lib/highlighting";
-  import { rendered } from "$lib/markdown";
+  import { highlighting } from "$lib/item/highlighting";
+  import { rendered } from "$lib/item/markdown";
 
   /** What a person wrote, or a destination wrote for them: CommonMark, drawn. */
   let {

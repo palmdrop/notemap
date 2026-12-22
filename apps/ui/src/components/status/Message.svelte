@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { arrive } from "$lib/motion";
-  import type { Notice } from "$lib/notices.svelte";
+  import { arrive } from "$lib/motion/motion";
+  import type { Notice } from "$lib/status/notices.svelte";
 
   /**
    * The line's left when nothing is in flight: the newest notice still live,

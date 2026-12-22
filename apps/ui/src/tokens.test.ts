@@ -9,7 +9,7 @@ const src = join(process.cwd(), "src");
 const DEFINITIONS = join("styles", "tokens.css");
 
 /** The motion's own test, which names curves and durations to check it reads them. */
-const MOTION_TEST = join("lib", "motion.test.ts");
+const MOTION_TEST = join("lib", "motion", "motion.test.ts");
 
 /** Empty, and it stays empty: nothing may be added to it. */
 const UNPORTED: readonly string[] = [];
@@ -87,7 +87,7 @@ test("the shell has files to check at all", () => {
 // notice if this gate stopped reaching them.
 test("the gate reaches the global styles and lib, and exempts only the roles", () => {
   expect(ported.filter((file) => file.startsWith("styles"))).not.toEqual([]);
-  expect(ported).toContain(join("lib", "motion.ts"));
+  expect(ported).toContain(join("lib", "motion", "motion.ts"));
   expect(ported).not.toContain(DEFINITIONS);
   expect(existsSync(join(src, DEFINITIONS))).toBe(true);
 });

@@ -5,13 +5,13 @@
 
   import Day from "$components/primitives/register/Day.svelte";
   import Register from "$components/primitives/register/Register.svelte";
-  import { isImage } from "$lib/attachments";
-  import { client } from "$lib/client";
-  import { byDay as headed, plain } from "$lib/days";
-  import { lineOf } from "$lib/excerpt";
-  import type { Picked } from "$lib/marking.svelte";
-  import { bringIntoView, following, slide } from "$lib/motion";
-  import { triggeredBy } from "$lib/templates";
+  import { isImage } from "$lib/capture/attachments";
+  import { client } from "$lib/client/client";
+  import { byDay as headed, plain } from "$lib/time/days";
+  import { lineOf } from "$lib/item/excerpt";
+  import type { Picked } from "$lib/batch/marking.svelte";
+  import { bringIntoView, following, slide } from "$lib/motion/motion";
+  import { triggeredBy } from "$lib/templates/templates";
 
   import IndexLine from "./IndexLine.svelte";
 

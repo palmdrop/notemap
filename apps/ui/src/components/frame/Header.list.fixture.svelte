@@ -1,7 +1,7 @@
 <script lang="ts">
   import { publish } from "$lib/command/stack.svelte";
   import { searching } from "./searching.svelte";
-  import { selects, type Selecting } from "$lib/selecting.svelte";
+  import { selects, type Selecting } from "$lib/batch/selecting.svelte";
 
   import Header from "./Header.svelte";
 

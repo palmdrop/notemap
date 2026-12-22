@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { client } from "$lib/client";
-  import { notices } from "$lib/notices.svelte";
-  import { isCapture } from "$lib/refused";
+  import { client } from "$lib/client/client";
+  import { notices } from "$lib/status/notices.svelte";
+  import { isCapture } from "$lib/capture/refused";
   import Icon from "$components/primitives/icon/Icon.svelte";
 
   import { PANEL, panel } from "./panel.svelte";

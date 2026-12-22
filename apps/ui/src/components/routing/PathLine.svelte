@@ -13,12 +13,12 @@
   import Walked from "$components/primitives/composer/Walked.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
   import { commits } from "$lib/command/keys";
-  import { nameOf } from "$lib/destinations";
-  import { recall, remember } from "$lib/candidate-cache";
-  import { following } from "$lib/motion";
-  import { caretFollows } from "$lib/caret";
-  import { client } from "$lib/client";
-  import { forecastOf, type Said } from "$lib/forecast";
+  import { nameOf } from "$lib/destinations/destinations";
+  import { recall, remember } from "$lib/destinations/candidate-cache";
+  import { following } from "$lib/motion/motion";
+  import { caretFollows } from "$lib/input/caret";
+  import { client } from "$lib/client/client";
+  import { forecastOf, type Said } from "$lib/routing/forecast";
   import {
     alignedTo,
     completionOf,
@@ -43,7 +43,7 @@
     type Level,
     type Row,
     type Refusal,
-  } from "$lib/path-line";
+  } from "$lib/routing/path-line";
 
   /**
    * One line holding a place, with the hierarchy along it drawn beneath. The

@@ -3,7 +3,7 @@
   import RadioRows from "$components/primitives/blocks/RadioRows.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
   import LinkRow from "$components/primitives/rows/LinkRow.svelte";
-  import { labelFor } from "$lib/vocabulary";
+  import { labelFor } from "$lib/routing/vocabulary";
 
   import type { Decision } from "./decision.svelte";
   import type { Steps } from "./steps.svelte";

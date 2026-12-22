@@ -4,7 +4,7 @@
   import { goto } from "$app/navigation";
 
   import { settingsHref } from "$components/settings/href";
-  import { wide } from "$lib/breakpoint";
+  import { wide } from "$lib/frame/breakpoint";
 
   // When wide, `/settings` is not a page of its own: it lands on the first
   // section. Below, the layout draws the menu here instead — the phone's

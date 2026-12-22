@@ -1,7 +1,7 @@
 <script lang="ts">
   import Dot from "$components/primitives/marks/Dot.svelte";
   import Icon from "$components/primitives/icon/Icon.svelte";
-  import { fade, fromSide } from "$lib/motion";
+  import { fade, fromSide } from "$lib/motion/motion";
 
   import Glance from "./Glance.svelte";
   import Menu from "./Menu.svelte";

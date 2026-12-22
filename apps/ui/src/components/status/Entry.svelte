@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
-  import { slide } from "$lib/motion";
+  import { slide } from "$lib/motion/motion";
 
   /**
    * One line of the panel: when, what and why, the capture it was about, and

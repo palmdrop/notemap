@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { timeOf } from "$lib/stamp";
+  import { timeOf } from "$lib/time/stamp";
   import { onDestroy, onMount, untrack } from "svelte";
   import { SvelteMap } from "svelte/reactivity";
 
@@ -9,12 +9,17 @@
   import BarAction from "$components/primitives/blocks/BarAction.svelte";
   import Box from "$components/primitives/blocks/Box.svelte";
   import Icon from "$components/primitives/icon/Icon.svelte";
-  import TagSet from "$components/primitives/controls/TagSet.svelte";
+  import TagSet from "$components/primitives/controls/tags/TagSet.svelte";
   import HeldAttachment from "$components/item/HeldAttachment.svelte";
-  import { askAhead, askingFor, saidFor, type Supplied } from "$lib/asked";
-  import { isImage } from "$lib/attachments";
-  import { WEB } from "$lib/channels";
-  import { client } from "$lib/client";
+  import {
+    askAhead,
+    askingFor,
+    saidFor,
+    type Supplied,
+  } from "$lib/templates/asked";
+  import { isImage } from "$lib/capture/attachments";
+  import { WEB } from "$lib/capture/channels";
+  import { client } from "$lib/client/client";
   import {
     clearDraft,
     heldFiles,
@@ -22,8 +27,8 @@
     onRestored,
     readDraft,
     writeDraft,
-  } from "$lib/draft";
-  import { sayItFired } from "$lib/firing";
+  } from "$lib/capture/draft";
+  import { sayItFired } from "$lib/routing/firing";
   import { commits } from "$lib/command/keys";
   import {
     bringIntoView,
@@ -31,12 +36,12 @@
     settled,
     showingNewest,
     slide,
-  } from "$lib/motion";
-  import { sorted } from "$lib/picking";
-  import { receives, type Told } from "$lib/receiving.svelte";
-  import { NOTHING_TO_CAPTURE, NOTHING_TO_CAPTURE_YET } from "$lib/said";
-  import { fade } from "$lib/motion";
-  import { offerable, triggeredBy } from "$lib/templates";
+  } from "$lib/motion/motion";
+  import { sorted } from "$lib/capture/picking";
+  import { receives, type Told } from "$lib/capture/receiving.svelte";
+  import { NOTHING_TO_CAPTURE, NOTHING_TO_CAPTURE_YET } from "$lib/status/said";
+  import { fade } from "$lib/motion/motion";
+  import { offerable, triggeredBy } from "$lib/templates/templates";
 
   let {
     focus = true,

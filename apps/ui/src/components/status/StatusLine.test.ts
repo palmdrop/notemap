@@ -8,12 +8,12 @@ import Capture from "$components/capture/Capture.svelte";
 import { clipboard, viewport } from "$testing/dom";
 import { client, pool } from "$testing/pool";
 import { published } from "$lib/command/stack.svelte";
-import { firings } from "$lib/firings.svelte";
+import { firings } from "$lib/routing/firings.svelte";
 import { copy } from "$lib/command/item";
-import { clearDraft, heldFiles, readDraft } from "$lib/draft";
-import { notices } from "$lib/notices.svelte";
-import { tallying } from "$lib/tallies";
-import { COUNTED_AFTER } from "$lib/waited.svelte";
+import { clearDraft, heldFiles, readDraft } from "$lib/capture/draft";
+import { notices } from "$lib/status/notices.svelte";
+import { tallying } from "$lib/status/tallies";
+import { COUNTED_AFTER } from "$lib/client/waited.svelte";
 import StatusLine from "./StatusLine.fixture.svelte";
 import { panel } from "./panel.svelte";
 

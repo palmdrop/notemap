@@ -8,7 +8,7 @@ import {
   holdFiles,
   readDraft,
   writeDraft,
-} from "$lib/draft";
+} from "$lib/capture/draft";
 
 import { holding, posted } from "$testing/shares";
 
@@ -87,7 +87,7 @@ describe("a share taken into the draft", () => {
     // A new page: the draft's files were memory, and memory is gone.
     vi.resetModules();
     const again = await import("./into-draft");
-    const draft = await import("$lib/draft");
+    const draft = await import("$lib/capture/draft");
     expect(await again.shareIntoDraft()).toBe("restored");
     expect(draft.heldFiles().map((file) => file.name)).toEqual(["photo.jpg"]);
     expect(draft.readDraft().text).toBe("look");

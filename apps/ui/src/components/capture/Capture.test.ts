@@ -6,8 +6,8 @@ import { anItem, json, routeOf } from "@notemap/client/testing";
 import Dropping from "$components/dropping/Dropping.svelte";
 import Feed from "$components/feed/Feed.svelte";
 
-import { readDraft, writeDraft } from "$lib/draft";
-import { NOTHING_TO_CAPTURE_YET } from "$lib/said";
+import { readDraft, writeDraft } from "$lib/capture/draft";
+import { NOTHING_TO_CAPTURE_YET } from "$lib/status/said";
 import { client, pool } from "$testing/pool";
 import Capture from "./Capture.svelte";
 

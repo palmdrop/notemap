@@ -7,8 +7,8 @@
   import { setContext, type Snippet } from "svelte";
   import { on } from "svelte/events";
 
-  import { keyboard } from "$lib/keyboard.svelte";
-  import { fade } from "$lib/motion";
+  import { keyboard } from "$lib/input/keyboard.svelte";
+  import { fade } from "$lib/motion/motion";
 
   /**
    * The actions of a page, docked at its foot under a rule at every width:

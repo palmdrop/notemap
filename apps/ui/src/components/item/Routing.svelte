@@ -7,22 +7,22 @@
   } from "@notemap/client";
 
   import { recordHref } from "$components/item/href";
-  import { client } from "$lib/client";
-  import { described, readingHeld } from "$lib/described.svelte";
-  import { cancelRouting } from "$lib/firing";
-  import { firings, left } from "$lib/firings.svelte";
+  import { client } from "$lib/client/client";
+  import { described, readingHeld } from "$lib/destinations/described.svelte";
+  import { cancelRouting } from "$lib/routing/firing";
+  import { firings, left } from "$lib/routing/firings.svelte";
   import Skeleton from "$components/primitives/marks/Skeleton.svelte";
   import Spinner from "$components/primitives/marks/Spinner.svelte";
-  import { nameFor } from "$lib/names.svelte";
-  import { resolve } from "$lib/naming";
-  import { notices } from "$lib/notices.svelte";
+  import { nameFor } from "$lib/destinations/names.svelte";
+  import { resolve } from "$lib/destinations/naming";
+  import { notices } from "$lib/status/notices.svelte";
   import {
     cancelledKey,
     keyFor,
     wentTo,
     wentWhere,
     type Went,
-  } from "$lib/routing";
+  } from "$lib/routing/routing";
 
   /** The records say more than the summary, and only a surface that read them has them. */
   let {

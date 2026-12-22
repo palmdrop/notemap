@@ -6,7 +6,7 @@ import { json, routeOf } from "@notemap/client/testing";
 
 import { asked, client, pool } from "$testing/pool";
 import { viewport } from "$testing/dom";
-import { COUNTED_AFTER } from "$lib/waited.svelte";
+import { COUNTED_AFTER } from "$lib/client/waited.svelte";
 import Layout from "./+layout.svelte";
 
 vi.mock("$app/paths", () => ({

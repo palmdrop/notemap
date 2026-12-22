@@ -1,9 +1,14 @@
 <script lang="ts">
   import Band from "$components/primitives/blocks/Band.svelte";
   import RadioRows from "$components/primitives/blocks/RadioRows.svelte";
-  import { browserFor } from "$lib/candidate-browsers";
-  import { givenFor, impliedOf, labelOf, type Field } from "$lib/schema-form";
-  import { labelFor, lineFor, wordFor } from "$lib/vocabulary";
+  import { browserFor } from "$lib/destinations/candidate-browsers";
+  import {
+    givenFor,
+    impliedOf,
+    labelOf,
+    type Field,
+  } from "$lib/destinations/schema-form";
+  import { labelFor, lineFor, wordFor } from "$lib/routing/vocabulary";
 
   import { LINE_FIELD, type Decision } from "./decision.svelte";
 

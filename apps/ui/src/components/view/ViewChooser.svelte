@@ -1,6 +1,6 @@
 <script lang="ts">
   import Segmented from "$components/primitives/blocks/Segmented.svelte";
-  import type { View } from "$lib/view";
+  import type { View } from "$lib/list/view";
 
   let { view, onchoose }: { view: View; onchoose: (view: View) => void } =
     $props();

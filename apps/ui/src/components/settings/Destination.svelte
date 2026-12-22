@@ -15,13 +15,13 @@
   import LinkRow from "$components/primitives/rows/LinkRow.svelte";
   import StateBox from "$components/primitives/rows/StateBox.svelte";
   import Dialog from "$components/primitives/sheets/Dialog.svelte";
-  import { client } from "$lib/client";
-  import { alarming, standingOf } from "$lib/destination-state";
-  import { headed } from "$lib/heading.svelte";
-  import { kindName } from "$lib/looks";
-  import { fieldsOf } from "$lib/schema-form";
-  import { since } from "$lib/stamp";
-  import { actionOf, labelFor, type Fact } from "$lib/vocabulary";
+  import { client } from "$lib/client/client";
+  import { alarming, standingOf } from "$lib/destinations/destination-state";
+  import { headed } from "$lib/frame/heading.svelte";
+  import { kindName } from "$lib/destinations/looks";
+  import { fieldsOf } from "$lib/destinations/schema-form";
+  import { since } from "$lib/time/stamp";
+  import { actionOf, labelFor, type Fact } from "$lib/routing/vocabulary";
 
   import { editHref, openHref, settingsHref, trailTo } from "./href";
 

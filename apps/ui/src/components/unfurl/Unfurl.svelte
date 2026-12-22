@@ -5,11 +5,11 @@
 
   import Icon from "$components/primitives/icon/Icon.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
-  import { revealed, slide } from "$lib/motion";
+  import { revealed, slide } from "$lib/motion/motion";
 
-  import { client } from "$lib/client";
-  import { followable } from "$lib/link";
-  import { unfurled, unfurledNow, type Answered } from "$lib/unfurls";
+  import { client } from "$lib/client/client";
+  import { followable } from "$lib/item/link";
+  import { unfurled, unfurledNow, type Answered } from "$lib/item/unfurls";
 
   /**
    * One link's block, the same height while it asks as once it has an answer,

@@ -1,6 +1,6 @@
 import type { Action, ActionKind, Order } from "@notemap/client";
 
-import { drawable } from "$lib/kinds";
+import { drawable } from "$lib/log/kinds";
 
 export type Drawn =
   | { readonly kind: "action"; readonly action: Action }

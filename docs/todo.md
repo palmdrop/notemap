@@ -17,6 +17,12 @@
   find-in-page and screen readers see only what is drawn.
 - [ ] **One observer for the feed's rows.** `Row.svelte`'s `onScreen` makes one
   `IntersectionObserver` per row. A cleanup, not a speed-up (12ms for 125 rows).
+- [ ] **Animate a row moving to its new place.** In the feed read by processed time, a row let go
+  of after a decision jumps to the head, and the eye loses it. A FLIP move would show where it went.
+
+- [ ] **The item page scrolls on a phone with nothing to scroll.** Not reproduced in emulation
+  (2026-11-30): needs which of a tab or the installed app, and a remote-debugging look
+  ([plan](plans/done/new-design-fixes.md#phase-6-the-item-page-scrolls-when-it-has-nothing-to-scroll)).
 
 - [ ] routing icon favicon with transparent background so it does not look square in the browser tab
 

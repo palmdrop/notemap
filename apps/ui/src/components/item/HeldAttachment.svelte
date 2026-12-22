@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { slide } from "$lib/motion";
+  import { slide } from "$lib/motion/motion";
 
   import AttachmentLine from "./AttachmentLine.svelte";
 

@@ -19,12 +19,12 @@ import {
 
 import { keyboard, online, viewport } from "$testing/dom";
 import { asked, client, pool, sent } from "$testing/pool";
-import { cancelRouting } from "$lib/firing";
-import { firings } from "$lib/firings.svelte";
-import { notices } from "$lib/notices.svelte";
-import { NO_PREVIEW_OFFERED } from "$lib/said";
-import { heading } from "$lib/heading.svelte";
-import { held as guarded } from "$lib/leaving.svelte";
+import { cancelRouting } from "$lib/routing/firing";
+import { firings } from "$lib/routing/firings.svelte";
+import { notices } from "$lib/status/notices.svelte";
+import { NO_PREVIEW_OFFERED } from "$lib/status/said";
+import { heading } from "$lib/frame/heading.svelte";
+import { held as guarded } from "$lib/frame/leaving.svelte";
 import { goto } from "$app/navigation";
 import { resolve } from "$app/paths";
 import Process from "./Process.svelte";

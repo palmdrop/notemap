@@ -5,8 +5,8 @@ import { anItem, json, routeOf } from "@notemap/client/testing";
 
 import { client, pool } from "$testing/pool";
 import { online } from "$testing/dom";
-import { firings } from "$lib/firings.svelte";
-import { quick } from "$lib/quicking.svelte";
+import { firings } from "$lib/routing/firings.svelte";
+import { quick } from "$lib/routing/quicking.svelte";
 import Framed from "./Quick.fixture.svelte";
 import Quick from "./Quick.svelte";
 

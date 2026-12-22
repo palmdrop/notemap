@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from "$components/primitives/icon/Icon.svelte";
   import Dot from "$components/primitives/marks/Dot.svelte";
-  import { timeOf } from "$lib/stamp";
+  import { timeOf } from "$lib/time/stamp";
 
   /**
    * The line's right: what is true, counted in words, in a fixed order. How

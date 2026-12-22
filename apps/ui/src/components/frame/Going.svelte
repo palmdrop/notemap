@@ -1,6 +1,6 @@
 <script lang="ts">
   import { navigating } from "$app/state";
-  import { drawing } from "$lib/shown.svelte";
+  import { drawing } from "$lib/motion/shown.svelte";
 </script>
 
 <!-- A page asked for and not yet drawn. It waits as the asking mark does, so

@@ -12,22 +12,22 @@
   import BarAction from "$components/primitives/blocks/BarAction.svelte";
   import Stamp from "$components/primitives/marks/Stamp.svelte";
   import Unfurls from "$components/unfurl/Unfurls.svelte";
-  import { client } from "$lib/client";
+  import { client } from "$lib/client/client";
   import { publish } from "$lib/command/stack.svelte";
-  import { aboutItem } from "$lib/excerpt";
-  import { headed } from "$lib/heading.svelte";
+  import { aboutItem } from "$lib/item/excerpt";
+  import { headed } from "$lib/frame/heading.svelte";
   import {
     answer,
     leave,
     opened,
     question,
     type Open,
-  } from "$lib/leaving.svelte";
-  import { rise } from "$lib/motion";
-  import { orderFor } from "$lib/order";
-  import { DISCARD, MANUAL } from "$lib/processing";
-  import { reachable } from "$lib/reachable.svelte";
-  import { trail } from "$lib/trail.svelte";
+  } from "$lib/frame/leaving.svelte";
+  import { rise } from "$lib/motion/motion";
+  import { orderFor } from "$lib/list/order";
+  import { DISCARD, MANUAL } from "$lib/routing/processing";
+  import { reachable } from "$lib/client/reachable.svelte";
+  import { trail } from "$lib/frame/trail.svelte";
   import { saidBy } from "@notemap/client";
 
   import Check from "./Check.svelte";

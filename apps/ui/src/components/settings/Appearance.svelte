@@ -1,8 +1,8 @@
 <script lang="ts">
   import Segmented from "$components/primitives/blocks/Segmented.svelte";
   import Section from "$components/settings/Section.svelte";
-  import { handedness, SIDES } from "$lib/handedness.svelte";
-  import { theme, THEMES } from "$lib/theme.svelte";
+  import { handedness, SIDES } from "$lib/frame/handedness.svelte";
+  import { theme, THEMES } from "$lib/frame/theme.svelte";
 </script>
 
 <Section name="appearance">

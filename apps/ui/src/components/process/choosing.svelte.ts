@@ -1,4 +1,4 @@
-import { observed } from "$lib/observed.svelte";
+import { observed } from "$lib/client/observed.svelte";
 
 import {
   saidBy,
@@ -6,7 +6,7 @@ import {
   type RoutingTemplate,
 } from "@notemap/client";
 
-import { client } from "$lib/client";
+import { client } from "$lib/client/client";
 import { search } from "@notemap/text";
 import {
   DISCARD,
@@ -14,9 +14,9 @@ import {
   MANUAL,
   refusalFor,
   type ByHand,
-} from "$lib/processing";
-import { discard, manual } from "$lib/quick";
-import { steady } from "$lib/steady";
+} from "$lib/routing/processing";
+import { discard, manual } from "$lib/routing/quick";
+import { steady } from "$lib/list/steady";
 
 import type { Decision } from "./decision.svelte";
 

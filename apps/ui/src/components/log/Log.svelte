@@ -2,7 +2,7 @@
   import { SvelteMap } from "svelte/reactivity";
 
   import Day from "$components/primitives/register/Day.svelte";
-  import { dayOf } from "$lib/stamp";
+  import { dayOf } from "$lib/time/stamp";
   import Box from "$components/primitives/blocks/Box.svelte";
   import { onMount, tick, untrack } from "svelte";
 
@@ -16,15 +16,15 @@
   import Rail from "$components/primitives/register/Rail.svelte";
   import Register from "$components/primitives/register/Register.svelte";
   import StateWord from "$components/primitives/marks/StateWord.svelte";
-  import { batchSaid, byKind, namesIn } from "$lib/batch-log";
-  import { wordsFor } from "$lib/batching";
-  import { cameBack } from "$lib/arrival";
-  import { client } from "$lib/client";
-  import { log } from "$lib/log.svelte";
-  import { duration } from "$lib/motion";
-  import { reachable } from "$lib/reachable.svelte";
-  import { NOT_ALL_READ, NOTHING_LOGGED } from "$lib/said";
-  import { shownFirst } from "$lib/shown.svelte";
+  import { batchSaid, byKind, namesIn } from "$lib/log/batch-log";
+  import { wordsFor } from "$lib/batch/batching";
+  import { cameBack } from "$lib/list/arrival";
+  import { client } from "$lib/client/client";
+  import { log } from "$lib/log/log.svelte";
+  import { duration } from "$lib/motion/motion";
+  import { reachable } from "$lib/client/reachable.svelte";
+  import { NOT_ALL_READ, NOTHING_LOGGED } from "$lib/status/said";
+  import { shownFirst } from "$lib/motion/shown.svelte";
 
   import BatchRow from "./BatchRow.svelte";
   import { grouped } from "./groups";

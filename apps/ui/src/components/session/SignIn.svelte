@@ -3,7 +3,7 @@
   import PageBar from "$components/primitives/frame/PageBar.svelte";
   import { saidBy } from "@notemap/client";
 
-  import { client } from "$lib/client";
+  import { client } from "$lib/client/client";
 
   let name = $state("admin");
   let password = $state("");

@@ -9,11 +9,11 @@
 
   import Band from "$components/primitives/blocks/Band.svelte";
   import Segmented from "$components/primitives/blocks/Segmented.svelte";
-  import { client } from "$lib/client";
-  import { headed } from "$lib/heading.svelte";
+  import { client } from "$lib/client/client";
+  import { headed } from "$lib/frame/heading.svelte";
   import { trailTo } from "./href";
-  import { kindName } from "$lib/looks";
-  import { isFamiliarRoot } from "$lib/roots";
+  import { kindName } from "$lib/destinations/looks";
+  import { isFamiliarRoot } from "$lib/destinations/roots";
   import FormBar from "./form/FormBar.svelte";
   import Guard from "./form/Guard.svelte";
   import SchemaField from "./form/SchemaField.svelte";
@@ -23,8 +23,8 @@
     offered as meaningful,
     typedFrom,
     valuesFrom,
-  } from "$lib/schema-form";
-  import { labelFor } from "$lib/vocabulary";
+  } from "$lib/destinations/schema-form";
+  import { labelFor } from "$lib/routing/vocabulary";
 
   let {
     kinds,

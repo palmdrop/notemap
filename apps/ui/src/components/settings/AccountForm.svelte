@@ -2,7 +2,7 @@
   import Band from "$components/primitives/blocks/Band.svelte";
   import Segmented from "$components/primitives/blocks/Segmented.svelte";
   import LinkRow from "$components/primitives/rows/LinkRow.svelte";
-  import { headed } from "$lib/heading.svelte";
+  import { headed } from "$lib/frame/heading.svelte";
   import { trailTo } from "./href";
 
   import FormBar from "./form/FormBar.svelte";
@@ -11,9 +11,13 @@
 
   import { saidBy, type Account, type AccountKind } from "@notemap/client";
 
-  import { client } from "$lib/client";
-  import { fieldsOf, typedFrom, valuesFrom } from "$lib/schema-form";
-  import { labelFor } from "$lib/vocabulary";
+  import { client } from "$lib/client/client";
+  import {
+    fieldsOf,
+    typedFrom,
+    valuesFrom,
+  } from "$lib/destinations/schema-form";
+  import { labelFor } from "$lib/routing/vocabulary";
 
   let {
     kinds,

@@ -6,13 +6,13 @@
   import Rail from "$components/primitives/register/Rail.svelte";
   import Stamp from "$components/primitives/marks/Stamp.svelte";
   import Routing from "$components/item/Routing.svelte";
-  import { factOf, failed, flattened, known, namingIn } from "$lib/actions";
-  import { client } from "$lib/client";
-  import { kindWord } from "$lib/kinds";
-  import { described, readingHeld } from "$lib/described.svelte";
-  import { recordsOf } from "$lib/records.svelte";
-  import { following, slide } from "$lib/motion";
-  import { CALLED_OFF, MANUAL_UNDONE } from "$lib/said";
+  import { factOf, failed, flattened, known, namingIn } from "$lib/log/actions";
+  import { client } from "$lib/client/client";
+  import { kindWord } from "$lib/log/kinds";
+  import { described, readingHeld } from "$lib/destinations/described.svelte";
+  import { recordsOf } from "$lib/routing/records.svelte";
+  import { following, slide } from "$lib/motion/motion";
+  import { CALLED_OFF, MANUAL_UNDONE } from "$lib/status/said";
 
   import Detail from "./Detail.svelte";
   import FactSaid from "./FactSaid.svelte";

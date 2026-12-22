@@ -4,8 +4,8 @@
   import Section from "$components/settings/Section.svelte";
   import Segmented from "$components/primitives/blocks/Segmented.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
-  import { client } from "$lib/client";
-  import { reachable } from "$lib/reachable.svelte";
+  import { client } from "$lib/client/client";
+  import { reachable } from "$lib/client/reachable.svelte";
 
   import { poolSettingLabel } from "./pool-setting-label";
 

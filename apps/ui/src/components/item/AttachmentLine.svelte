@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { endKept, nameOf, sizeOf } from "$lib/attachments";
+  import { endKept, nameOf, sizeOf } from "$lib/capture/attachments";
 
   /**
    * One attachment as words: its name, which takes the bytes away, and how

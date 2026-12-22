@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Attachment } from "@notemap/client";
 
-  import { drawn, sizeOf } from "$lib/attachments";
+  import { drawn, sizeOf } from "$lib/capture/attachments";
 
   import AttachmentLine from "./AttachmentLine.svelte";
 

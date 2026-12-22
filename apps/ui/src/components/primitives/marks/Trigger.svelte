@@ -1,15 +1,11 @@
 <script lang="ts">
   import Icon from "$components/primitives/icon/Icon.svelte";
-  import { TRIGGER_NAMESPACE } from "$lib/trigger";
+  import { triggerName } from "$lib/templates/trigger";
 
   /** A trigger tag, drawn as the route icon and its name, never as `#route/…`. */
   let { tag }: { tag: string } = $props();
 
-  const name = $derived(
-    tag.startsWith(TRIGGER_NAMESPACE)
-      ? tag.slice(TRIGGER_NAMESPACE.length)
-      : tag,
-  );
+  const name = $derived(triggerName(tag));
 </script>
 
 <span

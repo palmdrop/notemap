@@ -14,19 +14,19 @@
   import Toggle from "$components/primitives/blocks/Toggle.svelte";
   import CandidateBrowser from "$components/routing/CandidateBrowser.svelte";
   import PathLine from "$components/routing/PathLine.svelte";
-  import { OWN_ARGUMENTS } from "$lib/arguments";
-  import { askable } from "$lib/asked";
-  import { carriesAssets } from "$lib/capability";
-  import { client } from "$lib/client";
-  import { headed } from "$lib/heading.svelte";
+  import { OWN_ARGUMENTS } from "$lib/templates/arguments";
+  import { askable } from "$lib/templates/asked";
+  import { carriesAssets } from "$lib/routing/capability";
+  import { client } from "$lib/client/client";
+  import { headed } from "$lib/frame/heading.svelte";
   import { trailTo } from "./href";
-  import { kindName } from "$lib/looks";
-  import { actionOf, labelFor, wordFor } from "$lib/vocabulary";
+  import { kindName } from "$lib/destinations/looks";
+  import { actionOf, labelFor, wordFor } from "$lib/routing/vocabulary";
 
   import FormBar from "./form/FormBar.svelte";
   import Guard from "./form/Guard.svelte";
-  import type { RoutingTemplateDraft } from "$lib/template-draft";
-  import { TRIGGER_NAMESPACE } from "$lib/trigger";
+  import type { RoutingTemplateDraft } from "$lib/templates/template-draft";
+  import { TRIGGER_NAMESPACE, triggerName } from "$lib/templates/trigger";
   import {
     effectiveOf,
     fieldsOf,
@@ -37,7 +37,7 @@
     typedFrom,
     valuesFrom,
     type Field,
-  } from "$lib/schema-form";
+  } from "$lib/destinations/schema-form";
 
   let {
     destinations,
@@ -89,9 +89,7 @@
 
   // Where the form starts, not what it holds: nothing changes under a typist.
   let name = $state(untrack(() => editing?.name ?? ""));
-  let tag = $state(
-    untrack(() => editing?.triggerTag?.slice(TRIGGER_NAMESPACE.length) ?? ""),
-  );
+  let tag = $state(untrack(() => triggerName(editing?.triggerTag ?? "")));
   const from = untrack(() => editing ?? starting);
   let destination = $state(
     from?.destination ?? untrack(() => destinations[0]?.id ?? ""),

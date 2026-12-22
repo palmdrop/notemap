@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { labelFor } from "$lib/vocabulary";
+  import { labelFor } from "$lib/routing/vocabulary";
   import Band from "$components/primitives/blocks/Band.svelte";
   import RadioRows from "$components/primitives/blocks/RadioRows.svelte";
   import Segmented from "$components/primitives/blocks/Segmented.svelte";
-  import { labelOf, type Field } from "$lib/schema-form";
+  import { labelOf, type Field } from "$lib/destinations/schema-form";
 
   /**
    * One setting from a schema. A choice of a few is a segmented row, a long

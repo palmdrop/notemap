@@ -15,7 +15,7 @@
   import Header from "$components/frame/Header.svelte";
   import ItemHead from "$components/item/ItemHead.svelte";
   import Quick from "$components/quick/Quick.svelte";
-  import { quick } from "$lib/quicking.svelte";
+  import { quick } from "$lib/routing/quicking.svelte";
   import Menu from "$components/frame/Menu.svelte";
   import Glance from "$components/frame/Glance.svelte";
   import Going from "$components/frame/Going.svelte";
@@ -25,20 +25,20 @@
   import Sprite from "$components/primitives/icon/Sprite.svelte";
   import Sheet from "$components/primitives/frame/Sheet.svelte";
   import StatusLine from "$components/status/StatusLine.svelte";
-  import { width } from "$lib/breakpoint";
-  import { client } from "$lib/client";
+  import { width } from "$lib/frame/breakpoint";
+  import { client } from "$lib/client/client";
   import { chordFor } from "$lib/command/bindings";
   import { dispatch } from "$lib/command/dispatch";
-  import { firings } from "$lib/firings.svelte";
-  import { tallying } from "$lib/tallies";
+  import { firings } from "$lib/routing/firings.svelte";
+  import { tallying } from "$lib/status/tallies";
   import { published } from "$lib/command/stack.svelte";
-  import { held } from "$lib/leaving.svelte";
-  import { notices } from "$lib/notices.svelte";
-  import { reachable, watched } from "$lib/reachable.svelte";
-  import { session } from "$lib/session.svelte";
-  import { waited } from "$lib/waited.svelte";
-  import { arrived } from "$lib/trail.svelte";
-  import { watchVisible } from "$lib/visible";
+  import { held } from "$lib/frame/leaving.svelte";
+  import { notices } from "$lib/status/notices.svelte";
+  import { reachable, watched } from "$lib/client/reachable.svelte";
+  import { session } from "$lib/client/session.svelte";
+  import { waited } from "$lib/client/waited.svelte";
+  import { arrived } from "$lib/frame/trail.svelte";
+  import { watchVisible } from "$lib/frame/visible";
   import {
     loadInstead,
     registerWorker,
@@ -47,9 +47,9 @@
   } from "$lib/installed/version";
   import { newer, watchWorker } from "$lib/installed/newer.svelte";
   import { installed } from "$lib/installed/standalone";
-  import { preloadSurfaces } from "$lib/preload";
-  import { arriving } from "$lib/arrival";
-  import { framed } from "$lib/framed.svelte";
+  import { preloadSurfaces } from "$lib/frame/preload";
+  import { arriving } from "$lib/list/arrival";
+  import { framed } from "$lib/frame/framed.svelte";
 
   import "./layout.css";
 

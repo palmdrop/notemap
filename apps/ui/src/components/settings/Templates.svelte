@@ -15,22 +15,25 @@
   import TemplatePage from "$components/settings/Template.svelte";
   import TemplateForm from "$components/settings/TemplateForm.svelte";
   import Section from "$components/settings/Section.svelte";
-  import { byName } from "$lib/by-name";
-  import { client } from "$lib/client";
+  import { byName } from "$lib/list/by-name";
+  import { client } from "$lib/client/client";
   import {
     capabilityHeld,
     described,
     readingHeld,
-  } from "$lib/described.svelte";
-  import { templateIcon } from "$lib/looks";
-  import { nameFor } from "$lib/names.svelte";
-  import { resolve } from "$lib/naming";
-  import { placeOf } from "$lib/templates";
-  import { reportSaid } from "$lib/template-state";
-  import { reachable } from "$lib/reachable.svelte";
+  } from "$lib/destinations/described.svelte";
+  import { templateIcon } from "$lib/destinations/looks";
+  import { nameFor } from "$lib/destinations/names.svelte";
+  import { resolve } from "$lib/destinations/naming";
+  import { placeOf } from "$lib/templates/templates";
+  import { reportSaid } from "$lib/templates/template-state";
+  import { reachable } from "$lib/client/reachable.svelte";
 
   import { newHref, openHref, settingsHref } from "./href";
-  import { draftOf, type RoutingTemplateDraft } from "$lib/template-draft";
+  import {
+    draftOf,
+    type RoutingTemplateDraft,
+  } from "$lib/templates/template-draft";
 
   const templates = client.templates.all;
   const destinations = client.destinations.all;

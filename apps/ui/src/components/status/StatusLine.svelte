@@ -8,33 +8,33 @@
 
   import { itemHref } from "$components/item/href";
   import { templateFromHref } from "$components/settings/href";
-  import { arrivalOf, endingOf, firingOf, noticeOf } from "$lib/action-log";
-  import { client } from "$lib/client";
+  import { arrivalOf, endingOf, firingOf, noticeOf } from "$lib/log/action-log";
+  import { client } from "$lib/client/client";
   import { publish } from "$lib/command/stack.svelte";
-  import { nameOf } from "$lib/destinations";
-  import { aboutItem } from "$lib/excerpt";
+  import { nameOf } from "$lib/destinations/destinations";
+  import { aboutItem } from "$lib/item/excerpt";
   import {
     cancelBatch,
     cancelRouting,
     recheckFirings,
     reopenFirings,
-  } from "$lib/firing";
-  import { firings, type Firing } from "$lib/firings.svelte";
-  import { fade } from "$lib/motion";
-  import { notices, type Offer } from "$lib/notices.svelte";
-  import { outgoing } from "$lib/outgoing";
+  } from "$lib/routing/firing";
+  import { firings, type Firing } from "$lib/routing/firings.svelte";
+  import { fade } from "$lib/motion/motion";
+  import { notices, type Offer } from "$lib/status/notices.svelte";
+  import { outgoing } from "$lib/status/outgoing";
   import {
     copyRefused,
     deleteRefused,
     editRefused,
     isCapture,
-  } from "$lib/refused";
-  import { reachable } from "$lib/reachable.svelte";
-  import { waited } from "$lib/waited.svelte";
-  import { discardedKey, keyFor } from "$lib/routing";
-  import { whereOf } from "$lib/asked";
-  import { tallying } from "$lib/tallies";
-  import { heldName, triggeredBy } from "$lib/templates";
+  } from "$lib/capture/refused";
+  import { reachable } from "$lib/client/reachable.svelte";
+  import { waited } from "$lib/client/waited.svelte";
+  import { discardedKey, keyFor } from "$lib/routing/routing";
+  import { whereOf } from "$lib/templates/asked";
+  import { tallying } from "$lib/status/tallies";
+  import { heldName, triggeredBy } from "$lib/templates/templates";
 
   import Counts from "./Counts.svelte";
   import FiringSegment from "./Firing.svelte";

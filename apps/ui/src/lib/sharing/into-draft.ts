@@ -1,4 +1,4 @@
-import { onFilesHeld, restoreDraft, type Restored } from "$lib/draft";
+import { onFilesHeld, restoreDraft, type Restored } from "$lib/capture/draft";
 
 import { fold, readShares, SHARES, type Holding } from "./held";
 

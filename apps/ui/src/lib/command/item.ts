@@ -2,15 +2,15 @@ import { saidBy, type Item } from "@notemap/client";
 
 import { logHref } from "$components/log/href";
 
-import { client } from "../client";
-import { copyable } from "../clipboard";
-import { aboutItem } from "../excerpt";
-import { editable } from "../lineage";
-import { links } from "../markdown";
-import { notices } from "../notices.svelte";
-import { DISCARD, MANUAL, refusalFor } from "../processing";
-import { discard, manual } from "../quick";
-import { discardedKey } from "../routing";
+import { client } from "../client/client";
+import { copyable } from "../input/clipboard";
+import { aboutItem } from "../item/excerpt";
+import { editable } from "../item/lineage";
+import { links } from "../item/markdown";
+import { notices } from "../status/notices.svelte";
+import { DISCARD, MANUAL, refusalFor } from "../routing/processing";
+import { discard, manual } from "../routing/quick";
+import { discardedKey } from "../routing/routing";
 
 import type { Command } from "./command";
 

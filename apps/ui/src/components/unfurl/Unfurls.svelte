@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { client } from "$lib/client";
-  import { links } from "$lib/markdown";
-  import { reachable } from "$lib/reachable.svelte";
+  import { client } from "$lib/client/client";
+  import { links } from "$lib/item/markdown";
+  import { reachable } from "$lib/client/reachable.svelte";
 
   import Unfurl from "./Unfurl.svelte";
 

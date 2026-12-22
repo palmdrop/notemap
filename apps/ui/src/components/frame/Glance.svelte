@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { client } from "$lib/client";
+  import { client } from "$lib/client/client";
 
   /**
    * Two squares under the menu: today's date, and how much was captured

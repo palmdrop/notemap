@@ -1,6 +1,6 @@
 import type { ActionKind } from "@notemap/client";
 
-import { UNDRAWN } from "$lib/kinds";
+import { UNDRAWN } from "$lib/log/kinds";
 
 export type View = {
   readonly name: string;

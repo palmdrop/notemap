@@ -3,8 +3,8 @@
 
   import ActionBar from "$components/primitives/blocks/ActionBar.svelte";
   import BarAction from "$components/primitives/blocks/BarAction.svelte";
-  import { firings, phaseOf } from "$lib/firings.svelte";
-  import { sealed } from "$lib/lineage";
+  import { firings, phaseOf } from "$lib/routing/firings.svelte";
+  import { sealed } from "$lib/item/lineage";
 
   import type { Editing } from "./editing.svelte";
 

@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
-  import { width } from "$lib/breakpoint";
-  import { keyboard } from "$lib/keyboard.svelte";
-  import { fade, fromFoot, fromSide, rise } from "$lib/motion";
+  import { width } from "$lib/frame/breakpoint";
+  import { keyboard } from "$lib/input/keyboard.svelte";
+  import { fade, fromFoot, fromSide, rise } from "$lib/motion/motion";
   import Icon from "$components/primitives/icon/Icon.svelte";
 
   /**

@@ -3,12 +3,12 @@
   import { goto } from "$app/navigation";
 
   import Icon from "$components/primitives/icon/Icon.svelte";
-  import { width } from "$lib/breakpoint";
-  import { client } from "$lib/client";
+  import { width } from "$lib/frame/breakpoint";
+  import { client } from "$lib/client/client";
   import { commandOf, publish } from "$lib/command/stack.svelte";
-  import { leave } from "$lib/leaving.svelte";
-  import { timeOf, weekdayOf } from "$lib/stamp";
-  import { trail } from "$lib/trail.svelte";
+  import { leave } from "$lib/frame/leaving.svelte";
+  import { timeOf, weekdayOf } from "$lib/time/stamp";
+  import { trail } from "$lib/frame/trail.svelte";
 
   import { itemHref } from "./href";
   import Morph from "./Morph.svelte";
