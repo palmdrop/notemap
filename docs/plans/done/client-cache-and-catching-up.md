@@ -13,7 +13,7 @@
 > was asleep, or sharing its store with another process, draws what the pool holds without waiting
 > for an unrelated read. Each bug below has a test that fails without its fix.
 
-Phase 2 of [the audit](../audit-2026-12.md). This bug class is behind the last three reviews:
+Phase 2 of [the audit](audit-2026-12.md). This bug class is behind the last three reviews:
 [caught-up-leaves-unsent](../../reviews/caught-up-leaves-unsent-2026-12-11.md),
 [route-tag-question-at-once](../../reviews/done/route-tag-question-at-once-2026-12-09.md) and
 [route-tags-and-window-rows](../../reviews/done/route-tags-and-window-rows-2026-12-10.md). Each fix so far

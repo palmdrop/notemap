@@ -13,7 +13,7 @@
 > index, live plans and reviews without wading through finished ones, and specs that say where a
 > part is not built. Every link in `docs/` resolves, and `pnpm check-docs` keeps it that way.
 
-Phase 4 of [the December audit](../audit-2026-12.md), apart from the shell.md split and the CONTEXT.md
+Phase 4 of [the December audit](audit-2026-12.md), apart from the shell.md split and the CONTEXT.md
 trim, which get their own plans. It also takes the audit's open item on sweeping the specs for parts
 that are not built.
 
@@ -136,7 +136,7 @@ Depends on nothing. Last, because it is the only phase that reads code.
 - [x] Two spec errors where the code is plainly right, corrected: core.md said three kinds
       declare `place-assets` (all four do), and http-v1.md named `PUT /v1/items/{id}` for an
       edit (it is `POST …/edit`). _(2026-12-14)_
-- [x] Written into [the audit](../audit-2026-12.md), not fixed: `bad-since` accepts anything
+- [x] Written into [the audit](audit-2026-12.md), not fixed: `bad-since` accepts anything
       `Date.parse` reads; shell.md's second half describes replaced designs, left to the
       shell.md split, since rewriting them is that plan's work and "Not built" would misdescribe
       them _(2026-12-14)_

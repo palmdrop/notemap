@@ -20,7 +20,7 @@ it can stay armed after an amendment and then follow somebody else's revision. T
 revision" line has no end.
 
 `pnpm -s check` exited non-zero during this review. The only failures were check-docs broken links
-to `done/shell-audit-findings.md` from an uncommitted edit to `docs/plans/audit-2026-12.md`, which
+to `done/shell-audit-findings.md` from an uncommitted edit to `docs/plans/done/audit-2026-12.md`, which
 another session was making in this worktree while the review ran (the Closing phase). That edit is
 not on the branch, so it is not a finding. Typecheck, eslint and prettier passed.
 

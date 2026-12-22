@@ -13,7 +13,7 @@
 > 71–76, and the developer chose the design on 2026-12-15, are drawn as decided. Each has a test
 > that fails with its change reverted, and the spec says what is drawn.
 
-The decisions are listed in [the audit's Phase 9](../audit-2026-12.md#phase-9-needs-a-decision). The
+The decisions are listed in [the audit's Phase 9](audit-2026-12.md#phase-9-needs-a-decision). The
 fourteen settled in the code's favour were recorded as ADR amendments, DECISIONS.md and spec edits
 in PR #160. This plan covers the six settled in the design's favour.
 

@@ -15,7 +15,7 @@
 > other routes. If the design session decides against the second half, it is dropped here with
 > the reason.
 
-The two remaining Phase 5 items of [audit-2026-12](../audit-2026-12.md).
+The two remaining Phase 5 items of [audit-2026-12](audit-2026-12.md).
 
 ---
 

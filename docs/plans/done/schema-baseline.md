@@ -16,7 +16,7 @@
 Decided in [ADR 81](../../adr/0081-a-live-pool-changes-only-by-migration.md) (stored data changes only
 by migration) and [ADR 82](../../adr/0082-the-stores-migrations-start-from-a-baseline-in-raw-sql.md)
 (a baseline at 37, raw SQL, no Drizzle). This plan replaces Phase 9 of
-[the audit](../audit-2026-12.md).
+[the audit](audit-2026-12.md).
 
 ---
 

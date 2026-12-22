@@ -13,7 +13,7 @@
 > release, is git history: the squash commits between two tags, and the GitHub release
 > `pnpm release` publishes from them. No agent writes a changelog entry by hand.
 
-Replaces the `Shipped:` item of Phase 4 in [the audit](../audit-2026-12.md).
+Replaces the `Shipped:` item of Phase 4 in [the audit](audit-2026-12.md).
 
 Today the specs carry 343 Shipped entries over about 2,380 lines, read before the spec itself:
 843 lines of shell.md, 515 of core.md. The squash commits already say the same thing in one line

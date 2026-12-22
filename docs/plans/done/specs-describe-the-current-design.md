@@ -17,7 +17,7 @@ The specs carry history in their prose the way they carried it in their Shipped 
 dated asides ("*Added 2026-09-29*", "amended 2026-10-10", "decided 2026-08-06") and about 1,000
 dates in all. Where a design was replaced, the old one often survives beside the new, and an agent
 cannot tell which is current. The sweep of 2026-12-14 found a dozen such passages in the second
-half of shell.md alone ([audit](../audit-2026-12.md), Phase 4). Nobody has looked for them in the other
+half of shell.md alone ([audit](audit-2026-12.md), Phase 4). Nobody has looked for them in the other
 specs.
 
 This plan carries out the audit's two Phase 4 items that were marked for their own plans: the

@@ -3,7 +3,7 @@
 **Date**: 2026-12-12
 **Status**: Resolved
 **Scope**: PR #149, `agent/audit-2026-12-phase-3` against `origin/main`: `package.json`, `pnpm-lock.yaml`, `eslint.config.js`, `knip.json`, `.github/workflows/verify.yml`, `scripts/check-docs.ts`, `packages/core/package.json`, `AGENTS.md`, and the files knip touched
-**Plan**: `docs/plans/audit-2026-12.md` (Phase 3; on `agent/audit-2026-12`, PR #148)
+**Plan**: `docs/plans/done/audit-2026-12.md` (Phase 3; on `agent/audit-2026-12`, PR #148)
 
 ---
 

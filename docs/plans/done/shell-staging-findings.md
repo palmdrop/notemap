@@ -10,7 +10,7 @@
 ## Goal
 
 > The seven web-shell findings from staging folder-kinds-deliver-alike, client-split and ui-split,
-> listed in [audit-2026-12](../audit-2026-12.md), are fixed as the developer confirmed them on
+> listed in [audit-2026-12](audit-2026-12.md), are fixed as the developer confirmed them on
 > 2026-12-22, each with a test that fails when its fix is reverted.
 
 Every one of these is the same on `main`. All of the work is in `apps/ui` and the shell specs.
@@ -104,7 +104,7 @@ Depends on nothing. Read the unknown below first.
 Depends on Phases 1–4.
 
 - [x] _(2026-12-22)_ `pnpm check`
-- [x] _(2026-12-22)_ Each audit line in [audit-2026-12](../audit-2026-12.md) ticked with this plan's link
+- [x] _(2026-12-22)_ Each audit line in [audit-2026-12](audit-2026-12.md) ticked with this plan's link
 - [x] _(2026-12-22)_ Open the PR, review it into `docs/reviews/`, resolve the review _([review](../../reviews/done/shell-staging-findings-2026-12-22.md))_
 
 ---

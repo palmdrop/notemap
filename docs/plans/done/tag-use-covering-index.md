@@ -11,7 +11,7 @@
 > `tagsInUse`, by frecency and by name, reads what it needs of each tag and each tagged item
 > from an index rather than from a row, and a query-plan test fails if it stops.
 
-From [audit-2026-12](../audit-2026-12.md), Phase 7. Profiled 2026-12-22 on a synthetic pool (about
+From [audit-2026-12](audit-2026-12.md), Phase 7. Profiled 2026-12-22 on a synthetic pool (about
 3 tags per item, 800-byte texts): at 20k items frecency took 108 ms and by-name 57 ms, against
 1.4 ms for grouping `item_tags` alone. The join pays for it: each tag row seeks `items` through
 its primary key and then reads the whole row, payload included, for `processed` (and, for

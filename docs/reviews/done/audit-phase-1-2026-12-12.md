@@ -3,7 +3,7 @@
 **Date**: 2026-12-12
 **Status**: Resolved
 **Scope**: `packages/client/src/outbox/`, `apps/daemon/src/utils/body.ts`, `apps/daemon/src/routes/`, `apps/ui/src/lib/markdown.ts`, `apps/daemon/src/work/runner.ts`, PR #148 against `main`
-**Plan**: `docs/plans/audit-2026-12.md` (Phase 1)
+**Plan**: `docs/plans/done/audit-2026-12.md` (Phase 1)
 **Spec**: `docs/specs/client.md`, `docs/specs/http-v1.md`, `docs/specs/shell.md`, `docs/specs/core.md`
 
 ---

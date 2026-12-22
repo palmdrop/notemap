@@ -71,7 +71,7 @@ the rule:
   including purges". `sync.changesSince` is `notImplemented` (`pool.ts:165`).
 
 The plan's Unknowns say the fallback is "a sweep of the specs against the code, as an open item in
-the audit, not here". `docs/plans/audit-2026-12.md` gained no such item. The `notImplemented` list
+the audit, not here". `docs/plans/done/audit-2026-12.md` gained no such item. The `notImplemented` list
 in `pool.ts` is the cheap first pass.
 
 ### 3. ADR 83 says rebase merging is turned off. It is not.
