@@ -55,15 +55,15 @@ Depends on nothing. These four touch the listing (`components/list/listing.svelt
 
 Depends on nothing.
 
-- [ ] `process` is bound to `r`, and `enter` still opens the quick route (`lib/command/bindings.ts:9`).
+- [x] _(2026-12-22)_ `process` is bound to `r`, and `enter` still opens the quick route (`lib/command/bindings.ts:9`).
       `p` is freed. Check that nothing else takes `r` on any surface, in the bindings table and in
       any component that listens for keys itself. Tests: `r` on a selected row opens the quick
       route, and `p` does nothing.
-- [ ] Specs: `routing.md:29`, `row.md:80` and `row.md:189` say `r`. Whatever else names the key,
+- [x] _(2026-12-22)_ Specs: `routing.md:29`, `row.md:80` and `row.md:189` say `r`. Whatever else names the key,
       found by grep across `docs/specs/` and `apps/ui/src/` (hints, the keys help), changes too.
-- [ ] Verify: `pnpm --filter @notemap/ui test`, and `grep -rn '"p"' apps/ui/src/lib/command`
+- [x] _(2026-12-22)_ Verify: `pnpm --filter @notemap/ui test`, and `grep -rn '"p"' apps/ui/src/lib/command`
       finds nothing for `process`.
-- [ ] Commit
+- [x] _(2026-12-22)_ Commit
 
 ### Phase 3: a failed delivery's log entry
 

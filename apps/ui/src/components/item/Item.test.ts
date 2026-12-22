@@ -629,7 +629,7 @@ test("takes the item's own commands from the keyboard, the tag chooser with them
   await fireEvent.keyDown(window, { key: "t" });
   expect(await screen.findByLabelText("Add a tag")).toBeTruthy();
 
-  await fireEvent.keyDown(window, { key: "p" });
+  await fireEvent.keyDown(window, { key: "r" });
   expect(quick.item).toBe("linked");
 });
 
@@ -739,14 +739,14 @@ test("while the item is edited only its tags are reached", async () => {
   expect(screen.getByRole("button", { name: "Save" })).toBeDefined();
 
   field.blur();
-  await fireEvent.keyDown(window, { key: "p" });
+  await fireEvent.keyDown(window, { key: "r" });
   expect(went.to).toEqual([]);
   await fireEvent.keyDown(window, { key: "t" });
   expect(await screen.findByLabelText("Add a tag")).toBeTruthy();
   (document.activeElement as HTMLElement).blur();
 
   await fireEvent.keyDown(window, { key: "Escape" });
-  await fireEvent.keyDown(window, { key: "p" });
+  await fireEvent.keyDown(window, { key: "r" });
   expect(quick.item).toBe("linked");
 });
 

@@ -300,7 +300,7 @@
           : undefined
         : onprocess,
   );
-  /** Only a phone has the double: when wide, `e` edits and `p` routes. */
+  /** Only a phone has the double: when wide, `e` edits and `r` routes. */
   const doubleTap = $derived(
     width.wide || marking || editing !== undefined
       ? undefined
@@ -527,7 +527,7 @@
             onclick={() => byHand(DISCARD)}
             ><span class="sr-only">Discard</span></Box
           >
-          <Box icon="route" title="Route (p)" onclick={reach}>Route</Box>
+          <Box icon="route" title="Route (r)" onclick={reach}>Route</Box>
         </span>
       {/if}
     {/snippet}

@@ -77,7 +77,7 @@ it landed on, and turns the arrival into editing. A sealed item opens editing to
 surface revises it; a discarded one only opens. An index line takes the same double. A click
 carries how many of them it is and the row takes only the first, so the gesture reads: select,
 nothing, go, never select, deselect, go. **When wide a double click does nothing**, on a row, a
-line, the item's words or the route's: `e` edits and `p` routes, and a double click on prose is the
+line, the item's words or the route's: `e` edits and `r` routes, and a double click on prose is the
 browser's, selecting a word.
 
 **`edit` rewrites the capture where it is read — when wide.** **A phone never edits in the row**:
@@ -188,7 +188,7 @@ way it was walked to — and walking off a held row lets it go. `enter` selects 
 none is, and opens the quick route on the one that is; `esc` leaves the row's edit where there is
 one and deselects otherwise; `f` opens the filter ([below](#tags-and-a-filter)); `v` turns the list
 to the other view. The selected row adds every command its item offers
-([below](actions.md#a-command-is-what-a-key-and-a-button-both-reach)): `p` route, `m` manual, `D`
+([below](actions.md#a-command-is-what-a-key-and-a-button-both-reach)): `r` route, `m` manual, `D`
 discard, `u` undiscard, `e` edit, `c` copy, `o` open, `t` the tag chooser. A command with a refusal
 has no key. The one key with no button is `l`, which follows the first link in the item's words in
 a new tab: it is published like the rest, for a palette to list once one exists, and an item whose

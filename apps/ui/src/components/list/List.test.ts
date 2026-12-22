@@ -826,6 +826,23 @@ test("space marks the selected row, and J marks on down the list", async () => {
   });
 });
 
+test("r on the selected row opens its quick route, enter too, and p nothing", async () => {
+  pool(queued("one"));
+  render(Listed);
+  await screen.findByText("one");
+  await open();
+
+  await fireEvent.keyDown(window, { key: "p" });
+  expect(quick.item).toBeUndefined();
+
+  await fireEvent.keyDown(window, { key: "r" });
+  expect(quick.item).toBe("one");
+
+  quick.close();
+  await fireEvent.keyDown(window, { key: "Enter" });
+  expect(quick.item).toBe("one");
+});
+
 test("a discard of the marked rows is asked first, then sent as one batch", async () => {
   pool(queued("one", "two", "three"));
 
@@ -951,7 +968,7 @@ test("marked rows carry the gutter's bar, and no row is boxed or offered what on
   expect(document.querySelectorAll("[data-rail][data-selected]")).toHaveLength(
     0,
   );
-  await fireEvent.keyDown(window, { key: "p" });
+  await fireEvent.keyDown(window, { key: "r" });
   expect(went.to).toEqual([]);
 });
 
@@ -1323,7 +1340,7 @@ test("j past the last row while its next page is read steps once it lands", asyn
 
   await vi.waitFor(async () => {
     went.to = [];
-    await fireEvent.keyDown(window, { key: "p" });
+    await fireEvent.keyDown(window, { key: "r" });
     expect(quick.item).toBe("two");
   });
 });
