@@ -1,1 +1,5 @@
-export * from "./pool-store";
+export {
+  createSqlitePoolStore,
+  type SqlitePoolStore,
+  type SqlitePoolStoreConfig,
+} from "./pool-store";

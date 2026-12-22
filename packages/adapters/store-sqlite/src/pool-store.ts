@@ -226,6 +226,36 @@ const ARCHIVED = `item.archived_at IS NOT NULL`;
 /** Held by `reprocess`, so the queue reads one column rather than three tables. */
 const QUEUED = `item.processed = 0`;
 
+// The planner would seek the primary key instead, and read every tagged item's
+// whole row for two columns.
+const TAG_USE = `
+  SELECT tag.name AS name, COUNT(*) AS items,
+         SUM(CASE WHEN ${QUEUED} THEN 1 ELSE 0 END) AS unprocessed
+  FROM item_tags AS tag
+  JOIN items AS item INDEXED BY items_tag_use ON item.id = tag.item_id
+  GROUP BY tag.name
+`;
+
+/**
+ * A revision carries its tags over stamped as they were, so a tag the item it
+ * revises holds from the same moment is that application again.
+ */
+export const TAGS_BY_FRECENCY = `
+  ${TAG_USE}
+  ORDER BY SUM(CASE WHEN EXISTS (
+             SELECT 1 FROM item_tags AS carried
+              WHERE carried.item_id = item.revision_of
+                AND carried.name = tag.name
+                AND carried.added_at = tag.added_at)
+           THEN 0 ELSE ${decayed("tag.added_at")} END) DESC,
+           notemap_fold(tag.name) ASC, tag.name ASC
+`;
+
+export const TAGS_BY_NAME = `
+  ${TAG_USE}
+  ORDER BY notemap_fold(tag.name) ASC, tag.name ASC
+`;
+
 const STATE_CLAUSES: Record<ItemState, string> = {
   unprocessed: `(${QUEUED})`,
   routed: ROUTED,
@@ -654,31 +684,10 @@ export function createSqlitePoolStore(
              ), 0) AS saved
       FROM assets
     `);
-    const TAG_USE = `
-      SELECT tag.name AS name, COUNT(*) AS items,
-             SUM(CASE WHEN ${QUEUED} THEN 1 ELSE 0 END) AS unprocessed
-      FROM item_tags AS tag
-      JOIN items AS item ON item.id = tag.item_id
-      GROUP BY tag.name
-    `;
-    /**
-     * A revision carries its tags over stamped as they were, so a tag the item
-     * it revises holds from the same moment is that application again.
-     */
-    const tagsByFrecency = source.query<TagUseRow, [number, number]>(`
-      ${TAG_USE}
-      ORDER BY SUM(CASE WHEN EXISTS (
-                 SELECT 1 FROM item_tags AS carried
-                  WHERE carried.item_id = item.revision_of
-                    AND carried.name = tag.name
-                    AND carried.added_at = tag.added_at)
-               THEN 0 ELSE ${decayed("tag.added_at")} END) DESC,
-               notemap_fold(tag.name) ASC, tag.name ASC
-    `);
-    const tagsByName = source.query<TagUseRow, []>(`
-      ${TAG_USE}
-      ORDER BY notemap_fold(tag.name) ASC, tag.name ASC
-    `);
+    const tagsByFrecency = source.query<TagUseRow, [number, number]>(
+      TAGS_BY_FRECENCY,
+    );
+    const tagsByName = source.query<TagUseRow, []>(TAGS_BY_NAME);
     /**
      * By capture time rather than by arrival: a relay posting a backlog would
      * otherwise put itself at the top for as long as the backlog reaches back.

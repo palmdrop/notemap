@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { TAGS_BY_FRECENCY, TAGS_BY_NAME } from "./pool-store";
 import { TABLE_COLUMNS } from "./rows";
 import { store } from "./testing/fixture";
 
@@ -303,6 +304,8 @@ describe("the queue's index", () => {
   async function planOf(sql: string): Promise<string> {
     const opened = store();
     try {
+      // The store registers it on its own connections; the plan does not depend on what it does.
+      opened.raw.function("notemap_fold", (text) => text);
       const plan = opened.raw
         .prepare(`EXPLAIN QUERY PLAN ${sql}`)
         .all() as unknown as { detail: string }[];
@@ -329,4 +332,32 @@ describe("the queue's index", () => {
       ),
     ).toContain("USING COVERING INDEX items_queue");
   });
+});
+
+describe("the tags in use", () => {
+  it.each([
+    ["by frecency", TAGS_BY_FRECENCY],
+    ["by name", TAGS_BY_NAME],
+  ])(
+    "%s reads each tag and tagged item from an index, never a row",
+    async (_, sql) => {
+      const opened = store();
+      try {
+        // The store registers it on its own connections; the plan does not depend on what it does.
+        opened.raw.function("notemap_fold", (text) => text);
+        const plan = opened.raw
+          .prepare(`EXPLAIN QUERY PLAN ${sql}`)
+          .all() as unknown as { detail: string }[];
+        const steps = plan.map((step) => step.detail);
+
+        expect(steps).toContain("SCAN tag USING COVERING INDEX item_tags_name");
+        expect(steps).toContain(
+          "SEARCH item USING COVERING INDEX items_tag_use (id=?)",
+        );
+        expect(steps.filter((step) => /\bitem\b/.test(step))).toHaveLength(1);
+      } finally {
+        await opened.cleanup();
+      }
+    },
+  );
 });

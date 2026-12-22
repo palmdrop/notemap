@@ -49,7 +49,7 @@ describe("the baseline", () => {
 });
 
 describe("opening a pool", () => {
-  it("takes one at 37 to 38, keeping every item and holding which are processed", async () => {
+  it("takes one at 37 to the latest, keeping every item and holding which are processed", async () => {
     const file = poolFile();
     const raw = new DatabaseSync(file);
     // As the live pool stands: in WAL, its identity long since minted.
@@ -91,7 +91,7 @@ describe("opening a pool", () => {
     after.close();
 
     expect(kept?.payload.content).toEqual({ text: "Kept" });
-    expect(version).toEqual({ user_version: 38 });
+    expect(version).toEqual({ user_version: 37 + MIGRATIONS.length });
     expect(processed).toEqual([
       { id: "archived", processed: 1 },
       { id: "queued", processed: 0 },
@@ -104,6 +104,45 @@ describe("opening a pool", () => {
       "queued",
       "revision",
       "withdrawn",
+    ]);
+  });
+
+  it("takes one at 38 to 39, counting its tags as before", async () => {
+    const file = poolFile();
+    const raw = new DatabaseSync(file);
+    raw.exec("PRAGMA journal_mode = WAL");
+    migrate(raw, MIGRATIONS.slice(0, 1), "pool", BASELINE);
+    raw.exec(
+      `INSERT INTO pool_identity (singleton, identity) VALUES (1, 'live')`,
+    );
+    const item = raw.prepare(
+      `INSERT INTO items (id, source_id, source_item_id, payload_type,
+         payload_content, payload_metadata, created_at, modified_at, processed)
+       VALUES (?, 'web', ?, 'note', '{}', '{}', 1, 1, ?)`,
+    );
+    const tag = raw.prepare(
+      `INSERT INTO item_tags (item_id, name, by_kind, by_ref, added_at)
+       VALUES (?, ?, 'person', NULL, 1)`,
+    );
+    item.run("queued", "queued", 0);
+    item.run("archived", "archived", 1);
+    tag.run("queued", "read");
+    tag.run("archived", "read");
+    tag.run("archived", "kept");
+    raw.close();
+
+    const pool = createSqlitePoolStore({ file, synchronous: "off" });
+    const tags = await pool.tagsInUse({ by: "name" });
+    await pool.close();
+
+    const after = new DatabaseSync(file, { readOnly: true });
+    const version = after.prepare("PRAGMA user_version").get();
+    after.close();
+
+    expect(version).toEqual({ user_version: 39 });
+    expect(tags).toEqual([
+      { name: "kept", items: 1, unprocessed: 0 },
+      { name: "read", items: 2, unprocessed: 1 },
     ]);
   });
 
