@@ -24,7 +24,7 @@ import { arriving } from "$lib/list/arrival";
 import { commandOf } from "$lib/command/stack.svelte";
 import { editOnOpen } from "$lib/item/edit-on-open.svelte";
 import { notices } from "$lib/status/notices.svelte";
-import { remember } from "$lib/list/order";
+import { remember, rememberKey } from "$lib/list/order";
 import { forgetSecondTap } from "$lib/input/pick";
 import { quick } from "$lib/routing/quicking.svelte";
 import { NO_MORE_OFFLINE } from "$lib/status/said";
@@ -857,6 +857,54 @@ test("a discard of the marked rows is asked first, then sent as one batch", asyn
   expect(within(head()).queryByText(/selected/)).toBeNull();
 });
 
+/** Marks each row by its words with `mod` held, then discards them as one batch. */
+async function discardMarked(...said: string[]) {
+  for (const one of said) {
+    await fireEvent.click(stampOf(one), { metaKey: true });
+  }
+  await fireEvent.click(
+    within(head()).getByRole("button", { name: "Discard" }),
+  );
+  await fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Discard",
+    }),
+  );
+}
+
+test("a batch discard takes every row off the queue at once, the selected one too, and selects the row after", async () => {
+  pool(queued("one", "two", "three"));
+
+  render(Listed, { props: { headed: true } });
+  await screen.findByText("one");
+  await discardMarked("one", "two");
+
+  await vi.waitFor(() => {
+    expect(screen.queryByText("one")).toBeNull();
+    expect(screen.queryByText("two")).toBeNull();
+  });
+  expect(stampOf("three").getAttribute("aria-expanded")).toBe("true");
+});
+
+test("read by when rows were processed, a batch discard moves every row it took, the selected one too", async () => {
+  rememberKey("processed");
+  pool(
+    held(
+      anItem("three", { createdAt: "2026-09-12T10:00:00.000Z" }),
+      anItem("two", { createdAt: "2026-09-12T09:00:00.000Z" }),
+      anItem("one", { createdAt: "2026-09-12T08:00:00.000Z" }),
+    ),
+  );
+
+  render(Listed, { props: { surface: "feed", headed: true } });
+  await screen.findByText("one");
+  await discardMarked("two", "one");
+
+  const last = () =>
+    [...document.querySelectorAll("[data-row]")].at(-1)?.textContent;
+  await vi.waitFor(() => expect(last()).toContain("three"));
+});
+
 test("backing out of the question sends nothing and keeps the rows marked", async () => {
   pool(queued("one", "two"));
 
@@ -1094,6 +1142,34 @@ test("highlights in each row the words the queue is searched by", async () => {
   await vi.waitFor(() => {
     expect(said(highlights())).toEqual(["bike", "bíke"]);
   });
+});
+
+test("highlights on each index line the words the queue is searched by, and not its tags", async () => {
+  const highlights = registering();
+  rememberView("index");
+  at.path = "/?words=BIKE";
+  pool(
+    holding(
+      anItem("a bike rack", {
+        tags: [
+          {
+            name: "bike",
+            by: { kind: "person" },
+            addedAt: "2026-09-12T08:00:00.000Z",
+          },
+        ],
+      }),
+    ),
+  );
+  render(Listed, { props: { headed: true } });
+  await screen.findByText("a bike rack");
+
+  await vi.waitFor(() => {
+    expect(said(highlights())).toEqual(["bike"]);
+  });
+  expect(highlights()[0]?.startContainer.parentElement?.textContent).toContain(
+    "a bike rack",
+  );
 });
 
 test("letting go of the last marked row ends marking with nothing selected", async () => {

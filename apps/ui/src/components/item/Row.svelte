@@ -35,7 +35,7 @@
     settled,
     slide,
   } from "$lib/motion/motion";
-  import { pickedBy, type Picked } from "$lib/batch/marking.svelte";
+  import { ALONE, pickedBy, type Picked } from "$lib/batch/marking.svelte";
   import { Holding } from "$lib/input/holding.svelte";
   import { copyable } from "$lib/input/clipboard";
   import { client } from "$lib/client/client";
@@ -245,7 +245,7 @@
     onheld: () => {
       swiping.cancel();
       swiped.shut();
-      onselect?.({ toggle: true, range: false });
+      onselect?.(ALONE);
     },
   });
 
@@ -482,7 +482,7 @@
           class="mt-2 block"
           onclick={(event) => {
             event.stopPropagation();
-            onselect?.({ toggle: true, range: false });
+            onselect?.(ALONE);
           }}
         >
           <Icon name="circle" class="size-6 text-rule" />

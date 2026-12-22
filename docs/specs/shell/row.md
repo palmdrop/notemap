@@ -149,7 +149,9 @@ made on. **A route in its window keeps its row** too, by hand or by trigger tag,
 closes. `esc`, `j`/`k` or selecting another row lets a held row go, and **letting go is when it
 slides out**: the selection is already on the next row while it does, and no key can land on a row
 on its way out. So `D` `D` `D` does not walk the list — `D` `j` `D` `j` does — which is the price
-of being able to read what one just did. **A selected row whose own copy is gone**, one the client no longer holds at
+of being able to read what one just did. **A batch holds nothing**: the rows it acts on leave or
+move at once, the selected one with them, and the selection goes to the row that now stands where
+it stood. **A selected row whose own copy is gone**, one the client no longer holds at
 all, is not held: the selection moves to the row that now stands where it stood, or to the last row
 where it stood last, on the queue and the feed alike.
 
@@ -287,8 +289,8 @@ filter icon: the line says itself. Reset in the filter takes the words off with 
 
 **A row draws what the search found bold**: wherever a term is in the row's words as drawn, in any
 case and with or without accents, its letters are thickened in the ink they already have, with
-nothing behind them, as written and never rewritten. Only the words in the rows view are marked:
-not a tag, an attachment's name, or the index's line. A term found only somewhere left unmarked —
+nothing behind them, as written and never rewritten. The index's line is marked the same way, in
+the words it draws. Only words are marked: not a tag or an attachment's name. A term found only somewhere left unmarked —
 an attachment's name, a link's address — keeps the row on the list and marks nothing, and so does
 one that Markdown splits across two runs of drawn text. A match below a row's ten-line clamp is
 marked only once `+ N lines` has opened the row. A browser without the CSS highlight registry draws

@@ -36,6 +36,7 @@
     cursor,
     shelves = false,
     offline = false,
+    terms,
     onselect,
     onprocess,
   }: {
@@ -59,6 +60,8 @@
     /** Whether a line swiped right stands open on Manual and Discard: the queue's do. */
     shelves?: boolean;
     offline?: boolean;
+    /** The terms the surface is searched by, highlighted on each line. */
+    terms?: readonly string[];
     onselect: (id: string, how: Picked) => void;
     onprocess: (id: string) => void;
   } = $props();
@@ -158,6 +161,7 @@
     {marking}
     {shelves}
     {offline}
+    {terms}
     bind:stamp={stamps[line.item.id]}
     onselect={(how) => onselect(line.item.id, how)}
     onprocess={() => onprocess(line.item.id)}

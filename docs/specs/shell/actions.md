@@ -153,13 +153,15 @@ routed by a template with a trigger tag. The shell says **selected** for marked
 **Marking is a mode, on for as long as anything is marked.**
 
 - **On a phone, holding a row selects it** and starts selecting, and a tap then selects more; a
-  tap that ends a hold is not a second press. **An index line takes the same hold**, so a batch
+  tap that ends a hold is not a second press. **A hold marks the row held and nothing else**, the
+  row selected before it included. **An index line takes the same hold**, so a batch
   starts from the index as it does from the rows. **Holding selects at any width** for a finger or a
   pen, a tablet held wide having no ctrl and no hover. Until a row has first been held on this
   device, the queue on a phone says `Hold a row to select several.` over its rows, and over the
   skeleton too while the first page is read, so the rows do not land under it.
-- **When wide**, a round circle shows under a row's time on hover, and a press on it marks the
-  row. A click with `mod` held marks a row, or unmarks it.
+- **When wide**, a round circle shows under a row's time on hover, and a press on it marks that
+  row alone, as a hold does. A click with `mod` held marks a row, or unmarks it; when it starts
+  marking, the row already selected is marked with it, the person having been pointing at it.
 - A click with `shift` held marks every row from the selected one, or from the cursor, to the row
   clicked, and selects no text on the way.
 - **At most 500 rows are marked**, the most one batch takes. Past that nothing more is marked, and
