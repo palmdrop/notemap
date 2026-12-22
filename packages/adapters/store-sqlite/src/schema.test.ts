@@ -300,26 +300,28 @@ describe("the row types and the migrations agree", () => {
   });
 });
 
-describe("the queue's index", () => {
-  async function planOf(sql: string): Promise<string> {
-    const opened = store();
-    try {
-      // The store registers it on its own connections; the plan does not depend on what it does.
-      opened.raw.function("notemap_fold", (text) => text);
-      const plan = opened.raw
-        .prepare(`EXPLAIN QUERY PLAN ${sql}`)
-        .all() as unknown as { detail: string }[];
-      return plan.map((step) => step.detail).join("\n");
-    } finally {
-      await opened.cleanup();
-    }
+async function planOf(sql: string): Promise<readonly string[]> {
+  const opened = store();
+  try {
+    // The store registers it on its own connections; the plan does not depend on what it does.
+    opened.raw.function("notemap_fold", (text) => text);
+    const plan = opened.raw
+      .prepare(`EXPLAIN QUERY PLAN ${sql}`)
+      .all() as unknown as { detail: string }[];
+    return plan.map((step) => step.detail);
+  } finally {
+    await opened.cleanup();
   }
+}
 
+describe("the queue's index", () => {
   it("pages the queue in order, reading nothing about routing or revisions", async () => {
-    const steps = await planOf(
-      `SELECT * FROM items AS item WHERE item.processed = 0
-       ORDER BY created_at DESC, id DESC LIMIT 50`,
-    );
+    const steps = (
+      await planOf(
+        `SELECT * FROM items AS item WHERE item.processed = 0
+         ORDER BY created_at DESC, id DESC LIMIT 50`,
+      )
+    ).join("\n");
 
     expect(steps).toContain("USING INDEX items_queue");
     expect(steps).not.toMatch(/routing_records|revision|TEMP B-TREE/);
@@ -327,9 +329,11 @@ describe("the queue's index", () => {
 
   it("counts the queue from the index alone", async () => {
     expect(
-      await planOf(
-        `SELECT COUNT(*) FROM items AS item WHERE item.processed = 0`,
-      ),
+      (
+        await planOf(
+          `SELECT COUNT(*) FROM items AS item WHERE item.processed = 0`,
+        )
+      ).join("\n"),
     ).toContain("USING COVERING INDEX items_queue");
   });
 });
@@ -341,23 +345,13 @@ describe("the tags in use", () => {
   ])(
     "%s reads each tag and tagged item from an index, never a row",
     async (_, sql) => {
-      const opened = store();
-      try {
-        // The store registers it on its own connections; the plan does not depend on what it does.
-        opened.raw.function("notemap_fold", (text) => text);
-        const plan = opened.raw
-          .prepare(`EXPLAIN QUERY PLAN ${sql}`)
-          .all() as unknown as { detail: string }[];
-        const steps = plan.map((step) => step.detail);
+      const steps = await planOf(sql);
 
-        expect(steps).toContain("SCAN tag USING COVERING INDEX item_tags_name");
-        expect(steps).toContain(
-          "SEARCH item USING COVERING INDEX items_tag_use (id=?)",
-        );
-        expect(steps.filter((step) => /\bitem\b/.test(step))).toHaveLength(1);
-      } finally {
-        await opened.cleanup();
-      }
+      expect(steps).toContain("SCAN tag USING COVERING INDEX item_tags_name");
+      expect(steps).toContain(
+        "SEARCH item USING COVERING INDEX items_tag_use (id=?)",
+      );
+      expect(steps.filter((step) => /\bitem\b/.test(step))).toHaveLength(1);
     },
   );
 });

@@ -227,7 +227,7 @@ const ARCHIVED = `item.archived_at IS NOT NULL`;
 const QUEUED = `item.processed = 0`;
 
 // The planner would seek the primary key instead, and read every tagged item's
-// whole row for two columns.
+// whole row for what the index holds.
 const TAG_USE = `
   SELECT tag.name AS name, COUNT(*) AS items,
          SUM(CASE WHEN ${QUEUED} THEN 1 ELSE 0 END) AS unprocessed

@@ -107,7 +107,7 @@ describe("opening a pool", () => {
     ]);
   });
 
-  it("takes one at 38 to 39, counting its tags as before", async () => {
+  it("takes one at 38 onward, building the indexes the tags in use are read through", async () => {
     const file = poolFile();
     const raw = new DatabaseSync(file);
     raw.exec("PRAGMA journal_mode = WAL");
@@ -137,9 +137,23 @@ describe("opening a pool", () => {
 
     const after = new DatabaseSync(file, { readOnly: true });
     const version = after.prepare("PRAGMA user_version").get();
+    const columns = (index: string) =>
+      (
+        after.prepare(`PRAGMA index_info(${index})`).all() as {
+          name: string;
+        }[]
+      ).map((column) => column.name);
+    const indexed = {
+      items: columns("items_tag_use"),
+      tags: columns("item_tags_name"),
+    };
     after.close();
 
-    expect(version).toEqual({ user_version: 39 });
+    expect(version).toEqual({ user_version: 37 + MIGRATIONS.length });
+    expect(indexed).toEqual({
+      items: ["id", "processed", "revision_of"],
+      tags: ["name", "item_id", "added_at"],
+    });
     expect(tags).toEqual([
       { name: "kept", items: 1, unprocessed: 0 },
       { name: "read", items: 2, unprocessed: 1 },
