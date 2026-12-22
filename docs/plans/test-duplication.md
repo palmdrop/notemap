@@ -79,8 +79,8 @@ Depends on Phase 1.
 
 Depends on Phase 2.
 
-- [ ] The fixtures, the navigation mock and its `went` state go into a module beside the tests.
-- [ ] `Process.test.ts` becomes one file per concern:
+- [x] The fixtures, the navigation mock and its `went` state go into a module beside the tests.
+- [x] `Process.test.ts` becomes one file per concern:
       - where
       - how
       - the place
@@ -92,9 +92,9 @@ Depends on Phase 2.
       - attachments
       - the phone's steps
       Each file mocks `$app/navigation` from that module, as `$testing/router` is used.
-- [ ] Verify: `pnpm --filter @notemap/ui test`. The total test count matches the end of Phase 2.
+- [x] Verify: `pnpm --filter @notemap/ui test`. The total test count matches the end of Phase 2.
       Record the UI suite's wall time before and after in the commit.
-- [ ] Commit
+- [x] Commit
 
 ### Phase 4: templates at four layers
 
