@@ -187,7 +187,14 @@
         <!-- A manual mark says all it has in its kind. -->
         {#if record !== undefined && record.target.kind !== "user"}
           <div class="-mt-2 text-small">
-            <Routing summary={undefined} records={[record]} inert />
+            <Routing
+              summary={undefined}
+              records={[record]}
+              inert
+              happened={action.kind === "delivery-failed"
+                ? "failed"
+                : undefined}
+            />
           </div>
         {/if}
         {#if said !== undefined}

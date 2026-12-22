@@ -69,15 +69,16 @@ Depends on nothing.
 
 Depends on nothing.
 
-- [ ] `LogRow.svelte:89` builds a `delivery-failed` entry's record as `pending`, so
+- [x] _(2026-12-22)_ `LogRow.svelte:89` builds a `delivery-failed` entry's record as `pending`, so
       `lib/routing/routing.ts:116` draws a spinner on it forever. Instead the line draws no
       spinner and says `failed` where the spinner would be. The record's page still says how it
-      stands now. This is a UI change only: core records nothing new. Tests: a `delivery-failed`
-      row draws no spinner and reads `failed`, with a record held for it and without one.
-- [ ] Spec: `log.md`'s routing-kind paragraph (`:53`–`:62`) says what a `delivery-failed` line
+      stands now. This is a UI change only: core records nothing new. Test: a `delivery-failed`
+      row draws no spinner and reads `failed`. A failed entry never reads its record (only a
+      delivered one does), so there is no held-record case to test.
+- [x] _(2026-12-22)_ Spec: `log.md`'s routing-kind paragraph (`:53`–`:62`) says what a `delivery-failed` line
       draws.
-- [ ] Verify: `pnpm --filter @notemap/ui test`. Revert the fix and watch the test fail.
-- [ ] Commit
+- [x] _(2026-12-22)_ Verify: `pnpm --filter @notemap/ui test`. Revert the fix and watch the test fail.
+- [x] _(2026-12-22)_ Commit
 
 ### Phase 4: a destination whose check is rejected
 

@@ -322,8 +322,30 @@ test("spends the accent on a failure: the kind, the code, and its own words", as
   expect(screen.getByText("/vaults/obsidian: ENOENT").className).toContain(
     "text-danger",
   );
-  // Pending, but what failed is no reservation to call off.
+  // What failed is no reservation to call off.
   expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+});
+
+test("a failed delivery's line says it failed, with no spinner: the entry is what happened", () => {
+  render(LogRow, {
+    action: {
+      id: "one",
+      kind: "delivery-failed",
+      subject: "0198f0c2-9d3a-7b21-8e4f-112233445e6f",
+      by: { kind: "notemap" },
+      at: "2026-09-02T11:16:00.000Z",
+      detail: {
+        record: "rec",
+        destination: "vault",
+        capability: "create",
+        attempt: 3,
+        failure: { code: "unreachable", detail: "ENOENT" },
+      },
+    },
+  });
+
+  expect(document.querySelector("[data-spinner]")).toBeNull();
+  expect(screen.getByText("failed")).toBeDefined();
 });
 
 test("leaves a destruction as a fact rather than a warning", () => {
