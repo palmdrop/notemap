@@ -1,9 +1,9 @@
 # UI split
 
 **Date**: 2026-12-17
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/shell.md`
-**Closed**:
+**Closed**: 2026-12-22
 
 ---
 
@@ -13,8 +13,8 @@
 > concerns it mixes, `Queue.test.ts` is table-driven where cases differ only by input, and
 > `apps/ui/src/lib/` is grouped into folders. A person using the shell notices no difference.
 
-The last of four plans for Phase 6 of [audit-2026-12](audit-2026-12.md), after
-[client-split](done/client-split.md). It also takes Phase 7's `Row.svelte` item and Phase 8's
+The last of four plans for Phase 6 of [audit-2026-12](../audit-2026-12.md), after
+[client-split](client-split.md). It also takes Phase 7's `Row.svelte` item and Phase 8's
 `Queue.test.ts` item, which the Queue/Feed change rewrites anyway.
 
 ---
@@ -85,18 +85,18 @@ Depends on Phases 1 and 2, and on no other UI branch being open.
       if ADR 0025's rule calls for them
       _(14 folders; 112 files and their tests and fixtures moved, 202 files' imports rewritten; no
       new alias)_
-- [ ] Verify: `pnpm check`, then build the UI and open it staged
+- [x] _(2026-12-22)_ Verify: `pnpm check`, then build the UI and open it staged
       (`agent stage agent/ui-split`): the queue, the feed, an item, the route page, settings
-      _(`pnpm check` and the build green, 2026-12-21; the staged walk-through is the developer's)_
+      _(`pnpm check` and the build green, 2026-12-21; smoke-tested staged by the developer, 2026-12-22)_
 - [x] _(2026-12-21)_ Commit
 
 ### Phase 4: close
 
 - [x] _(2026-12-21)_ `docs/specs/shell.md` and `docs/specs/shell/*` updated where they name a file that moved _(two
       paths in shell.md; the audit's open items that point at moved code)_
-- [x] _(2026-12-21)_ [audit-2026-12](audit-2026-12.md): Phase 6's last three items, Phase 7's `Row.svelte`
+- [x] _(2026-12-21)_ [audit-2026-12](../audit-2026-12.md): Phase 6's last three items, Phase 7's `Row.svelte`
       item and Phase 8's `Queue.test.ts` item ticked, each linking this plan
-- [x] _(2026-12-21)_ Open the PR, review it into `docs/reviews/`, resolve the review _([review](../reviews/done/ui-split-2026-12-21.md))_
+- [x] _(2026-12-21)_ Open the PR, review it into `docs/reviews/`, resolve the review _([review](../../reviews/done/ui-split-2026-12-21.md))_
 
 ---
 

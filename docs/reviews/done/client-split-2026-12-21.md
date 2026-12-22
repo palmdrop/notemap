@@ -67,7 +67,7 @@ that the mutation run could not reach.
 
 ### 4. The plan counts three plans for Phase 6
 
-The plan and `docs/plans/ui-split.md` said three. The audit carries four, since
+The plan and `docs/plans/done/ui-split.md` said three. The audit carries four, since
 folder-kinds-deliver-alike was added.
 
 ### 5. One moved test leaves its client open
