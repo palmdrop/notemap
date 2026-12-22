@@ -19,10 +19,7 @@
   import { width } from "$lib/frame/breakpoint";
   import { sayLanded } from "$lib/capture/landed";
   import { heldHint } from "$lib/list/held-hint.svelte";
-  import { onDestroy, onMount, untrack } from "svelte";
-
-  import { replaceState } from "$app/navigation";
-  import { page } from "$app/state";
+  import { onDestroy, untrack } from "svelte";
 
   import type { Item, ListState } from "@notemap/client";
 
@@ -37,17 +34,11 @@
   import { firings, phaseOf } from "$lib/routing/firings.svelte";
   import { leave } from "$lib/frame/leaving.svelte";
 
-  /** On the queue's address, once, on the way back from processing. */
-  const SELECTED = "selected";
-
   const queueCount = client.counts.queue;
 
   /** The capture box is selected rather than a row: it is the head of the queue. */
   let atCapture = $state(false);
   let capture = $state<Capture | undefined>(undefined);
-
-  /** Back from processing with a row still selected: the keys are its, not the field's. */
-  const arrived = page.url.searchParams.get(SELECTED);
 
   /** Captures the pool refused, kept on this device: rows at the queue's end. */
   const outbox = client.outbox;
@@ -131,7 +122,6 @@
     list: client.queue,
     load: () => client.loadQueue(),
     live: withWindows,
-    arrived: arrived ?? undefined,
     ontop: (from) => {
       if (from === undefined && !atCapture) return false;
       toCapture();
@@ -188,15 +178,6 @@
 
   // Left without a scroll, a row stood open would be found open on return.
   onDestroy(swiped.shut);
-
-  onMount(() => {
-    // Read once: the address is put back so a reload does not reselect it.
-    if (arrived !== null) {
-      const plain = new URL(page.url);
-      plain.searchParams.delete(SELECTED);
-      replaceState(plain, {});
-    }
-  });
 
   // A row taken by any way at all — a click, a key, the way back from
   // processing — is the one selection there is.

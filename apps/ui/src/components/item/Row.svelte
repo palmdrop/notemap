@@ -35,7 +35,7 @@
     settled,
     slide,
   } from "$lib/motion/motion";
-  import { pickedBy, type Picked } from "$lib/batch/marking.svelte";
+  import { ALONE, pickedBy, type Picked } from "$lib/batch/marking.svelte";
   import { Holding } from "$lib/input/holding.svelte";
   import { copyable } from "$lib/input/clipboard";
   import { client } from "$lib/client/client";
@@ -245,7 +245,7 @@
     onheld: () => {
       swiping.cancel();
       swiped.shut();
-      onselect?.({ toggle: true, range: false });
+      onselect?.(ALONE);
     },
   });
 
@@ -300,7 +300,7 @@
           : undefined
         : onprocess,
   );
-  /** Only a phone has the double: when wide, `e` edits and `p` routes. */
+  /** Only a phone has the double: when wide, `e` edits and `r` routes. */
   const doubleTap = $derived(
     width.wide || marking || editing !== undefined
       ? undefined
@@ -482,7 +482,7 @@
           class="mt-2 block"
           onclick={(event) => {
             event.stopPropagation();
-            onselect?.({ toggle: true, range: false });
+            onselect?.(ALONE);
           }}
         >
           <Icon name="circle" class="size-6 text-rule" />
@@ -527,7 +527,7 @@
             onclick={() => byHand(DISCARD)}
             ><span class="sr-only">Discard</span></Box
           >
-          <Box icon="route" title="Route (p)" onclick={reach}>Route</Box>
+          <Box icon="route" title="Route (r)" onclick={reach}>Route</Box>
         </span>
       {/if}
     {/snippet}

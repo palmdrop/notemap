@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import { anItem } from "@notemap/client/testing";
 
-import { heldIn, placeOf } from "./held";
+import { besideTaken, heldIn, placeOf } from "./held";
 
 const at = (hour: number) =>
   `2026-09-12T${String(hour).padStart(2, "0")}:00:00.000Z`;
@@ -89,3 +89,32 @@ test("on a list read by processed time, keeps a selected row where it stood unti
     ),
   ).toEqual(["two", "three", "one"]);
 });
+
+test.each([
+  [
+    "the first row after it the batch leaves",
+    ["a", "b", "c", "d"],
+    "b",
+    ["a", "b", "c"],
+    "d",
+  ],
+  [
+    "the last row before it, where none is left after",
+    ["a", "b", "c"],
+    "c",
+    ["b", "c"],
+    "a",
+  ],
+  [
+    "nothing, where the batch takes every row",
+    ["a", "b"],
+    "a",
+    ["a", "b"],
+    undefined,
+  ],
+] as const)(
+  "a selection on a row a batch takes goes to %s",
+  (_, rows, selected, taken, next) => {
+    expect(besideTaken(rows, selected, taken)).toBe(next);
+  },
+);

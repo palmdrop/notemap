@@ -159,6 +159,7 @@
       onselect={listing.select}
       {shelves}
       offline={listing.offline}
+      terms={list.filter.words}
       onprocess={(id) => {
         if (!marking.on) listing.process(id);
       }}

@@ -71,15 +71,17 @@ picking the default again after that pins it.
 **The shell's words are not the pool's.** `retired` reads **`disabled`**, and `retire` / `unretire`
 read `Disable` / `Enable` — the wire and [CONTEXT.md](../../../CONTEXT.md)'s term are untouched,
 this shell alone says it differently, on the same terms `archive` is presented as `discard`. A
-probe that came back `ready` reads **`available`**, one that did not reads **`unavailable`**, and
+probe that came back `ready` reads **`available`**, `rejected` reads **`misconfigured`**, one that
+did not reach the destination reads **`unavailable`**, and
 `unusable` stays, being the bigger fact. A template's `fits` reads **`ok`**; `stranded` reads
 `destination deleted`; `destination-retired` reads `destination disabled`. `mint` reads `Add a
 token` and then `Create`. The pool setting `unfurl` reads **`show link previews`**; a pool setting
 this shell has no words for is shown by its name.
 
 **Destinations** lists every destination the pool holds, by name: its kind's icon, its kind on the
-line under the name, and where it stands at the right — `available`, `unavailable`, `unusable`,
-`disabled`, `checking` or `not checked`, the two that need acting on in red. A disabled one is
+line under the name, and where it stands at the right — `available`, `misconfigured`,
+`unavailable`, `unusable`, `disabled`, `checking` or `not checked`, the three that need acting on in
+red. A disabled one is
 drawn muted. Out of reach, the state adds when it was read: `available, as of 12:31`, and a line
 over the list says destinations can be read but not changed; Templates and Accounts say the same
 of theirs.
@@ -105,6 +107,15 @@ line that a record could not tell which destination it meant — and, under a ba
 kind, the fields its `settingsSchema` declares. A field the kind published values for is a choice
 among them; anything else is typed. A root this kind of destination has not used before is said
 under the fields — `notemap has not used … before` — and Save uses it as typed.
+
+**A save is checked.** Once the pool has kept it, the destination is asked whether it is really
+there, as Check again asks. Where it answers `rejected`, the form stays open under a dialog,
+`Second brain is misconfigured`, with the destination's own words and the line that it is saved
+and can be routed to, but deliveries to it fail until this is put right: **Change it** goes back
+to the fields, the kind now fixed, and the next Save changes what the first one made; **Keep it**
+leaves as a save does. Any other answer, or none, leaves once it is in: Save stays working until
+the check answers, and a form left meanwhile is not come back to when it does. Routing never waits on this
+check, which is one moment: a destination that is asleep stays routable.
 
 **Templates** lists every template by name: its icon, the place it files to and the destination's
 name on the line under it (`todo.md in Vault`) — kept to one line by cutting the place's folders,
@@ -270,6 +281,8 @@ already chosen sends nothing.
 - A template's place holds nothing but what the destination named: a folder mode is drawn under
   `if missing` and never beside the place.
 - An unavailable destination reports its reason rather than failing silently or appearing routable.
+- A destination its own check refuses reads `misconfigured`, apart from one that could not be
+  reached, and a save it refuses asks before the form closes.
 - Deleting a destination cannot happen in one press, and the reason the pool gives for refusing it
   is readable without dismissing anything.
 - Server says available or unavailable from the client's own probe, and asks nothing of its own to

@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/svelte";
 import { afterEach, expect, test, vi } from "vitest";
 import { commandOf } from "$lib/command/stack.svelte";
 import { tick } from "svelte";
@@ -9,6 +15,7 @@ import { asked, client, pool, sentUrls } from "$testing/pool";
 import { clipboard, keyboard, viewport } from "$testing/dom";
 import { rememberKey } from "$lib/list/order";
 import { remember as rememberView } from "$lib/list/view";
+import { arriving } from "$lib/list/arrival";
 import { NO_MORE_OFFLINE, NOTHING_CAPTURED } from "$lib/status/said";
 import { quick } from "$lib/routing/quicking.svelte";
 import { forgetSecondTap } from "$lib/input/pick";
@@ -487,6 +494,30 @@ test("read by when rows were processed, a row marked processed waits where it st
 
   await fireEvent.keyDown(window, { key: "Escape" });
   await vi.waitFor(() => expect(drawn()).toEqual(["two", "three", "one"]));
+});
+
+test("come back to, the feed has the row it was left with selected, and walks on from it", async () => {
+  pool(held(anItem("three"), anItem("two"), anItem("one")));
+  render(Feed);
+  await screen.findByText("two");
+  await open(1);
+
+  cleanup();
+  arriving("popstate");
+  render(Feed);
+  await screen.findByText("two");
+
+  await vi.waitFor(() => {
+    expect(stamps(true)).toHaveLength(1);
+  });
+  await fireEvent.keyDown(window, { key: "j" });
+  await vi.waitFor(() => {
+    expect(
+      within(screen.getByText("one").closest("[data-row]") as HTMLElement)
+        .getByRole("button", { name: /^\d{4}-\d{2}-\d{2}/ })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+  });
 });
 
 test("read by when rows were processed, a row selected after another stays where it is", async () => {

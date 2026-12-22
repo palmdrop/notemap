@@ -77,7 +77,7 @@ it landed on, and turns the arrival into editing. A sealed item opens editing to
 surface revises it; a discarded one only opens. An index line takes the same double. A click
 carries how many of them it is and the row takes only the first, so the gesture reads: select,
 nothing, go, never select, deselect, go. **When wide a double click does nothing**, on a row, a
-line, the item's words or the route's: `e` edits and `p` routes, and a double click on prose is the
+line, the item's words or the route's: `e` edits and `r` routes, and a double click on prose is the
 browser's, selecting a word.
 
 **`edit` rewrites the capture where it is read — when wide.** **A phone never edits in the row**:
@@ -149,7 +149,9 @@ made on. **A route in its window keeps its row** too, by hand or by trigger tag,
 closes. `esc`, `j`/`k` or selecting another row lets a held row go, and **letting go is when it
 slides out**: the selection is already on the next row while it does, and no key can land on a row
 on its way out. So `D` `D` `D` does not walk the list — `D` `j` `D` `j` does — which is the price
-of being able to read what one just did. **A selected row whose own copy is gone**, one the client no longer holds at
+of being able to read what one just did. **A batch holds nothing**: the rows it acts on leave or
+move at once, the selected one with them, and the selection goes to the row that now stands where
+it stood. **A selected row whose own copy is gone**, one the client no longer holds at
 all, is not held: the selection moves to the row that now stands where it stood, or to the last row
 where it stood last, on the queue and the feed alike.
 
@@ -186,7 +188,7 @@ way it was walked to — and walking off a held row lets it go. `enter` selects 
 none is, and opens the quick route on the one that is; `esc` leaves the row's edit where there is
 one and deselects otherwise; `f` opens the filter ([below](#tags-and-a-filter)); `v` turns the list
 to the other view. The selected row adds every command its item offers
-([below](actions.md#a-command-is-what-a-key-and-a-button-both-reach)): `p` route, `m` manual, `D`
+([below](actions.md#a-command-is-what-a-key-and-a-button-both-reach)): `r` route, `m` manual, `D`
 discard, `u` undiscard, `e` edit, `c` copy, `o` open, `t` the tag chooser. A command with a refusal
 has no key. The one key with no button is `l`, which follows the first link in the item's words in
 a new tab: it is published like the rest, for a palette to list once one exists, and an item whose
@@ -287,8 +289,8 @@ filter icon: the line says itself. Reset in the filter takes the words off with 
 
 **A row draws what the search found bold**: wherever a term is in the row's words as drawn, in any
 case and with or without accents, its letters are thickened in the ink they already have, with
-nothing behind them, as written and never rewritten. Only the words in the rows view are marked:
-not a tag, an attachment's name, or the index's line. A term found only somewhere left unmarked —
+nothing behind them, as written and never rewritten. The index's line is marked the same way, in
+the words it draws. Only words are marked: not a tag or an attachment's name. A term found only somewhere left unmarked —
 an attachment's name, a link's address — keeps the row on the list and marks nothing, and so does
 one that Markdown splits across two runs of drawn text. A match below a row's ten-line clamp is
 marked only once `+ N lines` has opened the row. A browser without the CSS highlight registry draws

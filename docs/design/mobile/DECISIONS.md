@@ -38,7 +38,7 @@ them; what is left open, and what the plan has to carry into the notemap repo, i
   "Attachments only", not "Pictures only". "Waiting to send", "n waiting" on the line. "Selected",
   not "marked". "Nothing matches “zebra”." for a search that finds nothing.
 - **Rejected and unavailable.** A destination check that fails is "unavailable", with the
-  destination's reason. A delivery the destination turned down is "Rejected by Vault"; one given
+  destination's reason; one the destination answered and refused is "misconfigured". A delivery the destination turned down is "Rejected by Vault"; one given
   up on after retries is "Not delivered", abandoned on the record. A destination of a kind the
   pool no longer has is "unusable", and a template pointing at it is "stranded".
 - **Offline is not a failure.** It is said in ink, with when the pool last answered (`offline 12:31` in the
@@ -170,7 +170,7 @@ phone's; what changes is a handful of pieces, each with a phone form and a wide 
   side is the routed state, as on the phone, and the item's Discard and Manual go.
 - **Keys** are the shell's own, as `bindings.ts` has them: `j` `k` walk the rows, and with an item
   open they open the next; Enter selects the first row, and on a selected one opens the quick
-  route; `esc` closes; `p` routes (the quick dialog); `m` manual; `D` discard; `e` edit; `t` tag; `[` `]` step the opened item; `space`
+  route; `esc` closes; `r` routes (the quick dialog); `m` manual; `D` discard; `e` edit; `t` tag; `[` `]` step the opened item; `space`
   selects, `J` `K` select as they walk; `/` search; `f` filter; `n` notices; `k` on the first row
   goes up into the box. A button with a key says it in its tooltip.
 - **The status line** runs under the list only.
@@ -201,7 +201,8 @@ width, built with its phone form rather than after it.
     and "abandoned", said of one given up on. Under Accept / Reject, note that rejected is also a
     delivery's outcome. Under Refused, change the avoid note from "reserved for suggestions" to
     "a destination's answer, not the pool's".
-  - Destination: "unavailable" for a failed check, "unusable" for a kind the pool no longer has;
+  - Destination: "unavailable" for a check that could not reach it, "misconfigured" for one it
+    refused, "unusable" for a kind the pool no longer has;
     a template on an unusable destination is "stranded".
   - Status line: at the foot of the queue, the feed and the log, not every surface.
 - **docs/specs/shell.md.**

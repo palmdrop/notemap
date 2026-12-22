@@ -132,20 +132,27 @@ test("says what a destination can do without anyone asking it to", async () => {
   await screen.findByText("new note");
 });
 
-test("says a destination is not really there, though it describes itself fine", async () => {
-  serving([aDestination()], {
-    [`GET /v1/destinations/${VAULT}/description`]: () => described(),
-    [`GET /v1/destinations/${VAULT}/probe`]: () =>
-      json(200, { kind: "rejected", detail: "~/notes is not there" }),
-  });
+test.each([
+  ["rejected", "misconfigured"],
+  ["unreachable", "unavailable"],
+] as const)(
+  "a check that answered %s reads %s, in the list and on the destination's page",
+  async (kind, word) => {
+    serving([aDestination()], {
+      [`GET /v1/destinations/${VAULT}/description`]: () => described(),
+      [`GET /v1/destinations/${VAULT}/probe`]: () =>
+        json(200, { kind, detail: "~/notes is not there" }),
+    });
 
-  render(Destinations);
-  const vault = await screen.findByRole("link", { name: "Vault" });
-  await vi.waitFor(() => expect(vault.textContent).toContain("unavailable"));
+    render(Destinations);
+    const vault = await screen.findByRole("link", { name: "Vault" });
+    await vi.waitFor(() => expect(vault.textContent).toContain(word));
 
-  await open("Vault");
-  await screen.findByText(/~\/notes is not there/);
-});
+    await open("Vault");
+    expect((await screen.findByText(`${word}:`)).textContent).toBe(`${word}:`);
+    await screen.findByText(/~\/notes is not there/);
+  },
+);
 
 test("says nothing at all where the kind cannot be probed", async () => {
   serving([aDestination()], {
@@ -217,7 +224,7 @@ test("does not ask a destination that already answered", async () => {
   });
 
   render(Destinations);
-  await screen.findByText("unavailable");
+  await screen.findByText("misconfigured");
 
   // The list re-emitting is what re-runs the asking, so it is what must not.
   await client.destinations.load();
@@ -350,6 +357,125 @@ test("adds one from the kind's own schema", async () => {
 
   const created = asked().filter((route) => route === "POST /v1/destinations");
   expect(created).toHaveLength(1);
+});
+
+/** Fills in a new destination and saves it. */
+async function addSecondBrain() {
+  render(Destinations);
+  await go("Add a destination");
+  await fireEvent.input(screen.getByLabelText("name"), {
+    target: { value: "Second brain" },
+  });
+  await fireEvent.input(screen.getByLabelText("root"), {
+    target: { value: "~/second-brain" },
+  });
+  await press("Save");
+}
+
+const REFUSED = () =>
+  json(200, { kind: "rejected", detail: "~/second-brain is not there" });
+
+test("a save its own check refuses asks, with the check's words, and Keep it leaves it saved", async () => {
+  serving([], { "GET /v1/destinations/new/probe": REFUSED });
+  await addSecondBrain();
+
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog.textContent).toContain("Second brain is misconfigured");
+  expect(dialog.textContent).toContain("~/second-brain is not there");
+  expect(screen.getByLabelText("name")).toBeDefined();
+
+  await press("Keep it");
+  const row = await screen.findByRole("link", { name: "Second brain" });
+  await vi.waitFor(() => expect(row.textContent).toContain("misconfigured"));
+  expect(asked().filter((route) => route === "POST /v1/destinations")).toEqual([
+    "POST /v1/destinations",
+  ]);
+  // The form's check and the list's are one question.
+  expect(
+    asked().filter((route) => route === "GET /v1/destinations/new/probe"),
+  ).toHaveLength(1);
+});
+
+test("Change it keeps the form open, and the next save changes what the first one made", async () => {
+  serving([], {
+    "GET /v1/destinations/new/probe": REFUSED,
+    "PATCH /v1/destinations/new": () =>
+      json(200, aDestination({ id: "new", name: "Second brain" })),
+  });
+  await addSecondBrain();
+
+  await screen.findByRole("dialog");
+  await press("Change it");
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByLabelText("name")).toBeDefined();
+  expect(
+    screen.queryByRole("radio", { name: /folder|filesystem/i }),
+  ).toBeNull();
+
+  await press("Save");
+  await screen.findByRole("dialog");
+  expect(
+    asked().filter((route) => route.startsWith("POST /v1/destinations")),
+  ).toEqual(["POST /v1/destinations"]);
+  expect(asked()).toContain("PATCH /v1/destinations/new");
+});
+
+test("a check that answers after the form was left leads nowhere", async () => {
+  let answer: (response: Response) => void = () => {};
+  serving([], {
+    "GET /v1/destinations/new/probe": () =>
+      new Promise<Response>((done) => (answer = done)),
+  });
+  await addSecondBrain();
+  await vi.waitFor(() =>
+    expect(asked()).toContain("GET /v1/destinations/new/probe"),
+  );
+
+  await press("Cancel");
+  address.path = "/feed";
+  answer(json(200, { kind: "ready" }));
+  await new Promise((settle) => setTimeout(settle, 0));
+
+  expect(address.path).toBe("/feed");
+});
+
+test("an edit whose check now answers ready reads available, where it read misconfigured", async () => {
+  let checks = 0;
+  serving([aDestination()], {
+    [`GET /v1/destinations/${VAULT}/description`]: () => described(),
+    [`GET /v1/destinations/${VAULT}/probe`]: () => {
+      checks += 1;
+      return checks === 1
+        ? json(200, { kind: "rejected", detail: "~/notes is not there" })
+        : json(200, { kind: "ready" });
+    },
+    [`PATCH /v1/destinations/${VAULT}`]: () =>
+      json(200, aDestination({ settings: { root: "~/vault" } })),
+  });
+
+  render(Destinations);
+  const vault = await screen.findByRole("link", { name: "Vault" });
+  await vi.waitFor(() => expect(vault.textContent).toContain("misconfigured"));
+  await open("Vault");
+  await go("Edit");
+  await fireEvent.input(await screen.findByLabelText("root"), {
+    target: { value: "~/vault" },
+  });
+  await press("Save");
+
+  await screen.findByText(/^Available\./);
+  expect(checks).toBe(2);
+});
+
+test("a save whose check cannot reach the destination asks nothing", async () => {
+  serving([], {
+    "GET /v1/destinations/new/probe": () =>
+      json(200, { kind: "unreachable", detail: "asleep" }),
+  });
+  await addSecondBrain();
+
+  await screen.findByRole("link", { name: "Second brain" });
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 /**

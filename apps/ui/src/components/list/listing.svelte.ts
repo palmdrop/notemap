@@ -22,7 +22,7 @@ import { listCommands, markCommands } from "$lib/command/list";
 import { publish } from "$lib/command/stack.svelte";
 import { byDay, dayAtFor } from "$lib/time/days";
 import { filtering } from "$lib/list/filtering.svelte";
-import { heldIn } from "$lib/list/held";
+import { besideTaken, heldIn } from "$lib/list/held";
 import { leave } from "$lib/frame/leaving.svelte";
 import {
   Marking,
@@ -56,6 +56,9 @@ export type DrawnRow = {
 
 export type Listing = ReturnType<typeof listing>;
 
+/** The row each surface was left with selected, put back when it is come back to. */
+const left: { queue?: string; feed?: string } = {};
+
 /**
  * A queue or a feed as a list a person walks, selects in, and marks for a
  * batch. The surface says which rows its list holds; the selected row is held
@@ -68,8 +71,6 @@ export function listing(of: {
   readonly load: () => Promise<void>;
   /** The rows the surface draws before the selected row is held in them. */
   readonly live?: (list: ListState) => readonly Item[];
-  /** Selected on arrival, and brought into view once drawn. */
-  readonly arrived?: string;
   /** Walking up off the first row, or from nothing: whether the surface took the step. */
   readonly ontop?: (from: string | undefined) => boolean;
   /** `enter` with no row selected: whether the surface took it. */
@@ -83,7 +84,16 @@ export function listing(of: {
   const list = $derived(state.current);
   const pool = reachable();
 
-  let selected = $state<string | undefined>(undefined);
+  // Come back to, the list stands as it was left; come to, it starts at the top.
+  const back = cameBack();
+  if (!back) delete left[of.surface];
+
+  let selected = $state<string | undefined>(
+    back ? left[of.surface] : undefined,
+  );
+  $effect(() => {
+    left[of.surface] = selected;
+  });
 
   /** Where the selected row last stood, in the reading it stood in. */
   let stood = $state<
@@ -145,7 +155,22 @@ export function listing(of: {
 
   /** The rows marked for a batch, which any number may be. */
   const marking = new Marking();
-  const batch = batched(marking, () => rows);
+  const batch = batched(
+    marking,
+    () => rows,
+    // A batch holds nothing: the selection steps off the rows it takes, so
+    // none of them is held where it stood.
+    (items) => {
+      if (selected === undefined || !items.includes(selected)) return;
+      const next = besideTaken(
+        rows.map((row) => row.id),
+        selected,
+        items,
+      );
+      if (next === undefined) deselect();
+      else selected = next;
+    },
+  );
 
   // A marked row the list no longer draws is no longer one a batch could reach.
   $effect(() => {
@@ -187,18 +212,14 @@ export function listing(of: {
     () => !list.loading && !list.fromCache && list.failure === undefined,
   );
 
-  // Come back to, the list stands as it was left; come to, it starts at the top.
-  const back = cameBack();
   const shown = shownFirst(untrack(() => rows.length) > PAGE);
   const motion = anchored(() => rows.map((row) => row.id), moved);
 
   onMount(() => {
-    if (of.arrived !== undefined) selected = of.arrived;
     void (async () => {
       await reading.arrive(!back);
       await shown.drawn;
-      reading.drawn(back && of.arrived === undefined);
-      if (of.arrived !== undefined) reveal(of.arrived);
+      reading.drawn(back);
     })();
   });
 

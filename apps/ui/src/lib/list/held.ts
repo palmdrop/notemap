@@ -47,3 +47,21 @@ export function heldIn(
   const place = Math.min(stood ?? placeOf(live, copy, order, by), live.length);
   return [...live.slice(0, place), copy, ...live.slice(place)];
 }
+
+/**
+ * Where a selection on a row a batch takes goes: the first row after it the
+ * batch leaves, which is what will stand where it stood, or else the last
+ * one before it.
+ */
+export function besideTaken(
+  rows: readonly string[],
+  selected: string,
+  taken: readonly string[],
+): string | undefined {
+  const at = rows.indexOf(selected);
+  const left = (id: string) => !taken.includes(id);
+  return (
+    rows.slice(at + 1).find(left) ??
+    rows.slice(0, Math.max(at, 0)).findLast(left)
+  );
+}

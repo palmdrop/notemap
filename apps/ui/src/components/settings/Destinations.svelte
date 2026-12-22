@@ -90,14 +90,26 @@
     }
   }
 
-  async function probing(one: Destination): Promise<void> {
+  /** Each destination's probe while it is out, so a second asker waits on the same one. */
+  const out: Record<string, Promise<DestinationProbe> | undefined> = {};
+
+  function probing(one: Destination): Promise<DestinationProbe> {
+    const asking = out[one.id];
+    if (asking !== undefined) return asking;
     reaching = { ...reaching, [one.id]: true };
-    try {
-      const answer = await client.destinations.probe(one.id);
-      probed = { ...probed, [one.id]: answer };
-    } finally {
-      reaching = { ...reaching, [one.id]: false };
-    }
+    const answered = (async () => {
+      try {
+        const answer = await client.destinations.probe(one.id);
+        probed = { ...probed, [one.id]: answer };
+        checkedAt = { ...checkedAt, [one.id]: new Date().toISOString() };
+        return answer;
+      } finally {
+        reaching = { ...reaching, [one.id]: false };
+        delete out[one.id];
+      }
+    })();
+    out[one.id] = answered;
+    return answered;
   }
 
   /** Anything else is worth asking again when the pool comes back into reach. */
@@ -128,11 +140,7 @@
         const answer = probed[one.id];
         const settled = answer !== undefined && SETTLED.includes(answer.kind);
         if (reaching[one.id] !== true && !settled) {
-          void probing(one)
-            .then(() => {
-              checkedAt = { ...checkedAt, [one.id]: new Date().toISOString() };
-            })
-            .catch(() => undefined);
+          void probing(one).catch(() => undefined);
         }
       }
     });
@@ -145,6 +153,7 @@
     existing={$destinations}
     disabled={!pool.yes}
     done={back}
+    check={probing}
   />
 {:else if one !== undefined && editing}
   <DestinationForm
@@ -153,6 +162,7 @@
     editing={one}
     disabled={!pool.yes}
     done={back}
+    check={probing}
   />
 {:else if one !== undefined}
   <DestinationPage

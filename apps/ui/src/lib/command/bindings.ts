@@ -6,7 +6,7 @@
 const BINDINGS: Record<string, string> = {
   // An item's own commands: `commandsFor`, reached by a key on every surface
   // that publishes it.
-  process: "p",
+  process: "r",
   manual: "m",
   discard: "D",
   undiscard: "u",

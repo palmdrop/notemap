@@ -96,7 +96,8 @@ line also runs while a list is drawing rows it held back (below).
 
 **A list come back to stands as it was left; a list come to starts at its top.** Back and forward —
 from an item, from the log's row, between filters — put the queue, the feed and the log back as they
-were: every row walked, and the view where it was. Any other arrival — the drawer, a link, a
+were: every row walked, the view where it was, and on the queue and the feed the row that was
+selected, drawn where the list's order now puts it, even if it has left the list since. Any other arrival — the drawer, a link, a
 reload, opening the app — reads the list again from its first page and lets go of what was walked
 past it, so arriving costs a page however far the reader went last time. Until that page is
 answered, the list draws a page of what the device holds

@@ -1,13 +1,15 @@
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { onDestroy, untrack } from "svelte";
 
   import {
     saidBy,
     type Destination,
     type DestinationKind,
+    type DestinationProbe,
   } from "@notemap/client";
 
   import Band from "$components/primitives/blocks/Band.svelte";
+  import Dialog from "$components/primitives/sheets/Dialog.svelte";
   import Segmented from "$components/primitives/blocks/Segmented.svelte";
   import { client } from "$lib/client/client";
   import { headed } from "$lib/frame/heading.svelte";
@@ -32,6 +34,7 @@
     editing,
     disabled,
     done,
+    check,
   }: {
     kinds: readonly DestinationKind[];
     /** What a root is checked against — every destination the pool already holds. */
@@ -39,6 +42,8 @@
     editing?: Destination;
     disabled: boolean;
     done: () => void;
+    /** Whether a destination is really there, asked of each save. */
+    check: (one: Destination) => Promise<DestinationProbe>;
   } = $props();
 
   // Where the form starts, not what it holds: nothing changes under a typist.
@@ -46,6 +51,11 @@
   let typed = $state(untrack(() => typedFrom(editing?.settings)));
   let said = $state("");
   let busy = $state(false);
+  /** Saved, then refused by its own check: what it said, until the person answers. */
+  let refused = $state<{ name: string; detail: string } | undefined>(undefined);
+  /** A new destination once its first save made it: saving again changes it. */
+  let made = $state<Destination | undefined>(undefined);
+  const saving = $derived(editing ?? made);
 
   let chosen = $derived(editing?.kind ?? kinds[0]?.name);
 
@@ -100,14 +110,17 @@
       : `Fill in ${labelFor(empty)} to save.`;
   });
 
-  const started = untrack(() => JSON.stringify([name, typed]));
+  let started = untrack(() => JSON.stringify([name, typed]));
+  /** Left while a save or its check was out: what answers late leads nowhere. */
+  let gone = false;
+  onDestroy(() => (gone = true));
   let saved = false;
   const changed = (): boolean =>
     !saved && JSON.stringify([name, typed]) !== started;
 
   headed(() => ({
-    title: editing === undefined ? "new destination" : "edit destination",
-    trail: trailTo("destinations", editing),
+    title: saving === undefined ? "new destination" : "edit destination",
+    trail: trailTo("destinations", saving),
     out: { icon: "close", label: "Cancel", run: done },
   }));
 
@@ -119,10 +132,17 @@
     said = "";
     try {
       const settings = valuesFrom(fields, typed);
-      if (editing === undefined) {
-        await client.destinations.create({ name, kind: chosen, settings });
-      } else {
-        await client.destinations.update(editing.id, { name, settings });
+      const one =
+        saving === undefined
+          ? await client.destinations.create({ name, kind: chosen, settings })
+          : await client.destinations.update(saving.id, { name, settings });
+      if (saving === undefined) made = one;
+      started = JSON.stringify([name, typed]);
+      const answer = gone ? undefined : await checked(one);
+      if (gone) return;
+      if (answer?.kind === "rejected") {
+        refused = { name: one.name, detail: answer.detail };
+        return;
       }
       saved = true;
       done();
@@ -132,9 +152,44 @@
       busy = false;
     }
   }
+
+  /** What the destination's own check says of it, or nothing where it could not be asked. */
+  async function checked(
+    one: Destination,
+  ): Promise<DestinationProbe | undefined> {
+    try {
+      return await check(one);
+    } catch {
+      return undefined;
+    }
+  }
 </script>
 
-<Guard about={editing?.name ?? "a new destination"} {changed} />
+{#if refused !== undefined}
+  {@const about = refused}
+  <Dialog
+    title="{about.name} is misconfigured"
+    ways={[
+      { label: "Change it", value: false },
+      { label: "Keep it", value: true, kind: "primary" },
+    ]}
+    onanswer={(keep) => {
+      refused = undefined;
+      if (keep === true) {
+        saved = true;
+        done();
+      }
+    }}
+  >
+    <p class="m-0">{about.detail}</p>
+    <p class="mt-2 mb-0 text-muted">
+      It is saved, and can be routed to. Deliveries to it fail until this is put
+      right.
+    </p>
+  </Dialog>
+{/if}
+
+<Guard about={saving?.name ?? "a new destination"} {changed} />
 
 <form onsubmit={submit} data-settings>
   <Band>destination</Band>
@@ -151,7 +206,7 @@
 
   <div class="border-b border-rule px-gutter py-3">
     <span class="mb-1.5 block text-small">kind</span>
-    {#if editing === undefined}
+    {#if saving === undefined}
       <Segmented
         label="kind"
         value={chosen}
@@ -167,7 +222,7 @@
     {:else}
       <!-- Changing it would make one destination two, and a record cannot tell
            which it meant. -->
-      <p class="m-0">{kindName(editing.kind)}</p>
+      <p class="m-0">{kindName(saving.kind)}</p>
       <p class="mt-1.5 mb-0 text-small text-muted">
         A kind can't change once made: a record couldn't tell which destination
         it meant.

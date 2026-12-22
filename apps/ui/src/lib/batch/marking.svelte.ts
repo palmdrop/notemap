@@ -2,16 +2,27 @@ import { SvelteSet } from "svelte/reactivity";
 
 import { MAX_BATCH } from "@notemap/client";
 
-/** How a row was picked: with `mod` held, with `shift` held, or plainly. */
+/**
+ * How a row was picked: with `mod` held, with `shift` held, or plainly; or
+ * pointed at alone, by a hold or its circle, which marks that row and nothing
+ * the selection was on.
+ */
 export type Picked = {
   readonly toggle: boolean;
   readonly range: boolean;
+  readonly alone: boolean;
 };
 
-export const PLAINLY: Picked = { toggle: false, range: false };
+export const PLAINLY: Picked = { toggle: false, range: false, alone: false };
+
+export const ALONE: Picked = { toggle: true, range: false, alone: true };
 
 export function pickedBy(event: MouseEvent | KeyboardEvent): Picked {
-  return { toggle: event.metaKey || event.ctrlKey, range: event.shiftKey };
+  return {
+    toggle: event.metaKey || event.ctrlKey,
+    range: event.shiftKey,
+    alone: false,
+  };
 }
 
 /**
@@ -98,9 +109,14 @@ export function picked(
     return id;
   }
   if (how.toggle || marking.on) {
-    // A row already selected when the mode is entered is the first one marked:
-    // the person was already pointing at it.
-    if (!marking.on && selected !== undefined && selected !== id) {
+    // A row already selected when `mod` enters the mode is the first one
+    // marked: the person was already pointing at it.
+    if (
+      !marking.on &&
+      !how.alone &&
+      selected !== undefined &&
+      selected !== id
+    ) {
       marking.mark(selected);
     }
     marking.toggle(id);

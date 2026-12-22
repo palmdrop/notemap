@@ -26,7 +26,7 @@ its templates stay drawn and cannot be pressed.
 
 **It is reached** from the item's Route, from a row's Route under the pointer when wide, by **a
 swipe left on a row** on a phone — the row following the finger, and a swipe that starts within
-24px of either edge left to the system's back gesture — and with `p` wherever an item is in hand.
+24px of either edge left to the system's back gesture — and with `r` wherever an item is in hand.
 **What the swipe uncovers is the route**: the route mark over the word `Route`, as the shelf's
 buttons are drawn, on the grey `off` behind the row, turning ink once the swipe has gone far enough
 to open it.

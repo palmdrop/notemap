@@ -59,7 +59,9 @@ record the pool no longer holds opens the log's account of it there. **A record 
 path** — a channel, a board — is read when its entry is drawn, the entry carrying no arguments, so
 its line names the place rather than an id. **A manual mark is `manual`** where its kind is, and
 its cancellation `manual mark undone`, the words the notices say it in; neither draws a line, its
-kind saying all it has. `delivery-failed` draws the failure's own words under the line, in alarm;
+kind saying all it has. **A `delivery-failed` line says `failed`** where a pending record's spinner
+would be, and never spins: the entry is one attempt, over once it is written, and whether the pool
+is still trying is the record's page's to say. It draws the failure's own words under the line, in alarm;
 `delivery-cancelled` `called off`. **`delivery-held` and `template-fired` draw no row at all**: a route is one row, its
 landing or its cancellation, whether a hand or a trigger tag made it, since the decision is in
 flight on the status line while it lasts. No view reads either.

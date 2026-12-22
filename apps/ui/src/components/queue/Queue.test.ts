@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/svelte";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { tick } from "svelte";
 
@@ -11,6 +17,7 @@ import { NO_MORE_OFFLINE } from "$lib/status/said";
 import { clipboard, drag, keyboard, online, viewport } from "$testing/dom";
 import { SLOP } from "$lib/input/swipe";
 import { remember as rememberView } from "$lib/list/view";
+import { arriving } from "$lib/list/arrival";
 import { firings } from "$lib/routing/firings.svelte";
 import { routeHere, tagged } from "$lib/routing/firing";
 import { commandOf } from "$lib/command/stack.svelte";
@@ -721,21 +728,57 @@ test("on a phone a double tap while marking stays on the queue, the marks kept",
   expect(editOnOpen.id).toBeUndefined();
   expect(screen.getByText("2 selected")).toBeDefined();
 });
-/** Back from the process surface, the row it was about is still the one selected. */
-test("arrives with the row named on its address selected, and takes the name off again", async () => {
-  pool(queued("one", "two"));
-  at.path = "/?selected=two";
-
+/** Left for the item and come back to with back. */
+async function cameBack() {
+  cleanup();
+  arriving("popstate");
   render(Queue);
   await screen.findByText("two");
+}
+
+test("come back to, the queue has the row it was left with selected, and walks on from it", async () => {
+  pool(queued("one", "two", "three"));
+  render(Queue);
+  await screen.findByText("two");
+  await open(1);
+
+  await cameBack();
 
   await vi.waitFor(() => {
     expect(stamps(true)).toHaveLength(1);
   });
-  expect(offered("discard")).toBeDefined();
-  expect(replaced.urls).toEqual(["http://localhost/"]);
+  expect(stampOf("two").getAttribute("aria-expanded")).toBe("true");
+  await fireEvent.keyDown(window, { key: "j" });
+  await vi.waitFor(() => {
+    expect(stampOf("three").getAttribute("aria-expanded")).toBe("true");
+  });
+});
 
-  // The keys are the row's: the capture field did not take the caret.
+test("come to rather than back, the queue has nothing selected", async () => {
+  pool(queued("one", "two"));
+  render(Queue);
+  await screen.findByText("two");
+  await open(1);
+
+  cleanup();
+  render(Queue);
+  await screen.findByText("two");
+  await tick();
+
+  expect(stamps(true)).toHaveLength(0);
+});
+
+test("come back to with a row selected, the keys are the row's and not the capture box's", async () => {
+  pool(queued("one", "two"));
+  render(Queue);
+  await screen.findByText("two");
+  await open(1);
+
+  await cameBack();
+  await vi.waitFor(() => {
+    expect(stamps(true)).toHaveLength(1);
+  });
+
   expect(document.activeElement).not.toBe(
     screen.getByLabelText("What to capture"),
   );
@@ -745,25 +788,40 @@ test("arrives with the row named on its address selected, and takes the name off
   });
 });
 
-test("back from processing, a row the queue no longer holds is drawn where its order puts it", async () => {
+test("come back to, a selected row the queue no longer holds is drawn where its order puts it", async () => {
   const one = anItem("one", { createdAt: "2026-09-12T08:00:00.000Z" });
-  const two = anItem("two", {
-    createdAt: "2026-09-12T09:00:00.000Z",
-    routing: { records: 1, pending: 0, to: [], templates: [] },
-  });
+  const two = anItem("two", { createdAt: "2026-09-12T09:00:00.000Z" });
   const three = anItem("three", { createdAt: "2026-09-12T10:00:00.000Z" });
+  const routed = {
+    ...two,
+    routing: { records: 1, pending: 0, to: [], templates: [] },
+  };
+  const away = { routed: false };
   pool((request) => {
     const route = routeOf(request);
-    if (route === "GET /v1/queue") return json(200, { values: [one, three] });
-    if (route === "GET /v1/items/two") return json(200, two);
+    if (route === "GET /v1/queue") {
+      return json(200, {
+        values: away.routed ? [one, three] : [one, two, three],
+      });
+    }
+    if (route === "GET /v1/items/two") return json(200, routed);
     return json(200, { values: [] });
   });
-  await client.item("two");
-  at.path = "/?selected=two";
+  render(Queue);
+  await screen.findByText("three");
+  await open(1);
 
+  // Routed while the person was on its page: the queue holds it no more.
+  away.routed = true;
+  await client.item("two");
+  cleanup();
+  arriving("popstate");
   render(Queue);
   await screen.findByText("two");
   await screen.findByText("three");
+  await vi.waitFor(() => {
+    expect(stampOf("two").getAttribute("aria-expanded")).toBe("true");
+  });
 
   const [first, second, third] = ["one", "two", "three"].map((id) =>
     screen.getByText(id),
@@ -2251,6 +2309,35 @@ test("on a phone holding an index line selects it, and a second hold adds to the
   }
 });
 
+test.each([
+  ["row", "data-row"],
+  ["index line", "data-line"],
+] as const)(
+  "on a phone holding one %s marks it alone, not the row selected before",
+  async (_, attribute) => {
+    viewport(390);
+    try {
+      pool(queued("one", "two"));
+      if (attribute === "data-line") rememberView("index");
+      render(Listed);
+      await screen.findByText("one");
+      await fireEvent.keyDown(window, { key: "j" });
+
+      vi.useFakeTimers();
+      const held = document.querySelector(`[${attribute}="two"]`)!;
+      await fireEvent.pointerDown(held, { pointerType: "touch", clientX: 200 });
+      await vi.advanceTimersByTimeAsync(600);
+      await fireEvent.pointerUp(held, { pointerType: "touch", clientX: 200 });
+      vi.useRealTimers();
+
+      expect(await screen.findByText("1 selected")).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+      viewport(1024);
+    }
+  },
+);
+
 test("a wide touch screen selects by holding a row, as a phone does", async () => {
   pool(queued("one", "two"));
   render(Listed);
@@ -2320,6 +2407,22 @@ test("when wide, a row under the pointer offers + tag, and taking a tag keeps th
     await within(row).findByRole("button", { name: "Add a tag" }),
   );
   expect(went.to).toEqual([]);
+});
+
+test("when wide the circle on a row marks that row alone, not the one selected", async () => {
+  pool(queued("one", "two"));
+  render(Listed);
+  await screen.findByText("one");
+  await open(0);
+
+  const row = screen.getByText("two").closest("[data-row]") as HTMLElement;
+  await fireEvent.pointerEnter(row);
+  await fireEvent.mouseEnter(row);
+  await fireEvent.click(
+    await within(row).findByRole("button", { name: "Select" }),
+  );
+
+  expect(await screen.findByText("1 selected")).toBeDefined();
 });
 
 test("when wide a click selects a row, and a click on the selected row opens its item", async () => {

@@ -33,6 +33,7 @@
     inert = false,
     offline = false,
     awaiting = false,
+    happened,
     onundone,
   }: {
     summary: RoutingSummary | undefined;
@@ -51,6 +52,8 @@
      * nothing.
      */
     awaiting?: boolean;
+    /** What became of the records, said on each line in place of how it stands. */
+    happened?: string;
     /** A cancelled record leaves what was read of them out of date. */
     onundone?: () => void;
   } = $props();
@@ -109,26 +112,33 @@
             ? readingHeld(target.destination, target.capability)
             : undefined;
 
+        const went = wentTo(
+          record,
+          nameOf,
+          (field, value) =>
+            target.kind === "destination"
+              ? nameFor({
+                  destination: target.destination,
+                  capability: target.capability,
+                  field,
+                  value,
+                })
+              : undefined,
+          reading,
+        );
+        const { pending, ...stands } = went;
+
         return {
-          ...wentTo(
-            record,
-            nameOf,
-            (field, value) =>
-              target.kind === "destination"
-                ? nameFor({
-                    destination: target.destination,
-                    capability: target.capability,
-                    field,
-                    value,
-                  })
-                : undefined,
-            reading,
-          ),
+          ...(happened === undefined ? went : stands),
           href: recordHref(record.item, record.id),
           record: record.id,
           ...(reading === "asking" ? { sketched: true } : {}),
           ...(target.kind === "user" ? { manual: true } : {}),
-          ...(record.withdrawnAt === undefined ? {} : { state: "withdrawn" }),
+          ...(happened !== undefined
+            ? { state: happened }
+            : record.withdrawnAt === undefined
+              ? {}
+              : { state: "withdrawn" }),
           // A delivery the pool has carried out has happened elsewhere and is
           // withdrawn, never taken back.
           ...(target.kind === "user" ? { taken: record } : offered(record)),

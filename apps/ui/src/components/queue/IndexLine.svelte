@@ -7,7 +7,8 @@
   import Stamp from "$components/primitives/marks/Stamp.svelte";
   import { width } from "$lib/frame/breakpoint";
   import { Holding } from "$lib/input/holding.svelte";
-  import { pickedBy, type Picked } from "$lib/batch/marking.svelte";
+  import { highlighting } from "$lib/item/highlighting";
+  import { ALONE, pickedBy, type Picked } from "$lib/batch/marking.svelte";
   import { modality } from "$lib/input/modality.svelte";
   import { pickable, unselecting } from "$lib/input/pick";
   import { MANUAL, refusalFor, type ByHand } from "$lib/routing/processing";
@@ -32,6 +33,7 @@
     marking,
     shelves,
     offline,
+    terms = [],
     stamp = $bindable(),
     onselect,
     onprocess,
@@ -47,10 +49,16 @@
     /** Whether a swipe right stands the line open on Manual and Discard. */
     shelves: boolean;
     offline: boolean;
+    /** The terms the surface is searched by, highlighted where the line's words hold them. */
+    terms?: readonly string[];
     stamp?: HTMLElement | null;
     onselect: (how: Picked) => void;
     onprocess: () => void;
   } = $props();
+
+  // A prop read off a store counts as changed at every emission, even when it
+  // is the same array; the highlight is taken again only for new terms.
+  const searched = $derived(terms);
 
   /** An action's width beside a line one row of words tall: room for an icon. */
   const ACTION = 56;
@@ -69,7 +77,7 @@
     onheld: () => {
       swiping.cancel();
       swiped.shut();
-      onselect({ toggle: true, range: false });
+      onselect(ALONE);
     },
   });
 
@@ -148,9 +156,16 @@
         inline
       />
     </span>
-    <span class="min-w-0 overflow-hidden py-2 text-ellipsis whitespace-nowrap">
-      {said}
-    </span>
+    <!-- Drawn afresh with the words, so the highlight is taken again in the
+         node that replaces the one it pointed into. -->
+    {#key said}
+      <span
+        class="min-w-0 overflow-hidden py-2 text-ellipsis whitespace-nowrap"
+        {@attach highlighting(searched)}
+      >
+        {said}
+      </span>
+    {/key}
     <span class="py-2 pr-gutter text-right whitespace-nowrap max-wide:hidden">
       <span class="inline-flex gap-1">
         {#each tags as tag (tag.name)}

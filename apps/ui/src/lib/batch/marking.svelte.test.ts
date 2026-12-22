@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
 
-import { Marking, PLAINLY, picked } from "./marking.svelte";
+import { ALONE, Marking, PLAINLY, picked } from "./marking.svelte";
 
 const ROWS = ["one", "two", "three", "four"];
-const TOGGLE = { toggle: true, range: false };
-const RANGE = { toggle: false, range: true };
+const TOGGLE = { toggle: true, range: false, alone: false };
+const RANGE = { toggle: false, range: true, alone: false };
 
 test("a plain pick outside the mode is the surface's own", () => {
   const marking = new Marking();
@@ -20,6 +20,14 @@ test("a pick with mod held enters the mode, marking the row already selected too
 
   expect(marking.on).toBe(true);
   expect(marking.inOrder(ROWS.map((id) => ({ id })))).toEqual(["one", "three"]);
+});
+
+test("a pick of one row alone enters the mode marking that row and not the one selected", () => {
+  const marking = new Marking();
+
+  expect(picked(marking, ROWS, "three", ALONE, "one")).toBe("three");
+
+  expect(marking.inOrder(ROWS.map((id) => ({ id })))).toEqual(["three"]);
 });
 
 test("in the mode a plain pick toggles without letting go of the others", () => {
