@@ -117,14 +117,14 @@ Depends on nothing.
 
 Depends on nothing.
 
-- [ ] `tests/full-stack/src/session.test.ts`'s "the cookie a daemon hands a browser" six:
+- [x] `tests/full-stack/src/session.test.ts`'s "the cookie a daemon hands a browser" six:
       - Each attribute is already checked in `apps/daemon/src/routes/session.test.ts:158-210`.
       - Each origin's cookie options are already checked in
         `apps/daemon/src/config/load.test.ts`, through `cookieOptionsFor`.
       - Full-stack keeps what neither sees: an `https` origin in the config file gives
         `__Host-session` with `Secure`, and a plain-HTTP origin over a network gives neither.
-- [ ] Verify: `pnpm test:stack`, and `pnpm check`.
-- [ ] Commit, naming each removed test and what covers it.
+- [x] Verify: `pnpm test:stack`, and `pnpm check`.
+- [x] Commit, naming each removed test and what covers it.
 
 ### Phase 6: close
 

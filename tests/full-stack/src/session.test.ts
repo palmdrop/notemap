@@ -92,48 +92,22 @@ async function setCookieFrom(running: Running): Promise<string> {
  * and every request after the sign-in is a `401` only in the real browser.
  */
 describe("the cookie a daemon hands a browser", () => {
-  it("is named plainly on the loopback daemon nobody configured", async () => {
-    const said = await setCookieFrom(await shut());
-
-    expect(said).toMatch(/^session=/);
-    expect(said).not.toContain("__Host-");
-  });
-
-  it("is named plainly behind a plain-HTTP origin as well", async () => {
-    const said = await setCookieFrom(
-      await shut({ origin: "http://notes.example.com" }),
-    );
-
-    expect(said).toMatch(/^session=/);
-  });
-
-  it("takes the __Host- prefix once an origin says https", async () => {
+  it("takes the __Host- prefix and Secure once the file's origin says https", async () => {
     const said = await setCookieFrom(
       await shut({ origin: "https://notes.example.com" }),
     );
 
     expect(said).toMatch(/^__Host-session=/);
+    expect(said).toContain("Secure");
   });
 
-  it("keeps Secure on loopback, which a browser trusts whatever the scheme", async () => {
-    expect(await setCookieFrom(await shut())).toContain("Secure");
-  });
-
-  it("gives Secure up where plain HTTP crosses a network", async () => {
+  it("takes neither where the file's origin is plain HTTP across a network", async () => {
     const said = await setCookieFrom(
       await shut({ origin: "http://notes.example.com" }),
     );
 
+    expect(said).toMatch(/^session=/);
     expect(said).not.toContain("Secure");
-  });
-
-  it("is unreadable to script, scoped to the root, and bound to no domain", async () => {
-    const said = await setCookieFrom(await shut());
-
-    expect(said).toContain("HttpOnly");
-    expect(said).toContain("Path=/");
-    expect(said).toContain("SameSite=Lax");
-    expect(said).not.toContain("Domain=");
   });
 });
 
