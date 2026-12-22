@@ -380,7 +380,6 @@ test("an entry that cannot apply stays in the list and says why", async () => {
   expect(manual.getAttribute("title")).toContain("already marked");
 });
 
-/** The row's `done` field, moved to where the decision is made. */
 /** The `otherwise` band acts at once, as the row does: no note, no second step. */
 test("manual marks processed at once, says so with an undo, and advances", async () => {
   const transport = serving();

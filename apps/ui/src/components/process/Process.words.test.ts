@@ -56,7 +56,6 @@ test("the item's link preview is a link beside the steps", async () => {
   expect(preview?.getAttribute("target")).toBe("_blank");
 });
 
-/** The label and what it holds, since the modal's own chrome says the capture too. */
 /** The head draws the words this delivery carries; `edit` opens them in place. */
 const head = () => screen.getByText(/a note/, { selector: "div" });
 

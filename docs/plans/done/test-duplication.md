@@ -1,14 +1,14 @@
 # Tests that say a thing once
 
 **Date**: 2026-12-22
-**Status**: In progress
-**Closed**:
+**Status**: Done
+**Closed**: 2026-12-22
 
 ---
 
 ## Goal
 
-> The three open items of Phase 8 in [audit-2026-12](audit-2026-12.md) are done:
+> The three open items of Phase 8 in [audit-2026-12](../audit-2026-12.md) are done:
 > `Process.test.ts` is split by step and repeats nothing a narrower test already checks. Each
 > template test lives at the layer that adds what it checks. Full-stack keeps only the session
 > cookie tests that cross the binary. No behaviour changes, and every removed test is named in its
@@ -128,8 +128,9 @@ Depends on nothing.
 
 ### Phase 6: close
 
-- [x] Each Phase 8 line in [audit-2026-12](audit-2026-12.md) ticked with this plan's link.
-- [ ] Open the PR, review it into `docs/reviews/`, resolve the review.
+- [x] Each Phase 8 line in [audit-2026-12](../audit-2026-12.md) ticked with this plan's link.
+- [x] Open the PR, review it into `docs/reviews/`, resolve the review
+      ([review](../../reviews/done/test-duplication-2026-12-22.md)).
 
 ---
 
