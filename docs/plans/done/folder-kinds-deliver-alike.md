@@ -94,7 +94,7 @@ Depends on Phase 1.
 
 - [x] `docs/specs/core.md`, where it describes create and append, states the rules in the table
       as the behaviour of a folder of notes, whatever it is reached by
-- [x] [audit-2026-12](../audit-2026-12.md): Phase 6's first item notes this plan
+- [x] [audit-2026-12](audit-2026-12.md): Phase 6's first item notes this plan
 - [x] Record lines removed: `git diff --shortstat main...HEAD`, split into source and tests
       _(from where this branch left PR 167: source +890 −1,367, tests +600 −314)_
 - [x] Open the PR, review it into `docs/reviews/`, resolve the review

@@ -3,7 +3,7 @@
 **Date**: 2026-12-16
 **Status**: Resolved
 **Scope**: `git diff origin/main...HEAD` (PR #162, branch `agent/audit-2026-12`, 7ae7643c and d4c95adf)
-**Plan**: `docs/plans/audit-2026-12.md` (the ticks marked #162)
+**Plan**: `docs/plans/done/audit-2026-12.md` (the ticks marked #162)
 **Spec**: `docs/specs/core.md`, `docs/specs/http-v1.md`, `docs/specs/mirror.md`
 
 ---

@@ -71,7 +71,9 @@
 - [ ] **rxjs is most of a Node shell's bundle.** The root barrel resolves to the CJS build, which
   cannot be tree-shaken: 279KB of a 472KB bundle, about 7ms per process start, paid by the CLI and
   Raycast on every launch. The browser build tree-shakes it. Whether the client needs rxjs at all is
-  the real question ([plan](plans/done/client-store-on-a-filesystem.md)).
+  the real question ([plan](plans/done/client-store-on-a-filesystem.md)). Replacing it with an
+  in-house observable was deferred from [audit-2026-12](plans/done/audit-2026-12.md): not worth it
+  yet, and it may never be.
 - [ ] **Signed asset URLs. The developer implements this, with guidance. No agent builds it
   unattended.** An `<img>` cannot carry a bearer token, so a shell on another origin cannot draw
   assets. security.md owes a short-lived signed URL ([research](research/mobile-shell.md)).

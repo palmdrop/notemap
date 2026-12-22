@@ -10,7 +10,7 @@
 ## Goal
 
 > Every finding under "Found rewriting the web shell's specs" in
-> [the audit](../audit-2026-12.md#open-items) is fixed, or dropped with a reason here, and an edit
+> [the audit](audit-2026-12.md#open-items) is fixed, or dropped with a reason here, and an edit
 > saved while its item is being routed always lands the person on their own words. Each fix has a
 > test that fails with it reverted, and the spec says what is drawn.
 

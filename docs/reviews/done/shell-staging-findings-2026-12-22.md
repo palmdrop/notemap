@@ -145,7 +145,7 @@ acceptable, but worth knowing.
 
 ### 11. Phase 5 is still open
 
-The audit lines in `docs/plans/audit-2026-12.md` are not ticked, and the staged WebDAV
+The audit lines in `docs/plans/done/audit-2026-12.md` are not ticked, and the staged WebDAV
 missing-root save is unchecked. Neither is a code defect, but the PR shouldn't merge until both are
 done.
 

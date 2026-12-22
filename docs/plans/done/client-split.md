@@ -14,7 +14,7 @@
 > and a page merge and a batch write are linear. The client's tests sit beside what they test,
 > and a person using a shell notices no difference.
 
-The third of four plans for Phase 6 of [audit-2026-12](../audit-2026-12.md), after
+The third of four plans for Phase 6 of [audit-2026-12](audit-2026-12.md), after
 [adapters-share-their-plumbing](adapters-share-their-plumbing.md) and
 [folder-kinds-deliver-alike](folder-kinds-deliver-alike.md). It also takes Phase 7's client
 items and Phase 8's client tests: memoising before the split would write the memoisation into
@@ -140,7 +140,7 @@ Depends on Phase 2.
 
 - [x] _(2026-12-21)_ `docs/specs/client.md` describes the client as it now is, where it names files or
       functions that moved _(it names none of them, and nothing it describes changed)_
-- [x] _(2026-12-21)_ [audit-2026-12](../audit-2026-12.md): Phase 6's `client.ts`/`state.ts` item, Phase 7's first
+- [x] _(2026-12-21)_ [audit-2026-12](audit-2026-12.md): Phase 6's `client.ts`/`state.ts` item, Phase 7's first
       three items and Phase 8's client item ticked, each linking this plan
 - [x] _(2026-12-21)_ Open the PR, review it into `docs/reviews/`, resolve the review
       _(#169, [review](../../reviews/done/client-split-2026-12-21.md))_

@@ -3,7 +3,7 @@
 **Date**: 2026-12-16
 **Status**: Resolved
 **Scope**: `git diff main...agent/audit-2026-12` (`00ce9472..929dde27`)
-**Plan**: `docs/plans/audit-2026-12.md`
+**Plan**: `docs/plans/done/audit-2026-12.md`
 **Spec**: `docs/specs/core.md`, `docs/specs/client.md`, `docs/specs/http-v1.md`, `docs/specs/mirror.md`, `docs/specs/shell.md`, `docs/specs/shell/capture.md`
 
 ---

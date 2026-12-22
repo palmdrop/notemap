@@ -3,7 +3,7 @@
 **Date**: 2026-12-16
 **Status**: Resolved
 **Scope**: `git diff main...agent/audit-2026-12`: `packages/client/src/outbox/outbox.ts`, `packages/adapters/store-sqlite/src/{migrations,pool-store,rows}.ts` and their tests, ADR 21, `docs/specs/{client,core,mirror}.md`
-**Plan**: `docs/plans/audit-2026-12.md`
+**Plan**: `docs/plans/done/audit-2026-12.md`
 **Spec**: `docs/specs/client.md`, `docs/specs/core.md`, `docs/specs/mirror.md`
 
 ---

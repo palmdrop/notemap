@@ -126,7 +126,7 @@ The auth database keeps its two migrations. They are not a history worth squashi
 ## More information
 
 Plan: [schema-baseline](../plans/done/schema-baseline.md). This came out of the 2026-12-12 audit,
-[audit-2026-12](../plans/audit-2026-12.md) Phase 9.
+[audit-2026-12](../plans/done/audit-2026-12.md) Phase 9.
 
 Revisit Drizzle, or any schema toolkit, if the schema starts to change often again. One migration
 a month, kept up, would be the signal.

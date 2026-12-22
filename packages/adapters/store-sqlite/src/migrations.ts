@@ -404,6 +404,14 @@ export const MIGRATIONS: readonly string[] = [
   DROP INDEX items_queue;
   CREATE INDEX items_queue ON items (created_at, id) WHERE processed = 0;
   `,
+  // 39: what the tags in use read of each tag and each tagged item, so ranking
+  // them reads no row of either table.
+  `
+  CREATE INDEX items_tag_use ON items (id, processed, revision_of);
+
+  DROP INDEX item_tags_name;
+  CREATE INDEX item_tags_name ON item_tags (name, item_id, added_at);
+  `,
 ];
 
 export const LAST_MODIFIED_AT = "last_modified_at";
