@@ -3,7 +3,7 @@
 **Date**: 2026-12-22
 **Status**: Resolved
 **Scope**: `git diff main...agent/shell-staging-findings`, all in `apps/ui/src` and the shell specs
-**Plan**: `docs/plans/shell-staging-findings.md`
+**Plan**: `docs/plans/done/shell-staging-findings.md`
 **Spec**: `docs/specs/shell.md`, `docs/specs/shell/row.md`, `docs/specs/shell/actions.md`, `docs/specs/shell/routing.md`, `docs/specs/shell/log.md`, `docs/specs/shell/settings.md`
 
 ---
