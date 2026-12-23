@@ -65,7 +65,7 @@ function send(
   ).then(replacing);
 }
 
-export function tagged(
+function tagged(
   state: ClientState,
   operation: { readonly item: string; readonly tag: string },
   at: string,
@@ -87,7 +87,7 @@ export function tagged(
   );
 }
 
-export function untagging(
+function untagging(
   state: ClientState,
   operation: { readonly item: string; readonly tag: string },
 ): Applied {
@@ -109,8 +109,12 @@ export const tag: Handler<"tag"> = {
   targets: (operation) => [operation.item],
   opposedBy: "untag",
   conflicts: sameTag,
+  classification: ({ item, tag }) => [{ item, tag }],
+  revises: () => [],
+  assets: () => [],
 
   apply: tagged,
+  redraw: tagged,
 
   send: ({ api }, operation) =>
     send(api, "tag", operation.item, operation.tag, operation.arguments),
@@ -120,8 +124,12 @@ export const untag: Handler<"untag"> = {
   targets: (operation) => [operation.item],
   opposedBy: "tag",
   conflicts: sameTag,
+  classification: ({ item, tag }) => [{ item, tag }],
+  revises: () => [],
+  assets: () => [],
 
   apply: untagging,
+  redraw: untagging,
 
   send: ({ api }, operation) =>
     send(api, "untag", operation.item, operation.tag),

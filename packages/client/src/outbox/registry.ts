@@ -1,4 +1,4 @@
-import type { ItemId } from "#api/types";
+import type { AssetId, ItemId } from "#api/types";
 import type { Applied } from "#state/applied";
 import type { ClientState } from "#state/cache";
 import type { Handler, Landed, Sending } from "./handler";
@@ -54,17 +54,44 @@ export function opposes(one: Operation, other: Operation): boolean {
   return handler.conflicts?.(one, other) ?? true;
 }
 
-/** Drawn again over an answer about `items`, with an undo that takes that answer as its base. */
+/** Whether landing it may change which tags are in use. */
+export function classifies(operation: Operation): boolean {
+  return handlerFor(operation).classification(operation).length > 0;
+}
+
+/** Whether it adds or takes off `tag` on `item`. */
+export function reclassifies(
+  operation: Operation,
+  item: ItemId,
+  tag: string,
+): boolean {
+  return handlerFor(operation)
+    .classification(operation)
+    .some((each) => each.item === item && each.tag === tag);
+}
+
+export function namedBy(operation: Operation): readonly AssetId[] {
+  return handlerFor(operation).assets(operation);
+}
+
+export function revises(operation: Operation): readonly ItemId[] {
+  return handlerFor(operation).revises(operation);
+}
+
+/**
+ * Drawn again over an answer about `items`, with an undo that takes that answer
+ * as its base, or nothing for a kind that is not drawn again.
+ */
 export function redrawOperation(
   state: ClientState,
   operation: Operation,
   at: string,
   items: readonly ItemId[],
   drawn?: Applied,
-): Applied {
+): Applied | undefined {
   const redraw = handlerFor(operation).redraw;
-  return redraw === undefined
-    ? applyOperation(state, operation, at)
+  return redraw === false
+    ? undefined
     : redraw(state, operation, at, items, drawn);
 }
 

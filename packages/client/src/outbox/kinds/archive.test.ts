@@ -4,11 +4,16 @@ import type { Item } from "#api/types";
 import { cached, emptyState, forget, type ClientState } from "#state/cache";
 import { withIds } from "#state/pages";
 import { anItem } from "#testing/pool";
-import { archiving } from "./archive";
-import { unarchiving } from "./unarchive";
+import { archive as archiveKind } from "./archive";
+import { unarchive } from "./unarchive";
 
 const AT = "2026-08-17T12:00:00.000Z";
 const LATER = "2026-08-17T13:00:00.000Z";
+
+const archiving = archiveKind.apply;
+
+const unarchiving = (state: ClientState, change: { readonly item: string }) =>
+  unarchive.apply(state, { kind: "unarchive", ...change }, AT);
 
 function queued(item: Item): ClientState {
   const empty = emptyState();

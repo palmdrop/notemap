@@ -8,8 +8,7 @@ import { waiting } from "./undrained";
 /**
  * The pool's answer about `items`, with every operation about them still to
  * send drawn over it again, in the order they were made, and what each now
- * draws: its undo takes the answer as its base. A capture is passed over: one
- * still to send has no answer about its own item to be drawn over.
+ * draws: its undo takes the answer as its base.
  */
 export function redrawn(
   state: ClientState,
@@ -22,7 +21,6 @@ export function redrawn(
   let current = state;
   const now = new Map<OperationId, Applied>();
   for (const entry of waiting(state.outbox)) {
-    if (entry.operation.kind === "capture") continue;
     if (!targetsOf(entry.operation).some((target) => items.includes(target)))
       continue;
     const applied = redrawOperation(
@@ -32,6 +30,7 @@ export function redrawn(
       items,
       drawn(entry.id),
     );
+    if (applied === undefined) continue;
     current = applied.state;
     now.set(entry.id, applied);
   }

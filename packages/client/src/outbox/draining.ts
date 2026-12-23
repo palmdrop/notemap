@@ -1,6 +1,7 @@
 import type { ClientState } from "#state/cache";
 import type { Writable } from "../observable/observable";
-import { classifies, type Operation, type OperationId } from "./operations";
+import type { Operation, OperationId } from "./operations";
+import { classifies } from "./registry";
 import type { Outbox } from "./outbox";
 
 export type DrainingDeps = {

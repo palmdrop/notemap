@@ -5,7 +5,7 @@ import { cached, type ClientState } from "#state/cache";
 import { placed } from "#state/pages";
 import { replacing, type Handler } from "../handler";
 
-export function unarchiving(
+function unarchiving(
   state: ClientState,
   operation: { readonly item: ItemId },
 ): Applied {
@@ -41,8 +41,12 @@ export function unarchiving(
 export const unarchive: Handler<"unarchive"> = {
   targets: (operation) => [operation.item],
   opposedBy: "archive",
+  classification: () => [],
+  revises: () => [],
+  assets: () => [],
 
   apply: unarchiving,
+  redraw: unarchiving,
 
   async send({ api }, operation) {
     return replacing(

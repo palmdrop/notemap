@@ -5,9 +5,9 @@ import { withBatch, withoutBatch } from "#state/batches";
 import { settle, type ClientState } from "#state/cache";
 import type { Handler } from "../handler";
 import type { Operation } from "../operations";
-import { archiving } from "./archive";
-import { tagged, untagging } from "./tags";
-import { unarchiving } from "./unarchive";
+import { archive } from "./archive";
+import { tag, untag } from "./tags";
+import { unarchive } from "./unarchive";
 
 type Batched = Extract<Operation, { kind: "batch" }>;
 
@@ -18,12 +18,14 @@ function each(
   const { action } = operation;
   switch (action.kind) {
     case "tag":
-      return (current, item) => tagged(current, { item, tag: action.tag }, at);
+      return (current, item) =>
+        tag.apply(current, { kind: "tag", item, tag: action.tag }, at);
     case "untag":
-      return (current, item) => untagging(current, { item, tag: action.tag });
+      return (current, item) =>
+        untag.apply(current, { kind: "untag", item, tag: action.tag }, at);
     case "archive":
       return (current, item) =>
-        archiving(
+        archive.apply(
           current,
           {
             kind: "archive",
@@ -33,7 +35,8 @@ function each(
           at,
         );
     case "unarchive":
-      return (current, item) => unarchiving(current, { item });
+      return (current, item) =>
+        unarchive.apply(current, { kind: "unarchive", item }, at);
   }
 }
 
@@ -79,6 +82,12 @@ function drawnOn(
  */
 export const batch: Handler<"batch"> = {
   targets: (operation) => operation.items,
+  classification: ({ action, items }) =>
+    action.kind === "tag" || action.kind === "untag"
+      ? items.map((item) => ({ item, tag: action.tag }))
+      : [],
+  revises: () => [],
+  assets: () => [],
 
   apply(state, operation, at) {
     return drawnOn(

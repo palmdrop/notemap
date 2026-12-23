@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { cached, emptyState } from "#state/cache";
 import { anItem } from "#testing/pool";
-import { unarchiving } from "./unarchive";
+import { unarchive } from "./unarchive";
 
 describe("an unarchive", () => {
   it("puts the item back on a queue read to its end, and undone takes it off again", () => {
@@ -14,7 +14,11 @@ describe("an unarchive", () => {
       ]),
       queue: { ...empty.queue, exhausted: true, answered: true },
     };
-    const applied = unarchiving(state, { item: "one" });
+    const applied = unarchive.apply(
+      state,
+      { kind: "unarchive", item: "one" },
+      "2026-08-17T12:00:00.000Z",
+    );
 
     expect(applied.state.queue.ids).toEqual(["one"]);
     expect(applied.undo(applied.state).queue.ids).toEqual([]);

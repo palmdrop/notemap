@@ -1,6 +1,6 @@
 import type { Api } from "#api/http";
 import type { Action, ItemId } from "#api/types";
-import { editing, undrained } from "#outbox/undrained";
+import { revising, undrained } from "#outbox/undrained";
 import type { ClientState } from "#state/cache";
 import { caughtUp, heard } from "#state/catching-up";
 import type { Writable } from "../observable/observable";
@@ -48,7 +48,7 @@ export function applying({
       current,
       since,
       undrained(current.outbox),
-      editing(current.outbox),
+      revising(current.outbox),
     );
     void rereadAll(read).catch(() => undefined);
     return arrived;

@@ -5,9 +5,17 @@ import { cached, emptyState, forget, type ClientState } from "#state/cache";
 import { filterOf } from "#state/filters";
 import { emptyPage } from "#state/pages";
 import { anItem } from "#testing/pool";
-import { tagged, untagging } from "./tags";
+import { tag, untag } from "./tags";
 
 const AT = "2026-08-17T12:00:00.000Z";
+
+type Change = { readonly item: string; readonly tag: string };
+
+const tagged = (state: ClientState, change: Change, at: string) =>
+  tag.apply(state, { kind: "tag", ...change }, at);
+
+const untagging = (state: ClientState, change: Change) =>
+  untag.apply(state, { kind: "untag", ...change }, AT);
 
 const aTag = (name: string): Tag => ({
   name,

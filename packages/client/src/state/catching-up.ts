@@ -1,5 +1,7 @@
 import type { Action, Agent, ItemId, Tag } from "#api/types";
 
+import { reclassifies } from "#outbox/registry";
+import { waiting } from "#outbox/undrained";
 import { cached, type ClientState } from "./cache";
 import { leaving, placed } from "./pages";
 
@@ -22,13 +24,10 @@ function tagAgent(by: Agent): Tag["by"] | undefined {
   return by.kind === "notemap" ? undefined : by;
 }
 
-/** Whether this client has a tag or an untag of this item and tag still to send. */
+/** Whether this client has a change to this tag of this item still to send. */
 function reclassifying(state: ClientState, id: string, tag: string): boolean {
-  return state.outbox.some(
-    ({ operation }) =>
-      (operation.kind === "tag" || operation.kind === "untag") &&
-      operation.item === id &&
-      operation.tag === tag,
+  return waiting(state.outbox).some(({ operation }) =>
+    reclassifies(operation, id, tag),
   );
 }
 
@@ -161,7 +160,7 @@ export function heard(
   state: ClientState,
   actions: readonly Action[],
   unsent: ReadonlySet<ItemId>,
-  editing: ReadonlySet<ItemId>,
+  revising: ReadonlySet<ItemId>,
 ): Heard {
   const read = new Set<ItemId>();
   const arrived = new Set<ItemId>();
@@ -181,7 +180,7 @@ export function heard(
     }
 
     if (action.kind === "captured" || action.kind === "revised") {
-      if (action.kind === "revised" && editing.has(subject)) continue;
+      if (action.kind === "revised" && revising.has(subject)) continue;
       const id = action.kind === "revised" ? revisionIn(action) : subject;
       if (id === undefined || state.items.has(id) || unsent.has(id)) continue;
       read.add(id);

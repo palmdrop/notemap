@@ -25,6 +25,12 @@ export function replacing(item: Item): Settlement {
   return (state) => settle(state, [item]);
 }
 
+/** A tag an operation adds or takes off, and the item it draws that on. */
+export type Reclassification = {
+  readonly item: ItemId;
+  readonly tag: string;
+};
+
 /** Everything one operation knows about itself. */
 export type Handler<K extends OperationKind> = {
   /** Which items it is about, and therefore what it drains in order with. */
@@ -36,19 +42,26 @@ export type Handler<K extends OperationKind> = {
    * same item — two tags of one item oppose only if they name one tag.
    */
   readonly conflicts?: (one: Of<K>, other: Operation) => boolean;
+  readonly classification: (operation: Of<K>) => readonly Reclassification[];
+  /** The items it may make a revision of. */
+  readonly revises: (operation: Of<K>) => readonly ItemId[];
+  /** The assets its payload names, whose bytes go up before it. */
+  readonly assets: (operation: Of<K>) => readonly AssetId[];
   readonly apply: (state: ClientState, operation: Of<K>, at: string) => Applied;
   /**
-   * Drawn again over an answer about `items` alone, for a kind whose `apply`
-   * reaches further. `drawn` is what was drawn before, whose undo for the rest
-   * still stands. Absent, the kind is drawn again whole by `apply`.
+   * Drawn again over an answer about `items` alone. `drawn` is what was drawn
+   * before, whose undo for the rest still stands. A kind whose `apply` reaches
+   * no further than `items` gives `apply`; `false` is not drawn again.
    */
-  readonly redraw?: (
-    state: ClientState,
-    operation: Of<K>,
-    at: string,
-    items: readonly ItemId[],
-    drawn?: Applied,
-  ) => Applied;
+  readonly redraw:
+    | ((
+        state: ClientState,
+        operation: Of<K>,
+        at: string,
+        items: readonly ItemId[],
+        drawn?: Applied,
+      ) => Applied)
+    | false;
   readonly send: (
     sending: Sending,
     operation: Of<K>,

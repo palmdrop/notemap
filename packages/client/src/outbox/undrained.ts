@@ -1,6 +1,6 @@
 import type { ItemId } from "#api/types";
 import type { PendingOperation } from "./operations";
-import { targetsOf } from "./registry";
+import { revises, targetsOf } from "./registry";
 
 export function waiting(
   outbox: readonly PendingOperation[],
@@ -14,14 +14,12 @@ export function undrained(
   return new Set(waiting(outbox).flatMap((held) => targetsOf(held.operation)));
 }
 
-/** The items an edit is still to be sent for, whose revision is that edit landing. */
-export function editing(
+/** The items an operation still to send may revise, whose revision is that landing. */
+export function revising(
   outbox: readonly PendingOperation[],
 ): ReadonlySet<ItemId> {
   return new Set(
-    waiting(outbox).flatMap(({ operation }) =>
-      operation.kind === "edit" ? [operation.item] : [],
-    ),
+    waiting(outbox).flatMap(({ operation }) => revises(operation)),
   );
 }
 
