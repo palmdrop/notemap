@@ -628,7 +628,9 @@ _Avoid_: refresh, sync, re-fetch, reconcile
 
 **Outbox**:
 A client's ordered set of pending mutations, held locally and drained to the pool. Carries
-captures and classification, never deliveries.
+captures and classification, never deliveries. An operation leaves it in one of two ways: it
+**lands** when the pool takes it, or it is **dropped**, unsent, when it is recalled, dismissed or
+cancelled out by an opposing one. A **refused** one stays in it until it is dismissed.
 _Avoid_: sync queue, pending queue, queue
 
 **Pending**:

@@ -12,7 +12,7 @@ describe("the action log", () => {
     const running = await daemon();
     const client = running.client;
 
-    const captured = await client.capture({
+    const { item: captured } = await client.capture({
       channel: WEB,
       text: "the one thing that happened",
     });
@@ -44,7 +44,7 @@ describe("the action log", () => {
     const running = await daemon();
     const client = running.client;
 
-    const captured = await client.capture({
+    const { item: captured } = await client.capture({
       channel: WEB,
       text: "about this one",
     });

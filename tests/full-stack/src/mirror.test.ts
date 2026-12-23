@@ -30,7 +30,7 @@ describe("the mirror, on the daemon's own timer", () => {
     const running = await daemon();
     const client = running.client;
 
-    const captured = await client.capture({
+    const { item: captured } = await client.capture({
       channel: WEB,
       text: "the mirror is the backup, the database is the index",
     });

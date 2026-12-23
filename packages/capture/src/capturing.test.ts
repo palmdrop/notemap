@@ -256,7 +256,8 @@ describe("a capture", () => {
     const detached: string[] = [];
     const client = {
       attach: () => Promise.resolve("asset-1"),
-      capture: () => Promise.resolve({ id: "item-1" }),
+      capture: () =>
+        Promise.resolve({ item: { id: "item-1" }, operation: "op-1" }),
       detach: (asset: string) => {
         detached.push(asset);
         return Promise.resolve();

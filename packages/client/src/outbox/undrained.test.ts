@@ -18,7 +18,10 @@ describe("what has not drained", () => {
     const { client, transport } = clientOver(() => json(201, {}));
     transport.unreachable(true);
 
-    const optimistic = await client.capture({ channel: "web", text: "later" });
+    const { item: optimistic } = await client.capture({
+      channel: "web",
+      text: "later",
+    });
     await client.drain();
 
     expect([...read(client.undrained)]).toEqual([optimistic.id]);
@@ -57,7 +60,10 @@ describe("what has not drained", () => {
     transport.unreachable(true);
 
     await client.archive("one");
-    const optimistic = await client.capture({ channel: "web", text: "both" });
+    const { item: optimistic } = await client.capture({
+      channel: "web",
+      text: "both",
+    });
     await client.drain();
 
     expect([...read(client.undrained)].sort()).toEqual(

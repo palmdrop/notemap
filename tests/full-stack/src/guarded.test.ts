@@ -49,7 +49,7 @@ describe("the whole path with the door shut", () => {
     await client.login(NAME, PASSWORD);
 
     const vault = await vaults(running, client);
-    const captured = await client.capture({
+    const { item: captured } = await client.capture({
       channel: WEB,
       text: "through the door and out the other side",
     });
@@ -85,7 +85,7 @@ describe("a client carrying an access token", () => {
     const client = headless(running.url, token);
 
     const vault = await vaults(running, client);
-    const captured = await client.capture({
+    const { item: captured } = await client.capture({
       channel: WEB,
       text: "sent by something with no browser in it",
     });

@@ -288,8 +288,9 @@ export function createClient(config: ClientConfig): Client {
       const id = uuidv7();
       const envelope = envelopeFor(input, id, now(), utcOffsetNow());
 
-      await mutate({ kind: "capture", envelope });
-      return optimisticItem(envelope);
+      const operation = await mutate({ kind: "capture", envelope });
+      if (operation === undefined) throw new Error("the capture was not held");
+      return { item: optimisticItem(envelope), operation };
     },
 
     archive: (item, reason) =>

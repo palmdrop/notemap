@@ -533,15 +533,25 @@ id, so the log groups what every attempt wrote.
   answered per record with the item it gave back, which the client takes as it is. Like `cancel`, it reaches the pool directly and is not queued. A batch still
   in the outbox has fired nothing, so it has nothing to call off until it drains.
 
-**One operation can be waited for**. `tag` answers the id of the operation it queued, or nothing
-where it cancelled out against, or lost to, an untag still to send, and `drained(operation)` answers
-once that operation has left the outbox — landed, cancelled out by an opposing one, recalled or
-dismissed — or been refused, whatever else on its item is still to send, and at once for an id the
-outbox does not hold. It never answers while the operation stays in the outbox: one parked while the
-pool is out of reach waits for the drain that sends it, and one still there when the client closes
-is never answered, so a caller that cannot wait that long does not await it. A shell that wants to
-know when its own gesture reached the pool waits on this, rather than on the item leaving
-`undrained`, which a later operation on the same item would hold back.
+**One operation can be waited for, and says how it ended**. `capture` answers the item beside the
+id of the operation it queued. `tag` answers that id, or nothing where it cancelled out against, or
+lost to, an untag still to send. `drained(operation)` answers how that operation left the outbox,
+whatever else on its item is still to send:
+
+- `landed`: the pool took it. An operation another process over the same store took out of it
+  answers this too, since the store does not say how that process ended it.
+- `refused`, with what the pool said: it stays in the outbox, refused, until it is dismissed.
+- `dropped`: it left unsent, because it was recalled, dismissed, or cancelled out by an opposing
+  operation.
+
+The outbox records each exit as it takes it, so the answer is never guessed from an operation
+being gone. It is kept for as long as the client runs, so asking after the operation has left still
+answers how it left. An id the client never held is rejected. `drained` never answers while the
+operation stays in the outbox: one parked while the pool is out of reach waits for the drain that
+sends it, and one still there when the client closes is never answered. A caller with a deadline
+races it, and reads a deadline that passes as still waiting. A shell that wants to know how its own
+gesture ended waits on this, rather than on the item leaving `undrained`, which a later operation
+on the same item would hold back, or on scanning the outbox.
 
 **What is undrained is answered both ways**. A shell draws two marks from the outbox and they answer
 different questions, so the client answers both: how many operations have not drained, for the one

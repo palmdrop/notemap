@@ -138,7 +138,10 @@ describe("the queue", () => {
     });
 
     await client.loadQueue();
-    const fresh = await client.capture({ channel: "web", text: "new" });
+    const { item: fresh } = await client.capture({
+      channel: "web",
+      text: "new",
+    });
 
     expect(read(client.queue).items.map((item) => item.id)).toEqual(["old"]);
 
@@ -164,7 +167,10 @@ describe("the queue", () => {
     );
 
     await client.loadQueue();
-    const fresh = await client.capture({ channel: "web", text: "new" });
+    const { item: fresh } = await client.capture({
+      channel: "web",
+      text: "new",
+    });
 
     expect(read(client.queue).items.map((item) => item.id)).toEqual([
       "old",

@@ -28,6 +28,7 @@ export { MAX_BATCH } from "#state/batches";
 export { PAGE } from "./surfaces/reads";
 
 export type {
+  Drained,
   Operation,
   OperationId,
   OperationKind,

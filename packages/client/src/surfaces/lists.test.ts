@@ -143,7 +143,7 @@ describe("a surface drawn from the cache", () => {
     transport.unreachable(true);
     await until(() => ids(read(client.queue)).length > 0);
 
-    const fresh = await client.capture({
+    const { item: fresh } = await client.capture({
       channel: "web",
       text: "with the pool down",
     });

@@ -19,7 +19,10 @@ afterEach(async () => {
 });
 
 type Answers = {
-  readonly capture?: () => Promise<{ readonly id: string }>;
+  readonly capture?: () => Promise<{
+    readonly item: { readonly id: string };
+    readonly operation: string;
+  }>;
   /** How many operations are still waiting when the form asks. */
   readonly waiting?: number;
   readonly drain?: () => Promise<void>;
@@ -43,7 +46,10 @@ function watching(answers: Answers = {}): Watched {
     attach: () => Promise.resolve("asset-1"),
     capture: (input: unknown) => {
       captures.push(input);
-      return (answers.capture ?? (() => Promise.resolve({ id: "item-1" })))();
+      return (
+        answers.capture ??
+        (() => Promise.resolve({ item: { id: "item-1" }, operation: "op-1" }))
+      )();
     },
     detach: () => Promise.resolve(),
     drain: answers.drain ?? (() => Promise.resolve()),

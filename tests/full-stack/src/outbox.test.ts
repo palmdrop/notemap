@@ -19,7 +19,7 @@ describe("an outbox that filled up while the daemon was gone", () => {
     const client = running.client;
     await running.stop();
 
-    const captured = await client.capture({
+    const { item: captured } = await client.capture({
       channel: WEB,
       text: "written to nobody",
     });
@@ -56,7 +56,7 @@ describe("an outbox the tab was closed on", () => {
     const asset = await before.attach(
       new File([BYTES], "whiteboard.png", { type: "image/png" }),
     );
-    const captured = await before.capture({
+    const { item: captured } = await before.capture({
       channel: WEB,
       text: "before anyone rubbed it out",
       assets: [asset],

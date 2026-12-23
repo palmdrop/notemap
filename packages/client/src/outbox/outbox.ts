@@ -7,6 +7,7 @@ import type { ClientState } from "#state/cache";
 import type { Landed } from "./handler";
 import {
   attemptable,
+  type Left,
   type Operation,
   type OperationId,
   type PendingOperation,
@@ -35,6 +36,10 @@ export type Outbox = {
   ): Promise<void>;
   /** Which of these hydration read back, rather than this session enqueueing. */
   restored(ids: readonly OperationId[]): void;
+  /** How it left, where it has left since this client held it. */
+  left(id: OperationId): Left | undefined;
+  /** Whether this client has held it at any time. */
+  held(id: OperationId): boolean;
   /** The items an operation this process has sent is about, its answer not yet drawn. */
   sendingHere(): ReadonlySet<ItemId>;
   /**
@@ -100,6 +105,9 @@ function unleased(entry: PendingOperation): PendingOperation {
   return rest;
 }
 
+const LANDED: Left = { kind: "landed" };
+const DROPPED: Left = { kind: "dropped" };
+
 export function createOutbox(deps: OutboxDeps): Outbox {
   /**
    * Reversals live here rather than in the store because a closure cannot be
@@ -129,6 +137,11 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     { readonly operation: Operation; readonly until?: string }
   >();
   const removing = new Map<OperationId, Promise<boolean>>();
+  /**
+   * Written before the update that takes an entry out, so whatever reads that
+   * update already finds how it left.
+   */
+  const exits = new Map<OperationId, Left>();
 
   function hold(entry: PendingOperation): void {
     seen.add(entry.id);
@@ -169,7 +182,8 @@ export function createOutbox(deps: OutboxDeps): Outbox {
    * Out of the outbox with nothing here to release: another process landed it,
    * or the store never held it.
    */
-  function forget(id: OperationId): void {
+  function forget(id: OperationId, exit: Left): void {
+    exits.set(id, exit);
     drawings.delete(id);
     restored.delete(id);
     deps.state.update((state) => ({
@@ -211,6 +225,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
 
         drawings.delete(entry.id);
         restored.delete(entry.id);
+        exits.set(entry.id, LANDED);
         elsewhere.push(entry);
         return [];
       });
@@ -243,6 +258,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
   /** Its bytes are let go first, so the update that drops it stops drawing them. */
   async function drop(
     id: OperationId,
+    exit: Left,
     then: (state: ClientState) => ClientState = (state) => state,
   ): Promise<void> {
     const held = deps.state.get().outbox.find((entry) => entry.id === id);
@@ -253,6 +269,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     await deps.store.removeOperation(id);
     if (held !== undefined) await deps.released(held.operation, id);
 
+    exits.set(id, exit);
     leave(id, then);
   }
 
@@ -301,13 +318,14 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     };
 
     try {
-      await drop(entry.id, settled);
+      await drop(entry.id, LANDED, settled);
     } catch (error) {
       deps.report(error);
       unremoved.set(entry.id, {
         operation: entry.operation,
         ...(until === undefined ? {} : { until }),
       });
+      exits.set(entry.id, LANDED);
       leave(entry.id, settled);
     }
 
@@ -405,7 +423,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     // Neither reached the pool, and applying this one reversed the other, so
     // the pool is already right and there is nothing left to send.
     if (opposed.length > 0) {
-      for (const held of opposed) await drop(held.id);
+      for (const held of opposed) await drop(held.id, DROPPED);
       return undefined;
     }
 
@@ -424,7 +442,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
       const drawn = drawings.get(entry.id);
       if (drawn !== undefined) {
         deps.state.update(drawn.undo);
-        forget(entry.id);
+        forget(entry.id, DROPPED);
       }
       throw error;
     }
@@ -444,7 +462,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
         (held) => held.id === entry.id,
       );
       if (theirs === undefined) {
-        forget(entry.id);
+        forget(entry.id, LANDED);
         await readBackOf([entry]);
       } else {
         const drewIt = !restored.has(entry.id);
@@ -628,7 +646,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
       if (handedOver.has(entry.id)) recalled.add(entry.id);
       const undo = drawings.get(entry.id)?.undo;
       if (undo !== undefined) deps.state.update(undo);
-      await drop(entry.id);
+      await drop(entry.id, DROPPED);
       if (undo === undefined) await deps.reread(item).catch(() => undefined);
     }
 
@@ -638,7 +656,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
   return {
     enqueue,
     drain,
-    dismiss: drop,
+    dismiss: (id) => drop(id, DROPPED),
     recall,
     sendingHere: () =>
       new Set(
@@ -664,5 +682,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
         restored.add(id);
       }
     },
+    left: (id) => exits.get(id),
+    held: (id) => seen.has(id),
   };
 }

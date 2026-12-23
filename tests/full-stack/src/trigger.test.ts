@@ -20,7 +20,7 @@ describe("a trigger tag's delivery", () => {
       arguments: { directory: "inbox", filename: "a-thought.md" },
       triggerTag: "route/inbox",
     });
-    const captured = await client.capture({
+    const { item: captured } = await client.capture({
       channel: WEB,
       text: "a thought",
     });

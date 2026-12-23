@@ -185,7 +185,10 @@ describe("reading a surface", () => {
     );
 
     await client.loadQueue("newest-first");
-    const fresh = await client.capture({ channel: "web", text: "new" });
+    const { item: fresh } = await client.capture({
+      channel: "web",
+      text: "new",
+    });
 
     expect(read(client.queue).items.map((item) => item.id)).toEqual([
       fresh.id,

@@ -59,7 +59,7 @@ test("a capture's route is looked for once the capture has reached the pool, its
   });
   await client.templates.load();
 
-  const item = await client.capture({
+  const { item } = await client.capture({
     channel: "web",
     text: "a link",
     tags: ["route/research"],
@@ -102,7 +102,7 @@ test("a capture that takes long to send still has its route said", async () => {
   });
   await client.templates.load();
 
-  const item = await client.capture({
+  const { item } = await client.capture({
     channel: "web",
     text: "a photo",
     tags: ["route/research"],
