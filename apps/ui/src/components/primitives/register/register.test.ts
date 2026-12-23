@@ -4,9 +4,16 @@ import { afterEach, expect, test, vi } from "vitest";
 import { SHOWN_AFTER } from "$components/primitives/marks/Asking.svelte";
 import { NO_MORE_OFFLINE } from "$lib/status/said";
 
-import Day from "./Day.svelte";
+import Heading from "./Heading.svelte";
 import More from "./More.svelte";
 import Fixture from "./Register.fixture.svelte";
+
+const SUNDAY = {
+  span: "day",
+  key: "day:2026-09-13",
+  word: "sunday",
+  date: "2026-09-13",
+} as const;
 
 /** The row draws the selection, as a band behind both cells; the cells say only that they are in it. */
 test("a selected row's cells say so, and draw no box of their own", () => {
@@ -263,10 +270,32 @@ function laidAt(top: number) {
   } as DOMRect);
 }
 
+test("a day's heading says its word, its date and its count", () => {
+  const { container } = render(Heading, { heading: SUNDAY, count: 2 });
+
+  expect(container.textContent?.replace(/\s+/g, " ").trim()).toBe(
+    "sunday 2026-09-13 2",
+  );
+  expect(screen.getByLabelText("2 on this day")).toBeDefined();
+});
+
+test("a month's or a year's heading says its word and its count, and no date", () => {
+  const { container } = render(Heading, {
+    heading: { span: "month", key: "month:2025-11", word: "november 2025" },
+    count: 3,
+  });
+
+  expect(container.textContent?.replace(/\s+/g, " ").trim()).toBe(
+    "november 2025 3",
+  );
+  expect(container.querySelector("time")).toBeNull();
+  expect(screen.getByLabelText("3 in this month")).toBeDefined();
+});
+
 test("a day's heading spans the screen once it reaches the top, and not before", async () => {
   laidAt(300);
-  const { container } = render(Day, { at: "2026-09-13T07:02:00.000Z" });
-  const heading = () => container.querySelector("[data-day]")!;
+  const { container } = render(Heading, { heading: SUNDAY });
+  const heading = () => container.querySelector("[data-heading]")!;
 
   await vi.waitFor(() => {
     expect(heading().hasAttribute("data-stuck")).toBe(false);
@@ -288,8 +317,8 @@ test("a day's heading spans the screen once it reaches the top, and not before",
 
 test("a day's heading holds where its sticky top puts it, under the header", async () => {
   laidAt(300);
-  const { container } = render(Day, { at: "2026-09-13T07:02:00.000Z" });
-  const heading = () => container.querySelector<HTMLElement>("[data-day]")!;
+  const { container } = render(Heading, { heading: SUNDAY });
+  const heading = () => container.querySelector<HTMLElement>("[data-heading]")!;
   heading().style.top = "55px";
   await fireEvent(window, new Event("resize"));
 

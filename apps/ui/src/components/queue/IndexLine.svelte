@@ -29,7 +29,7 @@
     selected,
     marked,
     cursor,
-    byDay,
+    dated,
     marking,
     shelves,
     offline,
@@ -44,7 +44,8 @@
     selected: boolean;
     marked: boolean;
     cursor: boolean;
-    byDay: boolean;
+    /** Under a heading wider than a day, so the line says its own. */
+    dated: boolean;
     marking: boolean;
     /** Whether a swipe right stands the line open on Manual and Discard. */
     shelves: boolean;
@@ -149,7 +150,7 @@
     >
       <Stamp
         at={item.createdAt}
-        dated={!byDay}
+        date={dated ? "short" : "none"}
         onopen={(event) => onselect(pickedBy(event))}
         {marked}
         {marking}

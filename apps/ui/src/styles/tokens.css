@@ -68,7 +68,10 @@
   --text-read: 1.125rem;
   --text-read--line-height: 1.45;
   --text-time: 0.875rem;
-  --text-time--line-height: 1.35;
+  /* The body's line, so a time beside a line of words sits on its baseline. */
+  --text-time--line-height: calc(
+    var(--text-body) * var(--text-body--line-height)
+  );
   --text-small: 0.8125rem;
   --text-small--line-height: 1.3;
   /* A figure read at a glance: the day of the month, today's captures. */
@@ -88,7 +91,7 @@
 
   --spacing-gutter: 0.75rem;
   /* The time column, which holds a row's round check while selecting. */
-  --spacing-time: 3.25rem;
+  --spacing-time: 3.75rem;
   /* Where a row's words start: the time and a gutter either side of it. */
   --spacing-words: calc(var(--spacing-time) + 2 * var(--spacing-gutter));
   /* A header, or a bar docked at a page's foot. */
@@ -115,11 +118,9 @@
   --spacing-read: 40rem;
   --spacing-prose: 38rem;
 
-  /* What the header and a day's band hold over the top of a list, which a
+  /* What the header and a band hold over the top of a list, which a
      row brought into view stops clear of. */
   --spacing-held: calc(var(--spacing-stuck) + 2.25rem);
-  /* The air a row's time takes after a gap in the day. */
-  --spacing-gap-time: 1.75rem;
   /* The foot of a column, the status line and the menu's reach alike, so the
      two line up across the rule between them. */
   --spacing-foot: 2.75rem;

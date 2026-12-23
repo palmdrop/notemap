@@ -66,7 +66,7 @@ export function watch(
 
 const dating = new SvelteSet<HTMLElement>();
 
-/** The day headings held in the band at the top. */
+/** The headings held in the band at the top. */
 export const band = {
   /**
    * The heading the band shows: the last of those held there. One that went

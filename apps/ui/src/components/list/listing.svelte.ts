@@ -20,7 +20,8 @@ import type { Command } from "$lib/command/command";
 import { commandsFor, whileEditing } from "$lib/command/item";
 import { listCommands, markCommands } from "$lib/command/list";
 import { publish } from "$lib/command/stack.svelte";
-import { byDay, dayAtFor } from "$lib/time/days";
+import { headedAtFor, headed as headedBy } from "$lib/time/headed";
+import { today } from "$lib/time/today.svelte";
 import { filtering } from "$lib/list/filtering.svelte";
 import { besideTaken, heldIn } from "$lib/list/held";
 import { leave } from "$lib/frame/leaving.svelte";
@@ -194,8 +195,8 @@ export function listing(of: {
   const panel = $state<{ at?: { show(): Promise<void> } }>({});
 
   const current = $derived(rows.find((row) => row.id === selected));
-  const dayAt = $derived(dayAtFor(list.by));
-  const headed = $derived(byDay(rows, dayAt));
+  const headedAt = $derived(headedAtFor(list.by));
+  const headed = $derived(headedBy(rows, today.now, headedAt, (row) => row.id));
   const refused = $derived(refusalIn(list));
 
   /**
@@ -373,8 +374,8 @@ export function listing(of: {
     get headed() {
       return headed;
     },
-    get dayAt() {
-      return dayAt;
+    get headedAt() {
+      return headedAt;
     },
     get selected(): string | undefined {
       return selected;

@@ -7,7 +7,9 @@
   import { client } from "$lib/client/client";
   import { commandOf, publish } from "$lib/command/stack.svelte";
   import { leave } from "$lib/frame/leaving.svelte";
-  import { timeOf, weekdayOf } from "$lib/time/stamp";
+  import { headingOf } from "$lib/time/heading";
+  import { shortDayOf, timeOf } from "$lib/time/stamp";
+  import { today } from "$lib/time/today.svelte";
   import { trail } from "$lib/frame/trail.svelte";
 
   import { itemHref } from "./href";
@@ -132,10 +134,19 @@
     />
   </button>
   {#if item !== undefined}
+    {@const heading = headingOf(item.createdAt, today.now)}
+    {@const year = new Date(item.createdAt).getFullYear()}
     <h1 class="flex min-w-0 items-baseline gap-2 truncate">
-      <span class="font-display text-weekday lowercase"
-        >{weekdayOf(item.createdAt)}</span
-      >
+      {#if heading.span === "day"}
+        <span class="font-display text-weekday lowercase">{heading.word}</span>
+      {:else}
+        <span class="tabular-nums"
+          >{shortDayOf(item.createdAt)}{year ===
+          new Date(today.now).getFullYear()
+            ? ""
+            : ` ${String(year)}`}</span
+        >
+      {/if}
       <span class="tabular-nums">{timeOf(item.createdAt)}</span>
     </h1>
   {/if}

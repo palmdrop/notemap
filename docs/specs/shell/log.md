@@ -12,11 +12,12 @@ Part of [the web shell](../shell.md), which holds what every surface shares.
 ### The log
 
 `/log` is the pool's action log read as a list, a surface of this shell like any other, so there is
-no leaving the app and coming back, and no second copy of anything to hold in step. It is read by
-day, as the queue and the feed are: **a band per day**, the weekday in the display face, the date
-and the count of the day's rows, held at the top while its rows scroll; the time alone in a narrow
-column; every row ruled under. The band says the day changed, so no gap opens under it. Its status
-line is at its foot, only while something is true. A wide window draws the log as a phone does.
+no leaving the app and coming back, and no second copy of anything to hold in step. It is read
+under the bands the queue and the feed are ([Rows by day](row.md#rows-by-day)): **a band per day for
+the last week, per month for the 12 months, and per year before them**, held at the top while its
+rows scroll; the time in a narrow column, with the row's day over it under a month's or a year's
+band; every row ruled under. Its status line is at its foot, only while something is true. A wide
+window draws the log as a phone does.
 
 **A log row** holds the kind in small capitals with its one fact at the right; under it the item's
 words, plain; and for a routing kind, the record's line — the destination and the end of its place,
@@ -93,7 +94,7 @@ alone. Where nothing the batch wrote says what it did, the row counts its entrie
 routed, 1 delivery failed`. Where the batch could not be read whole, the row counts what the walk
 holds and says `not all of it read`, and it is read again when the pool comes back or the row is
 opened. A press opens the row in place, and its entries are drawn inside it, under the count and
-set in from it. Each is one line: the time, dated only where its day is not the batch's, the kind,
+set in from it. Each is one line: the time, dated only where its day is not the batch's, as `Sep 04`, the kind,
 the item it was about, and the fact the kind carries. A routing record's line is not drawn there;
 the item is where to read it. The row is whole wherever its entries fell: drawing it reads every
 entry of the batch from the pool, and an entry further down the walk is not drawn again. A view
@@ -133,7 +134,7 @@ it is read again from the top — **on the same rule, and so newest-first only t
 nothing went stale, the walk growing towards the news rather than away from it, and ten walked
 pages are not the shell's to throw away for a burst at the far end.
 
-**No count of what is shown.** The day bands count their rows, and the foot says nothing of how many
+**No count of what is shown.** The bands count their rows, and the foot says nothing of how many
 are drawn. A log with nothing in it says `Nothing has happened yet.`, `quiet` in the time column. A
 refusal is drawn under the head, in alarm, since it is what the read has to report; a pool that
 never answered is not one: the status line already says **Offline** once, for the whole shell, and

@@ -10,11 +10,13 @@ import { commandOf } from "$lib/command/stack.svelte";
 import { log } from "$lib/log/log.svelte";
 import { NOTHING_LOGGED } from "$lib/status/said";
 import Log from "./Log.svelte";
+import BatchRow from "./BatchRow.svelte";
 import LogRow from "./LogRow.svelte";
 
 // Module-scoped, as the rail is: the log a test walked is not the next one's.
 afterEach(() => {
   log.forget();
+  vi.useRealTimers();
 });
 
 type Row = Record<string, unknown>;
@@ -706,12 +708,23 @@ test("draws a manual mark as manual, and its cancellation as manual mark undone"
   expect(screen.queryByText("undone")).toBeNull();
 });
 
-test("heads each day with how many it holds, and opens no gap under the band", async () => {
+/** On the reader's calendar, as the bands are. */
+const local = (month: number, day: number, hour: number, minute = 0) =>
+  new Date(2026, month - 1, day, hour, minute).toISOString();
+
+const bandsIn = (container: HTMLElement) =>
+  [...container.querySelectorAll("[data-heading]")].map((heading) =>
+    heading.textContent?.replace(/\s+/g, " ").trim(),
+  );
+
+test("heads each day with how many it holds", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 8, 3, 12));
   pool(
     held([
-      anAction("one", { at: "2026-09-02T11:14:00.000Z" }),
-      anAction("two", { at: "2026-09-02T09:00:00.000Z" }),
-      anAction("three", { at: "2026-09-01T09:00:00.000Z" }),
+      anAction("one", { at: local(9, 2, 11, 14) }),
+      anAction("two", { at: local(9, 2, 9) }),
+      anAction("three", { at: local(9, 1, 9) }),
     ]),
   );
   const { container } = render(Log);
@@ -723,9 +736,48 @@ test("heads each day with how many it holds, and opens no gap under the band", a
       (count) => count.textContent?.trim(),
     ),
   ).toEqual(["2", "1"]);
-  const rails = [...container.querySelectorAll(".col-start-1")];
-  expect(rails.some((rail) => rail.className.includes("gap-time"))).toBe(false);
 });
+
+test("past a week, heads a month once, and each row under it says its day", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 9, 20, 12));
+  pool(
+    held([
+      anAction("one", { at: local(9, 2, 11, 14) }),
+      anAction("two", { at: local(9, 1, 9) }),
+    ]),
+  );
+  const { container } = render(Log);
+  reading();
+  await screen.findAllByText("captured");
+
+  expect(bandsIn(container)).toEqual(["september 2"]);
+  expect(screen.getByText("Sep 02")).toBeDefined();
+  expect(screen.getByText("Sep 01")).toBeDefined();
+});
+
+test("at midnight, moves a day a week old under its month, with no reload", async () => {
+  vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+  vi.setSystemTime(new Date(2026, 8, 8, 23, 59, 30));
+  pool(
+    held([
+      anAction("one", { at: local(9, 2, 11, 14) }),
+      anAction("two", { at: local(9, 1, 9) }),
+    ]),
+  );
+  const { container } = render(Log);
+  reading();
+  await screen.findAllByText("captured");
+  expect(bandsIn(container)).toEqual(["wednesday 2026-09-02 1", "september 1"]);
+
+  vi.advanceTimersByTime(60_000);
+
+  await vi.waitFor(() => {
+    expect(bandsIn(container)).toEqual(["september 2"]);
+  });
+  expect(screen.getByText("Sep 02")).toBeDefined();
+});
+
 /**
  * Emptied at the turn and filled at the answer, a quick answer was a frame
  * with nothing in it: the log flickered.
@@ -788,4 +840,24 @@ test("marks a row the watcher brought as heard, and a row a read brought not", a
 
   expect(brought.closest("[data-heard]")).not.toBeNull();
   expect(read.closest("[data-heard]")).toBeNull();
+});
+
+test("an opened batch's entry from another day says its day as the batch's row does", async () => {
+  pool(held([]));
+  const at = new Date(2026, 8, 3, 23, 58).toISOString();
+  const later = new Date(2026, 8, 4, 0, 2).toISOString();
+  render(BatchRow, {
+    id: "b1",
+    at,
+    dated: true,
+    entries: arriving(
+      anAction("one", { at, batch: "b1" }),
+      anAction("two", { at: later, batch: "b1" }),
+    ),
+  });
+
+  await fireEvent.click(screen.getByRole("button", { expanded: false }));
+
+  expect(screen.getByText("Sep 04")).toBeDefined();
+  expect(screen.queryByText("2026-09-04", { selector: "time" })).toBeNull();
 });

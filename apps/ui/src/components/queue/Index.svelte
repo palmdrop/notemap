@@ -3,11 +3,12 @@
 
   import type { Item } from "@notemap/client";
 
-  import Day from "$components/primitives/register/Day.svelte";
+  import Heading from "$components/primitives/register/Heading.svelte";
   import Register from "$components/primitives/register/Register.svelte";
   import { isImage } from "$lib/capture/attachments";
   import { client } from "$lib/client/client";
-  import { byDay as headed, plain } from "$lib/time/days";
+  import { headed } from "$lib/time/headed";
+  import { today } from "$lib/time/today.svelte";
   import { lineOf } from "$lib/item/excerpt";
   import type { Picked } from "$lib/batch/marking.svelte";
   import { bringIntoView, following, slide } from "$lib/motion/motion";
@@ -17,17 +18,13 @@
 
   /**
    * One line per item, for scanning rather than reading: the stamp, the first
-   * words, the tags. Where more than half a day passed between two items the
-   * list opens a gap — one fixed size, not proportional — so time passing is
-   * read from the space. Read by day, a heading says that a day passed
-   * instead, and a line keeps only its time. The selected line opens into
-   * the whole row, drawn by the surface.
+   * words, the tags, under the same headings the rows are read by. The
+   * selected line opens into the whole row, drawn by the surface.
    */
   let {
     items,
     selected,
-    byDay = true,
-    dayAt,
+    headedAt = (item) => item.createdAt,
     leads = false,
     motion,
     open,
@@ -42,15 +39,14 @@
   }: {
     items: readonly Item[];
     selected: string | undefined;
-    byDay?: boolean;
     /** The instant a line is headed by, where it is not its capture time. */
-    dayAt?: (item: Item) => string;
+    headedAt?: (item: Item) => string;
     /** Straight under the list head, whose line the first heading then shares. */
     leads?: boolean;
     /** Whether the list's latest change is one a read brought; absent, nothing moves. */
     motion?: { readonly still: boolean };
-    /** The selected item as a whole row. */
-    open: Snippet<[Item, boolean]>;
+    /** The selected item as a whole row: whether it opens its heading, and whether it says its own day. */
+    open: Snippet<[Item, boolean, boolean]>;
     /** Whether a line is marked for a batch. */
     marked?: (id: string) => boolean;
     /** Lines are being marked. */
@@ -66,8 +62,6 @@
     onprocess: (id: string) => void;
   } = $props();
 
-  const HALF_A_DAY = 12 * 60 * 60 * 1000;
-
   /** Null once a line has opened into its row, which brings itself into view. */
   let stamps = $state<Record<string, HTMLElement | null | undefined>>({});
 
@@ -78,22 +72,16 @@
   }
 
   const lines = $derived(
-    (byDay ? headed(items, dayAt) : plain(items)).map((one, at, all) => {
-      if (one.kind === "day") return one;
+    headed(items, today.now, headedAt, (item) => item.id).map((one) => {
+      if (one.kind === "heading") return one;
       const item = one.row;
-      const before = all[at - 1];
       return {
         kind: "line" as const,
         key: one.key,
         item,
         opens: one.opens,
+        dated: one.dated,
         said: lineOf(client.says(item)) ?? whatItIs(item),
-        gap:
-          !byDay &&
-          before?.kind === "row" &&
-          Math.abs(
-            Date.parse(item.createdAt) - Date.parse(before.row.createdAt),
-          ) > HALF_A_DAY,
         tags: (item.tags ?? []).map((tag) => ({
           name: tag.name,
           fires: triggeredBy(tag.name) !== undefined,
@@ -112,9 +100,9 @@
   }
 </script>
 
-{#snippet heading(line: Extract<Line, { kind: "day" }>)}
-  <Day
-    at={line.at}
+{#snippet heading(line: Extract<Line, { kind: "heading" }>)}
+  <Heading
+    heading={line.heading}
     count={line.count}
     leads={leads && line.key === lines[0]?.key}
     {motion}
@@ -126,21 +114,16 @@
        shrinks between the two rather than one sliding out as the other slides
        in. -->
   <div
-    data-gap={line.gap ? "" : undefined}
     class="col-span-full grid grid-cols-subgrid"
     transition:slide={{ fade: true, still: motion?.still ?? true }}
     {@attach following}
   >
-    <div
-      class="col-span-full grid grid-cols-subgrid self-start {line.gap
-        ? 'pt-[var(--spacing-gap-time)]'
-        : ''}"
-    >
+    <div class="col-span-full grid grid-cols-subgrid self-start">
       {#if selected === line.item.id}
         <!-- The register draws itself to the page's edges, as this list
              already does: the margin gives back what both would take. -->
         <div class="col-span-full mx-3.5 wide:mx-8">
-          <Register>{@render open(line.item, line.opens)}</Register>
+          <Register>{@render open(line.item, line.opens, line.dated)}</Register>
         </div>
       {:else}
         {@render said(line)}
@@ -157,7 +140,7 @@
     selected={selected === line.item.id}
     marked={marked?.(line.item.id) ?? false}
     cursor={cursor === line.item.id}
-    {byDay}
+    dated={line.dated}
     {marking}
     {shelves}
     {offline}
@@ -175,6 +158,6 @@
     <!-- Not an `{#if}`: that would be the block the transitions belong to,
          and they would play only when it turned, never as a line comes or
          goes. A render is transparent to them. -->
-    {@render (line.kind === "day" ? heading : entry)(line as never)}
+    {@render (line.kind === "heading" ? heading : entry)(line as never)}
   {/each}
 </div>

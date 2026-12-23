@@ -16,7 +16,7 @@ test("writes an instant as a date over a time, and keeps it machine-readable", (
 
 test("under a heading that says the day, draws the time alone and still names the whole instant", () => {
   const at = new Date(2026, 8, 13, 7, 2).toISOString();
-  render(Stamp, { at, dated: false, onopen: () => {} });
+  render(Stamp, { at, date: "none", onopen: () => {} });
 
   expect(screen.getByText("2026-09-13").className).toContain("sr-only");
   expect(screen.getByText("07:02")).toHaveProperty("dateTime", at);
@@ -27,17 +27,17 @@ test("under a heading that says the day, draws the time alone and still names th
 
 test("draws the time plain on a row and on the index alike", () => {
   const at = new Date(2026, 8, 13, 7, 2).toISOString();
-  render(Stamp, { at, dated: false });
+  render(Stamp, { at, date: "none" });
   expect(screen.getByText("07:02").hasAttribute("data-marking")).toBe(false);
   cleanup();
 
-  render(Stamp, { at, dated: false, inline: true });
+  render(Stamp, { at, date: "none", inline: true });
   expect(screen.getByText("07:02").hasAttribute("data-marking")).toBe(false);
 });
 
 test("says the whole instant with the time alone drawn, where it is not a button", () => {
   const at = new Date(2026, 8, 13, 7, 2).toISOString();
-  const { container } = render(Stamp, { at, dated: false });
+  const { container } = render(Stamp, { at, date: "none" });
 
   expect(screen.getByText("2026-09-13").className).toContain("sr-only");
   expect(container.textContent?.replace(/\s+/g, " ").trim()).toBe(
@@ -62,6 +62,50 @@ test("lays the day over the time below the breakpoint", () => {
   expect(between?.getAttribute("aria-hidden")).toBe("true");
   expect(between?.textContent).toBe("");
   expect(time?.textContent).toBe("11:14");
+});
+
+test("under a month's heading, draws the day in letters, in the display face, over the time", () => {
+  const at = new Date(2026, 8, 3, 7, 2).toISOString();
+  render(Stamp, { at, date: "short", onopen: () => {} });
+
+  const day = screen.getByText("Sep 03");
+  expect(day).toHaveProperty("dateTime", at);
+  expect(day.className).not.toContain("font-semibold");
+  expect(day.className).toContain("font-display");
+  // The display face's own figures descend, and a date beside a time is read as figures.
+  expect(day.className).toContain("lining-nums");
+  expect(day.className).toContain("uppercase");
+  expect(screen.getByText("07:02").className).not.toContain("font-display");
+  expect(day.parentElement?.className).toContain("flex-col");
+  // Read aloud as the whole instant, as the time alone is.
+  expect(
+    screen.getByRole("button", { name: "2026-09-03 07:02" }),
+  ).toBeDefined();
+});
+
+test("a marked row's day turns bold with its time", () => {
+  const at = new Date(2026, 8, 3, 7, 2).toISOString();
+  render(Stamp, { at, date: "short", marking: true, marked: true });
+
+  expect(screen.getByText("Sep 03").parentElement?.dataset["marking"]).toBe(
+    "marked",
+  );
+});
+
+test("a stamp that opens its row is not underlined under the pointer", () => {
+  const at = new Date(2026, 8, 3, 7, 2).toISOString();
+  render(Stamp, { at, date: "none", onopen: () => {} });
+
+  expect(screen.getByRole("button").className).not.toContain("underline");
+});
+
+test("on the index, the lettered day and the time share a line", () => {
+  const at = new Date(2026, 8, 3, 7, 2).toISOString();
+  render(Stamp, { at, date: "short", inline: true });
+
+  const day = screen.getByText("Sep 03");
+  expect(day.className).not.toContain("font-semibold");
+  expect(day.parentElement?.className).not.toContain("flex-col");
 });
 
 test("says what became of an item, in one word", () => {

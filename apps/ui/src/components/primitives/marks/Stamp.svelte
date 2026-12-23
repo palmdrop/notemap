@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { dayOf, timeOf } from "$lib/time/stamp";
+  import { dayOf, shortDayOf, timeOf } from "$lib/time/stamp";
 
   /** `inline` keeps date and time on one line at every width: the index's. */
   let {
     at,
     opened,
     inline = false,
-    dated = true,
+    date = "whole",
     onopen,
     marked = false,
     marking = false,
@@ -14,8 +14,11 @@
     at: string;
     opened?: boolean;
     inline?: boolean;
-    /** Absent under a heading that already says the day: the time alone is drawn. */
-    dated?: boolean;
+    /**
+     * How much of the day is drawn: `none` under a heading that already says
+     * it, `short` under one that says only the month or the year.
+     */
+    date?: "whole" | "short" | "none";
     onopen?: (event: MouseEvent) => void;
     /** Marked for a batch: the row is tinted, and the stamp says so to a reader. */
     marked?: boolean;
@@ -31,7 +34,28 @@
 </script>
 
 {#snippet written()}
-  {#if dated}
+  {#if date === "short"}
+    <span
+      data-marking={state}
+      class="flex tabular-nums {inline ? '' : 'flex-col'} {weight}"
+    >
+      <time
+        datetime={at}
+        aria-hidden="true"
+        data-word={shortDayOf(at)}
+        class="steady-weight font-display whitespace-nowrap uppercase lining-nums"
+        >{shortDayOf(at)}</time
+      >
+      <span class="sr-only">{dayOf(at)}</span>
+      <span
+        aria-hidden="true"
+        class="w-[1ch] shrink-0 font-normal {inline ? '' : 'hidden'}"
+      ></span>
+      <span data-word={timeOf(at)} class="steady-weight whitespace-nowrap"
+        >{timeOf(at)}</span
+      >
+    </span>
+  {:else if date === "whole"}
     <span
       data-marking={state}
       class="flex tabular-nums {inline ? '' : 'max-wide:flex-col'} {weight}"
@@ -80,7 +104,7 @@
     onclick={onopen}
     aria-expanded={opened === true}
     data-stamp
-    class="relative block text-left before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] hover:underline focus-visible:outline-none"
+    class="relative block text-left before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] focus-visible:outline-none"
   >
     {@render drawn()}
   </button>

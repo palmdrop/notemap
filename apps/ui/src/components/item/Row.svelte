@@ -69,6 +69,7 @@
     terms = [],
     pendingSince,
     opens = false,
+    dated = false,
     motion,
     firings = [],
     onselect,
@@ -95,6 +96,8 @@
     pendingSince?: number;
     /** The first row under a heading, laying its top edge on the heading's rule. */
     opens?: boolean;
+    /** Under a heading wider than a day, so the row says its own. */
+    dated?: boolean;
     /** Whether the list's latest change is one a read brought; absent, nothing moves. */
     motion?: { readonly still: boolean };
     /** Its routes in their windows, oldest first, said on the row as on the line, each with Cancel. */
@@ -465,7 +468,7 @@
     <Rail {selected} {marked} {cursor} onpick={pick} onreach={doubleTap}>
       <Stamp
         at={item.createdAt}
-        dated={false}
+        date={dated ? "short" : "none"}
         opened={selected}
         {marked}
         {marking}

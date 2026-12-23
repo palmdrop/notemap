@@ -312,7 +312,7 @@ test("draws each record as a row of a box above the words, each the way into it"
 
   const box = await screen.findByRole("list", { name: "Routing records" });
   expect(container.querySelector("[data-foot]")).toBeNull();
-  expect(container.querySelector("[data-day]")).toBeNull();
+  expect(container.querySelector("[data-heading]")).toBeNull();
 
   const ways = [...box.querySelectorAll("a")].map((way) =>
     way.getAttribute("href"),

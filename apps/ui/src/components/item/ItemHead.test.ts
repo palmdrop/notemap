@@ -53,6 +53,7 @@ afterEach(() => {
   went.guard = undefined;
   address.state = {};
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 const QUEUED = ["one", "two", "three"].map((id, at) =>
@@ -213,3 +214,50 @@ for (const [way, take, then] of [
     expect(went.with).toEqual([then.with]);
   });
 }
+
+/** Captured on the reader's own calendar, as the header reads it. */
+const CAPTURED = anItem("two", {
+  createdAt: new Date(2026, 10, 2, 10, 0).toISOString(),
+});
+
+function capturedOnTheSecond() {
+  pool((request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/queue") return json(200, { values: [CAPTURED] });
+    if (route === "GET /v1/items/two") return json(200, CAPTURED);
+    return json(200, { values: [] });
+  });
+}
+
+const header = (container: HTMLElement) =>
+  container.querySelector("h1")?.textContent?.replace(/\s+/g, " ").trim();
+
+test.each([
+  [new Date(2026, 10, 5, 12), "monday 10:00"],
+  [new Date(2026, 11, 23, 12), "Nov 02 10:00"],
+  [new Date(2027, 0, 9, 12), "Nov 02 2026 10:00"],
+  [new Date(2027, 11, 23, 12), "Nov 02 2026 10:00"],
+])("says the item's day as a band would: %s", async (now, said) => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(now);
+  capturedOnTheSecond();
+  await client.loadQueue();
+  const { container } = render(ItemHead, { id: "two" });
+
+  expect(header(container)).toBe(said);
+});
+
+test("at midnight, a day a week old turns into its date, with no reload", async () => {
+  vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+  vi.setSystemTime(new Date(2026, 10, 8, 23, 59, 30));
+  capturedOnTheSecond();
+  await client.loadQueue();
+  const { container } = render(ItemHead, { id: "two" });
+  expect(header(container)).toBe("monday 10:00");
+
+  vi.advanceTimersByTime(60_000);
+
+  await vi.waitFor(() => {
+    expect(header(container)).toBe("Nov 02 10:00");
+  });
+});

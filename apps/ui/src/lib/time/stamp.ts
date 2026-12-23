@@ -28,6 +28,27 @@ export function weekdayOf(at: string): string {
   return WEEKDAYS[new Date(at).getDay()] ?? "";
 }
 
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+/** Under a band that says the month or the year: the rest of the date, narrow enough for the time's column. */
+export function shortDayOf(at: string): string {
+  const when = new Date(at);
+  return `${MONTHS[when.getMonth()] ?? ""} ${pad(when.getDate())}`;
+}
+
 /** Inside a line of prose, where the year is already implied by the row. */
 export function briefly(at: string): string {
   const when = new Date(at);
