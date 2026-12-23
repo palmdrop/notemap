@@ -5,7 +5,8 @@ import type { ClientStore } from "#ports/store";
 import type { Transport } from "#ports/transport";
 import { withBlob, type ClientState } from "#state/cache";
 import type { Writable } from "../observable/observable";
-import { namedBy, releasedBy } from "./assets";
+import { namedBy } from "#outbox/registry";
+import { releasedBy } from "./released";
 import type { Limits } from "./limits";
 
 export type AttachingDeps = {

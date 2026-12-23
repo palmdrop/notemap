@@ -113,11 +113,12 @@ function archiving(
 export const archive: Handler<"archive"> = {
   targets: (operation) => [operation.item],
   opposedBy: "unarchive",
-  classifies: () => false,
-  reclassifies: () => false,
+  classification: () => [],
   revises: () => [],
+  assets: () => [],
 
   apply: archiving,
+  redraw: archiving,
 
   async send({ api }, operation) {
     return replacing(

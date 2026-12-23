@@ -41,11 +41,12 @@ function unarchiving(
 export const unarchive: Handler<"unarchive"> = {
   targets: (operation) => [operation.item],
   opposedBy: "archive",
-  classifies: () => false,
-  reclassifies: () => false,
+  classification: () => [],
   revises: () => [],
+  assets: () => [],
 
   apply: unarchiving,
+  redraw: unarchiving,
 
   async send({ api }, operation) {
     return replacing(

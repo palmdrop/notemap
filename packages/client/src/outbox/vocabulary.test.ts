@@ -52,40 +52,40 @@ const EDIT_TAGGED: Operation = {
 };
 
 describe("what an operation does to the tags", () => {
-  it.each<[string, Operation, boolean]>([
-    ["a tag", { kind: "tag", item: "one", tag: "a" }, true],
-    ["an untag", { kind: "untag", item: "one", tag: "a" }, true],
-    ["a capture with tags", CAPTURE_TAGGED, true],
+  it.each<[string, boolean, Operation]>([
+    ["a tag", true, { kind: "tag", item: "one", tag: "a" }],
+    ["an untag", true, { kind: "untag", item: "one", tag: "a" }],
+    ["a capture with tags", true, CAPTURE_TAGGED],
     [
       "a capture without",
-      { ...CAPTURE_TAGGED, envelope: { ...CAPTURE_TAGGED.envelope, tags: [] } },
       false,
+      { ...CAPTURE_TAGGED, envelope: { ...CAPTURE_TAGGED.envelope, tags: [] } },
     ],
-    ["an edit with tags", EDIT_TAGGED, true],
-    ["an edit without", { ...EDIT_TAGGED, tags: [] }, false],
+    ["an edit with tags", true, EDIT_TAGGED],
+    ["an edit without", false, { ...EDIT_TAGGED, tags: [] }],
     [
       "a batch untag",
+      true,
       {
         kind: "batch",
         batch: "b",
         items: ["one"],
         action: { kind: "untag", tag: "a" },
       },
-      true,
     ],
     [
       "a batch archive",
+      false,
       {
         kind: "batch",
         batch: "b",
         items: ["one"],
         action: { kind: "archive" },
       },
-      false,
     ],
-    ["an archive", { kind: "archive", item: "one" }, false],
-    ["an unarchive", { kind: "unarchive", item: "one" }, false],
-  ])("%s may change the tags in use: %s", (_, operation, expected) => {
+    ["an archive", false, { kind: "archive", item: "one" }],
+    ["an unarchive", false, { kind: "unarchive", item: "one" }],
+  ])("%s may change the tags in use: %s", (_, expected, operation) => {
     expect(classifies(operation)).toBe(expected);
   });
 

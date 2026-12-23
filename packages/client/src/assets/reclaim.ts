@@ -1,7 +1,7 @@
 import type { AssetId } from "#api/types";
 import type { PendingOperation } from "#outbox/operations";
 import type { ClientStore } from "#ports/store";
-import { namedBy } from "./assets";
+import { namedBy } from "#outbox/registry";
 
 /**
  * How long a blob nothing names is left alone. The bytes are written before the

@@ -252,6 +252,67 @@ describe("tags from the log", () => {
     expect(after.items.get("one")?.tags).toEqual([]);
     expect(after.filtered.queue?.ids).toEqual(["three"]);
   });
+
+  it("does not take off a tag an edit still to send drew on the item", () => {
+    const state: ClientState = {
+      ...holding(ONE, TWO, THREE),
+      outbox: [
+        {
+          id: "op-1",
+          operation: {
+            kind: "edit",
+            item: "one",
+            envelope: {
+              source: "web",
+              sourceItemId: "revision",
+              payload: ONE.payload,
+            },
+            tags: ["kind/quote"],
+          },
+          at: "2026-08-17T11:30:00.000Z",
+          state: "pending",
+        },
+      ],
+    };
+
+    const after = caughtUp(
+      state,
+      [action("untagged", "one", "kind/quote")],
+      new Set(),
+    );
+
+    expect(after.items.get("one")?.tags?.map((tag) => tag.name)).toEqual([
+      "kind/quote",
+    ]);
+    expect(after.filtered.queue?.ids).toEqual(["one", "three"]);
+  });
+
+  it("applies a tag over a change of its own the pool refused, which was taken back", () => {
+    const untagged = { ...ONE, tags: [] };
+    const state: ClientState = {
+      ...holding(untagged, TWO, THREE),
+      outbox: [
+        {
+          id: "op-1",
+          operation: { kind: "untag", item: "one", tag: "kind/quote" },
+          at: "2026-08-17T11:30:00.000Z",
+          state: "refused",
+          failure: "refused",
+        },
+      ],
+    };
+
+    const after = caughtUp(
+      state,
+      [action("tagged", "one", "kind/quote")],
+      new Set(),
+    );
+
+    expect(after.items.get("one")?.tags?.map((tag) => tag.name)).toEqual([
+      "kind/quote",
+    ]);
+    expect(after.filtered.queue?.ids).toEqual(["one", "three"]);
+  });
 });
 
 describe("a pool changed or signed out of", () => {

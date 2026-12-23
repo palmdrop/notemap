@@ -1,26 +1,10 @@
 import { answered } from "#api/http";
-import type { AssetId } from "#api/types";
+import type { AssetId, Payload } from "#api/types";
 import { Unreachable, Unreadable } from "../errors";
 import type { Sending } from "#outbox/handler";
-import type { Operation, PendingOperation } from "#outbox/operations";
 
-export function namedBy(operation: Operation): readonly AssetId[] {
-  return "envelope" in operation
-    ? operation.envelope.payload.assets.map((reference) => reference.asset)
-    : [];
-}
-
-/**
- * What leaves with an operation: the assets it names that nothing still queued
- * names too. A capture and the edit of it hold the same bytes, and whichever
- * lands first would otherwise strand the other.
- */
-export function releasedBy(
-  operation: Operation,
-  queued: readonly PendingOperation[],
-): readonly AssetId[] {
-  const claimed = new Set(queued.flatMap((held) => namedBy(held.operation)));
-  return namedBy(operation).filter((asset) => !claimed.has(asset));
+export function namedIn(payload: Payload): readonly AssetId[] {
+  return payload.assets.map((reference) => reference.asset);
 }
 
 /**
@@ -30,9 +14,9 @@ export function releasedBy(
  */
 export async function uploaded(
   sending: Sending,
-  operation: Operation,
+  assets: readonly AssetId[],
 ): Promise<void> {
-  for (const asset of namedBy(operation)) {
+  for (const asset of assets) {
     const file = await held(sending, asset);
     if (file === undefined) continue;
 

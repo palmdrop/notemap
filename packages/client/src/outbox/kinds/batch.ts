@@ -82,12 +82,12 @@ function drawnOn(
  */
 export const batch: Handler<"batch"> = {
   targets: (operation) => operation.items,
-  classifies: ({ action }) => action.kind === "tag" || action.kind === "untag",
-  reclassifies: ({ action, items }, item, tag) =>
-    (action.kind === "tag" || action.kind === "untag") &&
-    action.tag === tag &&
-    items.includes(item),
+  classification: ({ action, items }) =>
+    action.kind === "tag" || action.kind === "untag"
+      ? items.map((item) => ({ item, tag: action.tag }))
+      : [],
   revises: () => [],
+  assets: () => [],
 
   apply(state, operation, at) {
     return drawnOn(

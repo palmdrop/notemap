@@ -12,7 +12,7 @@ import { Unreadable } from "../errors";
 import type { Writable } from "../observable/observable";
 import type { PendingOperation } from "#outbox/operations";
 import type { ClientStore } from "#ports/store";
-import { namedBy } from "#assets/assets";
+import { namedBy } from "#outbox/registry";
 import { emptyState, type ClientState, type HeldBlob } from "./cache";
 
 /**
