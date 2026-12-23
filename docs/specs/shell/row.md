@@ -58,7 +58,9 @@ Taking a tag on and off is [Tagging](tagging.md#tagging)'s.
 ([An item has an address](#an-item-has-an-address)), on a phone and when wide alike; when wide, the
 row's time selects it in place too, for the keys. A row under the pointer when wide
 offers Route beside its words, at the end of a readable measure rather than at the window's edge,
-with what else [Actions](actions.md#actions) lists. **The row last opened** is drawn in the hover
+with what else [Actions](actions.md#actions) lists. After a key it offers none of it, and draws no
+hover grey, until the pointer is pressed or moves: a still pointer the list moved a row under is
+not where the keys are. **The row last opened** is drawn in the hover
 grey when its list is come back to, so the reader finds their place; it is not selected, and
 selecting or marking a row lets the mark go, the selection being the place from then on. Holding a
 row selects it for a batch ([Marking rows for a batch](actions.md#marking-rows-for-a-batch)), and a
@@ -148,7 +150,8 @@ for a manual mark, with Undo), so the decision can be looked at and taken back f
 made on. **A route in its window keeps its row** too, by hand or by trigger tag, until the window
 closes. `esc`, `j`/`k` or selecting another row lets a held row go, and **letting go is when it
 slides out**: the selection is already on the next row while it does, and no key can land on a row
-on its way out. So `D` `D` `D` does not walk the list — `D` `j` `D` `j` does — which is the price
+on its way out. A row leaving the list is drawn untinted while it goes, so the selected row is the
+only one tinted as selected. So `D` `D` `D` does not walk the list — `D` `j` `D` `j` does — which is the price
 of being able to read what one just did. **A batch holds nothing**: the rows it acts on leave or
 move at once, the selected one with them, and the selection goes to the row that now stands where
 it stood. **A selected row whose own copy is gone**, one the client no longer holds at

@@ -42,7 +42,12 @@ Where each is drawn:
   hover beside **Route**, which carries its word. The column beside the words is held wide enough
   for all of them on every row, so a hover moves nothing. **A feed row under the pointer offers
   Copy** alone, in a column one box wide held on every row, words or none. Neither is offered while
-  the row is being edited or rows are being marked.
+  the row is being edited or rows are being marked. **A hover is offered only while the pointer is
+  what is being used.** From a key until the pointer is pressed or moves, a row under it is drawn as
+  one with no pointer over it: no hover tint, no icons, no circle, no `+ tag`. Moving is the pointer
+  reaching other coordinates on the screen; a row the layout carries under a still pointer, as the
+  list closes over a routed row, is not moving. Once it moves, the row it rests on offers its hover
+  again without being left and entered.
 - **On a phone**, a swipe left on a queue or feed row opens the quick route, and a swipe right on a
   queue row stands it open on Manual and Discard ([The quick route](routing.md#the-quick-route)).
 - **On the selected row of the queue or the feed**, every command is reached by its key
@@ -183,8 +188,9 @@ a double tap opens nothing.
 
 **The row says what is marked.** While the mode is on every row shows a round check in its time
 column, ticked when marked. A row's tints: under the pointer the lightest, selected for the keys
-the box grey, marked the strongest, with its tick and nothing more. The cursor is an outline round
-the whole row, drawn only while the keys are what is being used. A marked row's stamp is bold, and
+the box grey, marked the strongest, with its tick and nothing more; the pointer's tint only while
+the pointer is what is being used. The cursor is an outline round the whole row, drawn only while
+the keys are: from a key until the pointer is pressed or moves. A marked row's stamp is bold, and
 every other row's is not, even where the day's heading makes every time bold out of the mode. **An
 index line** is tinted and outlined the same way, with no check, and is marked by a hold, by a
 click with `mod` or `shift` held and by the keys.

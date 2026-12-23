@@ -622,6 +622,28 @@ test("when wide a hovered row offers Copy, and nothing else beside its words", a
   });
 });
 
+test("when wide a key takes Copy from a row under a still pointer, until the pointer moves", async () => {
+  clipboard();
+  pool(held(anItem("one"), anItem("two"), anItem("three")));
+  render(Feed);
+  const row = (await screen.findByText("three")).closest(
+    "[data-row]",
+  ) as HTMLElement;
+  const offered = () =>
+    within(row).queryByRole("button", { name: "Copy" }) !== null;
+
+  await fireEvent.pointerOver(row, { screenX: 10, screenY: 10 });
+  await fireEvent.pointerEnter(row, { screenX: 10, screenY: 10 });
+  expect(offered()).toBe(true);
+
+  await fireEvent.keyDown(window, { key: "j" });
+  await fireEvent.pointerMove(row, { screenX: 10, screenY: 10 });
+  expect(offered()).toBe(false);
+
+  await fireEvent.pointerMove(row, { screenX: 12, screenY: 10 });
+  expect(offered()).toBe(true);
+});
+
 test("when wide a feed row with no words to copy still holds the column Copy stands in", async () => {
   clipboard();
   const wordless = anItem("bare", {

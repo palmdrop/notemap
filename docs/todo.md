@@ -7,8 +7,6 @@
 
 - [ ] more vim keybindings - full vim editor in capture input (desktop, configurable) and vim shortcuts like "gg" and "G" in other parts of the app.
 
-- [ ] there is a bug where items is sometimes unfocused in queue, but still highlighted, making the expected keyboard shortcut not act on what you think it would. Happens ofter after routing, or when opening a capture and then going back to the queue with escape.
-
 - [ ] **Nothing bounds a surface being drawn.** A page is exempt from the cache's 500-item cap and
   nothing trims it, so a long scroll holds every row it read. Wants a windowed page that re-reads
   what it dropped ([client.md](specs/client.md#what-the-cache-keeps),
@@ -151,6 +149,8 @@
 - [ ] are.na relay: maybe do not push edits as revisions? often, ingestion is a one-time occurrence
 
 - [ ] obsidian extension for notemap? see notes in obsidian, route straight to vault easily?
+
+- [ ] linux keybind to append copied line to notemap current draft
 
 ## Pool, store and correctness
 
