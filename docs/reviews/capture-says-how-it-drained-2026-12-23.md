@@ -1,7 +1,7 @@
 # Review: A shell learns how its own capture ended (PR #178)
 
 **Date**: 2026-12-23
-**Status**: Open
+**Status**: Resolved
 **Scope**: `git diff main...agent/capture-says-how-it-drained`: `packages/client/src/outbox/**`,
 `packages/client/src/types.ts`, `packages/client/src/client.ts`, `packages/capture/src/**`,
 `apps/cli/src/commands/capture.ts`, `apps/raycast-extension/src/lib/submitting.ts`,
