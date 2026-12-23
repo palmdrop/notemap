@@ -87,6 +87,8 @@
   --radius-tag: 0.3125rem;
 
   --spacing-gutter: 0.75rem;
+  /* One line of body text, as a length: a line height alone is a ratio. */
+  --spacing-line: calc(var(--text-body) * var(--text-body--line-height));
   /* The time column, which holds a row's round check while selecting. */
   --spacing-time: 3.25rem;
   /* Where a row's words start: the time and a gutter either side of it. */

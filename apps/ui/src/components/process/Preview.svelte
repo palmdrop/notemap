@@ -93,7 +93,7 @@
       {/if}
     </div>
   {/if}
-  <div class="min-h-[calc(var(--text-body--line-height)*5)]">
+  <div class="min-h-[calc(var(--spacing-line)*5)]">
     {#if shown === undefined}
       {#if asking}
         <Asking {subject} />

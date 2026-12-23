@@ -37,11 +37,7 @@ test("keeps a line break typed inside a paragraph, for the style that draws it",
   expect(paragraphs[0]?.textContent).toBe("line 1\nline 2\nline 3");
 });
 
-/**
- * A line height is a bare ratio, so a margin set to it alone is invalid and
- * silently dropped; it has to be multiplied by the font size.
- */
-test("sets blocks apart by a length, one line of the body text", () => {
+test("sets blocks apart by one line of the body text", () => {
   const css = readFileSync(
     join(process.cwd(), "src", "styles", "utilities.css"),
     "utf8",
@@ -49,7 +45,7 @@ test("sets blocks apart by a length, one line of the body text", () => {
   const rule = /& > \* \+ \* \{([^}]*)\}/.exec(css);
   const margin = /margin-top:\s*([^;]+);/.exec(rule?.[1] ?? "")?.[1];
 
-  expect(margin).toBe("calc(var(--text-body) * var(--text-body--line-height))");
+  expect(margin).toBe("var(--spacing-line)");
 });
 
 test("escapes what looks like HTML rather than drawing it", () => {

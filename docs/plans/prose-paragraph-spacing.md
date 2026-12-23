@@ -21,6 +21,10 @@
 - [x] A test that reads the rule and fails on a bare ratio _(2026-12-23)_
 - [x] Say it in the shell spec's Content section _(2026-12-23)_
 - [x] `git commit`
+- [x] One line of body text is a token, `--spacing-line`, used by the prose spacing, the tag
+      line's place in `TagSet` and the reserved height in `Preview`, which had the same bare ratio
+      and drew nothing _(2026-12-23)_
+- [x] The token test refuses a line height standing as a length _(2026-12-23)_
 
 ---
 

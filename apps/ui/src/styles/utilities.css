@@ -38,7 +38,7 @@
     margin: 0;
   }
   & > * + * {
-    margin-top: calc(var(--text-body) * var(--text-body--line-height));
+    margin-top: var(--spacing-line);
   }
   & h1,
   & h2,

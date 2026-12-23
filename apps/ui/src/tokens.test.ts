@@ -40,6 +40,11 @@ const FORBIDDEN: readonly { what: string; found: RegExp }[] = [
     found:
       /\b(?:duration|delay)-(?:\d|\[)|\b(?:ease|animate)-(?:in|out|linear|spin|ping|pulse|bounce|\[)|\bduration:\s*(?!0\b)\d|\bdelay:\s*\d|(?:transition|animation)(?:-duration|-delay|-timing-function)?\s*:(?![^;]*var\()[^;{]*(?:\d(?:ms|s)\b|cubic-bezier\(|steps\()/,
   },
+  {
+    what: "a line height standing as a length",
+    found:
+      /(?<!\)\s*\*\s*|line-height:\s*)var\(--text-[a-z]+--line-height\)|(?<!var)\(--text-[a-z]+--line-height\)/,
+  },
   // Roles the shell used to have, each a name for something retired.
   ...[
     "font-mono",
@@ -101,6 +106,23 @@ test.each(FORBIDDEN)("no file in the shell names $what", ({ found }) => {
     found.test(readFileSync(join(src, file), "utf8")),
   );
   expect(named).toEqual([]);
+});
+
+/** A line height is a ratio: a length made of one has to multiply it by its size. */
+test("the line height gate knows a ratio from a length made of one", () => {
+  const gate = FORBIDDEN.find((one) => one.what.startsWith("a line height"));
+  const named = (text: string) => gate?.found.test(text);
+
+  expect(named("h-(--text-body--line-height)")).toBe(true);
+  expect(named("min-h-[calc(var(--text-body--line-height)*5)]")).toBe(true);
+  expect(named("margin-top: var(--text-body--line-height);")).toBe(true);
+  expect(named("calc(var(--text-body)*var(--text-body--line-height))")).toBe(
+    false,
+  );
+  expect(named("line-height: var(--text-body--line-height);")).toBe(false);
+  expect(
+    named("calc(var(--text-small) * var(--text-small--line-height))"),
+  ).toBe(false);
 });
 
 /**
