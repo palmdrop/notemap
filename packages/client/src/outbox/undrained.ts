@@ -1,6 +1,6 @@
 import type { ItemId } from "#api/types";
 import type { PendingOperation } from "./operations";
-import { targetsOf } from "./registry";
+import { revises, targetsOf } from "./registry";
 
 export function waiting(
   outbox: readonly PendingOperation[],
@@ -19,9 +19,7 @@ export function editing(
   outbox: readonly PendingOperation[],
 ): ReadonlySet<ItemId> {
   return new Set(
-    waiting(outbox).flatMap(({ operation }) =>
-      operation.kind === "edit" ? [operation.item] : [],
-    ),
+    waiting(outbox).flatMap(({ operation }) => revises(operation)),
   );
 }
 

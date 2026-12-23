@@ -54,15 +54,35 @@ export function opposes(one: Operation, other: Operation): boolean {
   return handler.conflicts?.(one, other) ?? true;
 }
 
-/** Drawn again over an answer about `items`, with an undo that takes that answer as its base. */
+export function classifies(operation: Operation): boolean {
+  return handlerFor(operation).classifies(operation);
+}
+
+export function reclassifies(
+  operation: Operation,
+  item: ItemId,
+  tag: string,
+): boolean {
+  return handlerFor(operation).reclassifies(operation, item, tag);
+}
+
+export function revises(operation: Operation): readonly ItemId[] {
+  return handlerFor(operation).revises(operation);
+}
+
+/**
+ * Drawn again over an answer about `items`, with an undo that takes that answer
+ * as its base, or nothing for a kind that is not drawn again.
+ */
 export function redrawOperation(
   state: ClientState,
   operation: Operation,
   at: string,
   items: readonly ItemId[],
   drawn?: Applied,
-): Applied {
+): Applied | undefined {
   const redraw = handlerFor(operation).redraw;
+  if (redraw === false) return undefined;
   return redraw === undefined
     ? applyOperation(state, operation, at)
     : redraw(state, operation, at, items, drawn);

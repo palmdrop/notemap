@@ -44,7 +44,7 @@ function unarchived(current: ClientState, previous: Item, drawn: Item): Item {
   };
 }
 
-export function archiving(
+function archiving(
   state: ClientState,
   operation: Extract<Operation, { kind: "archive" }>,
   at: string,
@@ -113,6 +113,9 @@ export function archiving(
 export const archive: Handler<"archive"> = {
   targets: (operation) => [operation.item],
   opposedBy: "unarchive",
+  classifies: () => false,
+  reclassifies: () => false,
+  revises: () => [],
 
   apply: archiving,
 

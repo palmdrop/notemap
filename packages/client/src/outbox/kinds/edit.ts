@@ -41,6 +41,10 @@ function standing(words: Words): Words {
 
 export const edit: Handler<"edit"> = {
   targets: (operation) => [operation.item],
+  classifies: (operation) => (operation.tags?.length ?? 0) > 0,
+  reclassifies: (operation, item, tag) =>
+    operation.item === item && (operation.tags ?? []).includes(tag),
+  revises: (operation) => [operation.item],
 
   /** Drawn as an amendment; another client may have routed it since, and the
    * settlement is what reconciles that. */

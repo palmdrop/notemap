@@ -10,6 +10,14 @@ function sameTag(one: { tag: string }, other: Operation): boolean {
   return "tag" in other && one.tag === other.tag;
 }
 
+function sameItemAndTag(
+  operation: { readonly item: string; readonly tag: string },
+  item: string,
+  tag: string,
+): boolean {
+  return operation.item === item && operation.tag === tag;
+}
+
 /**
  * Classification never moves an item within a page, but it decides which
  * filtered pages hold one. The undo reverses this one tag alone, so a refusal
@@ -65,7 +73,7 @@ function send(
   ).then(replacing);
 }
 
-export function tagged(
+function tagged(
   state: ClientState,
   operation: { readonly item: string; readonly tag: string },
   at: string,
@@ -87,7 +95,7 @@ export function tagged(
   );
 }
 
-export function untagging(
+function untagging(
   state: ClientState,
   operation: { readonly item: string; readonly tag: string },
 ): Applied {
@@ -109,6 +117,9 @@ export const tag: Handler<"tag"> = {
   targets: (operation) => [operation.item],
   opposedBy: "untag",
   conflicts: sameTag,
+  classifies: () => true,
+  reclassifies: sameItemAndTag,
+  revises: () => [],
 
   apply: tagged,
 
@@ -120,6 +131,9 @@ export const untag: Handler<"untag"> = {
   targets: (operation) => [operation.item],
   opposedBy: "tag",
   conflicts: sameTag,
+  classifies: () => true,
+  reclassifies: sameItemAndTag,
+  revises: () => [],
 
   apply: untagging,
 

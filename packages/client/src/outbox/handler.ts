@@ -36,19 +36,32 @@ export type Handler<K extends OperationKind> = {
    * same item — two tags of one item oppose only if they name one tag.
    */
   readonly conflicts?: (one: Of<K>, other: Operation) => boolean;
+  /** Whether landing it may change which tags are in use. */
+  readonly classifies: (operation: Of<K>) => boolean;
+  /** Whether it changes `tag` on `item`, an item the client holds. */
+  readonly reclassifies: (
+    operation: Of<K>,
+    item: ItemId,
+    tag: string,
+  ) => boolean;
+  /** The items whose revision is this operation landing. */
+  readonly revises: (operation: Of<K>) => readonly ItemId[];
   readonly apply: (state: ClientState, operation: Of<K>, at: string) => Applied;
   /**
    * Drawn again over an answer about `items` alone, for a kind whose `apply`
    * reaches further. `drawn` is what was drawn before, whose undo for the rest
-   * still stands. Absent, the kind is drawn again whole by `apply`.
+   * still stands. Absent, the kind is drawn again whole by `apply`; `false`, it
+   * is not drawn again.
    */
-  readonly redraw?: (
-    state: ClientState,
-    operation: Of<K>,
-    at: string,
-    items: readonly ItemId[],
-    drawn?: Applied,
-  ) => Applied;
+  readonly redraw?:
+    | ((
+        state: ClientState,
+        operation: Of<K>,
+        at: string,
+        items: readonly ItemId[],
+        drawn?: Applied,
+      ) => Applied)
+    | false;
   readonly send: (
     sending: Sending,
     operation: Of<K>,

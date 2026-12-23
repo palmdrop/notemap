@@ -223,6 +223,35 @@ describe("tags from the log", () => {
     expect(after.items.get("one")?.tags).toEqual([]);
     expect(after.filtered.queue?.ids).toEqual(["three"]);
   });
+
+  it("does not undo a change to the same tag a batch of this client's has still to send", () => {
+    const untagged = { ...ONE, tags: [] };
+    const state: ClientState = {
+      ...holding(untagged, TWO, THREE),
+      outbox: [
+        {
+          id: "op-1",
+          operation: {
+            kind: "batch",
+            batch: "batch-1",
+            items: ["two", "one"],
+            action: { kind: "untag", tag: "kind/quote" },
+          },
+          at: "2026-08-17T11:30:00.000Z",
+          state: "pending",
+        },
+      ],
+    };
+
+    const after = caughtUp(
+      state,
+      [action("tagged", "one", "kind/quote")],
+      new Set(),
+    );
+
+    expect(after.items.get("one")?.tags).toEqual([]);
+    expect(after.filtered.queue?.ids).toEqual(["three"]);
+  });
 });
 
 describe("a pool changed or signed out of", () => {
