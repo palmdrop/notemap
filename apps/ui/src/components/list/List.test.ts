@@ -21,6 +21,7 @@ import { asked, client, pool, sent } from "$testing/pool";
 import { keyboard, online, viewport } from "$testing/dom";
 import { registering, said } from "$testing/highlights";
 import { arriving } from "$lib/list/arrival";
+import { dayOf } from "$lib/time/stamp";
 import { commandOf } from "$lib/command/stack.svelte";
 import { editOnOpen } from "$lib/item/edit-on-open.svelte";
 import { notices } from "$lib/status/notices.svelte";
@@ -457,7 +458,7 @@ test("j past the last row held reads the next page and steps into it", async () 
   await screen.findByText("two");
 
   await vi.waitFor(() => {
-    expect(stamps(true)[0]?.textContent).toContain(LATER.slice(0, 10));
+    expect(stamps(true)[0]?.textContent).toContain(dayOf(LATER));
   });
 });
 
@@ -486,7 +487,7 @@ test("walks the rows with j and k, and acts on the one selected", async () => {
   await fireEvent.keyDown(window, { key: "j" });
   expect(selected()).toBe(1);
   expect(stamps(true)[0]?.textContent).toContain(
-    anItem("one").createdAt.slice(0, 10),
+    dayOf(anItem("one").createdAt),
   );
 
   await fireEvent.keyDown(window, { key: "j" });
