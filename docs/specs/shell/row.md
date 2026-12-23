@@ -150,7 +150,8 @@ for a manual mark, with Undo), so the decision can be looked at and taken back f
 made on. **A route in its window keeps its row** too, by hand or by trigger tag, until the window
 closes. `esc`, `j`/`k` or selecting another row lets a held row go, and **letting go is when it
 slides out**: the selection is already on the next row while it does, and no key can land on a row
-on its way out. So `D` `D` `D` does not walk the list — `D` `j` `D` `j` does — which is the price
+on its way out. A row leaving the list is drawn untinted while it goes, so the selected row is the
+only one tinted as selected. So `D` `D` `D` does not walk the list — `D` `j` `D` `j` does — which is the price
 of being able to read what one just did. **A batch holds nothing**: the rows it acts on leave or
 move at once, the selected one with them, and the selection goes to the row that now stands where
 it stood. **A selected row whose own copy is gone**, one the client no longer holds at

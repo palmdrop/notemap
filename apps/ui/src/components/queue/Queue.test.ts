@@ -5,7 +5,14 @@ import {
   screen,
   within,
 } from "@testing-library/svelte";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from "vitest";
 import { tick } from "svelte";
 
 import { anItem, json, read, routeOf } from "@notemap/client/testing";
@@ -2262,6 +2269,39 @@ test("a selected row routed again after its window keeps its row through the new
   await tick();
   expect(document.querySelector('[data-row="one"]')).not.toBeNull();
   await screen.findByText(/Routing by/);
+});
+
+test("a held row drawn leaving is no longer tinted as selected", async () => {
+  // jsdom animates nothing: an outro whose wait is over begins, and never ends.
+  Object.defineProperty(Element.prototype, "animate", {
+    configurable: true,
+    value: (_: unknown, timing: { duration: number }) => {
+      const animation = { onfinish: null as (() => void) | null, cancel() {} };
+      if (timing.duration === 0) queueMicrotask(() => animation.onfinish?.());
+      return animation;
+    },
+  });
+  document.documentElement.style.setProperty("--duration-long", "500ms");
+  onTestFinished(() => {
+    document.documentElement.style.removeProperty("--duration-long");
+    Reflect.deleteProperty(Element.prototype, "animate");
+  });
+  routing();
+  render(Listed);
+  await screen.findByText("one");
+  await open(0);
+  await routeHere("one", BY_HAND);
+  firings.closed("r1");
+  await tick();
+
+  await fireEvent.keyDown(window, { key: "j" });
+  await tick();
+  const leaving = document.querySelector('[data-row="one"]')!;
+  const next = document.querySelector('[data-row="two"]')!;
+
+  expect(leaving).not.toBeNull();
+  expect(next.className).toContain("bg-picked");
+  expect(leaving.className).not.toContain("bg-picked");
 });
 
 test("on a phone holding a row selects it, and says the hint no more", async () => {

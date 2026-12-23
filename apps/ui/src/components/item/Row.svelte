@@ -236,6 +236,14 @@
     surface !== "item" && !selected && !marked && lastOpened.id === item.id,
   );
 
+  /**
+   * A leaving row's block is paused, and goes on drawing what it left with,
+   * the selection included: only the element itself can still be changed.
+   */
+  function unpick(): void {
+    row?.classList.replace("bg-picked", "bg-paper");
+  }
+
   function byHand(id: ByHand): void {
     swiped.shut();
     if (id === MANUAL) void manual(item);
@@ -394,6 +402,7 @@
   class="relative col-span-full grid grid-cols-subgrid"
   in:slide={{ fade: true, still: motion?.still ?? true }}
   out:leave={{ still: motion?.still ?? true }}
+  onoutrostart={unpick}
   {@attach following}
 >
   <Uncovered
