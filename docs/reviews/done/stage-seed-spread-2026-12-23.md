@@ -1,7 +1,7 @@
 # Review: A stage's captures spread back from the day it is built (PR #179)
 
 **Date**: 2026-12-23
-**Status**: Partially addressed
+**Status**: Resolved
 **Scope**: `tests/seed/src/{seed,fixtures,picture}.ts`, `.claude/stage/`, `git diff agent/date-bands...agent/stage-seed-spread`
 **Plan**: `docs/plans/stage-seed-spread.md`
 
@@ -146,8 +146,10 @@ Fix: PR body corrected, plan box ticked.
 2. **Fixed.** `tests/seed/src/seed.ts:84-101`: `FIRED_FROM` names the 8, and `checkFits` refuses
    more than 22 templates or 70 notes before anything is sent. Test: "refuses a fixture with more
    %s than it has ids for". `tests/seed/README.md` states the limits.
-3. **Open.** A design question for the developer.
-4. **Open.** A design question for the developer.
+3. **Fixed.** `seed()` refuses an `offset` alongside a fixture. Test: "refuses an offset alongside
+   a fixture". `tests/seed/README.md` says so.
+4. **Accepted.** A dev pool seeded before this change is reseeded fresh; `tests/seed/README.md`
+   says so.
 5. **Fixed.** `tests/seed/src/picture.test.ts:17-31`.
 6. **Fixed.** Test: "reads when a template's and a note's captures were made".
 7. **Fixed.** The links test asserts on the seed's first two queued captures.

@@ -23,7 +23,7 @@ export type SeedOptions = {
   readonly capability?: string;
   /** The folder, under a destination's root, a routed item is sent to. */
   readonly directory?: string;
-  /** Shifts every id and time, so a second seeding adds instead of matching. */
+  /** Shifts every id and time, so a second seeding adds instead of matching. Refused with a fixture. */
   readonly offset?: number;
   /** Signs in first, for a daemon that holds a credential. Absent sends no credential at all. */
   readonly password?: string;
@@ -174,6 +174,9 @@ export async function seed(
   const offset = options.offset ?? 0;
   const now = options.now ?? Date.now();
   const fixture = options.fixture;
+  if (fixture !== undefined && offset !== 0) {
+    throw new Error("an offset and a fixture together would share ids");
+  }
   if (fixture !== undefined) checkFits(fixture);
 
   if (options.password !== undefined) {

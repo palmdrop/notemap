@@ -102,7 +102,12 @@ Capture is idempotent on `sourceItemId`, and a decision the pool has already rec
 which the seeder reads as agreement. A capture that says `daysAgo` or `at` and is already in the
 pool is left as it was first made, on whichever day that was. Seeding the same pool twice therefore
 changes nothing. Pass
-`offset` to add a second set alongside the first instead.
+`offset` to add a second set alongside the first instead; a fixture refuses it, since its ranges
+would overlap.
+
+A pool seeded before the seed drew its pictures and dropped most links cannot be seeded again: the
+seed's own image keeps its asset id with other bytes, and a capture that lost its link is the same
+id with another payload, which the pool refuses. Seed a fresh pool.
 
 ## What it expects to find
 

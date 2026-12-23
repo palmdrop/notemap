@@ -544,6 +544,19 @@ describe("a fixture saying when its captures were made", () => {
     },
   );
 
+  it("refuses an offset alongside a fixture", async () => {
+    const stage = await staged();
+
+    await expect(
+      seed("http://stage.test", {
+        fetch: stage.fetch,
+        password: PASSWORD,
+        offset: 95,
+        fixture: { destinations: [], templates: [] },
+      }),
+    ).rejects.toThrow(/offset and a fixture/);
+  });
+
   it.each([
     [{ link: "yes" }, /link/],
     [{ picture: { width: 0, height: 10 } }, /picture\.width/],
