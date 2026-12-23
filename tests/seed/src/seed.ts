@@ -7,6 +7,7 @@ import {
   type LaidOut,
 } from "./fixtures.ts";
 import { httpAt, HttpFailure, type Http } from "./http.ts";
+import { picture, type Size } from "./picture.ts";
 import type {
   CaptureOutcome,
   DestinationDescription,
@@ -51,6 +52,22 @@ export type Seeded = {
   }[];
 };
 
+/** What a capture of the seed's own words carries beyond them. */
+type Said = {
+  readonly tags?: readonly string[];
+  readonly arguments?: Payload["arguments"];
+  readonly when?: Earlier;
+  /** A link under the fixture's `links`. */
+  readonly link?: boolean;
+};
+
+type Capture = (
+  index: number,
+  payload: Payload,
+  from?: string,
+  when?: Earlier,
+) => Promise<string>;
+
 type Payload = {
   readonly type: string;
   readonly content: Record<string, unknown>;
@@ -77,14 +94,6 @@ const SAID = [
   "ask about the lease renewal before the end of the month",
   "the mirror is the backup; the database is the index",
 ];
-
-/** A one-pixel PNG, so what is uploaded is an image rather than a pretend one. */
-const PIXEL: Uint8Array<ArrayBuffer> = Uint8Array.from(
-  atob(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
-  ),
-  (character) => character.charCodeAt(0),
-);
 
 const ALREADY_DONE = 409;
 
@@ -163,17 +172,17 @@ export async function seed(
   }
   const laid = fixture === undefined ? undefined : await layOut(http, fixture);
 
-  const linked = (text: string, index: number): string =>
-    fixture?.links === undefined
+  const linked = (text: string, index: number, link = false): string =>
+    !link || fixture?.links === undefined
       ? text
       : `${text} ${fixture.links.replace(/\/+$/, "")}/${index + offset}`;
 
-  const capture = async (
-    index: number,
-    payload: Payload,
+  const capture: Capture = async (
+    index,
+    payload,
     from = options.source ?? "web",
-    when?: Earlier,
-  ): Promise<string> => {
+    when,
+  ) => {
     const at = index + offset;
     const outcome = await http.post<CaptureOutcome>("/v1/captures", {
       id: idFor(at),
@@ -196,16 +205,14 @@ export async function seed(
 
   const said = (
     index: number,
-    tags?: readonly string[],
-    given?: Payload["arguments"],
-    when?: Earlier,
+    { tags, arguments: given, when, link }: Said = {},
   ): Promise<string> =>
     capture(
       index,
       {
         type: options.payloadType ?? "note",
         content: {
-          text: linked(SAID[(index - 1) % SAID.length] ?? "", index),
+          text: linked(SAID[(index - 1) % SAID.length] ?? "", index, link),
         },
         ...(tags === undefined ? {} : { tags }),
         ...(given === undefined ? {} : { arguments: given }),
@@ -227,9 +234,9 @@ export async function seed(
         );
 
   const queued = [
-    await said(1),
+    await said(1, { link: true }),
     await said(2),
-    ...(await queueEach(capture, linked, fixture?.queue ?? [], options)),
+    ...(await queueEach(http, capture, linked, fixture?.queue ?? [], options)),
   ];
 
   const processed = await said(3);
@@ -266,12 +273,7 @@ export async function seed(
  */
 async function writeEach(
   http: Http,
-  capture: (
-    index: number,
-    payload: Payload,
-    from?: string,
-    when?: Earlier,
-  ) => Promise<string>,
+  capture: Capture,
   notes: readonly FixtureNote[],
   destinations: ReadonlyMap<string, string>,
   options: SeedOptions,
@@ -310,12 +312,7 @@ async function writeEach(
  * A capture already made matches rather than firing a second time.
  */
 async function fireEach(
-  said: (
-    index: number,
-    tags?: readonly string[],
-    given?: Payload["arguments"],
-    when?: Earlier,
-  ) => Promise<string>,
+  said: (index: number, extra?: Said) => Promise<string>,
   templates: readonly LaidOut[],
   from: number,
 ): Promise<readonly { item: string; destination: string }[]> {
@@ -324,14 +321,14 @@ async function fireEach(
   for (const [at, { fixture, held }] of templates.entries()) {
     const tag = held.triggerTag;
     if (tag === undefined) continue;
-    const item = await said(
-      from + at,
-      [tag],
-      fixture.firedWith === undefined
-        ? undefined
-        : { [tag]: fixture.firedWith },
-      fixture,
-    );
+    const item = await said(from + at, {
+      tags: [tag],
+      ...(fixture.firedWith === undefined
+        ? {}
+        : { arguments: { [tag]: fixture.firedWith } }),
+      when: fixture,
+      link: fixture.link ?? false,
+    });
     sent.push({ item, destination: held.destination });
   }
 
@@ -340,24 +337,28 @@ async function fireEach(
 
 /** Each left in the queue, made when the fixture says. */
 async function queueEach(
-  capture: (
-    index: number,
-    payload: Payload,
-    from?: string,
-    when?: Earlier,
-  ) => Promise<string>,
-  linked: (text: string, index: number) => string,
+  http: Http,
+  capture: Capture,
+  linked: (text: string, index: number, link?: boolean) => string,
   queue: readonly FixtureCapture[],
   options: SeedOptions,
 ): Promise<readonly string[]> {
   const made: string[] = [];
   for (const [at, one] of queue.entries()) {
+    const index = QUEUE_FROM + at;
+    const asset =
+      one.picture === undefined
+        ? undefined
+        : await uploadPicture(http, options, index, one.picture);
     made.push(
       await capture(
-        QUEUE_FROM + at,
+        index,
         {
           type: options.payloadType ?? "note",
-          content: { text: linked(one.text, QUEUE_FROM + at) },
+          content: { text: linked(one.text, index, one.link) },
+          ...(asset === undefined
+            ? {}
+            : { assets: [{ slot: options.imageSlot ?? "000", asset }] }),
           ...(one.tags === undefined ? {} : { tags: one.tags }),
         },
         undefined,
@@ -369,16 +370,35 @@ async function queueEach(
 }
 
 /** The id is the seeder's, so a second seeding replays the same upload rather than making a second asset. */
+async function uploadPicture(
+  http: Http,
+  options: SeedOptions,
+  index: number,
+  size: Size,
+): Promise<string> {
+  // `capture` shifts an index by the offset itself; the asset id is minted
+  // here, so it is shifted here.
+  const at = index + (options.offset ?? 0);
+  const asset = assetIdFor(at);
+  await http.upload(
+    asset,
+    `picture-${String(at)}.png`,
+    "image/png",
+    picture(size, at),
+  );
+  return asset;
+}
+
 async function captureAnImage(
   http: Http,
-  capture: (index: number, payload: Payload, from?: string) => Promise<string>,
+  capture: Capture,
   options: SeedOptions,
   index: number,
 ): Promise<{ item: string; asset: string }> {
-  // `capture` shifts an index by the offset itself; the asset id is minted
-  // here, so it is shifted here.
-  const asset = assetIdFor(index + (options.offset ?? 0));
-  await http.upload(asset, "pixel.png", "image/png", PIXEL);
+  const asset = await uploadPicture(http, options, index, {
+    width: 1200,
+    height: 800,
+  });
 
   const item = await capture(
     index,

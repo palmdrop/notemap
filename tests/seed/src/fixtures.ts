@@ -1,4 +1,5 @@
 import type { Http } from "./http.ts";
+import type { Size } from "./picture.ts";
 import type { Destinations, Template, Templates } from "./types.ts";
 
 type Json = Readonly<Record<string, unknown>>;
@@ -37,6 +38,8 @@ export type FixtureTemplate = Earlier & {
   readonly triggerTag: string;
   /** What that capture gives for the fields the template asks, where it asks any. */
   readonly firedWith?: Readonly<Record<string, string>>;
+  /** Whether that capture carries a link under the fixture's `links`. */
+  readonly link?: boolean;
 };
 
 /**
@@ -54,6 +57,10 @@ export type FixtureNote = Earlier & {
 export type FixtureCapture = Earlier & {
   readonly text: string;
   readonly tags?: readonly string[];
+  /** Whether it carries a link under the fixture's `links`. */
+  readonly link?: boolean;
+  /** A picture drawn for it, attached as a file. */
+  readonly picture?: Size;
 };
 
 export type Fixture = {
@@ -119,6 +126,7 @@ export function readFixture(value: unknown): Fixture {
         ...(firedWith === undefined
           ? {}
           : { firedWith: stringsAt(firedWith, `${at}.firedWith`) }),
+        ...linkAt(one, at),
         ...earlierAt(one, at),
       };
     },
@@ -161,9 +169,14 @@ export function readFixture(value: unknown): Fixture {
           ) {
             throw new Error(`${at}.tags is not a list of tags`);
           }
+          const drawn = one["picture"];
           return {
             text: stringAt(one, "text", at),
             ...(tags === undefined ? {} : { tags: tags as string[] }),
+            ...linkAt(one, at),
+            ...(drawn === undefined
+              ? {}
+              : { picture: sizeAt(drawn, `${at}.picture`) }),
             ...earlierAt(one, at),
           };
         });
@@ -210,7 +223,13 @@ export async function layOut(
 
   for (const template of fixture.templates) {
     if (templates.has(template.name)) continue;
-    const { firedWith: _seeds, daysAgo: _days, at: _time, ...saved } = template;
+    const {
+      firedWith: _seeds,
+      daysAgo: _days,
+      at: _time,
+      link: _link,
+      ...saved
+    } = template;
     const made = await http.post<Template>("/v1/templates", {
       ...saved,
       destination: destinations.get(template.destination),
@@ -225,6 +244,33 @@ export async function layOut(
       return held === undefined ? [] : [{ fixture: each, held }];
     }),
   };
+}
+
+function linkAt(value: Json, at: string): { link?: boolean } {
+  const link = value["link"];
+  if (link === undefined) return {};
+  if (typeof link !== "boolean")
+    throw new Error(`${at}.link is not true or false`);
+  return { link };
+}
+
+const LARGEST = 4096;
+
+function sizeAt(value: unknown, at: string): Size {
+  const size = objectAt(value, at);
+  const side = (key: string): number => {
+    const found = size[key];
+    if (
+      typeof found !== "number" ||
+      !Number.isInteger(found) ||
+      found < 1 ||
+      found > LARGEST
+    ) {
+      throw new Error(`${at}.${key} is not a size from 1 to ${LARGEST} pixels`);
+    }
+    return found;
+  };
+  return { width: side("width"), height: side("height") };
 }
 
 function earlierAt(value: Json, at: string): Earlier {

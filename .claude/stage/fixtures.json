@@ -64,7 +64,8 @@
         "channel": "seeded"
       },
       "triggerTag": "route/board",
-      "daysAgo": 45
+      "daysAgo": 45,
+      "link": true
     },
     {
       "name": "To the keep",
@@ -74,7 +75,8 @@
         "list": "seeded"
       },
       "triggerTag": "route/keep",
-      "daysAgo": 200
+      "daysAgo": 200,
+      "link": true
     },
     {
       "name": "Todo",
@@ -112,13 +114,17 @@
       "at": "08:10"
     },
     {
-      "text": "idea: a shelf above the desk for the records",
+      "text": "Idea for the shelf above the desk.\n\nIt should hold the records and the two speakers, so it needs to be deeper than the others — at least 35cm. Oak if the budget allows, otherwise birch ply with an oiled edge.\n\nAsk at the timber yard whether they cut to size.",
       "at": "10:45",
       "tags": ["home"]
     },
     {
-      "text": "the bakery on the corner opens at seven now",
-      "at": "13:20"
+      "text": "the light over the allotments this morning",
+      "at": "13:20",
+      "picture": {
+        "width": 1200,
+        "height": 800
+      }
     },
     {
       "text": "book the train for the weekend",
@@ -127,7 +133,7 @@
       "tags": ["errand"]
     },
     {
-      "text": "the line about attention being the rarest generosity",
+      "text": "\"Attention is the rarest and purest form of generosity.\"\n\nSimone Weil, in a letter. Came up twice this week, which is reason enough to write it down.",
       "daysAgo": 1,
       "at": "21:40",
       "tags": ["quote"]
@@ -139,21 +145,36 @@
       "tags": ["errand"]
     },
     {
-      "text": "sketch the shelf brackets, two per metre",
-      "daysAgo": 4,
-      "at": "16:00",
-      "tags": ["home"]
+      "text": "a talk on maintenance as a design value",
+      "daysAgo": 3,
+      "at": "19:20",
+      "tags": ["listen"],
+      "link": true
     },
     {
-      "text": "recipe: miso butter leeks",
+      "text": "sketch of the shelf brackets, two per metre",
+      "daysAgo": 4,
+      "at": "16:00",
+      "tags": ["home"],
+      "picture": {
+        "width": 800,
+        "height": 1100
+      }
+    },
+    {
+      "text": "Miso butter leeks\n\n- 3 leeks, halved and washed\n- 2 tbsp white miso\n- 40g butter\n\nBrown the cut sides hard, then add a splash of water, cover and steam until soft. Finish with the miso beaten into the butter.",
       "daysAgo": 6,
       "at": "18:15",
       "tags": ["cooking"]
     },
     {
-      "text": "winter walk route along the river",
+      "text": "winter walk along the river, past the weir and back over the old bridge",
       "daysAgo": 12,
-      "at": "11:00"
+      "at": "11:00",
+      "picture": {
+        "width": 1600,
+        "height": 700
+      }
     },
     {
       "text": "ask the landlord about the window seal",
@@ -161,13 +182,14 @@
       "at": "09:40"
     },
     {
-      "text": "book: The Overstory, recommended twice now",
+      "text": "The Overstory, recommended twice now",
       "daysAgo": 26,
       "at": "20:10",
-      "tags": ["read"]
+      "tags": ["read"],
+      "link": true
     },
     {
-      "text": "seed potatoes go in around March",
+      "text": "Seed potatoes go in around March.\n\nChit them on the windowsill from mid-February. Last year's Charlotte did well; the Pink Fir Apple got blight. Try a second early as well this time.",
       "daysAgo": 38,
       "at": "10:30",
       "tags": ["garden"]
@@ -181,7 +203,11 @@
     {
       "text": "the lake was warm enough to swim in",
       "daysAgo": 230,
-      "at": "17:30"
+      "at": "17:30",
+      "picture": {
+        "width": 1000,
+        "height": 1000
+      }
     },
     {
       "text": "renew the passport before the spring trip",
@@ -190,7 +216,7 @@
       "tags": ["errand"]
     },
     {
-      "text": "the first snow, and the street went quiet",
+      "text": "The first snow, and the street went quiet.\n\nEveryone walking in the middle of the road, the cars gone, the sound of it all turned down.",
       "daysAgo": 400,
       "at": "07:50"
     },

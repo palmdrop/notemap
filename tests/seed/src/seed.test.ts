@@ -146,6 +146,7 @@ function fixtureFor(stage: Stage): Fixture {
         capability: "create",
         arguments: { channel: "seeded" },
         triggerTag: "route/board",
+        link: true,
       },
     ],
   });
@@ -309,12 +310,16 @@ describe("a fixture holding a todo list and a template that asks for its heading
 describe("a fixture saying when its captures were made", () => {
   const NOW = Date.UTC(2026, 11, 23, 15, 0);
 
-  const signedIn = new WeakMap<Stage, Promise<string>>();
+  const sessions = new WeakMap<Stage, Promise<string>>();
+  const signedIn = (stage: Stage): Promise<string> => {
+    const held = sessions.get(stage) ?? cookie(stage);
+    sessions.set(stage, held);
+    return held;
+  };
 
   async function createdAt(stage: Stage, id: string): Promise<string> {
-    if (!signedIn.has(stage)) signedIn.set(stage, cookie(stage));
     const read = await stage.fetch(`http://stage.test/v1/items/${id}`, {
-      headers: { cookie: await signedIn.get(stage) },
+      headers: { cookie: await signedIn(stage) },
     });
     return ((await read.json()) as { createdAt: string }).createdAt;
   }
@@ -375,7 +380,56 @@ describe("a fixture saying when its captures were made", () => {
     expect(readdirSync(join(stage.host.vaultRoot, "seeded"))).toHaveLength(1);
   });
 
+  it("links only the captures that ask, and draws a picture for one that asks for it", async () => {
+    const stage = await staged();
+
+    const seeded = await seed("http://stage.test", {
+      fetch: stage.fetch,
+      password: PASSWORD,
+      now: NOW,
+      fixture: readFixture({
+        links: "http://pages.test/",
+        destinations: [],
+        templates: [],
+        queue: [
+          { text: "plain" },
+          { text: "linked", link: true },
+          { text: "the view", picture: { width: 640, height: 480 } },
+        ],
+      }),
+    });
+
+    const [plain, linked, view] = await Promise.all(
+      seeded.queued.slice(2).map(async (id) => {
+        const read = await stage.fetch(`http://stage.test/v1/items/${id}`, {
+          headers: { cookie: await signedIn(stage) },
+        });
+        return (await read.json()) as {
+          payload: { content: { text: string }; assets: { asset: string }[] };
+        };
+      }),
+    );
+    expect(plain?.payload.content.text).toBe("plain");
+    expect(linked?.payload.content.text).toMatch(
+      /^linked http:\/\/pages\.test\/\d+$/,
+    );
+
+    const asset = view?.payload.assets[0]?.asset ?? "";
+    const bytes = new Uint8Array(
+      await (
+        await stage.fetch(`http://stage.test/v1/assets/${asset}/content`, {
+          headers: { cookie: await signedIn(stage) },
+        })
+      ).arrayBuffer(),
+    );
+    const header = new DataView(bytes.buffer, 16, 8);
+    expect([header.getUint32(0), header.getUint32(4)]).toEqual([640, 480]);
+  });
+
   it.each([
+    [{ link: "yes" }, /link/],
+    [{ picture: { width: 0, height: 10 } }, /picture\.width/],
+    [{ picture: { width: 10, height: 5000 } }, /picture\.height/],
     [{ daysAgo: -1 }, /daysAgo/],
     [{ daysAgo: 1.5 }, /daysAgo/],
     [{ at: "25:00" }, /HH:MM/],

@@ -30,8 +30,10 @@ The vault also holds `todo.md`, a list under four headings, and a fourth templat
 (`route/todo`), that files a capture into it as a task under a heading **asked each time**. Its
 seeded capture gives `Next`. Tagging an item `route/todo` in the shell asks for the heading,
 listing the note's own. `todo.md` is written by a capture routed there by hand, so it is in the
-feed as a routed item too. Each
-text capture links to `pages`, so it has a preview. `edge` waits for `seed` to finish, so the URL
+feed as a routed item too. A few
+captures link to `pages`, so they have a preview: the first queued one, the are.na and Karakeep
+templates' captures, and two in the queue. A few in the queue carry a drawn picture, and some run to
+several paragraphs. `edge` waits for `seed` to finish, so the URL
 answers only once the pool is seeded.
 
 The fake are.na implements the calls the adapter makes and no more. What it accepts says nothing

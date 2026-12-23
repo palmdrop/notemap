@@ -45,8 +45,9 @@ seeding. Each is matched by name, so seeding twice makes each once.
 
 With a fixture, routing is by trigger tag: one capture per template, carrying its tag, so the pool
 routes it after the trigger window. The one-item-per-destination routing below does not run.
-`links` puts a link under that address into each text capture, so a stage's page server has
-something to preview.
+`links` is the address a capture's link points under, so a stage's page server has something to
+preview. It is put into the seed's first queued capture, and into any queue capture or template's
+capture that says `"link": true`.
 
 A template may carry `asked`, as `POST /v1/templates` takes it, and `firedWith`, the values its
 seeded capture gives for those fields. `firedWith` is the seed's and is not sent with the template.
@@ -66,7 +67,9 @@ the only way `/v1` can put a file somewhere, so each note is also an item in the
 ]
 ```
 
-`queue` is captures left in the queue, each with its `text` and any `tags`.
+`queue` is captures left in the queue, each with its `text`, any `tags`, and a `picture`
+(`{ "width": 1200, "height": 800 }`, up to 4096 pixels a side) drawn by the seed and attached as a
+PNG.
 
 A queue capture, a note or a template may say when it was captured: `daysAgo`, whole days before
 the day the seed runs, and `at`, `HH:MM`, both in UTC, noon where `at` is absent. A capture is never
@@ -86,9 +89,9 @@ an item was processed, and every entry in the log, is the daemon's time as the s
 ## What it leaves behind
 
 Seven captures, deterministic: fixed ids, fixed times, fixed words. A fixture's queue comes on top,
-and its captures that say `daysAgo` or `at` move with the day the seed runs. Two sit in the queue, one is
-marked processed, one is archived, one is an image with an uploaded asset attached, and two are
-routed — one per destination the daemon reports, or one per fixture template instead.
+and its captures that say `daysAgo` or `at` move with the day the seed runs. Two sit in the queue,
+one is marked processed, one is archived, one carries a drawn 1200×800 picture, and two are routed —
+one per destination the daemon reports, or one per fixture template instead.
 
 `seed()` answers with the ids it used, by the state each was left in, so a test can assert on them
 without reading the pool back.

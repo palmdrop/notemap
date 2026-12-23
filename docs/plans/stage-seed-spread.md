@@ -22,7 +22,11 @@ seed's own seven captures stay fixed, so the full-stack suite stays deterministi
       or a template, refusing malformed ones
 - [x] The seed captures each at that time, counted back from its `now` option (the clock where
       absent), never later than `now`; a template's own `daysAgo` and `at` are not sent to the pool
-- [x] `.claude/stage/fixtures.json` holds the spread
+- [x] A fixture's `links` reaches only the captures that ask (`"link": true`) and the seed's first
+      queued one; a queue capture may ask for a `picture`, drawn by the seed as a PNG landscape, and
+      the seed's own image is one of those instead of a single pixel
+- [x] `.claude/stage/fixtures.json` holds the spread, a few links, a few pictures and some
+      captures of several paragraphs
 - [x] `tests/seed/README.md` and `.claude/stage/README.md` say what is seeded and what cannot be
       backdated over `/v1`
 - [ ] Staged with `--definition-from` this branch, and looked at
