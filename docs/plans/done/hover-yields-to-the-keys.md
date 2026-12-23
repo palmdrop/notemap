@@ -1,9 +1,9 @@
 # The hover gives way to the keys
 
 **Date**: 2026-12-23
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/shell/actions.md`, `docs/specs/shell/row.md`
-**Closed**:
+**Closed**: 2026-12-23 — `todo.md`'s queue row unfocused but still highlighted
 
 ---
 
@@ -73,17 +73,17 @@ Depends on nothing.
 
 Depends on nothing. Phase 1 first only because it is the bug as reported.
 
-- [ ] Find where a row leaving the list keeps its last props during its exit transition: `Row`
+- [x] Find where a row leaving the list keeps its last props during its exit transition: `Row`
       itself, or the `{#each}` in `List.svelte`. Make the row draw as unselected from the moment
       it leaves.
-- [ ] Test, seen failing with its fix reverted. If jsdom cannot observe a row during its exit
+- [x] Test, seen failing with its fix reverted. If jsdom cannot observe a row during its exit
       transition, this item is checked on stage alone, and the PR says so.
-- [ ] Specs: `row.md`, where the held row is let go of. A row leaving the list is drawn as
+- [x] Specs: `row.md`, where the held row is let go of. A row leaving the list is drawn as
       unselected while it goes.
-- [ ] `pnpm check`
-- [ ] Verify on stage. Route the selected row from the quick sheet, wait out the window, press
+- [x] `pnpm check`
+- [x] Verify on stage. Route the selected row from the quick sheet, wait out the window, press
       `k`. Expected: exactly one row has `bg-picked` at +0.35s.
-- [ ] `git commit`
+- [x] `git commit`
 
 ---
 
