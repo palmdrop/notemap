@@ -72,6 +72,8 @@ test("under a month's heading, draws the day in letters, in the display face, ov
   expect(day).toHaveProperty("dateTime", at);
   expect(day.className).not.toContain("font-semibold");
   expect(day.className).toContain("font-display");
+  // The display face's own figures descend, and a date beside a time is read as figures.
+  expect(day.className).toContain("lining-nums");
   expect(screen.getByText("07:02").className).not.toContain("font-display");
   expect(day.parentElement?.className).toContain("flex-col");
   // Read aloud as the whole instant, as the time alone is.
