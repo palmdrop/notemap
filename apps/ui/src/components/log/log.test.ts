@@ -15,6 +15,7 @@ import LogRow from "./LogRow.svelte";
 // Module-scoped, as the rail is: the log a test walked is not the next one's.
 afterEach(() => {
   log.forget();
+  vi.useRealTimers();
 });
 
 type Row = Record<string, unknown>;
@@ -707,6 +708,8 @@ test("draws a manual mark as manual, and its cancellation as manual mark undone"
 });
 
 test("heads each day with how many it holds, and opens no gap under the band", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 8, 3, 12));
   pool(
     held([
       anAction("one", { at: "2026-09-02T11:14:00.000Z" }),
@@ -726,6 +729,28 @@ test("heads each day with how many it holds, and opens no gap under the band", a
   const rails = [...container.querySelectorAll(".col-start-1")];
   expect(rails.some((rail) => rail.className.includes("gap-time"))).toBe(false);
 });
+test("past a week, heads a month once, and each row under it says its day", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 9, 20, 12));
+  pool(
+    held([
+      anAction("one", { at: "2026-09-02T11:14:00.000Z" }),
+      anAction("two", { at: "2026-09-01T09:00:00.000Z" }),
+    ]),
+  );
+  const { container } = render(Log);
+  reading();
+  await screen.findAllByText("captured");
+
+  expect(
+    [...container.querySelectorAll("[data-heading]")].map((heading) =>
+      heading.textContent?.replace(/\s+/g, " ").trim(),
+    ),
+  ).toEqual(["september 2"]);
+  expect(screen.getByText("Sep 02")).toBeDefined();
+  expect(screen.getByText("Sep 01")).toBeDefined();
+});
+
 /**
  * Emptied at the turn and filled at the answer, a quick answer was a frame
  * with nothing in it: the log flickered.

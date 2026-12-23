@@ -30,7 +30,11 @@
   role="listitem"
   class="col-span-full grid grid-cols-subgrid items-baseline"
 >
-  <Stamp at={action.at} dated={dayOf(action.at) !== day} inline />
+  <Stamp
+    at={action.at}
+    date={dayOf(action.at) === day ? "none" : "whole"}
+    inline
+  />
   <span class="tracking-caps uppercase {bad ? 'text-danger' : ''}">
     {kindWord(action.kind)}
   </span>

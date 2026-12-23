@@ -213,3 +213,21 @@ for (const [way, take, then] of [
     expect(went.with).toEqual([then.with]);
   });
 }
+
+test.each([
+  [new Date(2026, 10, 5, 12), "monday"],
+  [new Date(2026, 11, 23, 12), "Nov 02"],
+  [new Date(2027, 11, 23, 12), "Nov 02 2026"],
+])("says the item's day as a band would: %s", async (now, said) => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(now);
+  queued();
+  await client.loadQueue();
+  const { container } = render(ItemHead, { id: "two" });
+
+  const heading = container.querySelector("h1");
+  expect(heading?.textContent?.replace(/\s+/g, " ").trim()).toBe(
+    `${said} ${new Date(QUEUED[1]?.createdAt ?? "").toTimeString().slice(0, 5)}`,
+  );
+  vi.useRealTimers();
+});

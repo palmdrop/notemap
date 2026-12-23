@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { SvelteMap } from "svelte/reactivity";
-
-  import Day from "$components/primitives/register/Day.svelte";
-  import { dayOf } from "$lib/time/stamp";
+  import Heading from "$components/primitives/register/Heading.svelte";
+  import { headed } from "$lib/time/headed";
+  import { today } from "$lib/time/today.svelte";
   import Box from "$components/primitives/blocks/Box.svelte";
   import { onMount, tick, untrack } from "svelte";
 
@@ -96,10 +95,12 @@
   );
 
   const rows = $derived(
-    groups.map((row) => ({
-      row,
-      key: row.kind === "action" ? row.action.id : `batch:${row.id}`,
-    })),
+    headed(
+      groups,
+      today.now,
+      (row) => (row.kind === "action" ? row.action.at : row.at),
+      (row) => (row.kind === "action" ? row.action.id : `batch:${row.id}`),
+    ),
   );
 
   const templates = client.templates.all;
@@ -156,25 +157,6 @@
     });
 
     return () => held.unsubscribe();
-  });
-
-  /** The rows that open a day, read in the log's order, with the day they open. */
-  const heads = $derived.by(() => {
-    const opening = new SvelteMap<string, { at: string; count: number }>();
-    let day: string | undefined;
-    let head: string | undefined;
-    for (const { row, key } of rows) {
-      const at = row.kind === "action" ? row.action.at : row.at;
-      const today = dayOf(at);
-      if (today !== day) {
-        opening.set(key, { at, count: 0 });
-        head = key;
-      }
-      const counting = head === undefined ? undefined : opening.get(head);
-      if (counting !== undefined) counting.count += 1;
-      day = today;
-    }
-    return opening;
   });
 </script>
 
@@ -251,15 +233,22 @@
     {#if !shown.ready}
       <Skeleton shape="rows" />
     {:else}
-      {#each rows as { row, key } (key)}
-        {@const head = heads.get(key)}
-        {#if head !== undefined}
-          <Day at={head.at} count={head.count} />
-        {/if}
-        {#if row.kind === "action"}
-          <LogRow action={row.action} heard={log.heard(row.action.id)} />
+      {#each rows as one (one.key)}
+        {#if one.kind === "heading"}
+          <Heading heading={one.heading} count={one.count} />
+        {:else if one.row.kind === "action"}
+          <LogRow
+            action={one.row.action}
+            heard={log.heard(one.row.action.id)}
+            dated={one.dated}
+          />
         {:else}
-          <BatchRow id={row.id} at={row.at} entries={row.entries} />
+          <BatchRow
+            id={one.row.id}
+            at={one.row.at}
+            entries={one.row.entries}
+            dated={one.dated}
+          />
         {/if}
       {/each}
     {/if}

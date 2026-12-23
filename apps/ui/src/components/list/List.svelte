@@ -7,13 +7,13 @@
   import Marked from "$components/batch/Marked.svelte";
   import Row from "$components/item/Row.svelte";
   import Skeleton from "$components/primitives/marks/Skeleton.svelte";
-  import Day from "$components/primitives/register/Day.svelte";
+  import Heading from "$components/primitives/register/Heading.svelte";
   import More from "$components/primitives/register/More.svelte";
   import Refused from "$components/primitives/register/Refused.svelte";
   import Register from "$components/primitives/register/Register.svelte";
   import Index from "$components/queue/Index.svelte";
   import FilterPanel from "$components/tags/FilterPanel.svelte";
-  import type { Drawn } from "$lib/time/days";
+  import type { Drawn } from "$lib/time/headed";
   import type { Firing } from "$lib/routing/firings.svelte";
   import { pending } from "$lib/client/pending.svelte";
 
@@ -85,9 +85,9 @@
   />
 {/if}
 
-{#snippet heading(one: Extract<Drawn<Item>, { kind: "day" }>)}
-  <Day
-    at={one.at}
+{#snippet heading(one: Extract<Drawn<Item>, { kind: "heading" }>)}
+  <Heading
+    heading={one.heading}
     count={one.count}
     leads={listing.refused === undefined && one.key === listing.headed[0]?.key}
     {motion}
@@ -95,12 +95,13 @@
 {/snippet}
 
 {#snippet entry(one: Extract<Drawn<Item>, { kind: "row" }>)}
-  {@render whole(one.row, one.opens, motion)}
+  {@render whole(one.row, one.opens, one.dated, motion)}
 {/snippet}
 
 {#snippet whole(
   item: Item,
   opens: boolean,
+  dated: boolean,
   motion: { readonly still: boolean } | undefined,
 )}
   <Row
@@ -119,14 +120,15 @@
     pendingSince={undrained.since(item.id)}
     firings={firings?.(item.id)}
     {opens}
+    {dated}
     onselect={(how) => listing.select(item.id, how)}
     onprocess={marking.on ? undefined : () => listing.process(item.id)}
   />
 {/snippet}
 
 <!-- Opened in the index, the row grows out of its line rather than sliding in. -->
-{#snippet opened(item: Item, opens: boolean)}
-  {@render whole(item, opens, undefined)}
+{#snippet opened(item: Item, opens: boolean, dated: boolean)}
+  {@render whole(item, opens, dated, undefined)}
 {/snippet}
 
 {@render head?.()}
@@ -193,7 +195,7 @@
         <!-- Not an `{#if}`: that would be the block the transitions belong to,
              and they would play only when it turned, never as a row comes or
              goes. A render is transparent to them. -->
-        {@render (one.kind === "day" ? heading : entry)(one as never)}
+        {@render (one.kind === "heading" ? heading : entry)(one as never)}
       {/each}
     {/if}
 

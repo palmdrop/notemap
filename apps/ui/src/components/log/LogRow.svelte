@@ -26,8 +26,11 @@
   let {
     action,
     heard = false,
+    dated = false,
   }: {
     action: Action;
+    /** Under a heading wider than a day, so the row says its own. */
+    dated?: boolean;
     /**
      * Arrived from the watcher rather than with a read: it slides in, and grows
      * into what it goes on to hold. What a read brings, and all it goes on to
@@ -160,7 +163,7 @@
     class="col-span-full grid grid-cols-subgrid self-start border-b border-rule"
   >
     <Rail>
-      <Stamp at={action.at} dated={false} />
+      <Stamp at={action.at} date={dated ? "short" : "none"} />
     </Rail>
 
     <Body>

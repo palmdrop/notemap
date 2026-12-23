@@ -86,7 +86,14 @@ afterEach(() => {
   replaced.urls = [];
   at.path = "/";
   localStorage.clear();
+  vi.useRealTimers();
 });
+
+/** The day after the fixtures' last, so each of their days is a heading of its own. */
+function inTheFixturesWeek() {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 8, 14, 12));
+}
 
 function queued(...ids: string[]) {
   return holding(...ids.map((id) => anItem(id)));
@@ -556,6 +563,7 @@ test("a decision, then j, then the same decision walks the list", async () => {
 
 /** The index is one line per item, for scanning; the timeline is for reading. */
 test("draws the index on request, keeps it on the URL, and reads it back on arrival", async () => {
+  inTheFixturesWeek();
   pool((request: Request) =>
     routeOf(request) === "GET /v1/queue"
       ? json(200, {
@@ -578,9 +586,10 @@ test("draws the index on request, keeps it on the URL, and reads it back on arri
   expect(replaced.urls).toEqual(["http://localhost/?view=index"]);
   expect(localStorage.getItem("notemap:view")).toBe("index");
 
-  // Read by day, as the rows are: a heading for each day and no gaps.
-  expect(container.querySelectorAll("[data-gap]")).toHaveLength(0);
-  expect(container.querySelectorAll("[data-day]").length).toBeGreaterThan(0);
+  // Read by day, as the rows are.
+  expect(container.querySelectorAll("[data-heading]").length).toBeGreaterThan(
+    0,
+  );
 
   cleanup();
   rememberView("index");
@@ -669,16 +678,17 @@ test("a bare d discards nothing, and e opens the row for editing", async () => {
 });
 
 test("reads by day on a narrow screen: a heading per day, the time alone on the row", async () => {
+  inTheFixturesWeek();
   viewport(390);
   pool(overDays());
 
   const { container } = render(Listed);
   await screen.findByText("three");
 
-  const days = [...container.querySelectorAll("[data-day]")];
+  const days = [...container.querySelectorAll("[data-heading]")];
   expect(
     days.map((day) => day.textContent?.replace(/\s+/g, " ").trim()),
-  ).toEqual(["saturday 2026-09-12 2", "sunday 2026-09-13 1"]);
+  ).toEqual(["saturday 2026-09-12 2", "yesterday 2026-09-13 1"]);
   expect(screen.getByText("08:14")).toBeDefined();
   expect(
     screen.queryByText("2026-09-12", { selector: "button *:not(.sr-only)" }),
@@ -706,6 +716,7 @@ test("reads by day on a narrow screen: a heading per day, the time alone on the 
 test.each(["timeline", "index"] as const)(
   "by day, the %s's first heading shares the list head's line, and no other does",
   async (view) => {
+    inTheFixturesWeek();
     viewport(390);
     rememberView(view);
     pool(overDays());
@@ -713,7 +724,7 @@ test.each(["timeline", "index"] as const)(
     const { container } = render(Listed);
     await screen.findByText("three");
 
-    const days = [...container.querySelectorAll("[data-day]")];
+    const days = [...container.querySelectorAll("[data-heading]")];
     expect(days.map((day) => day.hasAttribute("data-leads"))).toEqual([
       true,
       false,
@@ -722,19 +733,21 @@ test.each(["timeline", "index"] as const)(
 );
 
 test("reads by day at every width, the tags with the words", async () => {
+  inTheFixturesWeek();
   pool(overDays());
 
   const { container } = render(Listed);
   await screen.findByText("three");
-  expect(container.querySelectorAll("[data-day]")).toHaveLength(2);
+  expect(container.querySelectorAll("[data-heading]")).toHaveLength(2);
   expect(screen.getByText("design").closest("[data-body]")).not.toBeNull();
-  const counts = [...container.querySelectorAll("[data-day]")].map(
+  const counts = [...container.querySelectorAll("[data-heading]")].map(
     (day) => day.lastElementChild?.textContent,
   );
   expect(counts).toEqual(["2", "1"]);
 });
 
 test("walks across a heading, and a day's heading leaves with its last row", async () => {
+  inTheFixturesWeek();
   viewport(390);
   let items = [
     anItem("one", { createdAt: on(12, 8, 14) }),
@@ -764,15 +777,16 @@ test("walks across a heading, and a day's heading leaves with its last row", asy
   await fireEvent.keyDown(window, { key: "D" });
   await screen.findByText("Discarded");
   // Held where it stood, its heading with it, until the selection leaves.
-  expect(container.querySelectorAll("[data-day]")).toHaveLength(2);
+  expect(container.querySelectorAll("[data-heading]")).toHaveLength(2);
 
   await fireEvent.keyDown(window, { key: "Escape" });
   await vi.waitFor(() => {
-    expect(container.querySelectorAll("[data-day]")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-heading]")).toHaveLength(1);
   });
 });
 
-test("the index reads by day too: headings, the time alone, and no gap", async () => {
+test("the index reads by day too: headings, and the time alone", async () => {
+  inTheFixturesWeek();
   viewport(390);
   rememberView("index");
   pool(overDays());
@@ -780,14 +794,37 @@ test("the index reads by day too: headings, the time alone, and no gap", async (
   const { container } = render(Listed);
   await screen.findByText("three");
 
-  expect(container.querySelectorAll("[data-day]")).toHaveLength(2);
-  expect(container.querySelectorAll("[data-gap]")).toHaveLength(0);
+  expect(container.querySelectorAll("[data-heading]")).toHaveLength(2);
   expect(
     screen
       .getByRole("button", { name: "2026-09-13 07:02" })
       .querySelector("time")?.textContent,
   ).toBe("07:02");
 });
+
+test.each(["timeline", "index"] as const)(
+  "past a week, the %s heads a month once, and each row under it says its day",
+  async (view) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 8, 30, 12));
+    viewport(390);
+    rememberView(view);
+    pool(overDays());
+
+    const { container } = render(Listed);
+    await screen.findByText("three");
+
+    expect(
+      [...container.querySelectorAll("[data-heading]")].map((heading) =>
+        heading.textContent?.replace(/\s+/g, " ").trim(),
+      ),
+    ).toEqual(["september 3"]);
+    expect(screen.getAllByText("Sep 12")).toHaveLength(2);
+    expect(
+      screen.getByRole("button", { name: "2026-09-13 07:02" }).textContent,
+    ).toContain("Sep 13");
+  },
+);
 
 test("a click with mod held marks rows, and esc lets go of them all", async () => {
   pool(queued("one", "two", "three"));

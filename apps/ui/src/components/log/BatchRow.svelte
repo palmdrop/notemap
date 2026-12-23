@@ -23,10 +23,13 @@
     id,
     at,
     entries,
+    dated = false,
   }: {
     id: string;
     at: string;
     entries: readonly Action[];
+    /** Under a heading wider than a day, so the row says its own. */
+    dated?: boolean;
   } = $props();
 
   const templates = client.templates.all;
@@ -58,7 +61,7 @@
   class="col-span-full grid grid-cols-subgrid border-b border-rule"
 >
   <Rail>
-    <Stamp {at} dated={false} />
+    <Stamp {at} date={dated ? "short" : "none"} />
   </Rail>
 
   <Body>
