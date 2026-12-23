@@ -145,6 +145,8 @@
 
 - [ ] obsidian extension for notemap? see notes in obsidian, route straight to vault easily?
 
+- [ ] linux keybind to append copied line to notemap current draft
+
 ## Pool, store and correctness
 
 - [ ] add a way to edit tags, remove tags, rename tags, see tag statistics, etc
