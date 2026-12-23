@@ -352,6 +352,35 @@ describe("a fixture saying when its captures were made", () => {
     );
   });
 
+  it("keeps each capture as first made when seeded again on a later day", async () => {
+    const stage = await staged();
+    const options = {
+      fetch: stage.fetch,
+      password: PASSWORD,
+      fixture: readFixture({
+        destinations: [],
+        templates: [],
+        queue: [
+          { text: "this evening", at: "18:00" },
+          { text: "last week", daysAgo: 8 },
+        ],
+      }),
+    };
+
+    const first = await seed("http://stage.test", { ...options, now: NOW });
+    const again = await seed("http://stage.test", {
+      ...options,
+      now: NOW + 86_400_000,
+    });
+
+    expect(again.queued).toEqual(first.queued);
+    expect(
+      await Promise.all(
+        again.queued.slice(2).map((id) => createdAt(stage, id)),
+      ),
+    ).toEqual(["2026-12-23T15:00:00.000Z", "2026-12-15T12:00:00.000Z"]);
+  });
+
   it("fires a template's capture on the day it says, and keeps the seed's own fixed times", async () => {
     const stage = await staged();
     const fixture = fixtureFor(stage);
@@ -399,8 +428,8 @@ describe("a fixture saying when its captures were made", () => {
       }),
     });
 
-    const [plain, linked, view] = await Promise.all(
-      seeded.queued.slice(2).map(async (id) => {
+    const [first, second, plain, linked, view] = await Promise.all(
+      seeded.queued.map(async (id) => {
         const read = await stage.fetch(`http://stage.test/v1/items/${id}`, {
           headers: { cookie: await signedIn(stage) },
         });
@@ -409,6 +438,8 @@ describe("a fixture saying when its captures were made", () => {
         };
       }),
     );
+    expect(first?.payload.content.text).toMatch(/ http:\/\/pages\.test\/1$/);
+    expect(second?.payload.content.text).not.toContain("http://");
     expect(plain?.payload.content.text).toBe("plain");
     expect(linked?.payload.content.text).toMatch(
       /^linked http:\/\/pages\.test\/\d+$/,
@@ -425,6 +456,93 @@ describe("a fixture saying when its captures were made", () => {
     const header = new DataView(bytes.buffer, 16, 8);
     expect([header.getUint32(0), header.getUint32(4)]).toEqual([640, 480]);
   });
+
+  it("reads when a template's and a note's captures were made", () => {
+    const read = readFixture({
+      destinations: [{ name: "Vault", kind: "filesystem", settings: {} }],
+      templates: [
+        {
+          name: "To the vault",
+          destination: "Vault",
+          capability: "create",
+          arguments: {},
+          triggerTag: "route/vault",
+          daysAgo: 40,
+          at: "07:15",
+          link: true,
+        },
+      ],
+      notes: [
+        {
+          destination: "Vault",
+          capability: "create",
+          arguments: {},
+          text: "x",
+          daysAgo: 3,
+          at: "21:00",
+        },
+      ],
+    });
+
+    expect(read.templates[0]).toMatchObject({
+      daysAgo: 40,
+      at: "07:15",
+      link: true,
+    });
+    expect(read.notes?.[0]).toMatchObject({ daysAgo: 3, at: "21:00" });
+  });
+
+  it("reads the stage's fixture", () => {
+    const stage = readFixture(
+      JSON.parse(
+        readFileSync(
+          new URL("../../../.claude/stage/fixtures.json", import.meta.url),
+          "utf8",
+        ),
+      ),
+    );
+    expect(stage.queue?.length).toBeGreaterThan(0);
+  });
+
+  const template = {
+    name: "To the vault",
+    destination: "Vault",
+    capability: "create",
+    arguments: {},
+    triggerTag: "route/vault",
+  };
+  const note = {
+    destination: "Vault",
+    capability: "create",
+    arguments: {},
+    text: "x",
+  };
+
+  it.each<[string, Partial<Fixture>, RegExp]>([
+    [
+      "templates",
+      { templates: Array.from({ length: 23 }, () => template) },
+      /at most 22 templates/,
+    ],
+    [
+      "notes",
+      { notes: Array.from({ length: 71 }, () => note) },
+      /at most 70 notes/,
+    ],
+  ])(
+    "refuses a fixture with more %s than it has ids for",
+    async (_, more, refused) => {
+      const stage = await staged();
+
+      await expect(
+        seed("http://stage.test", {
+          fetch: stage.fetch,
+          password: PASSWORD,
+          fixture: { destinations: [], templates: [], ...more },
+        }),
+      ).rejects.toThrow(refused);
+    },
+  );
 
   it.each([
     [{ link: "yes" }, /link/],

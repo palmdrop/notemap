@@ -1,10 +1,10 @@
-import { inflateSync } from "node:zlib";
+import { crc32, inflateSync } from "node:zlib";
 
 import { expect, it } from "vitest";
 
 import { picture } from "./picture.ts";
 
-/** The rows of an 8-bit RGB PNG whose rows are all unfiltered, as `picture` writes them. */
+/** The rows of an 8-bit RGB PNG whose rows are all unfiltered, as `picture` writes them, refusing a chunk that fails its CRC. */
 function rowsOf(png: Uint8Array): { width: number; rows: Uint8Array[] } {
   const view = new DataView(png.buffer, png.byteOffset);
   const width = view.getUint32(16);
@@ -14,11 +14,20 @@ function rowsOf(png: Uint8Array): { width: number; rows: Uint8Array[] } {
   while (at < png.length) {
     const length = view.getUint32(at);
     const type = new TextDecoder().decode(png.subarray(at + 4, at + 8));
+    if (
+      crc32(png.subarray(at + 4, at + 8 + length)) !==
+      view.getUint32(at + 8 + length)
+    ) {
+      throw new Error(`${type} fails its CRC`);
+    }
     if (type === "IDAT") data.push(png.subarray(at + 8, at + 8 + length));
     at += 12 + length;
   }
   const raw = inflateSync(Buffer.concat(data));
   const stride = 1 + width * 3;
+  if (raw.length !== stride * height) {
+    throw new Error(`${raw.length} bytes of pixels, not ${stride * height}`);
+  }
   return {
     width,
     rows: Array.from({ length: height }, (_, y) =>

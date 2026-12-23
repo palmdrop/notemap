@@ -43,6 +43,8 @@ seeding. Each is matched by name, so seeding twice makes each once.
 }
 ```
 
+A fixture holds at most 22 templates and 70 notes; the seed refuses one holding more.
+
 With a fixture, routing is by trigger tag: one capture per template, carrying its tag, so the pool
 routes it after the trigger window. The one-item-per-destination routing below does not run.
 `links` is the address a capture's link points under, so a stage's page server has something to
@@ -97,7 +99,9 @@ one per destination the daemon reports, or one per fixture template instead.
 without reading the pool back.
 
 Capture is idempotent on `sourceItemId`, and a decision the pool has already recorded answers 409,
-which the seeder reads as agreement. Seeding the same pool twice therefore changes nothing. Pass
+which the seeder reads as agreement. A capture that says `daysAgo` or `at` and is already in the
+pool is left as it was first made, on whichever day that was. Seeding the same pool twice therefore
+changes nothing. Pass
 `offset` to add a second set alongside the first instead.
 
 ## What it expects to find

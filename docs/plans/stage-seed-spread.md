@@ -29,7 +29,7 @@ seed's own seven captures stay fixed, so the full-stack suite stays deterministi
       captures of several paragraphs
 - [x] `tests/seed/README.md` and `.claude/stage/README.md` say what is seeded and what cannot be
       backdated over `/v1`
-- [ ] Staged with `--definition-from` this branch, and looked at
+- [x] Staged with `--definition-from` this branch, and looked at
 - [ ] Rebased onto `main` once `agent/date-bands` lands, then a PR
 
 ---

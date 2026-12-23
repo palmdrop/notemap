@@ -81,10 +81,24 @@ type Payload = {
 
 const DEFAULT_NAME = "admin";
 
-/** Where the fixture's notes are captured from, clear of every other seeded index. */
+/**
+ * Where each part of a fixture is captured from, so a fixture grown since a
+ * pool was seeded keeps the ids it made the first time.
+ */
+const FIRED_FROM = 8;
 const NOTES_FROM = 30;
-/** Where the fixture's queue is captured from, clear of the notes. */
 const QUEUE_FROM = 100;
+
+function checkFits(fixture: Fixture): void {
+  if (fixture.templates.length > NOTES_FROM - FIRED_FROM) {
+    throw new Error(
+      `a fixture holds at most ${NOTES_FROM - FIRED_FROM} templates`,
+    );
+  }
+  if ((fixture.notes?.length ?? 0) > QUEUE_FROM - NOTES_FROM) {
+    throw new Error(`a fixture holds at most ${QUEUE_FROM - NOTES_FROM} notes`);
+  }
+}
 
 const SAID = [
   "the reading list is a graveyard, not a plan",
@@ -124,16 +138,10 @@ function earlier(now: number, { daysAgo = 0, at = "12:00" }: Earlier): string {
   return new Date(Math.min(then, now)).toISOString();
 }
 
-/** Where the fixture says when, that; the seed's fixed time otherwise. */
-function whenFor(
-  now: number,
-  index: number,
-  when: Earlier | undefined,
-): string {
-  return when === undefined ||
-    (when.daysAgo === undefined && when.at === undefined)
-    ? timeFor(index)
-    : earlier(now, when);
+function isDated(when: Earlier | undefined): when is Earlier {
+  return (
+    when !== undefined && (when.daysAgo !== undefined || when.at !== undefined)
+  );
 }
 
 /**
@@ -166,6 +174,7 @@ export async function seed(
   const offset = options.offset ?? 0;
   const now = options.now ?? Date.now();
   const fixture = options.fixture;
+  if (fixture !== undefined) checkFits(fixture);
 
   if (options.password !== undefined) {
     await http.signIn(options.name ?? DEFAULT_NAME, options.password);
@@ -184,11 +193,18 @@ export async function seed(
     when,
   ) => {
     const at = index + offset;
+    const id = idFor(at);
+    // A time counted back from `now` differs on every run, and the pool
+    // refuses an id it holds captured at another time.
+    if (isDated(when)) {
+      const held = await http.find<{ id: string }>(`/v1/items/${id}`);
+      if (held !== undefined) return held.id;
+    }
     const outcome = await http.post<CaptureOutcome>("/v1/captures", {
-      id: idFor(at),
+      id,
       source: from,
       sourceItemId: `seed-${at}`,
-      capturedAt: whenFor(now, at, when),
+      capturedAt: isDated(when) ? earlier(now, when) : timeFor(at),
       payload: {
         type: payload.type,
         content: payload.content,
@@ -263,7 +279,7 @@ export async function seed(
     routed:
       laid === undefined
         ? await routeEach(http, [await said(5), await said(6)], options)
-        : [...written, ...(await fireEach(said, laid.templates, 8))],
+        : [...written, ...(await fireEach(said, laid.templates, FIRED_FROM))],
   };
 }
 
@@ -335,7 +351,6 @@ async function fireEach(
   return sent;
 }
 
-/** Each left in the queue, made when the fixture says. */
 async function queueEach(
   http: Http,
   capture: Capture,

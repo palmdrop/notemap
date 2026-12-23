@@ -32,9 +32,8 @@ const mix = (from: number, to: number, by: number) =>
   Math.round(from + (to - from) * by);
 
 /**
- * A landscape, drawn rather than shipped: a sky fading to its horizon and two
- * ridges of hills. `seed` picks the palette and the ridges, so the same seed
- * draws the same picture.
+ * A landscape: a sky fading to its horizon and two ridges of hills. `seed`
+ * picks the palette and the ridges, so the same seed draws the same picture.
  */
 export function picture(
   { width, height }: Size,
