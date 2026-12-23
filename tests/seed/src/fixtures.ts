@@ -1,4 +1,5 @@
 import type { Http } from "./http.ts";
+import type { Size } from "./picture.ts";
 import type { Destinations, Template, Templates } from "./types.ts";
 
 type Json = Readonly<Record<string, unknown>>;
@@ -13,8 +14,19 @@ export type FixtureDestination = {
   readonly settings: Json;
 };
 
+/**
+ * When a capture was made, counted back from when the seed runs, so a pool
+ * seeded on any day holds captures from today, this week and earlier.
+ */
+export type Earlier = {
+  /** Whole days before the day the seed runs, in UTC. */
+  readonly daysAgo?: number;
+  /** `HH:MM`, in UTC. Noon where absent. */
+  readonly at?: string;
+};
+
 /** A routing template, naming its destination by the fixture's name for it. */
-export type FixtureTemplate = {
+export type FixtureTemplate = Earlier & {
   readonly name: string;
   readonly destination: string;
   readonly capability: string;
@@ -26,17 +38,29 @@ export type FixtureTemplate = {
   readonly triggerTag: string;
   /** What that capture gives for the fields the template asks, where it asks any. */
   readonly firedWith?: Readonly<Record<string, string>>;
+  /** Whether that capture carries a link under the fixture's `links`. */
+  readonly link?: boolean;
 };
 
 /**
  * Something already at a destination before anything is filed there, written
  * the only way `/v1` can: a capture holding the text, routed there by hand.
  */
-export type FixtureNote = {
+export type FixtureNote = Earlier & {
   readonly destination: string;
   readonly capability: string;
   readonly arguments: Json;
   readonly text: string;
+};
+
+/** A capture left in the queue. */
+export type FixtureCapture = Earlier & {
+  readonly text: string;
+  readonly tags?: readonly string[];
+  /** Whether it carries a link under the fixture's `links`. */
+  readonly link?: boolean;
+  /** A picture drawn for it, attached as a file. */
+  readonly picture?: Size;
 };
 
 export type Fixture = {
@@ -46,6 +70,7 @@ export type Fixture = {
   readonly templates: readonly FixtureTemplate[];
   /** Written before the templates fire, so one can file into what they hold. */
   readonly notes?: readonly FixtureNote[];
+  readonly queue?: readonly FixtureCapture[];
 };
 
 /** A template as the fixture wrote it and as the pool now holds it. */
@@ -101,6 +126,8 @@ export function readFixture(value: unknown): Fixture {
         ...(firedWith === undefined
           ? {}
           : { firedWith: stringsAt(firedWith, `${at}.firedWith`) }),
+        ...linkAt(one, at),
+        ...earlierAt(one, at),
       };
     },
   );
@@ -122,6 +149,35 @@ export function readFixture(value: unknown): Fixture {
             capability: stringAt(one, "capability", at),
             arguments: objectAt(one["arguments"], `${at}.arguments`),
             text: stringAt(one, "text", at),
+            ...earlierAt(one, at),
+          };
+        });
+
+  const queue =
+    fixture["queue"] === undefined
+      ? undefined
+      : listAt(fixture, "queue").map((each, index): FixtureCapture => {
+          const at = `queue[${index}]`;
+          const one = objectAt(each, at);
+          const tags = one["tags"];
+          if (
+            tags !== undefined &&
+            !(
+              Array.isArray(tags) &&
+              tags.every((tag) => typeof tag === "string")
+            )
+          ) {
+            throw new Error(`${at}.tags is not a list of tags`);
+          }
+          const drawn = one["picture"];
+          return {
+            text: stringAt(one, "text", at),
+            ...(tags === undefined ? {} : { tags: tags as string[] }),
+            ...linkAt(one, at),
+            ...(drawn === undefined
+              ? {}
+              : { picture: sizeAt(drawn, `${at}.picture`) }),
+            ...earlierAt(one, at),
           };
         });
 
@@ -130,6 +186,7 @@ export function readFixture(value: unknown): Fixture {
     destinations,
     templates,
     ...(notes === undefined ? {} : { notes }),
+    ...(queue === undefined ? {} : { queue }),
   };
 }
 
@@ -166,7 +223,13 @@ export async function layOut(
 
   for (const template of fixture.templates) {
     if (templates.has(template.name)) continue;
-    const { firedWith: _seeds, ...saved } = template;
+    const {
+      firedWith: _seeds,
+      daysAgo: _days,
+      at: _time,
+      link: _link,
+      ...saved
+    } = template;
     const made = await http.post<Template>("/v1/templates", {
       ...saved,
       destination: destinations.get(template.destination),
@@ -180,6 +243,54 @@ export async function layOut(
       const held = templates.get(each.name);
       return held === undefined ? [] : [{ fixture: each, held }];
     }),
+  };
+}
+
+function linkAt(value: Json, at: string): { link?: boolean } {
+  const link = value["link"];
+  if (link === undefined) return {};
+  if (typeof link !== "boolean")
+    throw new Error(`${at}.link is not true or false`);
+  return { link };
+}
+
+const LARGEST = 4096;
+
+function sizeAt(value: unknown, at: string): Size {
+  const size = objectAt(value, at);
+  const side = (key: string): number => {
+    const found = size[key];
+    if (
+      typeof found !== "number" ||
+      !Number.isInteger(found) ||
+      found < 1 ||
+      found > LARGEST
+    ) {
+      throw new Error(`${at}.${key} is not a size from 1 to ${LARGEST} pixels`);
+    }
+    return found;
+  };
+  return { width: side("width"), height: side("height") };
+}
+
+function earlierAt(value: Json, at: string): Earlier {
+  const daysAgo = value["daysAgo"];
+  const time = value["at"];
+  if (
+    daysAgo !== undefined &&
+    !(typeof daysAgo === "number" && Number.isInteger(daysAgo) && daysAgo >= 0)
+  ) {
+    throw new Error(`${at}.daysAgo is not a whole number of days`);
+  }
+  if (
+    time !== undefined &&
+    !(typeof time === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))
+  ) {
+    throw new Error(`${at}.at is not a time, HH:MM`);
+  }
+  return {
+    ...(daysAgo === undefined ? {} : { daysAgo }),
+    ...(time === undefined ? {} : { at: time }),
   };
 }
 

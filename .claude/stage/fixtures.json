@@ -41,7 +41,8 @@
         "filename": "{{item}}.md"
       },
       "folder": "create",
-      "triggerTag": "route/vault"
+      "triggerTag": "route/vault",
+      "daysAgo": 2
     },
     {
       "name": "To the cloud",
@@ -52,7 +53,8 @@
         "filename": "{{item}}.md"
       },
       "folder": "create",
-      "triggerTag": "route/cloud"
+      "triggerTag": "route/cloud",
+      "daysAgo": 9
     },
     {
       "name": "To the board",
@@ -61,7 +63,9 @@
       "arguments": {
         "channel": "seeded"
       },
-      "triggerTag": "route/board"
+      "triggerTag": "route/board",
+      "daysAgo": 45,
+      "link": true
     },
     {
       "name": "To the keep",
@@ -70,7 +74,9 @@
       "arguments": {
         "list": "seeded"
       },
-      "triggerTag": "route/keep"
+      "triggerTag": "route/keep",
+      "daysAgo": 200,
+      "link": true
     },
     {
       "name": "Todo",
@@ -88,7 +94,8 @@
       "triggerTag": "route/todo",
       "firedWith": {
         "heading": "Next"
-      }
+      },
+      "daysAgo": 0
     }
   ],
   "notes": [
@@ -99,6 +106,124 @@
         "filename": "todo.md"
       },
       "text": "## Inbox\n\n- [ ] answer the landlord about the lease\n\n## Next\n\n- [ ] book the dentist\n- [ ] renew the passport\n\n## Waiting on\n\n- [ ] the refund from the airline\n\n## Someday\n\n- [ ] learn to sharpen a knife properly"
+    }
+  ],
+  "queue": [
+    {
+      "text": "call the plumber back about the boiler",
+      "at": "08:10"
+    },
+    {
+      "text": "Idea for the shelf above the desk.\n\nIt should hold the records and the two speakers, so it needs to be deeper than the others — at least 35cm. Oak if the budget allows, otherwise birch ply with an oiled edge.\n\nAsk at the timber yard whether they cut to size.",
+      "at": "10:45",
+      "tags": ["home"]
+    },
+    {
+      "text": "the light over the allotments this morning",
+      "at": "13:20",
+      "picture": {
+        "width": 1200,
+        "height": 800
+      }
+    },
+    {
+      "text": "book the train for the weekend",
+      "daysAgo": 1,
+      "at": "09:05",
+      "tags": ["errand"]
+    },
+    {
+      "text": "\"Attention is the rarest and purest form of generosity.\"\n\nSimone Weil, in a letter. Came up twice this week, which is reason enough to write it down.",
+      "daysAgo": 1,
+      "at": "21:40",
+      "tags": ["quote"]
+    },
+    {
+      "text": "return the library books before Friday",
+      "daysAgo": 2,
+      "at": "12:30",
+      "tags": ["errand"]
+    },
+    {
+      "text": "a talk on maintenance as a design value",
+      "daysAgo": 3,
+      "at": "19:20",
+      "tags": ["listen"],
+      "link": true
+    },
+    {
+      "text": "sketch of the shelf brackets, two per metre",
+      "daysAgo": 4,
+      "at": "16:00",
+      "tags": ["home"],
+      "picture": {
+        "width": 800,
+        "height": 1100
+      }
+    },
+    {
+      "text": "Miso butter leeks\n\n- 3 leeks, halved and washed\n- 2 tbsp white miso\n- 40g butter\n\nBrown the cut sides hard, then add a splash of water, cover and steam until soft. Finish with the miso beaten into the butter.",
+      "daysAgo": 6,
+      "at": "18:15",
+      "tags": ["cooking"]
+    },
+    {
+      "text": "winter walk along the river, past the weir and back over the old bridge",
+      "daysAgo": 12,
+      "at": "11:00",
+      "picture": {
+        "width": 1600,
+        "height": 700
+      }
+    },
+    {
+      "text": "ask the landlord about the window seal",
+      "daysAgo": 19,
+      "at": "09:40"
+    },
+    {
+      "text": "The Overstory, recommended twice now",
+      "daysAgo": 26,
+      "at": "20:10",
+      "tags": ["read"],
+      "link": true
+    },
+    {
+      "text": "Seed potatoes go in around March.\n\nChit them on the windowsill from mid-February. Last year's Charlotte did well; the Pink Fir Apple got blight. Try a second early as well this time.",
+      "daysAgo": 38,
+      "at": "10:30",
+      "tags": ["garden"]
+    },
+    {
+      "text": "plant the garlic before the first frost",
+      "daysAgo": 150,
+      "at": "14:00",
+      "tags": ["garden"]
+    },
+    {
+      "text": "the lake was warm enough to swim in",
+      "daysAgo": 230,
+      "at": "17:30",
+      "picture": {
+        "width": 1000,
+        "height": 1000
+      }
+    },
+    {
+      "text": "renew the passport before the spring trip",
+      "daysAgo": 320,
+      "at": "12:00",
+      "tags": ["errand"]
+    },
+    {
+      "text": "The first snow, and the street went quiet.\n\nEveryone walking in the middle of the road, the cars gone, the sound of it all turned down.",
+      "daysAgo": 400,
+      "at": "07:50"
+    },
+    {
+      "text": "tickets for the October concert",
+      "daysAgo": 450,
+      "at": "19:00"
     }
   ]
 }

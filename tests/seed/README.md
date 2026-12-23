@@ -43,10 +43,13 @@ seeding. Each is matched by name, so seeding twice makes each once.
 }
 ```
 
+A fixture holds at most 22 templates and 70 notes; the seed refuses one holding more.
+
 With a fixture, routing is by trigger tag: one capture per template, carrying its tag, so the pool
 routes it after the trigger window. The one-item-per-destination routing below does not run.
-`links` puts a link under that address into each text capture, so a stage's page server has
-something to preview.
+`links` is the address a capture's link points under, so a stage's page server has something to
+preview. It is put into the seed's first queued capture, and into any queue capture or template's
+capture that says `"link": true`.
 
 A template may carry `asked`, as `POST /v1/templates` takes it, and `firedWith`, the values its
 seeded capture gives for those fields. `firedWith` is the seed's and is not sent with the template.
@@ -66,18 +69,45 @@ the only way `/v1` can put a file somewhere, so each note is also an item in the
 ]
 ```
 
+`queue` is captures left in the queue, each with its `text`, any `tags`, and a `picture`
+(`{ "width": 1200, "height": 800 }`, up to 4096 pixels a side) drawn by the seed and attached as a
+PNG.
+
+A queue capture, a note or a template may say when it was captured: `daysAgo`, whole days before
+the day the seed runs, and `at`, `HH:MM`, both in UTC, noon where `at` is absent. A capture is never
+made later than the seed runs, so one `at` later today is made as the seed runs. A pool seeded on
+any day then holds captures from today, this week and earlier. The seed counts back from
+`now` (`seed()`'s option, the clock where absent). Only the capture time can be set this way: when
+an item was processed, and every entry in the log, is the daemon's time as the seed runs.
+
+```json
+"queue": [
+  { "text": "call the plumber back", "at": "08:10" },
+  { "text": "book the train", "daysAgo": 1, "tags": ["errand"] },
+  { "text": "the first snow", "daysAgo": 400 }
+]
+```
+
 ## What it leaves behind
 
-Seven captures, deterministic: fixed ids, fixed times, fixed words. Two sit in the queue, one is
-marked processed, one is archived, one is an image with an uploaded asset attached, and two are
-routed — one per destination the daemon reports, or one per fixture template instead.
+Seven captures, deterministic: fixed ids, fixed times, fixed words. A fixture's queue comes on top,
+and its captures that say `daysAgo` or `at` move with the day the seed runs. Two sit in the queue,
+one is marked processed, one is archived, one carries a drawn 1200×800 picture, and two are routed —
+one per destination the daemon reports, or one per fixture template instead.
 
 `seed()` answers with the ids it used, by the state each was left in, so a test can assert on them
 without reading the pool back.
 
 Capture is idempotent on `sourceItemId`, and a decision the pool has already recorded answers 409,
-which the seeder reads as agreement. Seeding the same pool twice therefore changes nothing. Pass
-`offset` to add a second set alongside the first instead.
+which the seeder reads as agreement. A capture that says `daysAgo` or `at` and is already in the
+pool is left as it was first made, on whichever day that was. Seeding the same pool twice therefore
+changes nothing. Pass
+`offset` to add a second set alongside the first instead; a fixture refuses it, since its ranges
+would overlap.
+
+A pool seeded before the seed drew its pictures and dropped most links cannot be seeded again: the
+seed's own image keeps its asset id with other bytes, and a capture that lost its link is the same
+id with another payload, which the pool refuses. Seed a fresh pool.
 
 ## What it expects to find
 
