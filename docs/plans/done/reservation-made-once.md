@@ -9,7 +9,7 @@
 
 ## Goal
 
-A route and a fired routing template both reserve their delivery through one `reserve(tx, record,
+A route and a fired routing template both reserve their delivery through one `reserve(ports, tx, record,
 until)` in `packages/core/src/pool/routing/`, which inserts the routing record and enqueues its
 delivery job; nothing else in core builds a delivery job.
 
