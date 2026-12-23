@@ -13,6 +13,8 @@ import Strip from "./Strip.svelte";
 afterEach(() => {
   notices.clear();
   searching.close();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 test("marks the surface being read, and only that one", () => {
@@ -94,8 +96,6 @@ test("at midnight the squares turn to the new day and count it afresh", async ()
 
   expect(today.textContent).toContain("24");
   expect(load).toHaveBeenCalledTimes(1);
-  load.mockRestore();
-  vi.useRealTimers();
 });
 
 test("a page's levels above it lead its title as links when wide", async () => {

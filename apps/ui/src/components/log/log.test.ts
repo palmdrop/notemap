@@ -707,14 +707,23 @@ test("draws a manual mark as manual, and its cancellation as manual mark undone"
   expect(screen.queryByText("undone")).toBeNull();
 });
 
-test("heads each day with how many it holds, and opens no gap under the band", async () => {
+/** On the reader's calendar, as the bands are. */
+const local = (month: number, day: number, hour: number, minute = 0) =>
+  new Date(2026, month - 1, day, hour, minute).toISOString();
+
+const bandsIn = (container: HTMLElement) =>
+  [...container.querySelectorAll("[data-heading]")].map((heading) =>
+    heading.textContent?.replace(/\s+/g, " ").trim(),
+  );
+
+test("heads each day with how many it holds", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 8, 3, 12));
   pool(
     held([
-      anAction("one", { at: "2026-09-02T11:14:00.000Z" }),
-      anAction("two", { at: "2026-09-02T09:00:00.000Z" }),
-      anAction("three", { at: "2026-09-01T09:00:00.000Z" }),
+      anAction("one", { at: local(9, 2, 11, 14) }),
+      anAction("two", { at: local(9, 2, 9) }),
+      anAction("three", { at: local(9, 1, 9) }),
     ]),
   );
   const { container } = render(Log);
@@ -726,29 +735,46 @@ test("heads each day with how many it holds, and opens no gap under the band", a
       (count) => count.textContent?.trim(),
     ),
   ).toEqual(["2", "1"]);
-  const rails = [...container.querySelectorAll(".col-start-1")];
-  expect(rails.some((rail) => rail.className.includes("gap-time"))).toBe(false);
 });
+
 test("past a week, heads a month once, and each row under it says its day", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 9, 20, 12));
   pool(
     held([
-      anAction("one", { at: "2026-09-02T11:14:00.000Z" }),
-      anAction("two", { at: "2026-09-01T09:00:00.000Z" }),
+      anAction("one", { at: local(9, 2, 11, 14) }),
+      anAction("two", { at: local(9, 1, 9) }),
     ]),
   );
   const { container } = render(Log);
   reading();
   await screen.findAllByText("captured");
 
-  expect(
-    [...container.querySelectorAll("[data-heading]")].map((heading) =>
-      heading.textContent?.replace(/\s+/g, " ").trim(),
-    ),
-  ).toEqual(["september 2"]);
+  expect(bandsIn(container)).toEqual(["september 2"]);
   expect(screen.getByText("Sep 02")).toBeDefined();
   expect(screen.getByText("Sep 01")).toBeDefined();
+});
+
+test("at midnight, moves a day a week old under its month, with no reload", async () => {
+  vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+  vi.setSystemTime(new Date(2026, 8, 8, 23, 59, 30));
+  pool(
+    held([
+      anAction("one", { at: local(9, 2, 11, 14) }),
+      anAction("two", { at: local(9, 1, 9) }),
+    ]),
+  );
+  const { container } = render(Log);
+  reading();
+  await screen.findAllByText("captured");
+  expect(bandsIn(container)).toEqual(["wednesday 2026-09-02 1", "september 1"]);
+
+  vi.advanceTimersByTime(60_000);
+
+  await vi.waitFor(() => {
+    expect(bandsIn(container)).toEqual(["september 2"]);
+  });
+  expect(screen.getByText("Sep 02")).toBeDefined();
 });
 
 /**

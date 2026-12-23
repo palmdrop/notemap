@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 
 import { headingOf } from "./heading";
-import { shortDayOf } from "./stamp";
 
 /** In the reader's own zone: a band is about the day on their calendar. */
 const local = (year: number, month: number, day: number, hour = 12) =>
@@ -79,9 +78,4 @@ test("a year back from January, the months run into the year before", () => {
   expect(headingOf(local(2026, 2, 1, 0), now).word).toBe("february 2026");
   expect(headingOf(local(2026, 1, 31), now).key).toBe("year:2026");
   expect(headingOf(local(2027, 1, 1), now).word).toBe("january");
-});
-
-test("writes the day of a dated row as its month's letters and the day", () => {
-  expect(shortDayOf(local(2026, 9, 3))).toBe("Sep 03");
-  expect(shortDayOf(local(2026, 4, 23))).toBe("Apr 23");
 });

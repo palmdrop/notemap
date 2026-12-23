@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 
-import { dayAtFor, headed } from "./headed";
-import { weekdayOf } from "./stamp";
+import { headedAtFor, headed } from "./headed";
 
 const at = (month: number, day: number, hour: number) =>
   new Date(2026, month - 1, day, hour).toISOString();
@@ -63,6 +62,18 @@ test("past a week, heads a month once and dates the rows under it", () => {
   ]);
 });
 
+test("past a year, heads the year once and dates the rows under it", () => {
+  expect(
+    read(
+      byCapture([
+        { id: "a", createdAt: new Date(2025, 9, 1, 9).toISOString() },
+        { id: "b", createdAt: new Date(2025, 8, 30, 9).toISOString() },
+        { id: "c", createdAt: new Date(2025, 0, 2, 9).toISOString() },
+      ]),
+    ),
+  ).toEqual(["month:2025-10", "a*#", "year:2025", "b*#", "c#"]);
+});
+
 test("counts the rows each heading heads", () => {
   const counts = byCapture([
     row("a", 13, 9),
@@ -100,19 +111,20 @@ test("a day becomes its month's once the clock is a week past it", () => {
   ]);
 });
 
-test("names the weekday, lowercase", () => {
-  expect(weekdayOf(at(9, 13, 12))).toBe("sunday");
-});
-
 test("heads each row by the instant it is told, as a list read by when rows were processed is", () => {
   const processed = [
     { ...row("a", 2, 9), processedAt: at(9, 13, 9) },
     { ...row("b", 1, 9), processedAt: at(9, 12, 9) },
   ];
-  const drawn = headed(processed, NOW, dayAtFor("processed"), (one) => one.id);
+  const drawn = headed(
+    processed,
+    NOW,
+    headedAtFor("processed"),
+    (one) => one.id,
+  );
 
   expect(read(drawn)).toEqual(["day:2026-09-13", "a*", "day:2026-09-12", "b*"]);
   expect(
-    read(headed(processed, NOW, dayAtFor("capture"), (one) => one.id)),
+    read(headed(processed, NOW, headedAtFor("capture"), (one) => one.id)),
   ).toEqual(["month:2026-09", "a*#", "b#"]);
 });

@@ -826,6 +826,34 @@ test.each(["timeline", "index"] as const)(
   },
 );
 
+test.each(["timeline", "index"] as const)(
+  "at midnight, the %s moves a day a week old under its month, with no reload",
+  async (view) => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(new Date(2026, 8, 19, 23, 59, 30));
+    viewport(390);
+    rememberView(view);
+    pool(overDays());
+
+    const { container } = render(Listed);
+    await screen.findByText("three");
+    const bands = () =>
+      [...container.querySelectorAll("[data-heading]")].map((heading) =>
+        heading.textContent?.replace(/\s+/g, " ").trim(),
+      );
+    expect(bands()).toEqual(["september 2", "sunday 2026-09-13 1"]);
+
+    vi.advanceTimersByTime(60_000);
+
+    await vi.waitFor(() => {
+      expect(bands()).toEqual(["september 3"]);
+    });
+    expect(
+      screen.getByRole("button", { name: "2026-09-13 07:02" }).textContent,
+    ).toContain("Sep 13");
+  },
+);
+
 test("a click with mod held marks rows, and esc lets go of them all", async () => {
   pool(queued("one", "two", "three"));
 
