@@ -78,6 +78,11 @@
 - [ ] **Signed asset URLs. The developer implements this, with guidance. No agent builds it
   unattended.** An `<img>` cannot carry a bearer token, so a shell on another origin cannot draw
   assets. security.md owes a short-lived signed URL ([research](research/mobile-shell.md)).
+- [ ] **An edit's tags blink off as it lands.** The settlement draws the pool's answer, which
+  carries none of the edit's tags yet, and the tag operations that send them are enqueued only after
+  the store has dropped the edit (`outbox/outbox.ts`, the landing). Until then the copy shows the
+  item without them, and nothing keeps a log action off them. Either enqueue the next operations
+  in the same state change as the settlement, or have the settlement draw them.
 
 ## Classification
 
