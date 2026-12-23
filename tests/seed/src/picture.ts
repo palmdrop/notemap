@@ -46,7 +46,7 @@ export function picture(
     (0.55 +
       layer * 0.12 +
       0.06 * Math.sin((x / width) * Math.PI * (2 + layer) + seed + layer) +
-      0.025 * Math.sin((x / width) * Math.PI * (7 + seed) + layer * 3));
+      0.025 * Math.sin((x / width) * Math.PI * (7 + (seed % 5)) + layer * 3));
 
   const stride = 1 + width * 3;
   const raw = new Uint8Array(stride * height);
