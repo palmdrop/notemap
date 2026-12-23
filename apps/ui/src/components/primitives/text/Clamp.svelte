@@ -13,7 +13,14 @@
     const line = Number.parseFloat(getComputedStyle(element).lineHeight);
     const cut = element.scrollHeight - element.clientHeight;
     if (!Number.isFinite(line) || line <= 0 || cut <= 1) return 0;
-    return Math.round(cut / line);
+    // What is cut off holds the space set between blocks too, which is not lines.
+    const bottom = element.getBoundingClientRect().top + element.clientHeight;
+    let gaps = 0;
+    for (const block of element.querySelectorAll("*")) {
+      if (block.getBoundingClientRect().top >= bottom)
+        gaps += Number.parseFloat(getComputedStyle(block).marginTop) || 0;
+    }
+    return Math.round((cut - gaps) / line);
   }
 
   // The measure changes with the window, and so does how much is cut off.
@@ -40,8 +47,9 @@
   }
 </script>
 
-<!-- Ten lines, then a cue saying how many more there are. -->
-<div bind:this={box} class={open ? undefined : "line-clamp-10"}>
+<!-- Ten lines, then a cue saying how many more there are. The height holds
+     the space between paragraphs to the same ten lines' worth. -->
+<div bind:this={box} class={open ? undefined : "line-clamp-10 max-h-[10lh]"}>
   {@render children()}
 </div>
 

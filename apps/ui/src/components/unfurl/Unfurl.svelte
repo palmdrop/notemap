@@ -107,7 +107,7 @@
         {/if}
       </div>
       <div
-        class="h-[calc(var(--text-body)*var(--text-body--line-height)+3*var(--text-small)*var(--text-small--line-height))] min-w-0 flex-1 overflow-hidden"
+        class="h-[calc(var(--spacing-line)+3*var(--text-small)*var(--text-small--line-height))] min-w-0 flex-1 overflow-hidden"
       >
         {#if drawn.kind === "read"}
           {#if drawn.unfurl.title !== undefined}

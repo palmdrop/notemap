@@ -40,6 +40,16 @@ const FORBIDDEN: readonly { what: string; found: RegExp }[] = [
     found:
       /\b(?:duration|delay)-(?:\d|\[)|\b(?:ease|animate)-(?:in|out|linear|spin|ping|pulse|bounce|\[)|\bduration:\s*(?!0\b)\d|\bdelay:\s*\d|(?:transition|animation)(?:-duration|-delay|-timing-function)?\s*:(?![^;]*var\()[^;{]*(?:\d(?:ms|s)\b|cubic-bezier\(|steps\()/,
   },
+  {
+    what: "a line height standing as a length",
+    found:
+      /(?<!(?:line-height:|leading-\[|\/\[|\)[\s_]*\*)[\s_]*)var\(--text-[a-z-]+--line-height\)(?![\s_]*\*[\s_]*var\(--text-)|(?<!var|leading-|\/)\(--text-[a-z-]+--line-height\)/,
+  },
+  {
+    what: "one line of the body text written out, where `--spacing-line` names it",
+    found:
+      /var\(--text-body\)[\s_]*\*[\s_]*var\(--text-body--line-height\)|var\(--text-body--line-height\)[\s_]*\*[\s_]*var\(--text-body\)/,
+  },
   // Roles the shell used to have, each a name for something retired.
   ...[
     "font-mono",
@@ -101,6 +111,54 @@ test.each(FORBIDDEN)("no file in the shell names $what", ({ found }) => {
     found.test(readFileSync(join(src, file), "utf8")),
   );
   expect(named).toEqual([]);
+});
+
+/** A line height is a ratio: a length made of one has to multiply it by its size. */
+test("the line height gate knows a ratio from a length made of one", () => {
+  const gate = FORBIDDEN.find((one) => one.what.startsWith("a line height"));
+  const named = (text: string) => gate?.found.test(text);
+
+  expect(named("h-(--text-body--line-height)")).toBe(true);
+  expect(named("h-[var(--text-body--line-height)]")).toBe(true);
+  expect(named("min-h-[calc(var(--text-body--line-height)*5)]")).toBe(true);
+  expect(named("min-h-[calc(5_*_var(--text-body--line-height))]")).toBe(true);
+  expect(named("margin-top: var(--text-body--line-height);")).toBe(true);
+  expect(named("h-(--text-read-wide--line-height)")).toBe(true);
+
+  expect(named("calc(var(--text-small)*var(--text-small--line-height))")).toBe(
+    false,
+  );
+  expect(
+    named("calc(var(--text-small) * var(--text-small--line-height))"),
+  ).toBe(false);
+  expect(
+    named("h-[calc(var(--text-small)_*_var(--text-small--line-height))]"),
+  ).toBe(false);
+  expect(
+    named("calc(var(--text-small--line-height) * var(--text-small))"),
+  ).toBe(false);
+  expect(named("line-height: var(--text-body--line-height);")).toBe(false);
+  expect(named("leading-(--text-small--line-height)")).toBe(false);
+  expect(named("leading-[var(--text-small--line-height)]")).toBe(false);
+  expect(named("text-small/(--text-body--line-height)")).toBe(false);
+});
+
+test("the one line gate finds the body's line however it is multiplied out", () => {
+  const gate = FORBIDDEN.find((one) => one.what.startsWith("one line"));
+  const named = (text: string) => gate?.found.test(text);
+
+  expect(named("calc(var(--text-body)*var(--text-body--line-height))")).toBe(
+    true,
+  );
+  expect(
+    named("h-[calc(var(--text-body)_*_var(--text-body--line-height)+1rem)]"),
+  ).toBe(true);
+  expect(named("calc(var(--text-body--line-height) * var(--text-body))")).toBe(
+    true,
+  );
+  expect(
+    named("calc(var(--text-small) * var(--text-small--line-height))"),
+  ).toBe(false);
 });
 
 /**

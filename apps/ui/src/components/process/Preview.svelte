@@ -19,9 +19,10 @@
    * lines, and the rest behind `more`. A destination that offers no preview,
    * or that cannot be reached, says so in the block in plain ink — neither is
    * a failure of the decision. `place` is the full path above it, bold, so
-   * the block says both where and what. It is five lines tall before there is
-   * anything to draw in it, so an answer landing moves nothing under it;
-   * while `asking`, the mark stands on the first of them, or beside the path
+   * the block says both where and what. It is never less than five lines
+   * tall, from before there is anything to draw in it, so a shorter answer
+   * landing moves nothing under it; while `asking`, the mark stands on the
+   * first of them, or beside the path
    * over an answer that is about to be replaced. The capture's own
    * `attachments` are drawn around what would be written as a delivered
    * record draws them — pictures above, every other file under it — since a
@@ -93,7 +94,7 @@
       {/if}
     </div>
   {/if}
-  <div class="min-h-[calc(var(--text-body--line-height)*5)]">
+  <div class="min-h-[calc(var(--spacing-line)*5)]">
     {#if shown === undefined}
       {#if asking}
         <Asking {subject} />
