@@ -74,6 +74,13 @@ test("counts the lines cut off, not the space set between the blocks cut off wit
   ).toBeDefined();
 });
 
+test("holds the clamp to ten lines tall, the space between paragraphs included", () => {
+  render(ClampFixture);
+
+  const clamped = screen.getByText("a long note").parentElement;
+  expect(clamped?.className).toContain("max-h-[10lh]");
+});
+
 test("says nothing about more lines when nothing is cut off", () => {
   overflowing(200, 200, 20);
   render(ClampFixture);

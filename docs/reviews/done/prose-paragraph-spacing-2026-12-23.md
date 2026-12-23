@@ -114,11 +114,13 @@ It said "the tag line's place is now one line tall". Rewritten.
   (20.25px). "Set apart by one line" holds in rows and not there. `margin-top: 1lh` is one line of
   whatever text it sits in, needs no token, and would serve `Preview` as `min-h-[5lh]`. Supported
   since Chromium 109, Firefox 120 and Safari 16.4. The spec says "one line of the body text", so
-  the code agrees with it today. Nothing changed.
+  the code agrees with it today. **Answered:** the gap is `1lh`, and the spec says one line of the
+  text it sits in. `Preview` and `Unfurl` keep `--spacing-line`, since both hold body text.
 - **The clamp's height now grows with paragraphs.** Ten one-line paragraphs draw 385px clamped,
   where they drew 203px before the gap worked. The clamp is ten lines of words, as the spec says,
   but a row of short paragraphs is now nearly twice as tall as a row of ten wrapped lines. Should a
-  row's clamp be ten lines of words or ten lines of height? Nothing changed.
+  row's clamp be ten lines of words or ten lines of height? **Answered:** height. `Clamp` adds
+  `max-h-[10lh]` to the line clamp, and `row.md` says the gaps count in the ten lines.
 
 ---
 

@@ -38,7 +38,7 @@
     margin: 0;
   }
   & > * + * {
-    margin-top: var(--spacing-line);
+    margin-top: 1lh;
   }
   & h1,
   & h2,

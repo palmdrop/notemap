@@ -47,8 +47,9 @@
   }
 </script>
 
-<!-- Ten lines, then a cue saying how many more there are. -->
-<div bind:this={box} class={open ? undefined : "line-clamp-10"}>
+<!-- Ten lines, then a cue saying how many more there are. The height holds
+     the space between paragraphs to the same ten lines' worth. -->
+<div bind:this={box} class={open ? undefined : "line-clamp-10 max-h-[10lh]"}>
   {@render children()}
 </div>
 
