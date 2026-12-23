@@ -629,8 +629,9 @@ export interface Client {
   /**
    * How this operation left the outbox, or that it stays in it refused,
    * whatever else on its item is still to send. `dropped` is one that left
-   * unsent: recalled, dismissed, or cancelled out by an opposing one. One
-   * another process over the same store took out of it answers `landed`. It
+   * unsent: recalled, dismissed, or cancelled out by an opposing one. A
+   * refused one answers `refused` however it then leaves, and one another
+   * process over the same store took out of it answers `landed`. It
    * answers how an operation left for as long as the client runs, and rejects
    * an id the client never held. It never answers while the operation stays
    * in the outbox: one parked while the pool is out of reach waits for the

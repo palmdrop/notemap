@@ -7,6 +7,7 @@ import type { ClientState } from "#state/cache";
 import type { Landed } from "./handler";
 import {
   attemptable,
+  type Drained,
   type Left,
   type Operation,
   type OperationId,
@@ -37,7 +38,7 @@ export type Outbox = {
   /** Which of these hydration read back, rather than this session enqueueing. */
   restored(ids: readonly OperationId[]): void;
   /** How it left, where it has left since this client held it. */
-  left(id: OperationId): Left | undefined;
+  left(id: OperationId): Drained | undefined;
   /** Whether this client has held it at any time. */
   held(id: OperationId): boolean;
   /** The items an operation this process has sent is about, its answer not yet drawn. */
@@ -141,7 +142,19 @@ export function createOutbox(deps: OutboxDeps): Outbox {
    * Written before the update that takes an entry out, so whatever reads that
    * update already finds how it left.
    */
-  const exits = new Map<OperationId, Left>();
+  const exits = new Map<OperationId, Drained>();
+
+  /** A refused entry is still said as refused, whichever way it then leaves. */
+  function ended(entry: PendingOperation, exit: Left): void {
+    exits.set(
+      entry.id,
+      entry.state !== "refused"
+        ? exit
+        : entry.failure === undefined
+          ? { kind: "refused" }
+          : { kind: "refused", failure: entry.failure },
+    );
+  }
 
   function hold(entry: PendingOperation): void {
     seen.add(entry.id);
@@ -225,7 +238,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
 
         drawings.delete(entry.id);
         restored.delete(entry.id);
-        exits.set(entry.id, LANDED);
+        ended(entry, LANDED);
         elsewhere.push(entry);
         return [];
       });
@@ -269,7 +282,8 @@ export function createOutbox(deps: OutboxDeps): Outbox {
     await deps.store.removeOperation(id);
     if (held !== undefined) await deps.released(held.operation, id);
 
-    exits.set(id, exit);
+    const leaving = deps.state.get().outbox.find((entry) => entry.id === id);
+    if (leaving !== undefined) ended(leaving, exit);
     leave(id, then);
   }
 

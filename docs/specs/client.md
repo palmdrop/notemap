@@ -540,12 +540,13 @@ whatever else on its item is still to send:
 
 - `landed`: the pool took it. An operation another process over the same store took out of it
   answers this too, since the store does not say how that process ended it.
-- `refused`, with what the pool said: it stays in the outbox, refused, until it is dismissed.
+- `refused`, with what the pool said: it stays in the outbox, refused, until it is dismissed or
+  cancelled out by an opposing operation, and answers `refused` after that too.
 - `dropped`: it left unsent, because it was recalled, dismissed, or cancelled out by an opposing
-  operation.
+  operation before the pool was asked.
 
-The outbox records each exit as it takes it, so the answer is never guessed from an operation
-being gone. It is kept for as long as the client runs, so asking after the operation has left still
+The outbox records each exit as it takes it. Only an operation another process took out is
+answered from its being gone from the store, and that answer is `landed`. The answer is kept for as long as the client runs, so asking after the operation has left still
 answers how it left. An id the client never held is rejected. `drained` never answers while the
 operation stays in the outbox: one parked while the pool is out of reach waits for the drain that
 sends it, and one still there when the client closes is never answered. A caller with a deadline

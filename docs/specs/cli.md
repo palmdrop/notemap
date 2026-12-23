@@ -170,7 +170,7 @@ long that takes.
 
 - `0` — done: held, drained, listed.
 - `1` — nothing was held: no words or files, a file that cannot be read, a capture the client
-  refused.
+  refused, or under `--wait`, a capture the pool refused or one dropped before it was sent.
 - `2` — the command was used wrongly, or is not configured.
 - `3` — held, but not sent: `--wait` ran out, or `drain` left something waiting or refused.
 

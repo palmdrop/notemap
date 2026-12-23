@@ -44,10 +44,10 @@ describe("waiting for a capture to land", () => {
     );
     const { operation } = await client.capture({ channel: "x", text: "y" });
 
-    const landing = await landingWithin(client, operation, 1_000);
-
-    expect(landing.kind).toBe("refused");
-    expect(landing).toHaveProperty("failure");
+    expect(await landingWithin(client, operation, 1_000)).toEqual({
+      kind: "refused",
+      failure: expect.any(String),
+    });
     await client.close();
   });
 
@@ -61,6 +61,20 @@ describe("waiting for a capture to land", () => {
 
     expect(await landing).toEqual({ kind: "dropped" });
     await client.close();
+  });
+
+  it("leaves no timer behind once it has answered, so a process can end", async () => {
+    const timers = () =>
+      process.getActiveResourcesInfo().filter((one) => one === "Timeout")
+        .length;
+    const before = timers();
+    const { client } = over(taking);
+    const { operation } = await client.capture({ channel: "x", text: "y" });
+
+    await landingWithin(client, operation, 60_000);
+    await client.close();
+
+    expect(timers()).toBe(before);
   });
 
   it("answers waiting where the pool does not answer in time", async () => {

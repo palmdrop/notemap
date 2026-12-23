@@ -161,6 +161,31 @@ describe("one operation drained", () => {
     expect(await client.drained(landed!)).toEqual({ kind: "landed" });
   });
 
+  it("keeps how it left where it is dismissed after landing", async () => {
+    const { client } = poolHoldingIdea();
+
+    const landed = await client.tag("one", "route/vault");
+    await client.drain();
+    await client.dismiss(landed!);
+
+    expect(await client.drained(landed!)).toEqual({ kind: "landed" });
+  });
+
+  it("still answers refused once a refused operation is dismissed", async () => {
+    const { client } = poolHoldingIdea();
+
+    const refused = await client.tag("one", "refused");
+    await client.drained(refused!);
+    const failure = read(client.outbox)[0]?.failure;
+    await client.dismiss(refused!);
+
+    expect(read(client.outbox)).toEqual([]);
+    expect(await client.drained(refused!)).toEqual({
+      kind: "refused",
+      failure,
+    });
+  });
+
   it("refuses an id this client never held", async () => {
     const { client } = poolHoldingIdea();
 

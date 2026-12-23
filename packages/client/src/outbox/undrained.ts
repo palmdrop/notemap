@@ -11,7 +11,7 @@ export function waiting(
 export function undrained(
   outbox: readonly PendingOperation[],
 ): ReadonlySet<ItemId> {
-  return new Set(waiting(outbox).flatMap((held) => targetsOf(held.operation)));
+  return new Set(undrainedSince(outbox).keys());
 }
 
 /** Each undrained item, with when the earliest operation still to send about it was made. */

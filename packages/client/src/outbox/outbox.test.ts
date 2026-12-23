@@ -565,6 +565,20 @@ describe("a landed entry the store would not let go of", () => {
     expect(sent).toEqual([ARCHIVE]);
   });
 
+  it("says it landed while the store still holds it", async () => {
+    const { store } = stubborn();
+    const { outbox, state, answer } = engineOver([anItem("one")], store);
+
+    const id = await outbox.enqueue(ARCHIVE);
+    const draining = outbox.drain();
+    await flush();
+    answer({ item: ARCHIVED });
+    await draining;
+
+    expect(state.get().outbox).toEqual([]);
+    expect(outbox.left(id!)).toEqual({ kind: "landed" });
+  });
+
   it("is tried again before its lease lapses, counted from when the send began", async () => {
     const { store } = stubborn();
     const { outbox, answer } = engineOver([anItem("one")], store);
