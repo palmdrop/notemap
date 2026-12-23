@@ -81,7 +81,7 @@ A new ADR adds its row here, and adds its number to the **Changed by** of every 
 | 70 | [A filter may name words](0070-a-filter-may-name-words.md) | Accepted |  |
 | 71 | [The shell is drawn for a phone first, in blocks on three surfaces](0071-the-shell-is-drawn-for-a-phone-first-in-blocks-on-three-surfaces.md) | Accepted | 72, 76 |
 | 72 | [Processing is a quick sheet and a route in steps](0072-processing-is-a-quick-sheet-and-a-route-in-steps.md) | Accepted | 76 |
-| 73 | [The register is read by day, and the rail goes](0073-the-register-is-read-by-day-and-the-rail-goes.md) | Accepted |  |
+| 73 | [The register is read by day, and the rail goes](0073-the-register-is-read-by-day-and-the-rail-goes.md) | Accepted | 85 |
 | 74 | [The status line is at the foot of the lists, while something is true](0074-the-status-line-is-at-the-foot-of-the-lists-while-something-is-true.md) | Accepted |  |
 | 75 | [A setting left unset is drawn as its default](0075-a-setting-left-unset-is-drawn-as-its-default.md) | Accepted |  |
 | 76 | [A wide window draws the same views, with a wide form of each piece](0076-a-wide-window-draws-the-same-views-with-a-wide-form-of-each-piece.md) | Proposed |  |
@@ -93,3 +93,4 @@ A new ADR adds its row here, and adds its number to the **Changed by** of every 
 | 82 | [The store's migrations start from a baseline, in raw SQL](0082-the-stores-migrations-start-from-a-baseline-in-raw-sql.md) | Accepted |  |
 | 83 | [A spec describes the system as it is, and what shipped is git history](0083-what-shipped-is-git-history-not-the-specs.md) | Accepted |  |
 | 84 | [The pool runs a batch, item by item](0084-the-pool-runs-a-batch-item-by-item.md) | Accepted |  |
+| 85 | [A band heads a day, a month or a year, by how recent](0085-a-band-heads-a-day-a-month-or-a-year-by-how-recent.md) | Accepted |  |

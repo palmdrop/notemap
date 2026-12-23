@@ -11,11 +11,13 @@ Part of [the web shell](../shell.md), which holds what every surface shares.
 
 ### The row
 
-**Rows are read by day, at every width**
+**Rows are read by day, at every width**, and past a week by month and past a year by year
 ([ADR 73](../../adr/0073-the-register-is-read-by-day-and-the-rail-goes.md),
+[ADR 85](../../adr/0085-a-band-heads-a-day-a-month-or-a-year-by-how-recent.md),
 [ADR 71](../../adr/0071-the-shell-is-drawn-for-a-phone-first-in-blocks-on-three-surfaces.md)).
-Each day has a band ([Rows by day](#rows-by-day)). A row is ruled under, white, and runs the width
-of its pane: on the left a narrow column holding the time alone, at `text-time`; on the right the
+Each band heads a day, a month or a year ([Rows by day](#rows-by-day)). A row is ruled under, white,
+and runs the width of its pane: on the left a narrow column holding its time, at `text-time`, and
+its day too under a month's or a year's band; on the right the
 body. **The body is the capture first**: its pictures, its words rendered and capped at the prose
 measure, its other files under them behind a short rule, and a block per link, as
 [Content](../shell.md#content) describes. Words clamp at ten lines, with a cue saying how many
@@ -206,7 +208,8 @@ guarded, the `undo` a decision offers being what makes the rest cheap to take ba
 
 **The index is a second view of the same list**, chosen in the filter as Rows or Index, or by `v`,
 carried on the URL as `view=index`, and remembered as one choice for the queue and the feed. It
-reads by day as the rows do: under each day's band, one line per item, its time, the first words
+reads under the same bands as the rows do: one line per item, its time (with its day before it
+under a month's or a year's band), the first words
 cut with `…` — or, where there are none, its first file's name, `picture` or `attachment` — and its
 tags at the right, dropped below the wide breakpoint. **The selected line opens into the whole
 row**: the same row the rows view draws, with its tags and its edit, growing out of the line where
@@ -217,14 +220,26 @@ swipes as a row does ([The quick route](routing.md#the-quick-route)).
 
 #### Rows by day
 
-**Each day is headed once**, before its first row in whichever order the list is read, by a band:
-the weekday in the display face, then the date, then how many rows the day holds in a circle at the
-end. The band holds under the header while its rows scroll beneath it, and comes and goes with the
+**Each band is headed once**, before its first row in whichever order the list is read. How much
+of the calendar a band heads depends on how long ago it was, on the reader's own calendar:
+
+- **A day, for the last seven days**: `today`, `yesterday` or the weekday in the display face,
+  then the date, then how many rows the day holds in a circle at the end.
+- **A month, for this month and the 11 before it**, whole months: the month in the display face,
+  `november`, with its year where it is not this year's, `november 2025`, then the count.
+- **A year, before that**: `2025`, then the count.
+
+The bands move at the reader's midnight, with no reload: a row a week old leaves its day's band
+for its month's. The band holds under the header while its rows scroll beneath it, and comes and goes with the
 rows it heads: the last row of a day leaving takes the band with it. **A band held under a later
 one is hidden** rather than left to show at an edge. A row walked to by `j`/`k` stops clear of the
-band and of the header above it, and clear of the status line at the foot. **The row keeps only its
-time**, the band having said the day. **The first row of a day lays its top edge on the band's
-rule.** The feed read by when items were processed is headed by the day each was processed.
+band and of the header above it, and clear of the status line at the foot. **Under a day's band
+the row keeps only its time**, the band having said the day. **Under a month's or a year's band the
+row says its day**: the month's letters and the day of the month, `Sep 03`, over the time, the day
+bold and the time not. While rows are being marked, bold says what is marked instead. On the index
+the day and the time share a line. Read aloud, the stamp is the whole instant, `2026-09-03 07:02`,
+under any band. **The first row of a band lays its top edge on the band's rule.** The feed read by
+when items were processed is headed by when each was processed.
 
 #### Tags, and a filter
 
@@ -379,8 +394,9 @@ records say why in red, and the asking mark stands while they are read; nothing 
 said where the item was never routed. Opened at its address, the item reads its list — the queue
 while it is there, the feed otherwise — for Previous and Next.
 
-**Its header** is back on a phone and close when wide, both also `esc`; the weekday in the display
-face and the time; where it stands in its list (`2/13`); and Previous and Next in the morph shape,
+**Its header** is back on a phone and close when wide, both also `esc`; the item's day as its band
+would say it, `today`, `yesterday` or the weekday in the display face within the week, `Sep 03`
+within the 12 months and `Sep 03 2025` before them, then the time; where it stands in its list (`2/13`); and Previous and Next in the morph shape,
 also `[` and `]`. **The ⋯ menu** holds Edit, Copy (only where there is a clipboard and something to
 copy) and **History**, the log narrowed to this item: a person who has opened an item and wants to
 know what became of it has its records in front of them and the log's account one press away. The
@@ -572,6 +588,11 @@ decision that was cancelled or abandoned leaves none.
 
 - **Capture time leads the row.** It makes the list read as dated entries, the day said once in its
   band, and gives the row a hierarchy that equal grey lines do not.
+
+- **[A band heads a day, a month or a year, by how
+  recent](../../adr/0085-a-band-heads-a-day-a-month-or-a-year-by-how-recent.md)** — the weekday names one day only within the week; past it a band per day
+  only gave each old capture a rule of its own. Rejected: relative words all the way back, which
+  repeat from band to band, and period headings over the day bands, two sticky levels on a phone.
 
 ---
 

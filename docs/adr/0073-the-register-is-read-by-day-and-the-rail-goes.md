@@ -3,6 +3,7 @@
 **Date**: 2026-11-13
 **Status**: Accepted. Supersedes [ADR 52](0052-reading-by-day-is-a-readers-choice.md).
 Amended 2026-12-15: Appearance keeps the hand too; a row's tags come before its record lines (see [Amendment](#amendment-2026-12-15)).
+Amended by [ADR 85](0085-a-band-heads-a-day-a-month-or-a-year-by-how-recent.md): past a week, a band heads a month, and past a year, a year.
 **Deciders**: palmdrop, with Claude
 
 ---

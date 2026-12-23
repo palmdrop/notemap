@@ -590,10 +590,11 @@ the feed, and replaced rather than pushed, as the order is.
   so a decision does not snatch the row out from under the person making it.
 - **An undo waits for the pool.** Undiscarding or cancelling a delivery moves the row back only
   once the pool says where to, and the row stays put until then.
-- **Read by day, the bands head the day each row was processed**, which is the order the list is
-  in, and **a row's time stays its capture time**. So a row under today's band may say `07:02` and
-  mean a week ago; its time names the whole capture instant to assistive technology, as it always
-  does. A day's band goes before the first row processed that day.
+- **Read by when processed, the bands head when each row was processed**, which is the order the
+  list is in, and **a row's stamp stays its capture time**. So a row under today's band may say
+  `07:02` and mean a week ago, and a row under `november` may say `Oct 14`; its stamp names the
+  whole capture instant to assistive technology, as it always does. A band goes before the first
+  row processed in it.
 
 ### Content
 

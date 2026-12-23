@@ -12,10 +12,11 @@ Part of [the web shell](../shell.md), which holds what every surface shares.
 ### The log
 
 `/log` is the pool's action log read as a list, a surface of this shell like any other, so there is
-no leaving the app and coming back, and no second copy of anything to hold in step. It is read by
-day, as the queue and the feed are: **a band per day**, the weekday in the display face, the date
-and the count of the day's rows, held at the top while its rows scroll; the time alone in a narrow
-column; every row ruled under. The band says the day changed, so no gap opens under it. Its status
+no leaving the app and coming back, and no second copy of anything to hold in step. It is read
+under the bands the queue and the feed are ([Rows by day](row.md#rows-by-day)): **a band per day for
+the last week, per month for the 12 months, and per year before them**, held at the top while its
+rows scroll; the time in a narrow column, with the row's day over it under a month's or a year's
+band; every row ruled under. The band says the day changed, so no gap opens under it. Its status
 line is at its foot, only while something is true. A wide window draws the log as a phone does.
 
 **A log row** holds the kind in small capitals with its one fact at the right; under it the item's

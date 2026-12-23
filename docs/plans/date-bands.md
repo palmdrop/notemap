@@ -1,7 +1,7 @@
 # Bands by how recent
 
 **Date**: 2026-12-23
-**Status**: Todo
+**Status**: In progress
 **Spec**: `docs/specs/shell/row.md`, `docs/specs/shell/log.md`, `docs/specs/shell.md`
 **Closed**:
 
@@ -24,64 +24,77 @@ Option E5 of the `date-bands` mockup is the picture of this.
 
 ### Phase 0: branch
 
-- [ ] Worktree on `agent/date-bands`
+- [x] Worktree on `agent/date-bands`
 
 ### Phase 1: the vocabulary, pure (no dependencies)
 
-- [ ] In `$lib/time/`, a heading for an instant read against now: its span (day, month or year), a
+- [x] In `$lib/time/`, a heading for an instant read against now: its span (day, month or year), a
       stable key (`day:2026-12-21`, `month:2026-11`, `year:2025`), and its words. Day: `today`,
       `yesterday`, weekday under 7 days. Month: `november`, plus the year outside the current year.
       Year: `2025`. Built from `when.ts`'s local `startOfDay` rather than a second copy.
-- [ ] The lettered short date, `Sep 03`, beside `dayOf`/`timeOf` in `stamp.ts`.
-- [ ] The item header's words: `today 14:02`, `monday 14:02`, `Sep 03 14:02` in the 12-month window,
+- [x] The lettered short date, `Sep 03`, beside `dayOf`/`timeOf` in `stamp.ts`.
+- [x] The item header's words: `today 14:02`, `monday 14:02`, `Sep 03 14:02` in the 12-month window,
       `Sep 03 2025 14:02` past it.
-- [ ] One local-day clock (`$lib/time/today.svelte.ts`) that changes at midnight. `Glance.svelte`
+- [x] One local-day clock (`$lib/time/today.svelte.ts`) that changes at midnight. `Glance.svelte`
       moves onto it instead of keeping its own interval.
-- [ ] Tests at the edges: 6 vs 7 days, the first of the month 11 months back vs the day before it,
+- [x] Tests at the edges: 6 vs 7 days, the first of the month 11 months back vs the day before it,
       a year boundary, midnight. The clock reads `Date`, so fake timers drive it.
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm --filter ui test`; mutation run over `lib/time` if it is opted in.
 
 ### Phase 2: grouping (depends on 1)
 
-- [ ] `byDay` in `days.ts` becomes grouping by heading, taking `now`. A heading carries its span,
+- [x] `byDay` in `days.ts` becomes grouping by heading, taking `now`. A heading carries its span,
       and a row knows whether its heading is a day.
-- [ ] The log drops its own heads loop in `Log.svelte` for the shared grouping. That loop is a
+- [x] The log drops its own heads loop in `Log.svelte` for the shared grouping. That loop is a
       near-copy of `byDay` keyed by row rather than by heading.
-- [ ] Remove `plain` and the Index's `byDay` prop. No caller passes `byDay={false}`; it is the
+- [x] Remove `plain` and the Index's `byDay` prop. No caller passes `byDay={false}`; it is the
       rail's leftover since ADR 73.
-- [ ] `days.test.ts` and `log.test.ts` pin the clock. Their fixtures are September 2026, so on the
+- [x] `days.test.ts` and `log.test.ts` pin the clock. Their fixtures are September 2026, so on the
       wall clock they would fall under month bands.
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm --filter ui test`; reverting the span rule fails the new tests.
 
 ### Phase 3: drawing (depends on 2)
 
-- [ ] `Day.svelte` draws each span: word, date and count for a day; the band's words and count for
+- [x] `Day.svelte` draws each span: word, date and count for a day; the band's words and count for
       a month or year.
-- [ ] `Stamp.svelte`'s `dated` draws the lettered date over the time, the date bold and the time
+- [x] `Stamp.svelte`'s `dated` draws the lettered date over the time, the date bold and the time
       normal, stacked at every width on a row. It stays one line in the index. The `sr-only` and
       `datetime` still name the whole instant.
-- [ ] `Row`, `IndexLine`, `LogRow` and `BatchRow` pass `dated` from their heading's span.
+- [x] `Row`, `IndexLine`, `LogRow` and `BatchRow` pass `dated` from their heading's span.
       `BatchEntry` keeps dating an entry whose day differs from its batch's.
-- [ ] `ItemHead.svelte` uses phase 1's header words.
-- [ ] Component tests: a dated row under a month band, an undated row under a day band, a band's
+- [x] `ItemHead.svelte` uses phase 1's header words.
+- [x] Component tests: a dated row under a month band, an undated row under a day band, a band's
       words at each span, the header past the window.
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm check`; `agent stage agent/date-bands` and scroll a seeded queue, feed and log on a
 phone width.
 
+- [ ] Staged and looked at on a phone width
+
 ### Phase 4: docs (lands with 3)
 
-- [ ] An ADR amending ADR 73's "each day has a heading", and a line for it in the ADR README
-- [ ] `row.md` Rows by day (and "the row keeps only its time"), `log.md` The log, and
+- [x] An ADR amending ADR 73's "each day has a heading", and a line for it in the ADR README
+- [x] `row.md` Rows by day (and "the row keeps only its time"), `log.md` The log, and
       `shell.md`'s processed-order bullet say what is built
-- [ ] `pnpm lint`; commit
+- [x] `pnpm lint`; commit
 
 ---
+
+## As built
+
+- The grouping is `headed()` in `$lib/time/headed.ts` (was `days.ts`), its entries `heading` or
+  `row`. The band is `register/Heading.svelte` (was `Day.svelte`), marked `data-heading`.
+- Removing `plain` also removed the index's gap between lines more than half a day apart, which
+  only the un-banded index drew.
+- In the app a row's time was never bold. Bold marks a marked row. So "date bold, time normal"
+  adds the bold date and leaves the time as it was. While marking, the marking's weight applies to
+  both.
+- The index took the fallback: a lettered date, inline, in the index's own weights.
 
 ## Unknowns
 
