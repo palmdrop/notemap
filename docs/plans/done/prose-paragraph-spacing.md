@@ -1,9 +1,9 @@
 # Paragraphs in a capture are spaced apart
 
 **Date**: 2026-12-23
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/shell.md`
-**Closed**:
+**Closed**: 2026-12-23
 
 ---
 
@@ -25,6 +25,12 @@
       line's place in `TagSet` and the reserved height in `Preview`, which had the same bare ratio
       and drew nothing _(2026-12-23)_
 - [x] The token test refuses a line height standing as a length _(2026-12-23)_
+- [x] Review (`docs/reviews/done/prose-paragraph-spacing-2026-12-23.md`): the tag line's place is a tag's
+      height, `h-6`, not a line of text, which is shorter than the `+` it holds _(2026-12-23)_
+- [x] `+ N lines` counts lines of words, not the gaps between the paragraphs it cuts off _(2026-12-23)_
+- [x] The line height gate lets a line height set as one through, and the unfurl's height uses
+      `--spacing-line`, which a gate now asks for _(2026-12-23)_
+- [x] The test reading `utilities.css` is gone: the token gate catches the bare ratio _(2026-12-23)_
 
 ---
 
@@ -32,7 +38,8 @@
 
 ALWAYS CREATE TESTS for the behavior implemented, unless appropriate tests already exist.
 
-jsdom does no layout, so the test reads the rule that does the spacing.
+jsdom does no layout. The token test's gate refuses a line height used as a length, which is the
+mistake that dropped the spacing; the spacing itself was checked in a browser on the stage.
 
 ---
 
