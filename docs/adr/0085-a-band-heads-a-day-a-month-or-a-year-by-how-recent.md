@@ -51,9 +51,8 @@ Chosen: **Option 4**.
   `november 2025` for a month outside the current year.
 - **A band per year before that**: `2025`.
 - **A row under a month or a year says its day** in the time column, as the month's letters and the
-  day (`Sep 03`) over the time. The day is bold and the time is not, until marking spends bold on
-  saying what is marked. On the index the two share a line. Read aloud, the stamp is the whole
-  instant, as it is under a day.
+  day (`Sep 03`) over the time, in the time's weight. On the index the two share a line. Read
+  aloud, the stamp is the whole instant, as it is under a day.
 - **The bands move at the reader's midnight** with no reload.
 
 ### Consequences

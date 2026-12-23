@@ -91,9 +91,9 @@ phone width.
   `row`. The band is `register/Heading.svelte` (was `Day.svelte`), marked `data-heading`.
 - Removing `plain` also removed the index's gap between lines more than half a day apart, which
   only the un-banded index drew.
-- In the app a row's time was never bold. Bold marks a marked row. So "date bold, time normal"
-  adds the bold date and leaves the time as it was. While marking, the marking's weight applies to
-  both.
+- The date is in the time's weight, not bold: bold it crowded the words beside it. A stamp is not
+  underlined under the pointer. The time's line height is the body's, so a stamp sits on the
+  baseline of the words beside it.
 - The index took the fallback: a lettered date, inline, in the index's own weights.
 
 ## Unknowns

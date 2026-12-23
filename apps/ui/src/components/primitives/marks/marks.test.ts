@@ -64,14 +64,13 @@ test("lays the day over the time below the breakpoint", () => {
   expect(time?.textContent).toBe("11:14");
 });
 
-test("under a month's heading, draws the day in letters over the time, the day bold", () => {
+test("under a month's heading, draws the day in letters over the time, in the time's weight", () => {
   const at = new Date(2026, 8, 3, 7, 2).toISOString();
   render(Stamp, { at, date: "short", onopen: () => {} });
 
   const day = screen.getByText("Sep 03");
   expect(day).toHaveProperty("dateTime", at);
-  expect(day.className).toContain("font-semibold");
-  expect(screen.getByText("07:02").className).not.toContain("font-semibold");
+  expect(day.className).not.toContain("font-semibold");
   expect(day.parentElement?.className).toContain("flex-col");
   // Read aloud as the whole instant, as the time alone is.
   expect(
@@ -79,11 +78,20 @@ test("under a month's heading, draws the day in letters over the time, the day b
   ).toBeDefined();
 });
 
-test("while rows are marked, the day's weight is the marking's", () => {
+test("a marked row's day turns bold with its time", () => {
   const at = new Date(2026, 8, 3, 7, 2).toISOString();
-  render(Stamp, { at, date: "short", marking: true });
+  render(Stamp, { at, date: "short", marking: true, marked: true });
 
-  expect(screen.getByText("Sep 03").className).not.toContain("font-semibold");
+  expect(screen.getByText("Sep 03").parentElement?.dataset["marking"]).toBe(
+    "marked",
+  );
+});
+
+test("a stamp that opens its row is not underlined under the pointer", () => {
+  const at = new Date(2026, 8, 3, 7, 2).toISOString();
+  render(Stamp, { at, date: "none", onopen: () => {} });
+
+  expect(screen.getByRole("button").className).not.toContain("underline");
 });
 
 test("on the index, the lettered day and the time share a line", () => {

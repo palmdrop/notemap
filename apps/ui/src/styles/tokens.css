@@ -68,7 +68,10 @@
   --text-read: 1.125rem;
   --text-read--line-height: 1.45;
   --text-time: 0.875rem;
-  --text-time--line-height: 1.35;
+  /* The body's line, so a time beside a line of words sits on its baseline. */
+  --text-time--line-height: calc(
+    var(--text-body) * var(--text-body--line-height)
+  );
   --text-small: 0.8125rem;
   --text-small--line-height: 1.3;
   /* A figure read at a glance: the day of the month, today's captures. */

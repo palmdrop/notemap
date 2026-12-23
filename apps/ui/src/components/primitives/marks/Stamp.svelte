@@ -35,8 +35,6 @@
 
 {#snippet written()}
   {#if date === "short"}
-    <!-- The day is what tells a dated row from its neighbours, so it is the
-         bold one, until marking spends bold on saying what is marked. -->
     <span
       data-marking={state}
       class="flex tabular-nums {inline ? '' : 'flex-col'} {weight}"
@@ -45,9 +43,7 @@
         datetime={at}
         aria-hidden="true"
         data-word={shortDayOf(at)}
-        class="steady-weight whitespace-nowrap {inline || state !== undefined
-          ? ''
-          : 'font-semibold'}">{shortDayOf(at)}</time
+        class="steady-weight whitespace-nowrap">{shortDayOf(at)}</time
       >
       <span class="sr-only">{dayOf(at)}</span>
       <span
@@ -107,7 +103,7 @@
     onclick={onopen}
     aria-expanded={opened === true}
     data-stamp
-    class="relative block text-left before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] hover:underline focus-visible:outline-none"
+    class="relative block text-left before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] focus-visible:outline-none"
   >
     {@render drawn()}
   </button>
