@@ -1,12 +1,12 @@
 import { recordAction } from "../actions";
 import { checkFor } from "../routing/prepare";
+import { reserve } from "../routing/reserve";
 import { requestFor, withSupplied } from "./apply";
 import type { PoolConfig } from "#types/api/config";
 import type { PoolPorts, PoolReads, PoolTx } from "#types/api/ports";
 import type {
   BatchId,
   ItemId,
-  JobId,
   RoutingRecordId,
   RoutingTemplateId,
   TagName,
@@ -96,22 +96,14 @@ export async function fire(
 ): Promise<void> {
   const until = later(record.at, config.triggerWindow);
 
-  await tx.insertRoutingRecord(
+  await reserve(
+    ports,
+    tx,
     batch === undefined || record.applied === undefined
       ? record
       : { ...record, applied: { ...record.applied, batch } },
+    until,
   );
-  await tx.enqueue([
-    {
-      id: ports.ids.next<JobId>(),
-      kind: "delivery",
-      subject: { kind: "routing-record", record: record.id },
-      // Nothing was attempted, so the job's first attempt is the first.
-      attempt: 0,
-      enqueuedAt: record.at,
-      notBefore: until,
-    },
-  ]);
 
   await recordAction(ports, tx, {
     kind: "template-fired",
