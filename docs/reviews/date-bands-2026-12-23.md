@@ -188,7 +188,12 @@ developer. `shell.md` now says it outright.
 8. **Fixed.** A year band's rows are checked for their date in `headed.test.ts`.
 9. **Fixed.** Timers and mocks restored in `afterEach`.
 10. **Fixed.** `{@const}` in `ItemHead.svelte`.
-11. **Open.** For the developer: the header's year under last year's month band.
-12. **Open.** For the developer: an entry's date form under a month band.
-13. **Open.** Needs staging at phone width.
-14. **Open.** For the developer: the plan's processed-order unknown.
+11. **Fixed.** The header adds the year wherever it is not this year's; `row.md` says so.
+12. **Fixed.** An entry from another day than its batch's says `Sep 04`, as the row does; `log.md` says so.
+13. **Looked at.** Screenshots at 390px with the browser clock moved forward. The bold date fits the
+    column but leaves about 6px before the words, where a time leaves 12px. Still open: whether that
+    is tight enough to widen `--spacing-time`. The midnight transition was not watched.
+14. **Open.** For the developer: the plan's processed-order unknown. Unchanged, as `shell.md` says.
+
+The `j`/`k` tests in `List.test.ts` that failed far from UTC compare against the local day now; the
+UI suite passes under `TZ=Pacific/Kiritimati` and `TZ=Pacific/Pago_Pago`.
