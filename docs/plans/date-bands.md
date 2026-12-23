@@ -91,7 +91,8 @@ phone width.
   `row`. The band is `register/Heading.svelte` (was `Day.svelte`), marked `data-heading`.
 - Removing `plain` also removed the index's gap between lines more than half a day apart, which
   only the un-banded index drew.
-- The date is in the time's weight, not bold: bold it crowded the words beside it. A stamp is not
+- The date is in the display face, in the time's weight, and the time column is 3.75rem, up from
+  3.25rem: bold in a 3.25rem column, it crowded the words beside it. A stamp is not
   underlined under the pointer. The time's line height is the body's, so a stamp sits on the
   baseline of the words beside it.
 - The index took the fallback: a lettered date, inline, in the index's own weights.

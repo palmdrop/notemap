@@ -43,7 +43,8 @@
         datetime={at}
         aria-hidden="true"
         data-word={shortDayOf(at)}
-        class="steady-weight whitespace-nowrap">{shortDayOf(at)}</time
+        class="steady-weight font-display whitespace-nowrap"
+        >{shortDayOf(at)}</time
       >
       <span class="sr-only">{dayOf(at)}</span>
       <span

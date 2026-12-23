@@ -91,7 +91,7 @@
 
   --spacing-gutter: 0.75rem;
   /* The time column, which holds a row's round check while selecting. */
-  --spacing-time: 3.25rem;
+  --spacing-time: 3.75rem;
   /* Where a row's words start: the time and a gutter either side of it. */
   --spacing-words: calc(var(--spacing-time) + 2 * var(--spacing-gutter));
   /* A header, or a bar docked at a page's foot. */

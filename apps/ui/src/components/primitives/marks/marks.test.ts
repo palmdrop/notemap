@@ -64,13 +64,15 @@ test("lays the day over the time below the breakpoint", () => {
   expect(time?.textContent).toBe("11:14");
 });
 
-test("under a month's heading, draws the day in letters over the time, in the time's weight", () => {
+test("under a month's heading, draws the day in letters, in the display face, over the time", () => {
   const at = new Date(2026, 8, 3, 7, 2).toISOString();
   render(Stamp, { at, date: "short", onopen: () => {} });
 
   const day = screen.getByText("Sep 03");
   expect(day).toHaveProperty("dateTime", at);
   expect(day.className).not.toContain("font-semibold");
+  expect(day.className).toContain("font-display");
+  expect(screen.getByText("07:02").className).not.toContain("font-display");
   expect(day.parentElement?.className).toContain("flex-col");
   // Read aloud as the whole instant, as the time alone is.
   expect(
