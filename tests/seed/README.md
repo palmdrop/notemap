@@ -66,9 +66,27 @@ the only way `/v1` can put a file somewhere, so each note is also an item in the
 ]
 ```
 
+`queue` is captures left in the queue, each with its `text` and any `tags`.
+
+A queue capture, a note or a template may say when it was captured: `daysAgo`, whole days before
+the day the seed runs, and `at`, `HH:MM`, both in UTC, noon where `at` is absent. A capture is never
+made later than the seed runs, so one `at` later today is made as the seed runs. A pool seeded on
+any day then holds captures from today, this week and earlier. The seed counts back from
+`now` (`seed()`'s option, the clock where absent). Only the capture time can be set this way: when
+an item was processed, and every entry in the log, is the daemon's time as the seed runs.
+
+```json
+"queue": [
+  { "text": "call the plumber back", "at": "08:10" },
+  { "text": "book the train", "daysAgo": 1, "tags": ["errand"] },
+  { "text": "the first snow", "daysAgo": 400 }
+]
+```
+
 ## What it leaves behind
 
-Seven captures, deterministic: fixed ids, fixed times, fixed words. Two sit in the queue, one is
+Seven captures, deterministic: fixed ids, fixed times, fixed words. A fixture's queue comes on top,
+and its captures that say `daysAgo` or `at` move with the day the seed runs. Two sit in the queue, one is
 marked processed, one is archived, one is an image with an uploaded asset attached, and two are
 routed — one per destination the daemon reports, or one per fixture template instead.
 

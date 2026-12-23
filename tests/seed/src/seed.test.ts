@@ -306,6 +306,91 @@ describe("a fixture holding a todo list and a template that asks for its heading
   });
 });
 
+describe("a fixture saying when its captures were made", () => {
+  const NOW = Date.UTC(2026, 11, 23, 15, 0);
+
+  const signedIn = new WeakMap<Stage, Promise<string>>();
+
+  async function createdAt(stage: Stage, id: string): Promise<string> {
+    if (!signedIn.has(stage)) signedIn.set(stage, cookie(stage));
+    const read = await stage.fetch(`http://stage.test/v1/items/${id}`, {
+      headers: { cookie: await signedIn.get(stage) },
+    });
+    return ((await read.json()) as { createdAt: string }).createdAt;
+  }
+
+  it("leaves its queue captured that many days before the seed ran, never after it", async () => {
+    const stage = await staged();
+
+    const seeded = await seed("http://stage.test", {
+      fetch: stage.fetch,
+      password: PASSWORD,
+      now: NOW,
+      fixture: readFixture({
+        destinations: [],
+        templates: [],
+        queue: [
+          { text: "this morning", at: "09:30" },
+          { text: "this evening", at: "18:00" },
+          { text: "last week", daysAgo: 8, tags: ["errand"] },
+        ],
+      }),
+    });
+
+    const spread = seeded.queued.slice(2);
+    expect(await Promise.all(spread.map((id) => createdAt(stage, id)))).toEqual(
+      [
+        "2026-12-23T09:30:00.000Z",
+        "2026-12-23T15:00:00.000Z",
+        "2026-12-15T12:00:00.000Z",
+      ],
+    );
+  });
+
+  it("fires a template's capture on the day it says, and keeps the seed's own fixed times", async () => {
+    const stage = await staged();
+    const fixture = fixtureFor(stage);
+
+    const seeded = await seed("http://stage.test", {
+      fetch: stage.fetch,
+      password: PASSWORD,
+      now: NOW,
+      fixture: {
+        ...fixture,
+        templates: fixture.templates.map((each, at) =>
+          at === 0 ? { ...each, daysAgo: 40 } : each,
+        ),
+      },
+    });
+    await stage.host.deliver();
+
+    const [first, second] = seeded.routed;
+    expect(await createdAt(stage, first?.item ?? "")).toBe(
+      "2026-11-13T12:00:00.000Z",
+    );
+    expect(await createdAt(stage, second?.item ?? "")).toMatch(/^2026-08-01/);
+    expect(await createdAt(stage, seeded.queued[0] ?? "")).toMatch(
+      /^2026-08-01/,
+    );
+    expect(readdirSync(join(stage.host.vaultRoot, "seeded"))).toHaveLength(1);
+  });
+
+  it.each([
+    [{ daysAgo: -1 }, /daysAgo/],
+    [{ daysAgo: 1.5 }, /daysAgo/],
+    [{ at: "25:00" }, /HH:MM/],
+    [{ tags: "errand" }, /tags/],
+  ])("refuses a queue capture saying %o", (said, refused) => {
+    expect(() =>
+      readFixture({
+        destinations: [],
+        templates: [],
+        queue: [{ text: "x", ...said }],
+      }),
+    ).toThrow(refused);
+  });
+});
+
 async function cookie(stage: Stage): Promise<string> {
   const response = await stage.fetch("http://stage.test/v1/session", {
     method: "POST",

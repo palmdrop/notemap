@@ -41,7 +41,8 @@
         "filename": "{{item}}.md"
       },
       "folder": "create",
-      "triggerTag": "route/vault"
+      "triggerTag": "route/vault",
+      "daysAgo": 2
     },
     {
       "name": "To the cloud",
@@ -52,7 +53,8 @@
         "filename": "{{item}}.md"
       },
       "folder": "create",
-      "triggerTag": "route/cloud"
+      "triggerTag": "route/cloud",
+      "daysAgo": 9
     },
     {
       "name": "To the board",
@@ -61,7 +63,8 @@
       "arguments": {
         "channel": "seeded"
       },
-      "triggerTag": "route/board"
+      "triggerTag": "route/board",
+      "daysAgo": 45
     },
     {
       "name": "To the keep",
@@ -70,7 +73,8 @@
       "arguments": {
         "list": "seeded"
       },
-      "triggerTag": "route/keep"
+      "triggerTag": "route/keep",
+      "daysAgo": 200
     },
     {
       "name": "Todo",
@@ -88,7 +92,8 @@
       "triggerTag": "route/todo",
       "firedWith": {
         "heading": "Next"
-      }
+      },
+      "daysAgo": 0
     }
   ],
   "notes": [
@@ -99,6 +104,100 @@
         "filename": "todo.md"
       },
       "text": "## Inbox\n\n- [ ] answer the landlord about the lease\n\n## Next\n\n- [ ] book the dentist\n- [ ] renew the passport\n\n## Waiting on\n\n- [ ] the refund from the airline\n\n## Someday\n\n- [ ] learn to sharpen a knife properly"
+    }
+  ],
+  "queue": [
+    {
+      "text": "call the plumber back about the boiler",
+      "at": "08:10"
+    },
+    {
+      "text": "idea: a shelf above the desk for the records",
+      "at": "10:45",
+      "tags": ["home"]
+    },
+    {
+      "text": "the bakery on the corner opens at seven now",
+      "at": "13:20"
+    },
+    {
+      "text": "book the train for the weekend",
+      "daysAgo": 1,
+      "at": "09:05",
+      "tags": ["errand"]
+    },
+    {
+      "text": "the line about attention being the rarest generosity",
+      "daysAgo": 1,
+      "at": "21:40",
+      "tags": ["quote"]
+    },
+    {
+      "text": "return the library books before Friday",
+      "daysAgo": 2,
+      "at": "12:30",
+      "tags": ["errand"]
+    },
+    {
+      "text": "sketch the shelf brackets, two per metre",
+      "daysAgo": 4,
+      "at": "16:00",
+      "tags": ["home"]
+    },
+    {
+      "text": "recipe: miso butter leeks",
+      "daysAgo": 6,
+      "at": "18:15",
+      "tags": ["cooking"]
+    },
+    {
+      "text": "winter walk route along the river",
+      "daysAgo": 12,
+      "at": "11:00"
+    },
+    {
+      "text": "ask the landlord about the window seal",
+      "daysAgo": 19,
+      "at": "09:40"
+    },
+    {
+      "text": "book: The Overstory, recommended twice now",
+      "daysAgo": 26,
+      "at": "20:10",
+      "tags": ["read"]
+    },
+    {
+      "text": "seed potatoes go in around March",
+      "daysAgo": 38,
+      "at": "10:30",
+      "tags": ["garden"]
+    },
+    {
+      "text": "plant the garlic before the first frost",
+      "daysAgo": 150,
+      "at": "14:00",
+      "tags": ["garden"]
+    },
+    {
+      "text": "the lake was warm enough to swim in",
+      "daysAgo": 230,
+      "at": "17:30"
+    },
+    {
+      "text": "renew the passport before the spring trip",
+      "daysAgo": 320,
+      "at": "12:00",
+      "tags": ["errand"]
+    },
+    {
+      "text": "the first snow, and the street went quiet",
+      "daysAgo": 400,
+      "at": "07:50"
+    },
+    {
+      "text": "tickets for the October concert",
+      "daysAgo": 450,
+      "at": "19:00"
     }
   ]
 }

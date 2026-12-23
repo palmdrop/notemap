@@ -1,6 +1,8 @@
 import {
   layOut,
+  type Earlier,
   type Fixture,
+  type FixtureCapture,
   type FixtureNote,
   type LaidOut,
 } from "./fixtures.ts";
@@ -32,6 +34,8 @@ export type SeedOptions = {
    * per destination the pool already held.
    */
   readonly fixture?: Fixture;
+  /** What a fixture's `daysAgo` counts back from. The clock where absent. */
+  readonly now?: number;
   readonly fetch?: typeof globalThis.fetch;
 };
 
@@ -62,6 +66,8 @@ const DEFAULT_NAME = "admin";
 
 /** Where the fixture's notes are captured from, clear of every other seeded index. */
 const NOTES_FROM = 30;
+/** Where the fixture's queue is captured from, clear of the notes. */
+const QUEUE_FROM = 100;
 
 const SAID = [
   "the reading list is a graveyard, not a plan",
@@ -95,6 +101,32 @@ function timeFor(index: number): string {
   return `2026-08-01T09:${String(index % 60).padStart(2, "0")}:00.000Z`;
 }
 
+/** Never ahead of `now`: a capture made later today than the seed ran is made as it runs. */
+function earlier(now: number, { daysAgo = 0, at = "12:00" }: Earlier): string {
+  const [hours = 12, minutes = 0] = at.split(":").map(Number);
+  const day = new Date(now);
+  const then = Date.UTC(
+    day.getUTCFullYear(),
+    day.getUTCMonth(),
+    day.getUTCDate() - daysAgo,
+    hours,
+    minutes,
+  );
+  return new Date(Math.min(then, now)).toISOString();
+}
+
+/** Where the fixture says when, that; the seed's fixed time otherwise. */
+function whenFor(
+  now: number,
+  index: number,
+  when: Earlier | undefined,
+): string {
+  return when === undefined ||
+    (when.daysAgo === undefined && when.at === undefined)
+    ? timeFor(index)
+    : earlier(now, when);
+}
+
 /**
  * A repeat of a decision the pool has already recorded answers 409, which is
  * the pool agreeing rather than the seeding failing.
@@ -123,6 +155,7 @@ export async function seed(
 ): Promise<Seeded> {
   const http = httpAt(baseUrl, options.fetch);
   const offset = options.offset ?? 0;
+  const now = options.now ?? Date.now();
   const fixture = options.fixture;
 
   if (options.password !== undefined) {
@@ -139,13 +172,14 @@ export async function seed(
     index: number,
     payload: Payload,
     from = options.source ?? "web",
+    when?: Earlier,
   ): Promise<string> => {
     const at = index + offset;
     const outcome = await http.post<CaptureOutcome>("/v1/captures", {
       id: idFor(at),
       source: from,
       sourceItemId: `seed-${at}`,
-      capturedAt: timeFor(at),
+      capturedAt: whenFor(now, at, when),
       payload: {
         type: payload.type,
         content: payload.content,
@@ -164,13 +198,21 @@ export async function seed(
     index: number,
     tags?: readonly string[],
     given?: Payload["arguments"],
+    when?: Earlier,
   ): Promise<string> =>
-    capture(index, {
-      type: options.payloadType ?? "note",
-      content: { text: linked(SAID[(index - 1) % SAID.length] ?? "", index) },
-      ...(tags === undefined ? {} : { tags }),
-      ...(given === undefined ? {} : { arguments: given }),
-    });
+    capture(
+      index,
+      {
+        type: options.payloadType ?? "note",
+        content: {
+          text: linked(SAID[(index - 1) % SAID.length] ?? "", index),
+        },
+        ...(tags === undefined ? {} : { tags }),
+        ...(given === undefined ? {} : { arguments: given }),
+      },
+      undefined,
+      when,
+    );
 
   // Before anything fires, so a template can file into what they hold.
   const written =
@@ -184,7 +226,11 @@ export async function seed(
           options,
         );
 
-  const queued = [await said(1), await said(2)];
+  const queued = [
+    await said(1),
+    await said(2),
+    ...(await queueEach(capture, linked, fixture?.queue ?? [], options)),
+  ];
 
   const processed = await said(3);
   await unlessDone(() =>
@@ -220,7 +266,12 @@ export async function seed(
  */
 async function writeEach(
   http: Http,
-  capture: (index: number, payload: Payload) => Promise<string>,
+  capture: (
+    index: number,
+    payload: Payload,
+    from?: string,
+    when?: Earlier,
+  ) => Promise<string>,
   notes: readonly FixtureNote[],
   destinations: ReadonlyMap<string, string>,
   options: SeedOptions,
@@ -231,10 +282,15 @@ async function writeEach(
     const destination = destinations.get(note.destination);
     if (destination === undefined) continue;
 
-    const item = await capture(NOTES_FROM + at, {
-      type: options.payloadType ?? "note",
-      content: { text: note.text },
-    });
+    const item = await capture(
+      NOTES_FROM + at,
+      {
+        type: options.payloadType ?? "note",
+        content: { text: note.text },
+      },
+      undefined,
+      note,
+    );
     const records = await http.get<RoutingRecords>(`/v1/items/${item}/routing`);
     if (records.values.length === 0) {
       await http.post(`/v1/items/${item}/route`, {
@@ -258,6 +314,7 @@ async function fireEach(
     index: number,
     tags?: readonly string[],
     given?: Payload["arguments"],
+    when?: Earlier,
   ) => Promise<string>,
   templates: readonly LaidOut[],
   from: number,
@@ -273,11 +330,42 @@ async function fireEach(
       fixture.firedWith === undefined
         ? undefined
         : { [tag]: fixture.firedWith },
+      fixture,
     );
     sent.push({ item, destination: held.destination });
   }
 
   return sent;
+}
+
+/** Each left in the queue, made when the fixture says. */
+async function queueEach(
+  capture: (
+    index: number,
+    payload: Payload,
+    from?: string,
+    when?: Earlier,
+  ) => Promise<string>,
+  linked: (text: string, index: number) => string,
+  queue: readonly FixtureCapture[],
+  options: SeedOptions,
+): Promise<readonly string[]> {
+  const made: string[] = [];
+  for (const [at, one] of queue.entries()) {
+    made.push(
+      await capture(
+        QUEUE_FROM + at,
+        {
+          type: options.payloadType ?? "note",
+          content: { text: linked(one.text, QUEUE_FROM + at) },
+          ...(one.tags === undefined ? {} : { tags: one.tags }),
+        },
+        undefined,
+        one,
+      ),
+    );
+  }
+  return made;
 }
 
 /** The id is the seeder's, so a second seeding replays the same upload rather than making a second asset. */
