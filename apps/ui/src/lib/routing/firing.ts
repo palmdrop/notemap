@@ -179,8 +179,8 @@ const LOOKS = [0, 500, 1500] as const;
  *
  * The record is looked up rather than assumed, because the cancel is only real
  * with one, and the log is read for when the window closes. Offline it waits
- * for the outbox to send; quiet where anything is missing — a tag that fired
- * nothing, or a pool that would not say. Nothing here writes, and the log
+ * for the outbox to send; quiet where anything is missing — a tag that never
+ * landed, a tag that fired nothing, or a pool that would not say. Nothing here writes, and the log
  * opens the same firing again regardless. Until the route is named the item
  * is awaited, so a list holding its row keeps it: the tag's answer can take
  * the row off while another operation on the item is still to send.
@@ -198,7 +198,8 @@ export async function sayItFired(
 
   const release = firings.awaiting(item);
   try {
-    await (operation === undefined ? landed(item) : client.drained(operation));
+    if (operation === undefined) await landed(item);
+    else if ((await client.drained(operation)).kind !== "landed") return;
     const fired = await firingOn(item, template);
     if (fired === undefined) return;
 

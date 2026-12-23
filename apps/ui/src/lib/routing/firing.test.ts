@@ -183,3 +183,35 @@ test("a trigger tag that cancelled out against an untag waits for nothing and dr
   expect(firings.open).toEqual([]);
   expect(firings.awaited).toEqual([]);
 });
+
+test("a trigger tag taken back before it was sent draws no older route", async () => {
+  let release = (): void => {};
+  const gate = new Promise<void>((done) => (release = done));
+  pool(async (request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/templates") return json(200, { values: [RESEARCH] });
+    if (route === "POST /v1/items/one/tag") {
+      await gate;
+      return json(200, anItem("one"));
+    }
+    if (route === "GET /v1/items/one/routing")
+      return json(200, { values: [pending("one")] });
+    return json(200, { values: [] });
+  });
+  await client.templates.load();
+
+  await client.tag("one", "idea");
+  await vi.waitFor(() => {
+    expect(asked()).toContain("POST /v1/items/one/tag");
+  });
+  const operation = await client.tag("one", "route/research");
+  const saying = sayItFired("one", "route/research", operation);
+  const recalling = client.recall("one", "route/research");
+  await saying;
+  release();
+  await recalling;
+
+  expect(asked().filter((route) => route.endsWith("/routing"))).toEqual([]);
+  expect(firings.open).toEqual([]);
+  expect(firings.awaited).toEqual([]);
+});

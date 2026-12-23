@@ -4,7 +4,6 @@ import { basename, extname } from "node:path";
 import type { AssetId, Client, ItemId, OperationId } from "@notemap/client";
 
 import type { Supplied } from "./asked";
-import { remaining } from "./outbox";
 
 /**
  * What the pool reads an attachment as, which is what decides whether it comes
@@ -100,9 +99,4 @@ export async function capturing(
     for (const asset of held) await client.detach(asset).catch(() => undefined);
     return { kind: "refused", error };
   }
-}
-
-/** Whether what was captured reached the pool, rather than only the outbox. */
-export async function landing(client: Client): Promise<boolean> {
-  return (await remaining(client)) === 0;
 }

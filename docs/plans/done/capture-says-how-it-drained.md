@@ -1,9 +1,9 @@
 # The client says how an operation drained
 
 **Date**: 2026-12-23
-**Status**: In progress <!-- Todo | In progress | Done -->
+**Status**: Done <!-- Todo | In progress | Done -->
 **Spec**: `docs/specs/client.md`, `docs/specs/cli.md`, `docs/specs/shell/row.md`
-**Closed**: <!-- YYYY-MM-DD, set when Status becomes Done -->
+**Closed**: 2026-12-23
 
 ---
 
@@ -82,19 +82,23 @@ Nothing stored changes shape. The exits live in memory, `undrained` is derived, 
 
 ### Phase 3: the shells read the answer (depends on phase 1)
 
-- [ ] CLI `landed.ts`: keep the drain on a tempo, since the client's own redrain comes at the
+- [x] CLI `landed.ts`: keep the drain on a tempo, since the client's own redrain comes at the
       probe's tempo. Race `drained(operation)` against the deadline, and stop scanning the
-      outbox. `capture.ts` handles dropped: it says what happened and exits 3, as for an operation
-      that never got sent.
-- [ ] `@notemap/capture`: `landing(client)` is replaced by waiting on the capture's own operation.
+      outbox. `capture.ts` handles dropped: it says so and exits 1, since nothing is held once an
+      operation is dropped. The wait loop moves to `@notemap/capture` as `landingWithin`, shared
+      with Raycast, and `landed.ts` goes.
+- [x] `@notemap/capture`: `landing(client)` is replaced by waiting on the capture's own operation.
       Raycast's `submitting` gains a refused line, `Refused — <failure>`, and stops reading
       `Captured` for a capture the pool refused, or `Waiting to send` for one that landed while
       something else waits.
-- [ ] `firing.ts`: stops on dropped, since a recalled tag fired nothing.
-- [ ] Tests in each shell for each of the three ends. The Raycast refused case is the bug fixed,
-      checked against a revert.
-- [ ] `docs/specs/cli.md` `--wait`: what it says and the exit code for each end.
-- [ ] `git commit`
+- [x] `firing.ts`: stops unless the tag landed. A recalled tag fired nothing, and a refused one
+      did not reach the pool either, so in both cases looking up a firing would only find an
+      older one.
+- [x] Tests in each shell for each of the three ends. The Raycast refused case is the bug fixed,
+      checked against a revert. In the CLI, dropped can only come from another process, so that
+      end is tested in `landingWithin`.
+- [x] `docs/specs/cli.md` `--wait`: what it says and the exit code for each end.
+- [x] `git commit`
 
 **Verify**: `pnpm check` exits 0. `pnpm test:stack` passes, since this crosses the client's public
 shape.
@@ -105,7 +109,8 @@ shape.
 
 - **How Raycast says a refused capture.** The form has already let go of the words by the time
   the answer comes, and the outbox command shows the refused entry. If staying on the form reads
-  better, that is a separate decision to bring back.
+  better, that is a separate decision to bring back. Resolved for now: it leaves with
+  `Refused — <why>`.
 - **The exit map grows for the life of a client.** A web shell holds one client for a whole page
   session. One small entry per operation is cheap, and nothing else bounds it. If a test or a
   review shows it to matter, forget an exit once the operation's id has been answered.

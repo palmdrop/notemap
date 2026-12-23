@@ -65,8 +65,12 @@ long that takes.
   the client starts sending as it closes is abandoned and written back, and the drain sends it.
 - What it prints on standard output is the item's id, and nothing else. What a person reads goes to
   standard error.
-- `--wait` waits, up to thirty seconds, for the capture to reach the pool. With no `url` it holds
-  nothing and exits 2.
+- `--wait` waits, up to thirty seconds, for the capture's own operation to leave the outbox, and
+  sends it again every second meanwhile, rather than waiting for the client to notice the pool is
+  back. What else is still to send does not hold it up. It says `Sent — …` and exits 0 once the
+  pool has it, `Refused — <why>` and exits 1 where the pool refused it, `Dropped before it was
+  sent — …` and exits 1 where it left the outbox unsent, and `Waiting to send — …` and exits 3
+  once the thirty seconds have passed. With no `url` it holds nothing and exits 2.
 
 ### The capture box
 
