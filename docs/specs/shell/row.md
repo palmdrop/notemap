@@ -19,7 +19,7 @@ of its pane: on the left a narrow column holding the time alone, at `text-time`;
 body. **The body is the capture first**: its pictures, its words rendered and capped at the prose
 measure, its other files under them behind a short rule, and a block per link, as
 [Content](../shell.md#content) describes. Words clamp at ten lines, with a cue saying how many
-more, `+ N lines`; the link blocks sit outside the clamp, so a long note's cue does not hide them.
+more, `+ N lines`, which counts lines of words and not the space between paragraphs; the link blocks sit outside the clamp, so a long note's cue does not hide them.
 A link's preview on a row is not a link: a grey box with the page's title, a line of its
 description and its site, its picture beside them where it offers one. A picture whose capture has
 not drained draws the bytes the client is holding, so the row looks the same before the upload as

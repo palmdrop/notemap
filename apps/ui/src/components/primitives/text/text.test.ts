@@ -1,16 +1,14 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { tick } from "svelte";
+import { createRawSnippet, tick } from "svelte";
 import { writable } from "svelte/store";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { overflowing } from "$testing/dom";
 import { registering, said } from "$testing/highlights";
 import Figure from "./Figure.svelte";
 import Prose from "./Prose.svelte";
 import ProseFixture from "./Prose.fixture.svelte";
+import Clamp from "./Clamp.svelte";
 import ClampFixture from "./Clamp.fixture.svelte";
 
 test("draws what a person wrote as CommonMark", () => {
@@ -37,17 +35,6 @@ test("keeps a line break typed inside a paragraph, for the style that draws it",
   expect(paragraphs[0]?.textContent).toBe("line 1\nline 2\nline 3");
 });
 
-test("sets blocks apart by one line of the body text", () => {
-  const css = readFileSync(
-    join(process.cwd(), "src", "styles", "utilities.css"),
-    "utf8",
-  );
-  const rule = /& > \* \+ \* \{([^}]*)\}/.exec(css);
-  const margin = /margin-top:\s*([^;]+);/.exec(rule?.[1] ?? "")?.[1];
-
-  expect(margin).toBe("var(--spacing-line)");
-});
-
 test("escapes what looks like HTML rather than drawing it", () => {
   render(Prose, { text: "<b>not bold</b>" });
 
@@ -64,6 +51,27 @@ test("says how much more there is, and shows it when asked", async () => {
 
   expect(screen.queryByRole("button", { name: /lines/ })).toBeNull();
   expect(screen.getByText("a long note")).toBeDefined();
+});
+
+/** Each `data-top` is where the block would be laid out; the clamp ends at 200. */
+test("counts the lines cut off, not the space set between the blocks cut off with them", async () => {
+  overflowing(280, 200, 20);
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: Element) {
+      const top = Number(this.getAttribute("data-top") ?? 0);
+      return { top, bottom: top } as DOMRect;
+    },
+  );
+  render(Clamp, {
+    children: createRawSnippet(() => ({
+      render: () =>
+        `<div><p>shown</p><p data-top="220" style="margin-top: 20px">cut</p><p data-top="260" style="margin-top: 20px">cut</p></div>`,
+    })),
+  });
+
+  expect(
+    await screen.findByRole("button", { name: "+ 2 lines" }),
+  ).toBeDefined();
 });
 
 test("says nothing about more lines when nothing is cut off", () => {

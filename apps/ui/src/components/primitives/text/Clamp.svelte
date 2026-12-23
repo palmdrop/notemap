@@ -13,7 +13,14 @@
     const line = Number.parseFloat(getComputedStyle(element).lineHeight);
     const cut = element.scrollHeight - element.clientHeight;
     if (!Number.isFinite(line) || line <= 0 || cut <= 1) return 0;
-    return Math.round(cut / line);
+    // What is cut off holds the space set between blocks too, which is not lines.
+    const bottom = element.getBoundingClientRect().top + element.clientHeight;
+    let gaps = 0;
+    for (const block of element.querySelectorAll("*")) {
+      if (block.getBoundingClientRect().top >= bottom)
+        gaps += Number.parseFloat(getComputedStyle(block).marginTop) || 0;
+    }
+    return Math.round((cut - gaps) / line);
   }
 
   // The measure changes with the window, and so does how much is cut off.
