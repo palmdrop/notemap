@@ -2688,6 +2688,31 @@ test.each([false, true])(
   },
 );
 
+test("when wide a key takes the hover from a row under a still pointer, until the pointer moves", async () => {
+  pool(queued("one", "two", "three"));
+  render(Listed);
+  const row = (await screen.findByText("three")).closest(
+    "[data-row]",
+  ) as HTMLElement;
+  const offered = () =>
+    within(row).queryByRole("button", { name: "Route" }) !== null;
+
+  await fireEvent.pointerOver(row, { screenX: 10, screenY: 10 });
+  await fireEvent.pointerEnter(row, { screenX: 10, screenY: 10 });
+  expect(row.className).toContain("bg-hover");
+  expect(offered()).toBe(true);
+
+  await fireEvent.keyDown(window, { key: "j" });
+  await fireEvent.pointerMove(row, { screenX: 10, screenY: 10 });
+  expect(row.className).not.toContain("bg-hover");
+  expect(row.className).not.toContain("bg-picked");
+  expect(offered()).toBe(false);
+
+  await fireEvent.pointerMove(row, { screenX: 12, screenY: 10 });
+  expect(row.className).toContain("bg-hover");
+  expect(offered()).toBe(true);
+});
+
 test("when wide a hovered row offers Copy, which takes its words", async () => {
   const writeText = vi.fn(() => Promise.resolve());
   clipboard(writeText);

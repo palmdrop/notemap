@@ -1,16 +1,45 @@
 let keys = $state(false);
 
+/** Where the pointer was at the last pointer event, on the screen. */
+let at: { x: number; y: number } | undefined;
+
+/**
+ * A browser sends pointer events when the layout moves under a pointer that
+ * has not, at the coordinates it was already at: only a change is the person.
+ */
+function moved(event: PointerEvent): void {
+  const was = at;
+  at = { x: event.screenX, y: event.screenY };
+  if (
+    event.type === "pointermove" &&
+    was !== undefined &&
+    (was.x !== at.x || was.y !== at.y)
+  ) {
+    keys = false;
+  }
+}
+
 // Listening from the start, so the key that opens something is already seen
 // by the time that something asks which way it was opened.
 if (typeof window !== "undefined") {
   window.addEventListener("keydown", () => (keys = true), true);
-  window.addEventListener("pointerdown", () => (keys = false), true);
+  window.addEventListener(
+    "pointerdown",
+    (event) => {
+      keys = false;
+      moved(event);
+    },
+    true,
+  );
+  window.addEventListener("pointerover", moved, true);
+  window.addEventListener("pointermove", moved, true);
 }
 
 /**
  * Whether the last thing the person did was a key rather than the pointer:
  * a mark that only the keys need — where they are while rows are selected —
- * is drawn then, and not after a click, where the tint says enough.
+ * is drawn then, and not after a click, where the tint says enough; and a
+ * row under a pointer left still draws no hover then.
  */
 export const modality = {
   get keys(): boolean {

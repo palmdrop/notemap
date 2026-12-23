@@ -12,6 +12,20 @@ test("says the keys are in use after a key, and not after the pointer", () => {
   expect(modality.keys).toBe(false);
 });
 
+test("a pointer that moves ends the keys, and one the layout moved under does not", () => {
+  const at = (type: string, screenX: number, screenY: number) =>
+    window.dispatchEvent(new PointerEvent(type, { screenX, screenY }));
+  at("pointermove", 10, 20);
+
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "j" }));
+  at("pointerover", 10, 20);
+  at("pointermove", 10, 20);
+  expect(modality.keys).toBe(true);
+
+  at("pointermove", 11, 20);
+  expect(modality.keys).toBe(false);
+});
+
 test("has seen a key pressed before anything asked", async () => {
   vi.resetModules();
   const fresh = await import("./modality.svelte");

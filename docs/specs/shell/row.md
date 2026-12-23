@@ -58,7 +58,9 @@ Taking a tag on and off is [Tagging](tagging.md#tagging)'s.
 ([An item has an address](#an-item-has-an-address)), on a phone and when wide alike; when wide, the
 row's time selects it in place too, for the keys. A row under the pointer when wide
 offers Route beside its words, at the end of a readable measure rather than at the window's edge,
-with what else [Actions](actions.md#actions) lists. **The row last opened** is drawn in the hover
+with what else [Actions](actions.md#actions) lists. After a key it offers none of it, and draws no
+hover grey, until the pointer is pressed or moves: a still pointer the list moved a row under is
+not where the keys are. **The row last opened** is drawn in the hover
 grey when its list is come back to, so the reader finds their place; it is not selected, and
 selecting or marking a row lets the mark go, the selection being the place from then on. Holding a
 row selects it for a batch ([Marking rows for a batch](actions.md#marking-rows-for-a-batch)), and a

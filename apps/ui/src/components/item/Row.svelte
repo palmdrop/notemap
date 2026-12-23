@@ -147,6 +147,8 @@
 
   /** The pointer is over the row, where a marked row offers its `+`. */
   let pointed = $state(false);
+  /** Pointed, and the pointer is what is in use: after a key a still pointer offers nothing. */
+  const hovered = $derived(pointed && !modality.keys);
 
   // Only where the item's summary says there is something to read: the
   // selected row, and on the feed a row once it has been on screen, whose
@@ -361,8 +363,8 @@
         {filter}
         {editing}
         addable={selected ||
-          (marked && (cursor || pointed)) ||
-          (pointed && width.wide && !marking && surface !== "item")}
+          (marked && (cursor || hovered)) ||
+          (hovered && width.wide && !marking && surface !== "item")}
         fixed={marking && !marked}
         onbatch={marked ? onbatch : undefined}
         stacked={false}
@@ -445,7 +447,7 @@
       ? 'bg-chosen'
       : surface !== 'item' && selected
         ? 'bg-picked'
-        : (pointed && width.wide && onprocess !== undefined) || isLastOpened
+        : (hovered && width.wide && onprocess !== undefined) || isLastOpened
           ? 'bg-hover'
           : swipes
             ? 'bg-paper'
@@ -474,7 +476,7 @@
             class="size-6 {marked ? 'text-ink' : 'text-rule'}"
           />
         </span>
-      {:else if pointed && width.wide && surface !== "item" && onselect !== undefined}
+      {:else if hovered && width.wide && surface !== "item" && onselect !== undefined}
         <button
           type="button"
           title="Select (space)"
@@ -499,7 +501,7 @@
     {/snippet}
 
     {#snippet copyBeside()}
-      {#if pointed && width.wide && !marking && editing === undefined}
+      {#if hovered && width.wide && !marking && editing === undefined}
         <span transition:fade class="flex justify-end">
           {@render copyBox()}
         </span>
@@ -507,7 +509,7 @@
     {/snippet}
 
     {#snippet routeBeside()}
-      {#if pointed && width.wide && !marking && reach !== undefined && surface === "queue"}
+      {#if hovered && width.wide && !marking && reach !== undefined && surface === "queue"}
         {@const manualRefused = refusalFor(MANUAL, item, offline)}
         {@const discardRefused = refusalFor(DISCARD, item, offline)}
         <span transition:fade class="flex justify-end gap-1">
