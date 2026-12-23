@@ -135,14 +135,16 @@
   </button>
   {#if item !== undefined}
     {@const heading = headingOf(item.createdAt, today.now)}
+    {@const year = new Date(item.createdAt).getFullYear()}
     <h1 class="flex min-w-0 items-baseline gap-2 truncate">
       {#if heading.span === "day"}
         <span class="font-display text-weekday lowercase">{heading.word}</span>
       {:else}
         <span class="tabular-nums"
-          >{shortDayOf(item.createdAt)}{heading.span === "year"
-            ? ` ${heading.word}`
-            : ""}</span
+          >{shortDayOf(item.createdAt)}{year ===
+          new Date(today.now).getFullYear()
+            ? ""
+            : ` ${String(year)}`}</span
         >
       {/if}
       <span class="tabular-nums">{timeOf(item.createdAt)}</span>

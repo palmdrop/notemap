@@ -235,6 +235,7 @@ const header = (container: HTMLElement) =>
 test.each([
   [new Date(2026, 10, 5, 12), "monday 10:00"],
   [new Date(2026, 11, 23, 12), "Nov 02 10:00"],
+  [new Date(2027, 0, 9, 12), "Nov 02 2026 10:00"],
   [new Date(2027, 11, 23, 12), "Nov 02 2026 10:00"],
 ])("says the item's day as a band would: %s", async (now, said) => {
   vi.useFakeTimers({ toFake: ["Date"] });

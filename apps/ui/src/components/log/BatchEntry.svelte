@@ -32,7 +32,7 @@
 >
   <Stamp
     at={action.at}
-    date={dayOf(action.at) === day ? "none" : "whole"}
+    date={dayOf(action.at) === day ? "none" : "short"}
     inline
   />
   <span class="tracking-caps uppercase {bad ? 'text-danger' : ''}">

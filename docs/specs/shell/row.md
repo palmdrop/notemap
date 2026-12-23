@@ -395,9 +395,9 @@ said where the item was never routed. Opened at its address, the item reads its 
 while it is there, the feed otherwise — for Previous and Next.
 
 **Its header** is back on a phone and close when wide, both also `esc`; the item's day as its band
-would say it, `today`, `yesterday` or the weekday in the display face within the week, `Sep 03`
-within the 12 months and `Sep 03 2025` before them, then the time; where it stands in its list (`2/13`); and Previous and Next in the morph shape,
-also `[` and `]`. **The ⋯ menu** holds Edit, Copy (only where there is a clipboard and something to
+would say it, `today`, `yesterday` or the weekday in the display face within the week, then
+`Sep 03`, with its year, `Nov 02 2025`, where it is not this year's, then the time; where it stands
+in its list (`2/13`); and Previous and Next in the morph shape, also `[` and `]`. **The ⋯ menu** holds Edit, Copy (only where there is a clipboard and something to
 copy) and **History**, the log narrowed to this item: a person who has opened an item and wants to
 know what became of it has its records in front of them and the log's account one press away. The
 menu takes the focus as it opens, `↑` `↓` walk it, and `esc` or a press outside closes it rather

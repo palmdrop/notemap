@@ -94,7 +94,7 @@ alone. Where nothing the batch wrote says what it did, the row counts its entrie
 routed, 1 delivery failed`. Where the batch could not be read whole, the row counts what the walk
 holds and says `not all of it read`, and it is read again when the pool comes back or the row is
 opened. A press opens the row in place, and its entries are drawn inside it, under the count and
-set in from it. Each is one line: the time, dated only where its day is not the batch's, the kind,
+set in from it. Each is one line: the time, dated only where its day is not the batch's, as `Sep 04`, the kind,
 the item it was about, and the fact the kind carries. A routing record's line is not drawn there;
 the item is where to read it. The row is whole wherever its entries fell: drawing it reads every
 entry of the batch from the pool, and an entry further down the walk is not drawn again. A view

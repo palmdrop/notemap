@@ -10,6 +10,7 @@ import { commandOf } from "$lib/command/stack.svelte";
 import { log } from "$lib/log/log.svelte";
 import { NOTHING_LOGGED } from "$lib/status/said";
 import Log from "./Log.svelte";
+import BatchRow from "./BatchRow.svelte";
 import LogRow from "./LogRow.svelte";
 
 // Module-scoped, as the rail is: the log a test walked is not the next one's.
@@ -839,4 +840,24 @@ test("marks a row the watcher brought as heard, and a row a read brought not", a
 
   expect(brought.closest("[data-heard]")).not.toBeNull();
   expect(read.closest("[data-heard]")).toBeNull();
+});
+
+test("an opened batch's entry from another day says its day as the batch's row does", async () => {
+  pool(held([]));
+  const at = new Date(2026, 8, 3, 23, 58).toISOString();
+  const later = new Date(2026, 8, 4, 0, 2).toISOString();
+  render(BatchRow, {
+    id: "b1",
+    at,
+    dated: true,
+    entries: arriving(
+      anAction("one", { at, batch: "b1" }),
+      anAction("two", { at: later, batch: "b1" }),
+    ),
+  });
+
+  await fireEvent.click(screen.getByRole("button", { expanded: false }));
+
+  expect(screen.getByText("Sep 04")).toBeDefined();
+  expect(screen.queryByText("2026-09-04", { selector: "time" })).toBeNull();
 });
