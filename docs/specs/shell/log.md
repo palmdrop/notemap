@@ -16,8 +16,8 @@ no leaving the app and coming back, and no second copy of anything to hold in st
 under the bands the queue and the feed are ([Rows by day](row.md#rows-by-day)): **a band per day for
 the last week, per month for the 12 months, and per year before them**, held at the top while its
 rows scroll; the time in a narrow column, with the row's day over it under a month's or a year's
-band; every row ruled under. The band says the day changed, so no gap opens under it. Its status
-line is at its foot, only while something is true. A wide window draws the log as a phone does.
+band; every row ruled under. Its status line is at its foot, only while something is true. A wide
+window draws the log as a phone does.
 
 **A log row** holds the kind in small capitals with its one fact at the right; under it the item's
 words, plain; and for a routing kind, the record's line — the destination and the end of its place,
@@ -134,7 +134,7 @@ it is read again from the top — **on the same rule, and so newest-first only t
 nothing went stale, the walk growing towards the news rather than away from it, and ten walked
 pages are not the shell's to throw away for a burst at the far end.
 
-**No count of what is shown.** The day bands count their rows, and the foot says nothing of how many
+**No count of what is shown.** The bands count their rows, and the foot says nothing of how many
 are drawn. A log with nothing in it says `Nothing has happened yet.`, `quiet` in the time column. A
 refusal is drawn under the head, in alarm, since it is what the read has to report; a pool that
 never answered is not one: the status line already says **Offline** once, for the whole shell, and

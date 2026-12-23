@@ -793,13 +793,12 @@ role belongs, a duration, delay or easing of its own, or any of the retired role
   count on an icon. `tracking-caps` is for a label in small capitals, the log's kinds.
 - **Spacing.** `gutter`; `time`, the time column, which holds a row's round check while selecting;
   `words`, where a row's words start; `row`, a row's least height; `bar`, a header or a docked bar;
-  `stuck`, where a held day band sits, its rule on the header's; `held`, what the header and a band
+  `stuck`, where a held band sits, its rule on the header's; `held`, what the header and a band
   hold over a list, which a row brought into view stops clear of; `foot`, the status line, the
   menu's foot and a docked bar when wide; `target`, the least a target is on a phone; `icon`, `fab`
   and `thumb`; `menu` and `menu-rail`, the menu as a column and as a rail of icons; `settings`,
   settings' own list of sections when wide; `panel`, a side panel; `measure`, `read` and `prose`;
-  `gap-time`, the air an index line's time takes after a gap in the day; `tag` and `tag-line`, a
-  carried tag's sides and the least a tag line opens at. `radius-control` and `radius-tag`.
+  `tag` and `tag-line`, a carried tag's sides and the least a tag line opens at. `radius-control` and `radius-tag`.
 - **Breakpoints, two.** `wide` at 900px, below which every piece is drawn in its phone's form,
   and `full` at 1200px, from which the menu is a column rather than a rail. They are in pixels,
   since they are the window's width and not the type's. `lib/frame/breakpoint.ts` holds the same two for

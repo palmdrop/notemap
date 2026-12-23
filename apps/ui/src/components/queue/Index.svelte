@@ -24,7 +24,7 @@
   let {
     items,
     selected,
-    dayAt = (item) => item.createdAt,
+    headedAt = (item) => item.createdAt,
     leads = false,
     motion,
     open,
@@ -40,7 +40,7 @@
     items: readonly Item[];
     selected: string | undefined;
     /** The instant a line is headed by, where it is not its capture time. */
-    dayAt?: (item: Item) => string;
+    headedAt?: (item: Item) => string;
     /** Straight under the list head, whose line the first heading then shares. */
     leads?: boolean;
     /** Whether the list's latest change is one a read brought; absent, nothing moves. */
@@ -72,7 +72,7 @@
   }
 
   const lines = $derived(
-    headed(items, today.now, dayAt, (item) => item.id).map((one) => {
+    headed(items, today.now, headedAt, (item) => item.id).map((one) => {
       if (one.kind === "heading") return one;
       const item = one.row;
       return {

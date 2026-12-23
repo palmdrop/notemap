@@ -8,7 +8,6 @@
     selected = false,
     onpick,
     onreach,
-    gap = false,
     aside,
     holds = "several",
     children,
@@ -18,8 +17,6 @@
     onpick?: (how: Picked) => void;
     /** Somewhere to go rather than something to do. */
     onreach?: () => void;
-    /** More than half a day passed before this row: the index's gap, opened here. */
-    gap?: boolean;
     /** Beside the words when wide, at the end of their measure: what a hovered row offers. */
     aside?: Snippet;
     /** How many boxes the aside has room for, kept while it draws none. */
@@ -40,8 +37,7 @@
   data-body
   data-selected={selected ? "" : undefined}
   class="col-start-2 flex min-w-0 gap-4 py-4 pr-gutter
-    {onpick === undefined ? '' : 'cursor-pointer'}
-    {gap ? 'pt-[calc(--spacing(4)+var(--spacing-gap-time))]' : ''}"
+    {onpick === undefined ? '' : 'cursor-pointer'}"
 >
   <div class="flex max-w-measure min-w-0 flex-1 flex-col gap-3">
     {@render children?.()}

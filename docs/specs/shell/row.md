@@ -237,7 +237,7 @@ band and of the header above it, and clear of the status line at the foot. **Und
 the row keeps only its time**, the band having said the day. **Under a month's or a year's band the
 row says its day**: the month's letters and the day of the month, `Sep 03`, over the time, the day
 bold and the time not. While rows are being marked, bold says what is marked instead. On the index
-the day and the time share a line. Read aloud, the stamp is the whole instant, `2026-09-03 07:02`,
+the day and the time share a line, and neither is bold. Read aloud, the stamp is the whole instant, `2026-09-03 07:02`,
 under any band. **The first row of a band lays its top edge on the band's rule.** The feed read by
 when items were processed is headed by when each was processed.
 

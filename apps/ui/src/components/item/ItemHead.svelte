@@ -25,9 +25,6 @@
 
   const held = $derived(client.held(id));
   const item = $derived($held);
-  const heading = $derived(
-    item === undefined ? undefined : headingOf(item.createdAt, today.now),
-  );
   const walk = walkOf(() => id);
   const at = $derived(walk.at);
   const previous = $derived(walk.previous);
@@ -137,9 +134,10 @@
     />
   </button>
   {#if item !== undefined}
+    {@const heading = headingOf(item.createdAt, today.now)}
     <h1 class="flex min-w-0 items-baseline gap-2 truncate">
-      {#if heading === undefined || heading.span === "day"}
-        <span class="font-display text-weekday lowercase">{heading?.word}</span>
+      {#if heading.span === "day"}
+        <span class="font-display text-weekday lowercase">{heading.word}</span>
       {:else}
         <span class="tabular-nums"
           >{shortDayOf(item.createdAt)}{heading.span === "year"

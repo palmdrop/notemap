@@ -115,11 +115,9 @@
   --spacing-read: 40rem;
   --spacing-prose: 38rem;
 
-  /* What the header and a day's band hold over the top of a list, which a
+  /* What the header and a band hold over the top of a list, which a
      row brought into view stops clear of. */
   --spacing-held: calc(var(--spacing-stuck) + 2.25rem);
-  /* The air a row's time takes after a gap in the day. */
-  --spacing-gap-time: 1.75rem;
   /* The foot of a column, the status line and the menu's reach alike, so the
      two line up across the rule between them. */
   --spacing-foot: 2.75rem;

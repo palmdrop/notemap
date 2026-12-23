@@ -150,7 +150,7 @@
     <Index
       {motion}
       bind:this={listing.index.at}
-      dayAt={listing.dayAt}
+      headedAt={listing.headedAt}
       leads={listing.refused === undefined}
       items={rows}
       selected={marking.on ? undefined : listing.selected}

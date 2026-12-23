@@ -30,7 +30,7 @@
   /** Held under the header while its rows scroll beneath it. */
   let stuck = $state(false);
   let node = $state<HTMLElement | undefined>(undefined);
-  /** Held there under a later day's heading, which is the one to read. */
+  /** Held there under a later heading, which is the one to read. */
   const buried = $derived(stuck && band.shown !== node);
 
   const stick: Attachment<HTMLElement> = (element) => {

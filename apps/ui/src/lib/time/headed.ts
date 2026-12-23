@@ -66,8 +66,8 @@ export function headed<T>(
   return drawn;
 }
 
-/** What a list read by this key is headed by: the day each row was processed, read by it. */
-export function dayAtFor(
+/** The instant a list read by this key is headed by: when each row was processed, read by it. */
+export function headedAtFor(
   by: "capture" | "processed",
 ): (row: {
   readonly createdAt: string;

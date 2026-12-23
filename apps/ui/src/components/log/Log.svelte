@@ -229,7 +229,6 @@
       />
     {/each}
 
-    <!-- The band says the day changed, so no gap opens under it. -->
     {#if !shown.ready}
       <Skeleton shape="rows" />
     {:else}
