@@ -7,7 +7,6 @@ import type { CancelRefusal, DeliveryRefusal } from "#types/api/refusal";
 import type { Item } from "#types/domain/item";
 import type {
   ItemId,
-  JobId,
   RoutingRecordId,
   TagName,
   Timestamp,
@@ -23,6 +22,7 @@ import { later } from "#utils/time";
 import { batchOf, destinationDetail, templateDetail } from "./delivery";
 import { releaseTriggerTag } from "../templates/fire";
 import { checkFor } from "./prepare";
+import { reserve } from "./reserve";
 
 type Routed = Result<RoutedRecord, DeliveryRefusal>;
 
@@ -74,17 +74,7 @@ export async function route(
       });
     }
 
-    await tx.insertRoutingRecord(record);
-    await tx.enqueue([
-      {
-        id: ports.ids.next<JobId>(),
-        kind: "delivery",
-        subject: { kind: "routing-record", record: record.id },
-        attempt: 0,
-        enqueuedAt: record.at,
-        notBefore: until,
-      },
-    ]);
+    await reserve(ports, tx, record, until);
     await recordAction(ports, tx, {
       kind: "delivery-held",
       subject: item,
