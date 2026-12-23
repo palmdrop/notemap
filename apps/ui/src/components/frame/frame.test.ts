@@ -79,6 +79,25 @@ test("the menu's squares say today's date and how much was captured today", asyn
   expect(today.textContent).toContain("Captured today");
 });
 
+test("at midnight the squares turn to the new day and count it afresh", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 23, 23, 59));
+  const { client } = await import("$lib/client/client");
+  const load = vi.spyOn(client.counts, "load").mockResolvedValue({ queue: 0 });
+  const { default: Glance } = await import("./Glance.svelte");
+  render(Glance);
+  const today = screen.getByRole("group", { name: "Today" });
+  expect(today.textContent).toContain("23");
+  expect(load).not.toHaveBeenCalled();
+
+  await vi.advanceTimersByTimeAsync(60_000);
+
+  expect(today.textContent).toContain("24");
+  expect(load).toHaveBeenCalledTimes(1);
+  load.mockRestore();
+  vi.useRealTimers();
+});
+
 test("a page's levels above it lead its title as links when wide", async () => {
   const { default: Headed } = await import("./Header.fixture.svelte");
   render(Headed, {

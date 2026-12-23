@@ -1,5 +1,6 @@
 <script lang="ts">
   import { client } from "$lib/client/client";
+  import { today } from "$lib/time/today.svelte";
 
   /**
    * Two squares under the menu: today's date, and how much was captured
@@ -7,17 +8,15 @@
    */
   const captured = client.counts.capturedToday;
 
-  let now = $state(new Date());
+  const now = $derived(new Date(today.now));
+
+  let counted = new Date().toDateString();
   $effect(() => {
-    const ticking = setInterval(() => {
-      const then = now;
-      now = new Date();
-      // A new day is a new count: the one held is yesterday's.
-      if (now.toDateString() !== then.toDateString()) {
-        void client.counts.load().catch(() => undefined);
-      }
-    }, 60_000);
-    return () => clearInterval(ticking);
+    const day = now.toDateString();
+    // A new day is a new count: the one held is yesterday's.
+    if (day === counted) return;
+    counted = day;
+    void client.counts.load().catch(() => undefined);
   });
 
   const month = $derived(now.toLocaleDateString(undefined, { month: "long" }));
