@@ -410,7 +410,7 @@
      from the place rather than the line, which is gone before the offer has
      finished closing. -->
   <span
-    class="h-line min-w-tag-line flex-1 self-start {names.length > 0
+    class="h-6 min-w-tag-line flex-1 self-start {names.length > 0
       ? 'pl-tag'
       : ''}"
   >
