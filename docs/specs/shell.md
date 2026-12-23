@@ -641,7 +641,8 @@ image's address is not previewed with the links, so a link preview never fetches
 typed is a line break drawn**: CommonMark folds a soft break into the paragraph, so three short
 lines would come out as one, which nobody who pressed `enter` three times meant. The break is kept,
 without a paragraph's space — `white-space: pre-line` on the paragraph — and a blank line still
-makes a paragraph. **A bare URL typed in prose is a link**: `https://…` and `www.…` are linked by
+makes a paragraph, set apart from its neighbours by one line of the body text, never above the first
+block or below the last. **A bare URL typed in prose is a link**: `https://…` and `www.…` are linked by
 the GFM autolink-literal extension over the CommonMark core, a `www.` address given `http://`, and
 held to the same `http`/`https` rule as every other link — so an email address, which the extension
 links as `mailto:`, stays text. The renderer is CommonMark plus this one extension, not GFM: no

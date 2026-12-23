@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { writable } from "svelte/store";
@@ -32,6 +35,21 @@ test("keeps a line break typed inside a paragraph, for the style that draws it",
   const paragraphs = screen.getAllByText(/./, { selector: "p" });
   expect(paragraphs).toHaveLength(1);
   expect(paragraphs[0]?.textContent).toBe("line 1\nline 2\nline 3");
+});
+
+/**
+ * A line height is a bare ratio, so a margin set to it alone is invalid and
+ * silently dropped; it has to be multiplied by the font size.
+ */
+test("sets blocks apart by a length, one line of the body text", () => {
+  const css = readFileSync(
+    join(process.cwd(), "src", "styles", "utilities.css"),
+    "utf8",
+  );
+  const rule = /& > \* \+ \* \{([^}]*)\}/.exec(css);
+  const margin = /margin-top:\s*([^;]+);/.exec(rule?.[1] ?? "")?.[1];
+
+  expect(margin).toBe("calc(var(--text-body) * var(--text-body--line-height))");
 });
 
 test("escapes what looks like HTML rather than drawing it", () => {
