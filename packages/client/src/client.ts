@@ -19,7 +19,7 @@ import { createTemplates } from "./templates/templates";
 import { createDraining } from "#outbox/draining";
 import { createOutbox, LEASE_MS } from "#outbox/outbox";
 import { sendOperation } from "#outbox/registry";
-import { sameIds, undrained, waiting } from "#outbox/undrained";
+import { sameSince, undrainedSince, waiting } from "#outbox/undrained";
 import { askingHealth } from "./pool/health";
 import { reachability } from "./pool/reachability";
 import { reporting } from "./pool/reporting";
@@ -263,8 +263,8 @@ export function createClient(config: ClientConfig): Client {
     outbox: derived(state.changes, (current) => current.outbox),
     undrained: derived(
       state.changes,
-      (current) => undrained(current.outbox),
-      sameIds,
+      (current) => undrainedSince(current.outbox),
+      sameSince,
     ),
     waiting: derived(
       state.changes,

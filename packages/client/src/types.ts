@@ -449,10 +449,12 @@ export interface Client {
   readonly outbox: Observable<readonly PendingOperation[]>;
   /**
    * The items an outbox operation about them has not drained, which is what a
-   * shell draws a row's `pending` mark from. Sending and unreachable ones are
-   * in it; a refused one never is, since waiting will not settle a refusal.
+   * shell draws a row's `pending` mark from, each with the `at` of the
+   * earliest such operation: how long its work has waited, across sessions.
+   * Sending and unreachable ones are in it; a refused one never is, since
+   * waiting will not settle a refusal.
    */
-  readonly undrained: Observable<ReadonlySet<ItemId>>;
+  readonly undrained: Observable<ReadonlyMap<ItemId, string>>;
   /** How many operations are undrained, for the one count in the chrome. */
   readonly waiting: Observable<number>;
   /** The batches made here, by id, each with what the pool answered once it has. */

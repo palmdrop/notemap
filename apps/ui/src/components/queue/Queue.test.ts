@@ -368,6 +368,28 @@ test("says a capture is pending until the pool has taken it", async () => {
   expect(screen.getByText("made with the pool out of reach")).toBeDefined();
 });
 
+test("draws a capture that has waited long already as waiting at once", async () => {
+  const transport = pool((request) =>
+    routeOf(request) === "POST /v1/captures"
+      ? taken(request)
+      : json(200, { values: [] }),
+  );
+  transport.unreachable(true);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(Date.parse("2026-09-30T09:00:00.000Z"));
+    await client.capture({ channel: "web-manual", text: "made an hour ago" });
+    vi.setSystemTime(Date.parse("2026-09-30T10:00:00.000Z"));
+
+    render(Queue);
+    await screen.findByText("made an hour ago");
+
+    expect(screen.getByRole("img", { name: "waiting to send" })).toBeDefined();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test("does not draw a refused operation as pending", async () => {
   pool((request) =>
     routeOf(request) === "POST /v1/items/one/archive"

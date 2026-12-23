@@ -637,8 +637,9 @@ _Avoid_: sync queue, pending queue, queue
 Said of an outbox operation applied to a client's cache and not yet drained to the pool. The
 ordinary state of every mutation and a self-healing one — it drains when the pool is next
 reachable — so it is never a failure and is never dressed as one. An **item** is drawn as pending
-when an operation about it is: the client answers those as the **undrained** set, which is every
-operation that is not refused and so is wider than the one operation state named `pending`. The
+when an operation about it is: the client answers those as the **undrained** items, each with when
+its earliest such operation was made. That is every operation that is not refused, and so wider
+than the one operation state named `pending`. The
 shell says **waiting to send** ("2 waiting" on the status line), as it says discard for archive.
 _Avoid_: unsynced, unsaved, queued, offline
 

@@ -14,6 +14,20 @@ export function undrained(
   return new Set(waiting(outbox).flatMap((held) => targetsOf(held.operation)));
 }
 
+/** Each undrained item, with when the earliest operation still to send about it was made. */
+export function undrainedSince(
+  outbox: readonly PendingOperation[],
+): ReadonlyMap<ItemId, string> {
+  const since = new Map<ItemId, string>();
+  for (const held of waiting(outbox)) {
+    for (const item of targetsOf(held.operation)) {
+      const earlier = since.get(item);
+      if (earlier === undefined || held.at < earlier) since.set(item, held.at);
+    }
+  }
+  return since;
+}
+
 /** The items an operation still to send may revise, whose revision is that landing. */
 export function revising(
   outbox: readonly PendingOperation[],
@@ -23,10 +37,13 @@ export function revising(
   );
 }
 
-/** A set is rebuilt on every state change, so identity alone never matches. */
-export function sameIds(
-  one: ReadonlySet<ItemId>,
-  other: ReadonlySet<ItemId>,
+/** A map is rebuilt on every state change, so identity alone never matches. */
+export function sameSince(
+  one: ReadonlyMap<ItemId, string>,
+  other: ReadonlyMap<ItemId, string>,
 ): boolean {
-  return one.size === other.size && [...one].every((id) => other.has(id));
+  return (
+    one.size === other.size &&
+    [...one].every(([id, at]) => other.get(id) === at)
+  );
 }

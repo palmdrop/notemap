@@ -50,7 +50,6 @@
   import { swiped } from "$lib/input/swiped.svelte";
   import { Swiping } from "$lib/input/swiping.svelte";
   import { recordsOf } from "$lib/routing/records.svelte";
-  import { undrainedSince } from "$lib/client/undrained-since";
 
   /**
    * One row, on either register. What became of an item is said in a word
@@ -68,7 +67,7 @@
     surface,
     filter = [],
     terms = [],
-    pending = false,
+    pendingSince,
     opens = false,
     motion,
     firings = [],
@@ -92,7 +91,8 @@
     filter?: readonly string[];
     /** The terms the surface is searched by, highlighted where the row's words hold them. */
     terms?: readonly string[];
-    pending?: boolean;
+    /** When its work still to send began waiting, where it has any. */
+    pendingSince?: number;
     /** The first row under a heading, laying its top edge on the heading's rule. */
     opens?: boolean;
     /** Whether the list's latest change is one a read brought; absent, nothing moves. */
@@ -562,10 +562,10 @@
       {@render facts()}
     </Body>
 
-    {#if pending}
+    {#if pendingSince !== undefined}
       <!-- The waiting dot, in the row's corner. -->
       <span class="absolute top-5 right-gutter leading-none">
-        <Pending since={undrainedSince(item.id)} inline />
+        <Pending since={pendingSince} inline />
       </span>
     {/if}
 

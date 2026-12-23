@@ -67,16 +67,16 @@ Nothing stored changes shape. The exits live in memory, `undrained` is derived, 
 
 ### Phase 2: `undrained` carries since (depends on nothing in phase 1)
 
-- [ ] `undrained` answers a map from item to the earliest `at` of its undrained operations. Its
+- [x] `undrained` answers a map from item to the earliest `at` of its undrained operations. Its
       comparison changes from ids to ids and times.
-- [ ] Delete `apps/ui/src/lib/client/undrained-since.ts`. `Row.svelte` and `Item.svelte` read
+- [x] Delete `apps/ui/src/lib/client/undrained-since.ts`. `Row.svelte` and `Item.svelte` read
       since from the map. `firing.ts`'s `landed(item)` keeps working through `.has`.
-- [ ] Tests: the client's undrained answers the earliest `at` across two operations on an item, and
+- [x] Tests: the client's undrained answers the earliest `at` across two operations on an item, and
       a batch's `at` for each item it names. A UI test: a row restored with old work draws its
       real age.
-- [ ] `docs/specs/client.md` "What is undrained is answered both ways", `docs/specs/shell/row.md`
+- [x] `docs/specs/client.md` "What is undrained is answered both ways", `docs/specs/shell/row.md`
       on the waiting dot, and CONTEXT.md's Pending entry.
-- [ ] `git commit`
+- [x] `git commit`
 
 **Verify**: `pnpm check` exits 0, and `grep -rn undrainedSince apps` finds nothing.
 

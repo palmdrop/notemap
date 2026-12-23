@@ -555,8 +555,10 @@ on the same item would hold back, or on scanning the outbox.
 
 **What is undrained is answered both ways**. A shell draws two marks from the outbox and they answer
 different questions, so the client answers both: how many operations have not drained, for the one
-count in the chrome, and the set of items those operations are about, for the mark on a row. A batch
-counts once and marks every item it names. A refused operation is in neither — waiting will not
+count in the chrome, and the items those operations are about, for the mark on a row. Each item comes
+with the `at` of its earliest operation still to send, which is how long its work has waited, so a
+mark drawn after a reload shows the work's real age rather than counting from the reload. A batch
+counts once and marks every item it names, each with the batch's `at`. A refused operation is in neither — waiting will not
 settle it, and it is shown and dismissed rather than drained. Note that this is wider than the
 operation state also called `pending`: an operation being sent, or left unreachable, is undrained
 too.
