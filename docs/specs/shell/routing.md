@@ -242,9 +242,10 @@ capture's picture stands above what would be written**, as a delivered record's 
 a preview whose words are blank draws the picture and the destination's note alone — an are.na
 block that is the picture writes no words about it. A destination that offers no preview draws the
 block with `no preview for this destination`; one that cannot be reached, `out of reach` — neither
-in the alarm, neither being a failure of the decision. Nothing says who writes. **The block is five
-lines tall before it holds anything**: it is drawn when the preview is asked for, with the asking
-mark on the first of those lines, so the answer landing moves nothing under it. While a later answer
+in the alarm, neither being a failure of the decision. Nothing says who writes. **The block is never
+less than five lines tall, from before it holds anything**: it is drawn when the preview is asked
+for, with the asking mark on the first of those lines, so an answer of five lines or fewer landing
+moves nothing under it, and one that says there is no preview keeps the room too. While a later answer
 is awaited over one that is up, the mark stands at the end of the head line instead. **A preview is
 awaited from the keystroke, not from the request**: the settling wait is a wait on the preview too,
 and what is up meanwhile answers a decision that no longer stands. So the mark starts when the
