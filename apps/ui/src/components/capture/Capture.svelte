@@ -289,7 +289,7 @@
           sent.includes(tag),
         ),
       );
-      const item = await client.capture({
+      const { item } = await client.capture({
         channel: WEB,
         text,
         ...(assets.length === 0 ? {} : { assets }),

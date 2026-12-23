@@ -11,7 +11,7 @@ describe("a capture made by the client", () => {
     const running = await daemon();
     const client = running.client;
 
-    const captured = await client.capture({
+    const { item: captured } = await client.capture({
       channel: WEB,
       text: "the seam between the client and the daemon",
     });

@@ -51,7 +51,7 @@ describe("the two answers a typed place is completed from", () => {
       }),
     ).toEqual({ truncated: false, places: [] });
 
-    const carried = await client.capture({
+    const { item: carried } = await client.capture({
       channel: WEB,
       text: "one for the vault",
     });
@@ -115,7 +115,10 @@ describe("the two answers a typed place is completed from", () => {
     const note = join(running.world.up, "journal", "monday.md");
 
     for (const said of ["the first thought", "the second thought"]) {
-      const carried = await client.capture({ channel: WEB, text: said });
+      const { item: carried } = await client.capture({
+        channel: WEB,
+        text: said,
+      });
       await client.drain();
       await client.routing.route(carried.id, {
         destination: vault.up,
@@ -140,7 +143,7 @@ describe("the two answers a typed place is completed from", () => {
     const client = running.client;
     const vault = await vaults(running);
 
-    const carried = await client.capture({
+    const { item: carried } = await client.capture({
       channel: WEB,
       text: "one for the drive nobody mounted",
     });

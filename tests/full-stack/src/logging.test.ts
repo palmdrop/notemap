@@ -30,7 +30,7 @@ describe("what the daemon says on stdout", () => {
   it("names each action the pool records, with the item and the agent", async () => {
     const running = await daemon();
 
-    const captured = await running.client.capture({
+    const { item: captured } = await running.client.capture({
       channel: WEB,
       text: "a capture the log should mention",
     });

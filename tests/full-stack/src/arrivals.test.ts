@@ -21,7 +21,7 @@ describe("a capture made elsewhere", () => {
 
     try {
       // Something in the log for the watcher's first read to take as its mark.
-      const before = await elsewhere.capture({
+      const { item: before } = await elsewhere.capture({
         channel: WEB,
         text: "before anyone looked",
       });
@@ -44,7 +44,7 @@ describe("a capture made elsewhere", () => {
         return undefined;
       });
 
-      const captured = await elsewhere.capture({
+      const { item: captured } = await elsewhere.capture({
         channel: WEB,
         text: "from the other device",
       });

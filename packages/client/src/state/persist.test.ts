@@ -18,7 +18,10 @@ describe("the store", () => {
     const { client, store, transport } = clientOver(() => json(201, {}));
     transport.unreachable(true);
 
-    const optimistic = await client.capture({ channel: "web", text: "held" });
+    const { item: optimistic } = await client.capture({
+      channel: "web",
+      text: "held",
+    });
     await client.drain();
 
     const held: readonly PendingOperation[] = await store.readOutbox();

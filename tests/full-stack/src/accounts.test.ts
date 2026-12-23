@@ -48,7 +48,7 @@ async function routeOne(client: Client, filename: string): Promise<void> {
     kind: "webdav",
     settings: { account: ACCOUNT, root: "" },
   });
-  const captured = await client.capture({
+  const { item: captured } = await client.capture({
     channel: WEB,
     text: "out to somebody else's server",
   });

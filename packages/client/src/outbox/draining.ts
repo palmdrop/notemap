@@ -1,6 +1,6 @@
 import type { ClientState } from "#state/cache";
 import type { Writable } from "../observable/observable";
-import type { Operation, OperationId } from "./operations";
+import type { Drained, Operation, OperationId } from "./operations";
 import { classifies } from "./registry";
 import type { Outbox } from "./outbox";
 
@@ -35,8 +35,8 @@ export type Draining = {
    * which would send the pair again at once and go on doing so.
    */
   ridden(): Promise<void>;
-  /** Settled once the operation has left the outbox, or stays only refused. */
-  drained(operation: OperationId): Promise<void>;
+  /** How the operation left the outbox, or that it stays in it refused. */
+  drained(operation: OperationId): Promise<Drained>;
   /** No drain started from here on, and the last one settled. */
   stop(): Promise<void>;
 };
@@ -130,18 +130,28 @@ export function createDraining({
     drained: (operation) =>
       ready.then(
         () =>
-          new Promise<void>((done) => {
-            const gone = (current: ClientState) =>
-              !current.outbox.some(
-                (entry) => entry.id === operation && entry.state !== "refused",
-              );
-            if (gone(state.get())) {
-              done();
+          new Promise<Drained>((done, fail) => {
+            if (!outbox.held(operation)) {
+              fail(new Error(`operation ${operation} was never held here`));
+              return;
+            }
+            const settled = (current: ClientState): Drained | undefined => {
+              const entry = current.outbox.find(({ id }) => id === operation);
+              if (entry === undefined) return outbox.left(operation);
+              if (entry.state !== "refused") return undefined;
+              return entry.failure === undefined
+                ? { kind: "refused" }
+                : { kind: "refused", failure: entry.failure };
+            };
+            const now = settled(state.get());
+            if (now !== undefined) {
+              done(now);
               return;
             }
             const watching = state.changes.subscribe((current) => {
-              if (!gone(current)) return;
-              done();
+              const answer = settled(current);
+              if (answer === undefined) return;
+              done(answer);
               queueMicrotask(() => watching.unsubscribe());
             });
           }),

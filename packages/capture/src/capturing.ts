@@ -1,10 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { basename, extname } from "node:path";
 
-import type { AssetId, Client, ItemId } from "@notemap/client";
+import type { AssetId, Client, ItemId, OperationId } from "@notemap/client";
 
 import type { Supplied } from "./asked";
-import { remaining } from "./outbox";
 
 /**
  * What the pool reads an attachment as, which is what decides whether it comes
@@ -56,7 +55,11 @@ export type Capturing = {
 
 /** `captured` is in the outbox and safe; `refused` kept nothing. */
 export type Captured =
-  | { readonly kind: "captured"; readonly item: ItemId }
+  | {
+      readonly kind: "captured";
+      readonly item: ItemId;
+      readonly operation: OperationId;
+    }
   | { readonly kind: "refused"; readonly error: unknown };
 
 /**
@@ -87,14 +90,13 @@ export async function capturing(
       ...(tags.length === 0 ? {} : { tags }),
       ...(Object.keys(given).length === 0 ? {} : { arguments: given }),
     });
-    return { kind: "captured", item: captured.id };
+    return {
+      kind: "captured",
+      item: captured.item.id,
+      operation: captured.operation,
+    };
   } catch (error) {
     for (const asset of held) await client.detach(asset).catch(() => undefined);
     return { kind: "refused", error };
   }
-}
-
-/** Whether what was captured reached the pool, rather than only the outbox. */
-export async function landing(client: Client): Promise<boolean> {
-  return (await remaining(client)) === 0;
 }

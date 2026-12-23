@@ -150,7 +150,7 @@ describe("hydration", () => {
 
     const first = clientOver(store, unreachable);
     first.transport.unreachable(true);
-    const optimistic = await first.client.capture({
+    const { item: optimistic } = await first.client.capture({
       channel: "web",
       text: "written with the pool down",
     });

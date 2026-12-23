@@ -35,7 +35,8 @@ the record lines**, on the item as on a row
 in its body, its state being the box over its bar, and says a route in its window on that route's
 record line, a box of the box grey standing in where the records box is until the record has been
 read. **The waiting dot** sits in the row's corner while something about the item is waiting
-to send.
+to send. It counts from when the earliest of that work was made, not from when the row was drawn,
+so work that has already waited long enough is drawn at once.
 
 **A delivery turned down after its window is said on the queue row it came back to**, in red under
 the route icon: `Rejected by **Vault**: taken.md is already there`, or `Not delivered to **Vault**`

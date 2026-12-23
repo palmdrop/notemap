@@ -4,7 +4,8 @@ import {
   chosen,
   described,
   excerpt,
-  landing,
+  landingWithin,
+  type Landing,
   type Supplied,
 } from "@notemap/capture";
 
@@ -31,17 +32,24 @@ export type Form = {
   readonly settleMs: number;
 };
 
-const whole = (landed: boolean | undefined, said: string) =>
-  landed === true ? `Captured — ${said}` : `Waiting to send — ${said}`;
+function whole(landing: Landing, said: string): string {
+  switch (landing.kind) {
+    case "landed":
+      return `Captured — ${said}`;
+    case "refused":
+      return `Refused — ${excerpt(landing.failure ?? said)}`;
+    case "dropped":
+      return `Dropped before it was sent — ${said}`;
+    case "waiting":
+      return `Waiting to send — ${said}`;
+  }
+}
 
 const why = (error: unknown, otherwise: string) =>
   error instanceof Error && error.message !== "" ? error.message : otherwise;
 
 const stuck = (error: unknown, said: string) =>
   `Waiting to send — ${excerpt(why(error, said))}`;
-
-const pause = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
  * What the capture form does with what it was given: captures through a whole
@@ -74,14 +82,12 @@ export async function submitting(form: Form, values: Values): Promise<void> {
       return;
     }
 
-    // Whichever comes first: a pool that answered, or a wait worth no more of
-    // the person's time. What is still waiting, the drain command sends.
-    const landed = await Promise.race([
-      landing(client),
-      pause(form.settleMs).then(() => undefined),
-    ]);
-
-    line = whole(landed, said);
+    // What is still waiting after a wait worth no more of the person's time,
+    // the drain command sends.
+    line = whole(
+      await landingWithin(client, captured.operation, form.settleMs),
+      said,
+    );
   } catch (error) {
     // Past the capture the note is in the outbox and safe, so anything that
     // fails here is no longer a failure to capture.

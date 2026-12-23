@@ -1,11 +1,15 @@
-import { capturing, described, type Attachable } from "@notemap/capture";
+import {
+  capturing,
+  described,
+  landingWithin,
+  type Attachable,
+} from "@notemap/capture";
 
 import { EXIT, UsageError } from "#system/exit";
 import { said } from "#system/io";
 
 import { captureArguments } from "./arguments";
 import type { Context } from "./context";
-import { landedWithin } from "./landed";
 
 export const CHANNEL = "cli";
 
@@ -74,13 +78,16 @@ export async function capture(
       return EXIT.done;
     }
 
-    const landed = await landedWithin(client, captured.item, waitMs);
+    const landed = await landingWithin(client, captured.operation, waitMs);
     switch (landed.kind) {
       case "landed":
         io.err(`Sent — ${what}`);
         return EXIT.done;
       case "refused":
         io.err(`Refused — ${landed.failure ?? what}`);
+        return EXIT.nothing;
+      case "dropped":
+        io.err(`Dropped before it was sent — ${what}`);
         return EXIT.nothing;
       case "waiting":
         io.err(`Waiting to send — ${what}`);

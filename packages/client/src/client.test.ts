@@ -26,7 +26,7 @@ describe("capturing", () => {
       return captured(anItem(body.id, { source: "web-manual" }));
     });
 
-    const optimistic = await client.capture({
+    const { item: optimistic } = await client.capture({
       channel: "web-manual",
       text: "before any round trip",
     });
@@ -71,7 +71,10 @@ describe("capturing", () => {
       return captured(anItem(body.id), "already-captured");
     });
 
-    const optimistic = await client.capture({ channel: "web", text: "again" });
+    const { item: optimistic } = await client.capture({
+      channel: "web",
+      text: "again",
+    });
     await client.drain();
 
     expect(read(client.feed).items.map((item) => item.id)).toEqual([
@@ -100,7 +103,7 @@ describe("capturing", () => {
     const { client, transport } = clientOver(() => json(201, {}));
     transport.unreachable(true);
 
-    const optimistic = await client.capture({
+    const { item: optimistic } = await client.capture({
       channel: "web",
       text: "offline",
     });
@@ -121,7 +124,10 @@ describe("capturing", () => {
     });
 
     transport.unreachable(true);
-    const optimistic = await client.capture({ channel: "web", text: "later" });
+    const { item: optimistic } = await client.capture({
+      channel: "web",
+      text: "later",
+    });
     await client.drain();
 
     transport.unreachable(false);

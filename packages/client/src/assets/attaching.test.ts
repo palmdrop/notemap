@@ -105,7 +105,7 @@ describe("an attachment captured with the pool out of reach", () => {
     const { client, transport } = clientWith(createMemoryStore(), pool.handler);
 
     const asset = await client.attach(file());
-    const item = await client.capture({
+    const { item } = await client.capture({
       channel: WEB,
       text: "a whiteboard",
       assets: [asset],
@@ -132,7 +132,7 @@ describe("an attachment captured with the pool out of reach", () => {
     transport.unreachable(true);
 
     const asset = await client.attach(file());
-    const item = await client.capture({
+    const { item } = await client.capture({
       channel: WEB,
       text: "",
       assets: [asset],

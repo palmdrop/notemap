@@ -226,7 +226,9 @@ describe("a read that is still in flight", () => {
     });
 
     await client.enter("queue");
-    const { id } = await client.capture({ channel: "web", text: "a thought" });
+    const {
+      item: { id },
+    } = await client.capture({ channel: "web", text: "a thought" });
     expect(ids(read(client.queue))).toEqual(["two", id]);
 
     await client.enter("queue");

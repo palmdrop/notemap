@@ -65,6 +65,15 @@ export type PendingOperation = {
   readonly failure?: string;
 };
 
+/** How an operation left the outbox, or that it stays in it refused. */
+export type Drained =
+  | { readonly kind: "landed" }
+  | { readonly kind: "refused"; readonly failure?: string }
+  | { readonly kind: "dropped" };
+
+/** How an operation left the outbox. */
+export type Left = Exclude<Drained, { kind: "refused" }>;
+
 /**
  * Whether a drain may take an operation up: what is pending or unreachable,
  * and what another process was sending whose lease has lapsed by `now`.

@@ -56,7 +56,7 @@ describe("a Karakeep destination", () => {
       browsed.kind === "answered" && browsed.entries.map((each) => each.label),
     ).toEqual(["Reading", "Reading / Papers"]);
 
-    const captured = await client.capture({
+    const { item: captured } = await client.capture({
       channel: WEB,
       text: "https://example.com/paper\n\nread the second half",
     });

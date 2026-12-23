@@ -23,7 +23,10 @@ describe("a pool that did not decide", () => {
       return captured(anItem(body.id));
     });
 
-    const optimistic = await client.capture({ channel: "web", text: "held" });
+    const { item: optimistic } = await client.capture({
+      channel: "web",
+      text: "held",
+    });
     await client.drain();
 
     expect(read(client.outbox)[0]?.state).toBe("unreachable");

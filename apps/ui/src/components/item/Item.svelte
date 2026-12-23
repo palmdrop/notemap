@@ -36,7 +36,6 @@
     NO_SUCH_ITEM,
     SAVED_AS_REVISION,
   } from "$lib/status/said";
-  import { undrainedSince } from "$lib/client/undrained-since";
 
   import { itemHref } from "./href";
   import { walkOf } from "./walk.svelte";
@@ -292,11 +291,10 @@
       </div>
 
       {#if read?.fromCache === true || undrained.has(item.id)}
+        {@const since = undrained.since(item.id)}
         <p class="flex items-center gap-3 text-small text-muted">
           {#if read?.fromCache === true}<Cached inline />{/if}
-          {#if undrained.has(item.id)}
-            <Pending since={undrainedSince(item.id)} inline />
-          {/if}
+          {#if since !== undefined}<Pending {since} inline />{/if}
         </p>
       {/if}
 

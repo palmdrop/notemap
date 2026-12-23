@@ -18,11 +18,11 @@ describe("a delivery, on the daemon's own timer", () => {
     const client = running.client;
     const vault = await vaults(running);
 
-    const carried = await client.capture({
+    const { item: carried } = await client.capture({
       channel: WEB,
       text: "one for the vault",
     });
-    const stranded = await client.capture({
+    const { item: stranded } = await client.capture({
       channel: WEB,
       text: "one for the drive nobody mounted",
     });
@@ -62,7 +62,7 @@ describe("a delivery, on the daemon's own timer", () => {
     const client = running.client;
     const vault = await vaults(running);
 
-    const captured = await client.capture({
+    const { item: captured } = await client.capture({
       channel: WEB,
       text: "a thought",
     });

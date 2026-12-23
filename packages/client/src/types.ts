@@ -58,7 +58,11 @@ import type { Batch } from "#state/batches";
 import type { Filter, FilterNamed, Surface } from "#state/filters";
 
 import type { ActionsSince } from "./actions/watching";
-import type { OperationId, PendingOperation } from "#outbox/operations";
+import type {
+  Drained,
+  OperationId,
+  PendingOperation,
+} from "#outbox/operations";
 import type { Reach } from "./pool/reachability";
 import type { ClientStore } from "#ports/store";
 import type { Transport } from "#ports/transport";
@@ -445,10 +449,12 @@ export interface Client {
   readonly outbox: Observable<readonly PendingOperation[]>;
   /**
    * The items an outbox operation about them has not drained, which is what a
-   * shell draws a row's `pending` mark from. Sending and unreachable ones are
-   * in it; a refused one never is, since waiting will not settle a refusal.
+   * shell draws a row's `pending` mark from, each with the `at` of the
+   * earliest such operation: how long its work has waited, across sessions.
+   * Sending and unreachable ones are in it; a refused one never is, since
+   * waiting will not settle a refusal.
    */
-  readonly undrained: Observable<ReadonlySet<ItemId>>;
+  readonly undrained: Observable<ReadonlyMap<ItemId, string>>;
   /** How many operations are undrained, for the one count in the chrome. */
   readonly waiting: Observable<number>;
   /** The batches made here, by id, each with what the pool answered once it has. */
@@ -504,9 +510,11 @@ export interface Client {
    * Answers as soon as the operation is applied, not when the pool agrees. The
    * copy it answers carries the epoch as `modifiedAt` until the pool's own
    * copy replaces it: it was never the pool's, so nothing it says outranks an
-   * answer.
+   * answer. The operation's id is what `drained` takes.
    */
-  capture(input: CaptureInput): Promise<Item>;
+  capture(
+    input: CaptureInput,
+  ): Promise<{ readonly item: Item; readonly operation: OperationId }>;
   archive(item: ItemId, reason?: string): Promise<void>;
   unarchive(item: ItemId): Promise<void>;
   /**
@@ -619,14 +627,18 @@ export interface Client {
   probe(): Promise<void>;
   dismiss(operation: OperationId): Promise<void>;
   /**
-   * Answers once this operation has left the outbox — landed, cancelled out by
-   * an opposing one, recalled or dismissed — or been refused, whatever else on
-   * its item is still to send; at once for one the outbox does not hold. It
-   * never answers while the operation stays in the outbox: one parked while
-   * the pool is out of reach waits for the drain that sends it, and one still
-   * there when the client closes is never answered.
+   * How this operation left the outbox, or that it stays in it refused,
+   * whatever else on its item is still to send. `dropped` is one that left
+   * unsent: recalled, dismissed, or cancelled out by an opposing one. A
+   * refused one answers `refused` however it then leaves, and one another
+   * process over the same store took out of it answers `landed`. It
+   * answers how an operation left for as long as the client runs, and rejects
+   * an id the client never held. It never answers while the operation stays
+   * in the outbox: one parked while the pool is out of reach waits for the
+   * drain that sends it, and one still there when the client closes is never
+   * answered.
    */
-  drained(operation: OperationId): Promise<void>;
+  drained(operation: OperationId): Promise<Drained>;
 
   /**
    * Lets go of everything that runs without being asked — the probe, the

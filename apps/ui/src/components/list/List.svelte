@@ -116,7 +116,7 @@
     marking={marking.on}
     onbatch={(action) => batch.do(action)}
     offline={listing.offline}
-    pending={undrained.has(item.id)}
+    pendingSince={undrained.since(item.id)}
     firings={firings?.(item.id)}
     {opens}
     onselect={(how) => listing.select(item.id, how)}

@@ -244,12 +244,12 @@ describe("an outbox that filled up against a shut door", () => {
     const asset = await client.attach(
       new File([BYTES], "whiteboard.png", { type: "image/png" }),
     );
-    const first = await client.capture({
+    const { item: first } = await client.capture({
       channel: WEB,
       text: "written while nobody was signed in",
       assets: [asset],
     });
-    const second = await client.capture({
+    const { item: second } = await client.capture({
       channel: WEB,
       text: "and one after it",
     });

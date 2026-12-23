@@ -18,10 +18,13 @@ describe("what has not drained", () => {
     const { client, transport } = clientOver(() => json(201, {}));
     transport.unreachable(true);
 
-    const optimistic = await client.capture({ channel: "web", text: "later" });
+    const { item: optimistic } = await client.capture({
+      channel: "web",
+      text: "later",
+    });
     await client.drain();
 
-    expect([...read(client.undrained)]).toEqual([optimistic.id]);
+    expect([...read(client.undrained).keys()]).toEqual([optimistic.id]);
   });
 
   it("lets go of it once the pool has taken it", async () => {
@@ -57,10 +60,13 @@ describe("what has not drained", () => {
     transport.unreachable(true);
 
     await client.archive("one");
-    const optimistic = await client.capture({ channel: "web", text: "both" });
+    const { item: optimistic } = await client.capture({
+      channel: "web",
+      text: "both",
+    });
     await client.drain();
 
-    expect([...read(client.undrained)].sort()).toEqual(
+    expect([...read(client.undrained).keys()].sort()).toEqual(
       [optimistic.id, "one"].sort(),
     );
   });
@@ -75,8 +81,60 @@ describe("what has not drained", () => {
     await client.archive("one");
     await client.drain();
 
-    expect([...read(client.undrained)]).toEqual(["one"]);
+    expect([...read(client.undrained).keys()]).toEqual(["one"]);
     expect(read(client.waiting)).toBe(2);
+  });
+
+  it("says since when its earliest operation still to send was made", async () => {
+    const { client, transport } = clientOver(() => json(200, anItem("one")));
+
+    await client.item("one");
+    transport.unreachable(true);
+
+    clock.set("2026-08-17T12:01:00.000Z");
+    await client.tag("one", "reading");
+    clock.set("2026-08-17T12:05:00.000Z");
+    await client.archive("one");
+    await client.drain();
+
+    expect(read(client.undrained).get("one")).toBe("2026-08-17T12:01:00.000Z");
+  });
+
+  it("says since when the one still to send was made, once an earlier one leaves", async () => {
+    const { client, transport } = clientOver(() => json(200, anItem("one")));
+
+    await client.item("one");
+    transport.unreachable(true);
+
+    clock.set("2026-08-17T12:01:00.000Z");
+    const first = await client.tag("one", "reading");
+    clock.set("2026-08-17T12:05:00.000Z");
+    await client.archive("one");
+    let since: string | undefined;
+    const watching = client.undrained.subscribe(
+      (now) => (since = now.get("one")),
+    );
+    await client.dismiss(first!);
+    watching.unsubscribe();
+
+    expect(since).toBe("2026-08-17T12:05:00.000Z");
+  });
+
+  it("gives every item a batch names the batch's time", async () => {
+    const { client, transport } = clientOver(() => json(200, anItem("one")));
+
+    await client.item("one");
+    await client.item("two");
+    transport.unreachable(true);
+
+    clock.set("2026-08-17T12:03:00.000Z");
+    await client.batch(["one", "two"], { kind: "tag", tag: "reading" });
+    await client.drain();
+
+    expect(Object.fromEntries(read(client.undrained))).toEqual({
+      one: "2026-08-17T12:03:00.000Z",
+      two: "2026-08-17T12:03:00.000Z",
+    });
   });
 
   it("counts nothing for a refusal either", async () => {

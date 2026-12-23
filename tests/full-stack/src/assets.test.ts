@@ -14,7 +14,7 @@ describe("bytes the client attached to a capture", () => {
     const asset = await client.attach(
       new File([BYTES], "whiteboard.png", { type: "image/png" }),
     );
-    const captured = await client.capture({
+    const { item: captured } = await client.capture({
       channel: WEB,
       text: "before anyone rubbed it out",
       assets: [asset],
@@ -47,7 +47,7 @@ describe("bytes the client attached to a capture", () => {
     const running = await daemon();
     const client = running.client;
 
-    const captured = await client.capture({
+    const { item: captured } = await client.capture({
       channel: WEB,
       text: "no pictures here",
     });

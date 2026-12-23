@@ -28,7 +28,7 @@ describe("draining", () => {
       return json(200, { ...anItem("x"), archived: { archivedAt: "now" } });
     });
 
-    const item = await client.capture({ channel: "web", text: "first" });
+    const { item } = await client.capture({ channel: "web", text: "first" });
     await client.archive(item.id);
     await client.drain();
 
@@ -55,30 +55,47 @@ describe("one operation drained", () => {
     return { client, transport, release };
   }
 
-  it("answers once its operation lands, while another on its item is still to send", async () => {
+  /** `idea` on its way to the pool, so what is queued behind it is not yet sent. */
+  async function heldBehindIdea() {
+    const held = poolHoldingIdea();
+    await held.client.tag("one", "idea");
+    await until(() =>
+      held.transport.sent.some(
+        (one) => routeOf(one) === "POST /v1/items/one/tag",
+      ),
+    );
+    return held;
+  }
+
+  it("answers landed once its operation lands, while another on its item is still to send", async () => {
     const { client, release } = poolHoldingIdea();
 
     const first = await client.tag("one", "route/vault");
     await client.tag("one", "idea");
-    expect(first).toBeDefined();
 
-    let done = false;
-    const waiting = client.drained(first!).then(() => (done = true));
-    await until(() => done);
+    let answer: unknown;
+    const waiting = client.drained(first!).then((one) => (answer = one));
+    await until(() => answer !== undefined);
 
+    expect(answer).toEqual({ kind: "landed" });
     expect(read(client.undrained).has("one")).toBe(true);
     release();
     await waiting;
     await client.drain();
   });
 
-  it("answers once its operation is refused", async () => {
+  it("answers refused, with what the pool said, once its operation is refused", async () => {
     const { client } = poolHoldingIdea();
 
     const refused = await client.tag("one", "refused");
-    await client.drained(refused!);
+    const answer = await client.drained(refused!);
 
-    expect(read(client.outbox)[0]?.state).toBe("refused");
+    expect(answer.kind).toBe("refused");
+    expect(answer).toEqual({
+      kind: "refused",
+      failure: read(client.outbox)[0]?.failure,
+    });
+    expect(read(client.outbox)[0]?.failure).toBeDefined();
   });
 
   it("does not answer while its operation is still to send", async () => {
@@ -97,27 +114,83 @@ describe("one operation drained", () => {
     await until(() => done);
   });
 
-  it("answers once its operation is recalled", async () => {
-    const { client, transport, release } = poolHoldingIdea();
-
-    await client.tag("one", "idea");
-    await until(() =>
-      transport.sent.some((one) => routeOf(one) === "POST /v1/items/one/tag"),
-    );
+  it("answers dropped once its operation is recalled", async () => {
+    const { client, release } = await heldBehindIdea();
     const behind = await client.tag("one", "route/vault");
 
-    let done = false;
-    const waiting = client.drained(behind!).then(() => (done = true));
+    const waiting = client.drained(behind!);
+    // A recall waits out what is already on its way, which is held here.
     const recalling = client.recall("one", "route/vault");
-    await until(() => done);
 
+    expect(await waiting).toEqual({ kind: "dropped" });
     release();
-    await Promise.all([waiting, recalling]);
+    await recalling;
   });
 
-  it("answers at once for one the outbox does not hold", async () => {
+  it("answers dropped once an opposing operation cancels it out", async () => {
+    const { client, release } = await heldBehindIdea();
+    const behind = await client.tag("one", "later");
+
+    const waiting = client.drained(behind!);
+    await client.untag("one", "later");
+
+    expect(await waiting).toEqual({ kind: "dropped" });
+    release();
+    await client.drain();
+  });
+
+  it("answers dropped once it is dismissed unsent", async () => {
+    const { client, release } = await heldBehindIdea();
+    const behind = await client.tag("one", "later");
+
+    const waiting = client.drained(behind!);
+    await client.dismiss(behind!);
+
+    expect(await waiting).toEqual({ kind: "dropped" });
+    release();
+    await client.drain();
+  });
+
+  it("answers how it left where it left before being asked", async () => {
     const { client } = poolHoldingIdea();
 
-    await client.drained("never-queued");
+    const landed = await client.tag("one", "route/vault");
+    await client.drain();
+
+    expect(read(client.outbox)).toEqual([]);
+    expect(await client.drained(landed!)).toEqual({ kind: "landed" });
+  });
+
+  it("keeps how it left where it is dismissed after landing", async () => {
+    const { client } = poolHoldingIdea();
+
+    const landed = await client.tag("one", "route/vault");
+    await client.drain();
+    await client.dismiss(landed!);
+
+    expect(await client.drained(landed!)).toEqual({ kind: "landed" });
+  });
+
+  it("still answers refused once a refused operation is dismissed", async () => {
+    const { client } = poolHoldingIdea();
+
+    const refused = await client.tag("one", "refused");
+    await client.drained(refused!);
+    const failure = read(client.outbox)[0]?.failure;
+    await client.dismiss(refused!);
+
+    expect(read(client.outbox)).toEqual([]);
+    expect(await client.drained(refused!)).toEqual({
+      kind: "refused",
+      failure,
+    });
+  });
+
+  it("refuses an id this client never held", async () => {
+    const { client } = poolHoldingIdea();
+
+    await expect(client.drained("never-queued")).rejects.toThrow(
+      "never-queued",
+    );
   });
 });

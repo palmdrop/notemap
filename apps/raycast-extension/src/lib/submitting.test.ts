@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { Client } from "@notemap/client";
+import type { Client, Drained } from "@notemap/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { submitting, type Form, type Values } from "./submitting";
@@ -19,10 +19,14 @@ afterEach(async () => {
 });
 
 type Answers = {
-  readonly capture?: () => Promise<{ readonly id: string }>;
-  /** How many operations are still waiting when the form asks. */
+  readonly capture?: () => Promise<{
+    readonly item: { readonly id: string };
+    readonly operation: string;
+  }>;
+  /** How many operations are still waiting, its own or not. */
   readonly waiting?: number;
-  readonly drain?: () => Promise<void>;
+  /** How the capture's own operation left the outbox; landed unless a test says. */
+  readonly drained?: () => Promise<Drained>;
 };
 
 /** What the form did, in the order it did it, which is half of what is asserted here. */
@@ -43,10 +47,14 @@ function watching(answers: Answers = {}): Watched {
     attach: () => Promise.resolve("asset-1"),
     capture: (input: unknown) => {
       captures.push(input);
-      return (answers.capture ?? (() => Promise.resolve({ id: "item-1" })))();
+      return (
+        answers.capture ??
+        (() => Promise.resolve({ item: { id: "item-1" }, operation: "op-1" }))
+      )();
     },
     detach: () => Promise.resolve(),
-    drain: answers.drain ?? (() => Promise.resolve()),
+    drain: () => Promise.resolve(),
+    drained: answers.drained ?? (() => Promise.resolve({ kind: "landed" })),
     waiting: {
       subscribe: (to: (count: number) => void) => {
         to(answers.waiting ?? 0);
@@ -93,8 +101,8 @@ const typed = (values: Partial<Values> = {}): Values => ({
 });
 
 describe("what the capture form does with what it holds", () => {
-  it("says the pool has it, once nothing is left waiting", async () => {
-    const watched = watching({ waiting: 0 });
+  it("says the pool has it once its own capture has landed", async () => {
+    const watched = watching();
 
     await submitting(watched.form, typed({ files: [await aFile("shot.png")] }));
 
@@ -104,8 +112,47 @@ describe("what the capture form does with what it holds", () => {
     expect(watched.said).toEqual([]);
   });
 
+  it("says the pool has it while something else is still waiting", async () => {
+    const watched = watching({ waiting: 1 });
+
+    await submitting(watched.form, typed());
+
+    expect(watched.done[1]).toBe("Captured — a note");
+  });
+
+  it("says the pool refused it, and why, rather than that it has it", async () => {
+    const watched = watching({
+      drained: () =>
+        Promise.resolve({ kind: "refused", failure: "payload-invalid" }),
+    });
+
+    await submitting(watched.form, typed());
+
+    expect(watched.done[1]).toBe("Refused — payload-invalid");
+  });
+
+  it("says the note where the pool refused it without a reason", async () => {
+    const watched = watching({
+      drained: () => Promise.resolve({ kind: "refused" }),
+    });
+
+    await submitting(watched.form, typed());
+
+    expect(watched.done[1]).toBe("Refused — a note");
+  });
+
+  it("says it was dropped where it left without being sent", async () => {
+    const watched = watching({
+      drained: () => Promise.resolve({ kind: "dropped" }),
+    });
+
+    await submitting(watched.form, typed());
+
+    expect(watched.done[1]).toBe("Dropped before it was sent — a note");
+  });
+
   it("names the file of a capture that is only an attachment", async () => {
-    const watched = watching({ waiting: 0 });
+    const watched = watching();
 
     await submitting(
       watched.form,
@@ -119,7 +166,7 @@ describe("what the capture form does with what it holds", () => {
   });
 
   it("says it is waiting to send where the pool did not answer in time", async () => {
-    const watched = watching({ waiting: 1 });
+    const watched = watching({ drained: () => new Promise(() => undefined) });
 
     await submitting(watched.form, typed());
 
@@ -145,11 +192,7 @@ describe("what the capture form does with what it holds", () => {
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
     const failure = new Error("the drain went nowhere");
-    const watched = watching({
-      waiting: 0,
-      // What `landing` asks of a client that is already closing.
-      drain: () => Promise.reject(failure),
-    });
+    const watched = watching({ drained: () => Promise.reject(failure) });
 
     await submitting(watched.form, typed());
 
@@ -173,7 +216,7 @@ describe("what the capture form does with what it holds", () => {
 
   it("names the note where what threw says nothing", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const watched = watching({ drain: () => Promise.reject(new Error("")) });
+    const watched = watching({ drained: () => Promise.reject(new Error("")) });
 
     await submitting(watched.form, typed());
 
@@ -183,7 +226,7 @@ describe("what the capture form does with what it holds", () => {
   it("keeps a long reason to a line", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const watched = watching({
-      drain: () => Promise.reject(new Error(`${"a".repeat(80)}\nmore`)),
+      drained: () => Promise.reject(new Error(`${"a".repeat(80)}\nmore`)),
     });
 
     await submitting(watched.form, typed());
@@ -192,7 +235,7 @@ describe("what the capture form does with what it holds", () => {
   });
 
   it("says the note is short enough to read in a line", async () => {
-    const watched = watching({ waiting: 0 });
+    const watched = watching();
 
     await submitting(watched.form, typed({ text: `${"a".repeat(80)}\nmore` }));
 

@@ -58,7 +58,10 @@ describe("the hand-over seal", () => {
     // Unreachable is still handed over: a lost response hides a capture the
     // pool holds, and the client cannot tell the two apart.
     transport.unreachable(true);
-    const pending = await client.capture({ channel: "web", text: "a draft" });
+    const { item: pending } = await client.capture({
+      channel: "web",
+      text: "a draft",
+    });
     transport.unreachable(false);
 
     await client.edit(pending.id, payload("a better draft"), TYPED);

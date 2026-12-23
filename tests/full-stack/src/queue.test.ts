@@ -16,7 +16,7 @@ describe("archiving", () => {
     const running = await daemon();
     const client = running.client;
 
-    const captured = await client.capture({
+    const { item: captured } = await client.capture({
       channel: WEB,
       text: "read it, kept nothing",
     });
@@ -41,7 +41,7 @@ describe("editing", () => {
     const running = await daemon();
     const client = running.client;
 
-    const captured = await client.capture({
+    const { item: captured } = await client.capture({
       channel: WEB,
       text: "a first thought",
     });
@@ -68,7 +68,7 @@ describe("editing", () => {
     const running = await daemon();
     const client = running.client;
 
-    const captured = await client.capture({
+    const { item: captured } = await client.capture({
       channel: WEB,
       text: "a first thought",
     });

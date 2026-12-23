@@ -14,7 +14,7 @@ describe("what a delivery produced, and what one would", () => {
     const client = running.client;
     const vault = await vaults(running);
 
-    const item = await client.capture({
+    const { item: item } = await client.capture({
       channel: WEB,
       text: "one for the vault",
     });
@@ -57,7 +57,10 @@ describe("what a delivery produced, and what one would", () => {
     const client = running.client;
     const vault = await vaults(running);
 
-    const item = await client.capture({ channel: WEB, text: "later" });
+    const { item: item } = await client.capture({
+      channel: WEB,
+      text: "later",
+    });
     await client.drain();
 
     const request = {

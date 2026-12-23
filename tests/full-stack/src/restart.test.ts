@@ -7,7 +7,7 @@ const daemon = daemons();
 describe("a daemon told to stop", () => {
   it("exits cleanly, and gives back the same pool when it starts again", async () => {
     const first = await daemon();
-    const captured = await first.client.capture({
+    const { item: captured } = await first.client.capture({
       channel: WEB,
       text: "still here in the morning",
     });

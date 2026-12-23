@@ -19,7 +19,7 @@ import { createTemplates } from "./templates/templates";
 import { createDraining } from "#outbox/draining";
 import { createOutbox, LEASE_MS } from "#outbox/outbox";
 import { sendOperation } from "#outbox/registry";
-import { sameIds, undrained, waiting } from "#outbox/undrained";
+import { sameSince, undrainedSince, waiting } from "#outbox/undrained";
 import { askingHealth } from "./pool/health";
 import { reachability } from "./pool/reachability";
 import { reporting } from "./pool/reporting";
@@ -263,8 +263,8 @@ export function createClient(config: ClientConfig): Client {
     outbox: derived(state.changes, (current) => current.outbox),
     undrained: derived(
       state.changes,
-      (current) => undrained(current.outbox),
-      sameIds,
+      (current) => undrainedSince(current.outbox),
+      sameSince,
     ),
     waiting: derived(
       state.changes,
@@ -288,8 +288,9 @@ export function createClient(config: ClientConfig): Client {
       const id = uuidv7();
       const envelope = envelopeFor(input, id, now(), utcOffsetNow());
 
-      await mutate({ kind: "capture", envelope });
-      return optimisticItem(envelope);
+      const operation = await mutate({ kind: "capture", envelope });
+      if (operation === undefined) throw new Error("the capture was not held");
+      return { item: optimisticItem(envelope), operation };
     },
 
     archive: (item, reason) =>

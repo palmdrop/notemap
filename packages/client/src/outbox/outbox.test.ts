@@ -565,6 +565,20 @@ describe("a landed entry the store would not let go of", () => {
     expect(sent).toEqual([ARCHIVE]);
   });
 
+  it("says it landed while the store still holds it", async () => {
+    const { store } = stubborn();
+    const { outbox, state, answer } = engineOver([anItem("one")], store);
+
+    const id = await outbox.enqueue(ARCHIVE);
+    const draining = outbox.drain();
+    await flush();
+    answer({ item: ARCHIVED });
+    await draining;
+
+    expect(state.get().outbox).toEqual([]);
+    expect(outbox.left(id!)).toEqual({ kind: "landed" });
+  });
+
   it("is tried again before its lease lapses, counted from when the send began", async () => {
     const { store } = stubborn();
     const { outbox, answer } = engineOver([anItem("one")], store);
@@ -1618,12 +1632,32 @@ describe("two outboxes over one store", () => {
     };
     const { outbox, state, reread, sent } = engineOver([anItem("one")], store);
 
-    await outbox.enqueue(ARCHIVE);
+    const id = await outbox.enqueue(ARCHIVE);
     await outbox.drain();
 
     expect(sent).toEqual([]);
     expect(state.get().outbox).toEqual([]);
     expect(reread).toEqual(["one"]);
+    expect(outbox.left(id!)).toEqual({ kind: "landed" });
+  });
+
+  it("says one the other process landed left by landing", async () => {
+    const first = another();
+    const id = await first.outbox.enqueue(ARCHIVE);
+    const draining = first.outbox.drain();
+    await until(() => first.sent.length > 0);
+
+    const second = another();
+    await second.outbox.drain();
+    expect(second.outbox.held(id!)).toBe(true);
+    expect(second.outbox.left(id!)).toBeUndefined();
+
+    first.answer({ item: ARCHIVED });
+    await draining;
+    await second.outbox.drain();
+
+    expect(second.state.get().outbox).toEqual([]);
+    expect(second.outbox.left(id!)).toEqual({ kind: "landed" });
   });
 
   it("takes up what the other enqueued and never sent", async () => {
