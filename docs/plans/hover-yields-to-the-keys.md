@@ -1,7 +1,7 @@
 # The hover gives way to the keys
 
 **Date**: 2026-12-23
-**Status**: Todo
+**Status**: In progress
 **Spec**: `docs/specs/shell/actions.md`, `docs/specs/shell/row.md`
 **Closed**:
 
@@ -43,31 +43,31 @@ Decided with the developer on 2026-12-23:
 
 Depends on nothing.
 
-- [ ] Create branch `agent/hover-yields-to-the-keys`
-- [ ] `lib/input/modality.svelte.ts`: the keys stop being in use on real pointer movement as well
+- [x] Create branch `agent/hover-yields-to-the-keys`
+- [x] `lib/input/modality.svelte.ts`: the keys stop being in use on real pointer movement as well
       as on `pointerdown`. A pointer event sent because the layout moved under a still pointer is
       not movement.
-- [ ] `components/item/Row.svelte`: while `modality.keys`, a row on the queue or the feed draws no
+- [x] `components/item/Row.svelte`: while `modality.keys`, a row on the queue or the feed draws no
       hover. That covers the tint, the hover boxes, the circle, and the `+ tag` a hovered row
       offers. A row that was pointed when the keys took over gets its hover back once the pointer
       moves, without leaving and re-entering it.
-- [ ] Tests, each seen failing with its fix reverted:
+- [x] Tests, each seen failing with its fix reverted:
   - `modality.svelte.test.ts`: real movement ends the keys being in use. A pointer event at the
     same coordinates does not.
   - `Queue.test.ts`: a pointed row loses its hover, both tint and boxes, after `j`. It gets the
     hover back on a pointer move.
   - `Feed.test.ts`: the same for the feed's Copy.
-- [ ] Specs: `actions.md`, in the bullet on a queue row under the pointer (about line 41) and in
+- [x] Specs: `actions.md`, in the bullet on a queue row under the pointer (about line 41) and in
       the tints paragraph (about line 184). `row.md`, at the row under the pointer (about line 59).
       They say that hover is offered while the pointer is in use, that a key takes it away until
       the pointer moves, and what counts as moving.
-- [ ] Remove the todo entry: "there is a bug where items is sometimes unfocused in queue…"
-- [ ] `pnpm check`
-- [ ] Verify on stage. Run `agent stage agent/hover-yields-to-the-keys` and repeat the reproduction:
+- [x] Remove the todo entry: "there is a bug where items is sometimes unfocused in queue…"
+- [x] `pnpm check`
+- [x] Verify on stage. Run `agent stage agent/hover-yields-to-the-keys` and repeat the reproduction:
       `j j`, `r`, More options, pick To the vault, `mod+enter`, Escape, with the pointer left where
       the template was. Expected: no row has `bg-hover` and only the selected row has
       `bg-picked`. Moving the pointer brings the hover back.
-- [ ] `git commit`
+- [x] `git commit`
 
 ### Phase 2: a departing row is not drawn selected
 
