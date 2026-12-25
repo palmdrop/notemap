@@ -15,7 +15,7 @@ import type {
   ListedBlob,
   StoredBlob,
 } from "../domain/asset";
-import type { Artifact, EnrichmentStatus } from "../domain/enrichment";
+import type { Artifact } from "../domain/enrichment";
 import type {
   AssetId,
   BlobHash,
@@ -28,8 +28,6 @@ import type {
   RoutingRecordId,
   RoutingTemplateId,
   SourceId,
-  SuggestionId,
-  SyncCursor,
   TagName,
   Timestamp,
 } from "../domain/ids";
@@ -77,8 +75,6 @@ import type {
   RoutingRecord,
 } from "../domain/routing";
 import type { SourceUse } from "../domain/source";
-import type { Suggestion } from "../domain/suggestion";
-import type { Delta, Tombstone } from "../domain/sync";
 import type {
   AbandonedWork,
   ClaimRequest,
@@ -179,43 +175,6 @@ export interface MirrorWriter {
    * debris is in neither.
    */
   footprint(signal?: AbortSignal): Promise<MirrorFootprint>;
-}
-
-/**
- * What one entry in the mirror turned out to be. A record carries the item, its
- * artifacts and its routing together, so there is nothing to ask for per item.
- *
- * Everything the reader could not turn into a record is still reported: verify
- * has to see the file that would not parse and the debris a crash left, and a
- * reader that passed over them quietly would let it call a mirror healthy that
- * cannot rebuild. Whether a record is an *orphan* is not the reader's to say —
- * that needs the pool.
- */
-export type MirrorEntry =
-  | {
-      readonly kind: "record";
-      readonly path: string;
-      readonly record: MirrorRecord;
-      /**
-       * The rendering beside it. Absent is a finding rather than a fault: a
-       * renderer that was abandoned leaves a complete record and no `.md`, and
-       * verify is what reports the pair as incomplete.
-       */
-      readonly rendering?: string;
-    }
-  | {
-      readonly kind: "unreadable";
-      readonly path: string;
-      readonly detail: string;
-    }
-  | { readonly kind: "stray"; readonly path: string };
-
-/**
- * Reads mirror text, which normal operation never does. Handed to rebuild and
- * verify explicitly, and never wired into a pool.
- */
-export interface MirrorReader {
-  entries(): AsyncIterable<MirrorEntry>;
 }
 
 /**
@@ -339,7 +298,6 @@ export interface PoolReads {
   ): Promise<Item | undefined>;
   /** The capture made to continue this one, which a head never has. */
   continuationOf(id: ItemId): Promise<Item | undefined>;
-  tombstone(id: ItemId): Promise<Tombstone | undefined>;
 
   feed(page: FeedPage, filter?: FeedFilter): Promise<Slice<Item>>;
   queue(page: OrderedPage, filter?: SurfaceFilter): Promise<Slice<Item>>;
@@ -355,8 +313,6 @@ export interface PoolReads {
   /** Every source the pool has an item from, most recently captured first. */
   sourcesInUse(): Promise<readonly SourceUse[]>;
 
-  suggestions(item: ItemId): Promise<readonly Suggestion[]>;
-  suggestion(id: SuggestionId): Promise<Suggestion | undefined>;
   routingRecords(item: ItemId): Promise<readonly RoutingRecord[]>;
   routingRecord(id: RoutingRecordId): Promise<RoutingRecord | undefined>;
   /**
@@ -399,7 +355,6 @@ export interface PoolReads {
     destination: DestinationId,
   ): Promise<readonly RoutingTemplate[]>;
   artifacts(item: ItemId): Promise<readonly Artifact[]>;
-  enrichmentStates(item: ItemId): Promise<readonly EnrichmentStatus[]>;
 
   /** Resolves a reference. Inside a transaction this is what makes a capture's assets a precondition. */
   asset(id: AssetId): Promise<Asset | undefined>;
@@ -423,7 +378,6 @@ export interface PoolReads {
   assetsHeld(): Promise<AssetsHeld>;
 
   actions(query: ActionQuery, page: OrderedPage): Promise<Slice<Action>>;
-  changesSince(cursor: SyncCursor | undefined, limit: number): Promise<Delta>;
 }
 
 /**

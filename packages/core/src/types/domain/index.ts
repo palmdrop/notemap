@@ -14,7 +14,5 @@ export * from "./position";
 export * from "./routing";
 export * from "./source";
 export * from "./storage";
-export * from "./suggestion";
-export * from "./sync";
 export * from "./template";
 export * from "./work";

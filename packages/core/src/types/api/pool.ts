@@ -40,22 +40,17 @@ import type {
 } from "../domain/template";
 import type { ResolvedTemplate } from "#pool/templates/apply";
 import type { RoutingTemplateReport } from "#pool/templates/report";
-import type { Artifact, EnrichmentStatus } from "../domain/enrichment";
 import type {
-  ArtifactId,
   AssetId,
   BatchId,
   DestinationId,
   RoutingTemplateId,
   Duration,
-  EnrichmentName,
   ItemId,
   LeaseId,
   PoolIdentity,
   PoolSettingName,
   RoutingRecordId,
-  SuggestionId,
-  SyncCursor,
   TagName,
   Timestamp,
 } from "../domain/ids";
@@ -81,8 +76,6 @@ import type {
   ReclaimOutcome,
   RecordedStorage,
 } from "../domain/storage";
-import type { Suggestion } from "../domain/suggestion";
-import type { Delta, Tombstone } from "../domain/sync";
 import type {
   AbandonedWork,
   ClaimRequest,
@@ -90,11 +83,8 @@ import type {
   Lease,
   WorkOutcome,
 } from "../domain/work";
-import type { MirrorReader } from "./ports";
 import type {
-  ActionLogRefusal,
   ArchiveRefusal,
-  ArtifactRefusal,
   AssetRefusal,
   AssetStoreRefusal,
   CaptureRefusal,
@@ -110,15 +100,12 @@ import type {
   TemplateResolveRefusal,
   TemplateRoutingRefusal,
   EditRefusal,
-  EnrichmentRefusal,
   LeaseRefusal,
   OutputRefusal,
   PoolSettingRefusal,
   PreviewRefusal,
-  PurgeRefusal,
   RetireRefusal,
   RoutingRefusal,
-  SuggestionRefusal,
   TagRefusal,
 } from "./refusal";
 
@@ -165,7 +152,6 @@ export interface ItemsApi {
     items: readonly ItemId[],
     action: BatchAction,
   ): Promise<readonly BatchOutcome[]>;
-  purge(id: ItemId): Promise<Result<readonly Tombstone[], PurgeRefusal>>;
 }
 
 export interface ViewsApi {
@@ -192,25 +178,6 @@ export interface SourcesApi {
    * there is nothing to list beside what the items say.
    */
   inUse(): Promise<readonly SourceUse[]>;
-}
-
-export interface SuggestionsApi {
-  pendingFor(item: ItemId): Promise<readonly Suggestion[]>;
-  accept(id: SuggestionId): Promise<Result<Item, SuggestionRefusal>>;
-  reject(id: SuggestionId): Promise<Result<Suggestion, SuggestionRefusal>>;
-}
-
-export interface EnrichmentApi {
-  statusOf(item: ItemId): Promise<readonly EnrichmentStatus[]>;
-  request(
-    item: ItemId,
-    enrichment: EnrichmentName,
-  ): Promise<Result<EnrichmentStatus, EnrichmentRefusal>>;
-  artifactsFor(item: ItemId): Promise<readonly Artifact[]>;
-  correct(
-    artifact: ArtifactId,
-    content: JsonObject,
-  ): Promise<Result<Artifact, ArtifactRefusal>>;
 }
 
 export interface DestinationsApi {
@@ -532,11 +499,6 @@ export interface WorkApi {
 
 export interface ActionsApi {
   read(query: ActionQuery, page: PageRequest): Promise<Slice<Action>>;
-  clear(item?: ItemId): Promise<Result<void, ActionLogRefusal>>;
-}
-
-export interface SyncApi {
-  changesSince(cursor: SyncCursor | undefined, limit: number): Promise<Delta>;
 }
 
 export interface MirrorApi {
@@ -544,26 +506,7 @@ export interface MirrorApi {
   recordFor(subject: MirrorSubject): Promise<MirrorRecord | undefined>;
 }
 
-export type MirrorReport = {
-  readonly checked: number;
-  readonly missing: readonly ItemId[];
-  readonly drifted: readonly AssetId[];
-};
-
-/**
- * Fast checks that every item has a pair that parses and records the right
- * `modified_at`; deep additionally re-serialises and compares byte for byte,
- * and hashes every referenced blob.
- */
-export type VerifyDepth = "fast" | "deep";
-
-/**
- * Rebuild is absent: it makes a pool rather than operating on one. Verify and
- * repair take a reader as an argument, so a pool never holds one.
- */
 export interface MaintenanceApi {
-  verifyMirror(reader: MirrorReader, depth: VerifyDepth): Promise<MirrorReport>;
-  repairMirror(reader: MirrorReader): Promise<MirrorReport>;
   sweepUnreferencedAssets(): Promise<readonly AssetId[]>;
   /** Answers what it took; stopped, what it had taken by then. */
   reclaimUnnamedBlobs(signal?: AbortSignal): Promise<ReclaimOutcome>;
@@ -601,8 +544,6 @@ export interface Pool {
   readonly views: ViewsApi;
   readonly tags: TagsApi;
   readonly sources: SourcesApi;
-  readonly suggestions: SuggestionsApi;
-  readonly enrichment: EnrichmentApi;
   readonly destinations: DestinationsApi;
   readonly templates: TemplatesApi;
   readonly settings: PoolSettingsApi;
@@ -611,7 +552,6 @@ export interface Pool {
   readonly work: WorkApi;
   readonly mirror: MirrorApi;
   readonly actions: ActionsApi;
-  readonly sync: SyncApi;
   readonly storage: StorageApi;
   readonly maintenance: MaintenanceApi;
 

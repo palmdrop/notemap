@@ -8,32 +8,6 @@ export type FailureDetail = {
   readonly detail: string;
 };
 
-export type EnrichmentState =
-  | { readonly kind: "unavailable" }
-  | { readonly kind: "not-applicable" }
-  | { readonly kind: "pending" }
-  | { readonly kind: "running" }
-  | {
-      readonly kind: "failed";
-      readonly attempts: number;
-      readonly lastFailure: FailureDetail;
-      readonly nextAttemptAt: Timestamp;
-    }
-  | {
-      readonly kind: "abandoned";
-      readonly attempts: number;
-      readonly lastFailure: FailureDetail;
-      /** What the surface listing everything abandoned is ordered by. */
-      readonly abandonedAt: Timestamp;
-    }
-  | { readonly kind: "done" };
-
-export type EnrichmentStatus = {
-  readonly item: ItemId;
-  readonly enrichment: EnrichmentName;
-  readonly state: EnrichmentState;
-};
-
 export type Artifact = {
   readonly id: ArtifactId;
   readonly item: ItemId;

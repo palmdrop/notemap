@@ -2192,15 +2192,6 @@ describe("reservations", () => {
   });
 });
 
-describe("the unbuilt half of the store", () => {
-  it("names the method it has not got to yet", async () => {
-    const { pool: p } = pool();
-    expect(() => p.tombstone("item-1" as ItemId)).toThrow(
-      /tombstone is not implemented/,
-    );
-  });
-});
-
 describe("two stores in one process", () => {
   it("share nothing", async () => {
     const one = pool();

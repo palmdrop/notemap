@@ -390,12 +390,6 @@ function keysetClause(
   };
 }
 
-function unimplemented(method: string): () => never {
-  return () => {
-    throw new Error(`store-sqlite: ${method} is not implemented yet`);
-  };
-}
-
 /**
  * Both ports in one object: the queue is rows in the same database, so its
  * claims share the write lock with the transactions they race against.
@@ -1205,8 +1199,6 @@ export function createSqlitePoolStore(
     }
 
     return {
-      ...notYetImplementedReads(),
-
       item: guard(uncommitted.item),
       items: guard(uncommitted.items),
       artifacts: guard(uncommitted.artifacts),
@@ -1507,7 +1499,6 @@ export function createSqlitePoolStore(
 
   return {
     ...committed,
-    ...notYetImplementedReads(),
 
     identity: () => Promise.resolve(identity),
 
@@ -1536,20 +1527,5 @@ export function createSqlitePoolStore(
 
       database.close();
     },
-  };
-}
-
-/**
- * The reads the store will answer once their slice is built. Stubbed rather
- * than omitted so the driver is a whole `PoolStore` and a host can wire it
- * without knowing how far along it is.
- */
-function notYetImplementedReads() {
-  return {
-    tombstone: unimplemented("tombstone"),
-    suggestions: unimplemented("suggestions"),
-    suggestion: unimplemented("suggestion"),
-    enrichmentStates: unimplemented("enrichmentStates"),
-    changesSince: unimplemented("changesSince"),
   };
 }

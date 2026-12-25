@@ -20,17 +20,6 @@ import { ranking } from "./ranking";
 import * as tags from "./tags";
 import * as work from "./work";
 
-/**
- * The methods whose slice is not built yet. Named rather than silently absent,
- * so a host wiring a pool gets the method it asked for or a message saying
- * which one it was.
- */
-function notImplemented(method: string): () => never {
-  return () => {
-    throw new Error(`core: ${method} is not implemented yet`);
-  };
-}
-
 function ordered<P>(page: PageRequest<P>, fallback: ReadOrder): OrderedPage<P> {
   return { ...page, order: page.order ?? fallback };
 }
@@ -55,7 +44,6 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
       unarchive: (id, batch) => archive.unarchive(ports, id, batch),
       batch: (batch, items, action) =>
         runBatch(stepsOver(config, ports), batch, items, action),
-      purge: notImplemented("items.purge"),
     },
 
     views: {
@@ -74,19 +62,6 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
     tags: { inUse: (by) => store.tagsInUse(ranking(ports, by)) },
 
     sources: { inUse: () => store.sourcesInUse() },
-
-    suggestions: {
-      pendingFor: notImplemented("suggestions.pendingFor"),
-      accept: notImplemented("suggestions.accept"),
-      reject: notImplemented("suggestions.reject"),
-    },
-
-    enrichment: {
-      statusOf: notImplemented("enrichment.statusOf"),
-      request: notImplemented("enrichment.request"),
-      artifactsFor: notImplemented("enrichment.artifactsFor"),
-      correct: notImplemented("enrichment.correct"),
-    },
 
     destinations: {
       list: (by) => destinations.list(ports, by),
@@ -162,10 +137,7 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
     actions: {
       read: (query, page) =>
         store.actions(query, ordered(page, "newest-first")),
-      clear: notImplemented("actions.clear"),
     },
-
-    sync: { changesSince: notImplemented("sync.changesSince") },
 
     storage: {
       recorded: () => storage.recorded(ports),
@@ -173,8 +145,6 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
     },
 
     maintenance: {
-      verifyMirror: notImplemented("maintenance.verifyMirror"),
-      repairMirror: notImplemented("maintenance.repairMirror"),
       sweepUnreferencedAssets: () =>
         maintenance.sweepUnreferencedAssets(config, ports),
       reclaimUnnamedBlobs: (signal) =>
