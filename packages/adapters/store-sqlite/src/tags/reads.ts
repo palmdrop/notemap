@@ -1,7 +1,7 @@
 import type { PoolReads, Ranking, TagName, TagUse } from "@notemap/core";
 
 import type { TagUseRow } from "#schema/rows";
-import type { Statements } from "#sql/context";
+import type { Statements } from "#sql/statements";
 import { decay, decayed } from "#sql/frecency";
 
 import { QUEUED } from "../items/clauses";

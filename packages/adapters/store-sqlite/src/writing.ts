@@ -1,9 +1,8 @@
 import type { Clock, PoolReads, PoolTx } from "@notemap/core";
-import type { statements } from "@notemap/sqlite";
 
-import type { JobQueue } from "../jobs/queue";
+import type { Statements } from "#sql/statements";
 
-export type Statements = ReturnType<typeof statements>;
+import type { JobQueue } from "./jobs/queue";
 
 /** What a transaction's handle adds to the reads. */
 export type PoolWrites = Omit<PoolTx, keyof PoolReads>;
@@ -19,3 +18,13 @@ export type Writing = {
   /** The next `modified_at`, strictly after every one before it. */
   readonly modified: () => number;
 };
+
+/** The row a write left, which has to be there. */
+export async function readBack<T>(
+  read: Promise<T | undefined>,
+  missing: string,
+): Promise<T> {
+  const stored = await read;
+  if (stored === undefined) throw new Error(missing);
+  return stored;
+}

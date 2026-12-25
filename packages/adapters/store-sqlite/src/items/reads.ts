@@ -15,7 +15,7 @@ import type {
 import { placeholders, type Bindable } from "@notemap/sqlite";
 
 import type { ItemRow, SourceUseRow } from "#schema/rows";
-import type { Statements } from "#sql/context";
+import type { Statements } from "#sql/statements";
 import { direction, keysetClause, pagedByKey } from "#sql/paging";
 import { toMillis, toTimestamp } from "#sql/values";
 

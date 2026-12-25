@@ -7,7 +7,7 @@ import type {
   ItemRow,
   ItemTagRow,
 } from "#schema/rows";
-import type { Statements } from "#sql/context";
+import type { Statements } from "#sql/statements";
 
 import { STANDS } from "../routing/sql";
 import { toItem, toRoutingSummary } from "./mapping";
@@ -22,7 +22,6 @@ function grouped<T>(rows: readonly T[], key: (row: T) => string) {
   return byKey;
 }
 
-/** Each item whole, in four reads however many items there are. */
 export function hydrate(db: Statements, rows: readonly ItemRow[]): Item[] {
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);

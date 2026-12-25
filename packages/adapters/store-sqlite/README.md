@@ -33,10 +33,10 @@ One folder per concern of the pool: `items/`, `tags/`, `routing/`, `templates/`,
 and core's types, and its tests. A concern answers its share of the port as a function of a
 connection, `itemReads(db)` or `itemWrites(writing)`, typed as a `Pick` of `PoolReads` or of
 `PoolTx`'s writes. `reads.ts` and `transaction.ts` spread the shares into the whole port, so the
-compiler says when one is missing. `store.ts` opens the database, migrates it and hands out
-transactions. `sql/` holds what every concern shares: paging, frecency and the conversion of
-values. `schema/` holds the migrations and the row types, and `database/` holds the write lock,
-the identity and the footprint.
+compiler says when one is missing, and `writing.ts` is what a write is handed. `store.ts` opens the
+database, migrates it and hands out transactions. `sql/` holds what every concern shares: paging,
+frecency and the conversion of values. `schema/` holds the migrations and the row types, and
+`database/` holds the write lock, the identity, the footprint and the `modified_at` counter.
 
 ## Limits of this driver
 

@@ -7,7 +7,7 @@ import type {
 } from "@notemap/core";
 
 import type { AssetRow } from "#schema/rows";
-import type { Statements } from "#sql/context";
+import type { Statements } from "#sql/statements";
 import { toMillis } from "#sql/values";
 
 import { toAsset } from "./mapping";

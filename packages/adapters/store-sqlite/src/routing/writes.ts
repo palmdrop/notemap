@@ -5,7 +5,7 @@ import type {
   Timestamp,
 } from "@notemap/core";
 
-import type { PoolWrites, Writing } from "#sql/context";
+import type { PoolWrites, Writing } from "../writing";
 import { toMillis } from "#sql/values";
 
 import { reprocess, touch } from "../items/upkeep";

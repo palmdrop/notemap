@@ -17,7 +17,7 @@ import {
 import { placeholders, type Bindable } from "@notemap/sqlite";
 
 import type { JobRow } from "#schema/rows";
-import type { Statements } from "#sql/context";
+import type { Statements } from "#sql/statements";
 import { toMillis, toTimestamp } from "#sql/values";
 
 import { JOB_COLUMNS, subjectColumns, toJob } from "./mapping";

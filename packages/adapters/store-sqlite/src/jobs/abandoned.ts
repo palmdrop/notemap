@@ -11,7 +11,7 @@ import type {
 import { placeholders, type Bindable } from "@notemap/sqlite";
 
 import type { JobRow } from "#schema/rows";
-import type { Statements } from "#sql/context";
+import type { Statements } from "#sql/statements";
 import { paged } from "#sql/paging";
 import { toMillis, toTimestamp } from "#sql/values";
 
@@ -47,7 +47,6 @@ function toAbandonedWork(row: JobRow): AbandonedWork {
   };
 }
 
-/** Run on the reader's connection, so neither sees what a transaction may still roll back. */
 export function workReads(
   db: Statements,
 ): Pick<WorkQueue, "abandonedWork" | "nextDue"> {

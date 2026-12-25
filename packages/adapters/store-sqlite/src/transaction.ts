@@ -1,6 +1,6 @@
 import type { PoolTx } from "@notemap/core";
 
-import type { PoolWrites, Writing } from "#sql/context";
+import type { PoolWrites, Writing } from "./writing";
 
 import { assetWrites } from "./assets/writes";
 import type { Fence } from "./database/write-lock";

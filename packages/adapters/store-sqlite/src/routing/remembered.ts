@@ -5,7 +5,7 @@ import type {
   RememberedRequest,
 } from "@notemap/core";
 
-import type { Statements } from "#sql/context";
+import type { Statements } from "#sql/statements";
 import { decay, decayed } from "#sql/frecency";
 import { toTimestamp } from "#sql/values";
 

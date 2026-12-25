@@ -6,7 +6,7 @@ import type {
   RoutingRecordId,
 } from "@notemap/core";
 
-import type { PoolWrites, Writing } from "#sql/context";
+import type { PoolWrites, Writing } from "../writing";
 
 type JobWrites = Pick<
   PoolWrites,

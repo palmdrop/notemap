@@ -7,13 +7,14 @@ import type {
 } from "@notemap/core";
 
 import { WORDS } from "#schema/migrations";
-import type { PoolWrites, Statements, Writing } from "#sql/context";
+import type { Statements } from "#sql/statements";
+import { readBack, type PoolWrites, type Writing } from "../writing";
 import { toMillis } from "#sql/values";
 
 import { insertTag } from "../tags/writes";
 import { ITEM_COLUMNS } from "./clauses";
 import { itemParams, sourceWordColumn } from "./mapping";
-import { readBack, reprocess, touch } from "./upkeep";
+import { reprocess, touch } from "./upkeep";
 
 function reference(db: Statements, item: string, slot: string, asset: string) {
   db.query(
@@ -54,11 +55,10 @@ export function itemWrites(
       }
       refold(db, record.id);
 
-      const stored = await writing.reads.item(record.id);
-      if (stored === undefined) {
-        throw new Error("the item just written could not be read back");
-      }
-      return stored;
+      return readBack(
+        writing.reads.item(record.id),
+        "the item just written could not be read back",
+      );
     },
 
     setArchiveState: async (item: ItemId, state?: ArchiveState) => {
@@ -72,7 +72,10 @@ export function itemWrites(
         item,
       );
       reprocess(db, item);
-      return readBack(writing, item, "set the archive state of");
+      return readBack(
+        writing.reads.item(item),
+        `no item ${item} to set the archive state of`,
+      );
     },
 
     amendItem: async (
@@ -107,7 +110,7 @@ export function itemWrites(
         reference(db, item, ref.slot, ref.asset);
       refold(db, item);
 
-      return readBack(writing, item, "amend");
+      return readBack(writing.reads.item(item), `no item ${item} to amend`);
     },
   };
 }

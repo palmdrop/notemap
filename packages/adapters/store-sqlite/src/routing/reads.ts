@@ -1,7 +1,7 @@
 import type { PoolReads, RoutingRecordId, ItemId } from "@notemap/core";
 
 import type { RoutingRecordRow } from "#schema/rows";
-import type { Statements } from "#sql/context";
+import type { Statements } from "#sql/statements";
 
 import { toRoutingRecord } from "./mapping";
 import { ROUTING_COLUMNS } from "./sql";

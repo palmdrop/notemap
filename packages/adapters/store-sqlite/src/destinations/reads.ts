@@ -1,7 +1,7 @@
 import type { DestinationId, PoolReads, Ranking } from "@notemap/core";
 
 import type { DestinationRow } from "#schema/rows";
-import type { Statements } from "#sql/context";
+import type { Statements } from "#sql/statements";
 import { decay, decayed } from "#sql/frecency";
 
 import { COUNTS_AS_USE } from "../routing/sql";

@@ -20,12 +20,11 @@ import {
 } from "@notemap/sqlite";
 import { fold } from "@notemap/text";
 
-import type { PoolMetaRow } from "#schema/rows";
-import { BASELINE, LAST_MODIFIED_AT, MIGRATIONS } from "#schema/migrations";
-import { toMillis } from "#sql/values";
+import { BASELINE, MIGRATIONS } from "#schema/migrations";
 
 import { storeFootprint } from "./database/footprint";
 import { poolIdentity } from "./database/identity";
+import { modifiedAt } from "./database/modified";
 import { writeLock } from "./database/write-lock";
 import { workReads } from "./jobs/abandoned";
 import { jobQueue } from "./jobs/queue";
@@ -104,28 +103,12 @@ export function createSqlitePoolStore(
   const clock = config.clock ?? systemClock;
   const jobs = jobQueue(write, config.ids ?? randomIds);
 
-  function modified(): number {
-    const previous = write
-      .query<PoolMetaRow, [string]>(
-        `SELECT key, value FROM pool_meta WHERE key = ?`,
-      )
-      .get(LAST_MODIFIED_AT);
-    const next = Math.max(toMillis(clock.now()), (previous?.value ?? 0) + 1);
-    write
-      .query<never, [string, number]>(
-        `INSERT INTO pool_meta (key, value) VALUES (?, ?)
-         ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
-      )
-      .run(LAST_MODIFIED_AT, next);
-    return next;
-  }
-
   const handle = transactions({
     db: write,
     reads: poolReads(write),
     clock,
     jobs,
-    modified,
+    modified: modifiedAt(write, clock),
   });
 
   return {

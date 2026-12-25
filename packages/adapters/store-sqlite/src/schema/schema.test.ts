@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { TAGS_BY_FRECENCY, TAGS_BY_NAME } from "../tags/reads";
-import { TABLE_COLUMNS } from "#schema/rows";
+import { TABLE_COLUMNS } from "./rows";
 import { store } from "#testing/fixture";
 
 type ColumnInfo = { name: string; notnull: number; pk: number };

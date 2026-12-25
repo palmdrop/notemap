@@ -9,7 +9,7 @@ import { migrate } from "@notemap/sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { describe as described } from "../../../../../scripts/describe-schema";
-import { BASELINE, MIGRATIONS } from "#schema/migrations";
+import { BASELINE, MIGRATIONS } from "./migrations";
 import { createSqlitePoolStore } from "../store";
 
 const AT_37 = readFileSync(

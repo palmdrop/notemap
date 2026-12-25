@@ -1,6 +1,5 @@
-import type { Item, ItemId } from "@notemap/core";
-
-import type { Statements, Writing } from "#sql/context";
+import type { Statements } from "#sql/statements";
+import type { Writing } from "../writing";
 
 import { STANDS } from "../routing/sql";
 import { ARCHIVED, REVISED, ROUTED } from "./clauses";
@@ -35,15 +34,4 @@ export function touch(writing: Writing, item: string): void {
       `UPDATE items SET modified_at = ? WHERE id = ?`,
     )
     .run(writing.modified(), item);
-}
-
-/** The row a write left, which has to be there. */
-export async function readBack(
-  writing: Writing,
-  item: ItemId,
-  what: string,
-): Promise<Item> {
-  const stored = await writing.reads.item(item);
-  if (stored === undefined) throw new Error(`no item ${item} to ${what}`);
-  return stored;
 }

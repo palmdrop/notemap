@@ -1,7 +1,8 @@
 import type { PoolReads, PoolSettingRecord } from "@notemap/core";
 
 import type { PoolSettingRow } from "#schema/rows";
-import type { PoolWrites, Statements, Writing } from "#sql/context";
+import type { Statements } from "#sql/statements";
+import type { PoolWrites, Writing } from "../writing";
 
 import { poolSettingParams, toPoolSettingRecord } from "./mapping";
 

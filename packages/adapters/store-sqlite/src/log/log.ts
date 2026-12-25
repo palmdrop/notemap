@@ -7,7 +7,8 @@ import type {
 import { placeholders, type Bindable } from "@notemap/sqlite";
 
 import type { ActionRow } from "#schema/rows";
-import type { PoolWrites, Statements, Writing } from "#sql/context";
+import type { Statements } from "#sql/statements";
+import type { PoolWrites, Writing } from "../writing";
 import { direction, keysetClause, pagedByKey } from "#sql/paging";
 import { agentColumns, toMillis } from "#sql/values";
 

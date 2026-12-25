@@ -1,9 +1,10 @@
 import type { ItemId, Tag, TagName } from "@notemap/core";
 
-import type { PoolWrites, Statements, Writing } from "#sql/context";
+import type { Statements } from "#sql/statements";
+import { readBack, type PoolWrites, type Writing } from "../writing";
 import { agentColumns, toMillis } from "#sql/values";
 
-import { readBack, touch } from "../items/upkeep";
+import { touch } from "../items/upkeep";
 
 export function insertTag(db: Statements, item: string, tag: Tag): void {
   db.query(
@@ -19,7 +20,10 @@ export function tagWrites(
     addTag: async (item: ItemId, added: Tag) => {
       insertTag(writing.db, item, added);
       touch(writing, item);
-      return readBack(writing, item, "add a tag to");
+      return readBack(
+        writing.reads.item(item),
+        `no item ${item} to add a tag to`,
+      );
     },
 
     removeTag: async (item: ItemId, name: TagName) => {
@@ -29,7 +33,10 @@ export function tagWrites(
         )
         .run(item, name);
       touch(writing, item);
-      return readBack(writing, item, "remove a tag from");
+      return readBack(
+        writing.reads.item(item),
+        `no item ${item} to remove a tag from`,
+      );
     },
   };
 }

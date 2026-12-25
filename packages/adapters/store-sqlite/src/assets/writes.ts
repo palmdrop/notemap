@@ -1,6 +1,6 @@
 import type { Asset, AssetId, Dimensions } from "@notemap/core";
 
-import type { PoolWrites, Writing } from "#sql/context";
+import type { PoolWrites, Writing } from "../writing";
 import { toMillis } from "#sql/values";
 
 export function assetWrites(

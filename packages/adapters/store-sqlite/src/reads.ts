@@ -1,6 +1,6 @@
 import type { PoolReads } from "@notemap/core";
 
-import type { Statements } from "#sql/context";
+import type { Statements } from "#sql/statements";
 
 import { assetReads } from "./assets/reads";
 import { destinationReads } from "./destinations/reads";

@@ -1,10 +1,6 @@
-import type {
-  Destination,
-  DestinationId,
-  DestinationRecord,
-} from "@notemap/core";
+import type { DestinationId, DestinationRecord } from "@notemap/core";
 
-import type { PoolWrites, Writing } from "#sql/context";
+import { readBack, type PoolWrites, type Writing } from "../writing";
 
 import { destinationParams } from "./mapping";
 import { DESTINATION_COLUMNS } from "./sql";
@@ -19,21 +15,16 @@ type Params = ReturnType<typeof destinationParams>;
 export function destinationWrites(writing: Writing): DestinationWrites {
   const { db } = writing;
 
-  async function readBack(id: DestinationId): Promise<Destination> {
-    const stored = await writing.reads.destination(id);
-    if (stored === undefined) {
-      throw new Error(`no destination ${id} to read back`);
-    }
-    return stored;
-  }
-
   return {
     insertDestination: async (record: DestinationRecord) => {
       db.query<never, Params>(
         `INSERT INTO destinations (${DESTINATION_COLUMNS})
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
       ).run(...destinationParams(record, writing.modified()));
-      return readBack(record.id);
+      return readBack(
+        writing.reads.destination(record.id),
+        `no destination ${record.id} to read back`,
+      );
     },
 
     updateDestination: async (record: DestinationRecord) => {
@@ -44,7 +35,10 @@ export function destinationWrites(writing: Writing): DestinationWrites {
              modified_at = ?
          WHERE id = ?`,
       ).run(...rest, id);
-      return readBack(record.id);
+      return readBack(
+        writing.reads.destination(record.id),
+        `no destination ${record.id} to read back`,
+      );
     },
 
     /** The foreign key refuses one a record names, which is the rule itself. */

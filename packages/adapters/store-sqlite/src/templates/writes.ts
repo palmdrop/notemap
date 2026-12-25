@@ -1,10 +1,6 @@
-import type {
-  RoutingTemplate,
-  RoutingTemplateId,
-  RoutingTemplateRecord,
-} from "@notemap/core";
+import type { RoutingTemplateId, RoutingTemplateRecord } from "@notemap/core";
 
-import type { PoolWrites, Writing } from "#sql/context";
+import { readBack, type PoolWrites, type Writing } from "../writing";
 
 import { routingTemplateParams } from "./mapping";
 import { TEMPLATE_COLUMNS } from "./sql";
@@ -19,21 +15,16 @@ type Params = ReturnType<typeof routingTemplateParams>;
 export function templateWrites(writing: Writing): TemplateWrites {
   const { db } = writing;
 
-  async function readBack(id: RoutingTemplateId): Promise<RoutingTemplate> {
-    const stored = await writing.reads.routingTemplate(id);
-    if (stored === undefined) {
-      throw new Error(`no routing template ${id} to read back`);
-    }
-    return stored;
-  }
-
   return {
     insertRoutingTemplate: async (record: RoutingTemplateRecord) => {
       db.query<never, Params>(
         `INSERT INTO routing_templates (${TEMPLATE_COLUMNS})
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(...routingTemplateParams(record, writing.modified()));
-      return readBack(record.id);
+      return readBack(
+        writing.reads.routingTemplate(record.id),
+        `no routing template ${record.id} to read back`,
+      );
     },
 
     updateRoutingTemplate: async (record: RoutingTemplateRecord) => {
@@ -45,7 +36,10 @@ export function templateWrites(writing: Writing): TemplateWrites {
              asked = ?
          WHERE id = ?`,
       ).run(...rest, id);
-      return readBack(record.id);
+      return readBack(
+        writing.reads.routingTemplate(record.id),
+        `no routing template ${record.id} to read back`,
+      );
     },
 
     /** No foreign key stands in the way: a record keeps what it routed as. */

@@ -7,7 +7,7 @@ import type {
 } from "@notemap/core";
 
 import type { RoutingTemplateRow } from "#schema/rows";
-import type { Statements } from "#sql/context";
+import type { Statements } from "#sql/statements";
 import { decay, decayed } from "#sql/frecency";
 
 import { COUNTS_AS_USE } from "../routing/sql";
