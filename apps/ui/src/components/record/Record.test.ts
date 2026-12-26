@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 import { expect, test } from "vitest";
 
 import { anItem, json, routeOf } from "@notemap/client/testing";
 
 import { asked, client, pool } from "$testing/pool";
+import { quick } from "$lib/routing/quicking.svelte";
 import { NO_RECORDS_OFFLINE } from "$lib/status/said";
 import { dayOf } from "$lib/time/stamp";
 import Record from "./Record.svelte";
@@ -226,4 +227,44 @@ test("a pending record has written nothing, so its page draws no as written", as
   expect(await screen.findByText("Fiction vault")).toBeDefined();
   expect(screen.queryByText("as written")).toBeNull();
   expect(screen.queryByText("nothing kept")).toBeNull();
+});
+
+test("a Manual mark says where it went and its note, and Change opens the sheet on it", async () => {
+  const mark = {
+    id: "rec",
+    item: "one",
+    target: { kind: "user", place: { destination: "vault" }, note: "p.12" },
+    state: "delivered",
+    at: "2026-08-19T22:14:00.000Z",
+  };
+  pool(answering([mark]));
+  await client.destinations.load();
+
+  render(Record, { item: "one", record: "rec" });
+
+  expect(await screen.findByText("Fiction vault")).toBeDefined();
+  expect(screen.getByText("p.12")).toBeDefined();
+  await fireEvent.click(screen.getByRole("button", { name: "Change" }));
+  expect(quick.item).toBe("one");
+  expect(quick.mode).toMatchObject({ kind: "manual", record: mark });
+  quick.close();
+});
+
+test("a Manual mark to words of its own says them as its place", async () => {
+  pool(
+    answering([
+      {
+        id: "rec",
+        item: "one",
+        target: { kind: "user", place: { words: "Apple Notes" } },
+        state: "delivered",
+        at: "2026-08-19T22:14:00.000Z",
+      },
+    ]),
+  );
+
+  render(Record, { item: "one", record: "rec" });
+
+  expect(await screen.findByText("Apple Notes")).toBeDefined();
+  expect(screen.getByText("place")).toBeDefined();
 });

@@ -9,7 +9,8 @@ import { editable } from "../item/lineage";
 import { links } from "../item/markdown";
 import { notices } from "../status/notices.svelte";
 import { DISCARD, MANUAL, refusalFor } from "../routing/processing";
-import { discard, manual } from "../routing/quick";
+import { discard } from "../routing/quick";
+import { quick } from "../routing/quicking.svelte";
 import { discardedKey } from "../routing/routing";
 
 import type { Command } from "./command";
@@ -86,7 +87,7 @@ export function commandsFor(item: Item, at: Surroundings): readonly Command[] {
       id: MANUAL,
       label: "Manual",
       refusal: refusalFor(MANUAL, item, offline),
-      run: () => void manual(item),
+      run: () => quick.manual(item.id),
     },
     {
       id: DISCARD,

@@ -18,6 +18,7 @@ import { tick } from "svelte";
 import { anItem, json, read, routeOf } from "@notemap/client/testing";
 
 import { asked, client, pool, sent } from "$testing/pool";
+import { markInSheet } from "$testing/manual";
 import { notices } from "$lib/status/notices.svelte";
 import { quick } from "$lib/routing/quicking.svelte";
 import { NO_MORE_OFFLINE } from "$lib/status/said";
@@ -554,6 +555,7 @@ test("a row that leaves the queue says where it went", async () => {
   await open(0);
 
   await run("manual");
+  await markInSheet();
 
   await vi.waitFor(() => {
     expect(notices.shown.map((notice) => notice.what)).toContain("manual");
@@ -2760,6 +2762,7 @@ test.each([false, true])(
       expect(within(row).getByRole("button", { name })).toBeDefined();
     }
     await fireEvent.click(within(row).getByRole("button", { name: "Manual" }));
+    await markInSheet();
     await vi.waitFor(() => {
       expect(asked()).toContain("POST /v1/items/one/mark-processed");
     });

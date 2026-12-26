@@ -13,6 +13,7 @@ import { anItem, json, read, routeOf } from "@notemap/client/testing";
 
 import Queue from "$components/queue/Queue.svelte";
 import { asked, client, pool } from "$testing/pool";
+import { markInSheet } from "$testing/manual";
 import { keyboard, viewport } from "$testing/dom";
 import { firings } from "$lib/routing/firings.svelte";
 import { notices } from "$lib/status/notices.svelte";
@@ -48,6 +49,7 @@ vi.mock("$app/state", () => import("$testing/address.svelte"));
 /** Both act when taken, from the item's own actions: no second step and no commit. */
 async function manual() {
   await fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+  await markInSheet();
 }
 
 async function discard() {

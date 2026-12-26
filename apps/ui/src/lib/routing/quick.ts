@@ -1,4 +1,9 @@
-import { saidBy, type Item } from "@notemap/client";
+import {
+  saidBy,
+  type Item,
+  type ManualMark,
+  type RoutingRecord,
+} from "@notemap/client";
 
 import { itemHref } from "$components/item/href";
 
@@ -6,7 +11,7 @@ import { client } from "../client/client";
 import { aboutItem } from "../item/excerpt";
 import { notices } from "../status/notices.svelte";
 import { DISCARD, MANUAL } from "./processing";
-import { cancelledKey, discardedKey, keyFor } from "./routing";
+import { amendedKey, cancelledKey, discardedKey, keyFor } from "./routing";
 import { MANUAL_UNDONE } from "../status/said";
 
 /**
@@ -45,19 +50,22 @@ export function discard(item: Item): void {
 }
 
 /**
- * Routing whose destination is the person, with nothing said about where. The
- * pool records it, so what is said here is keyed to the record and the log's
- * own entry adds nothing.
+ * Routing whose destination is the person, saying where it went or nothing at
+ * all. The pool records it, so what is said here is keyed to the record and
+ * the log's own entry adds nothing. Answers why it failed, or nothing.
  */
-export async function manual(item: Item): Promise<void> {
-  const id = item.id;
-  const about = aboutItem(item);
-
+export async function manual(
+  id: string,
+  mark: ManualMark = {},
+  /** The item's words, where they are held, for the status line. */
+  about?: string,
+): Promise<string | undefined> {
+  const said = about === undefined ? {} : { about };
   try {
-    const record = await client.routing.markProcessed(id);
+    const record = await client.routing.markProcessed(id, mark);
     notices.raise({
       what: "manual",
-      about,
+      ...said,
       href: itemHref(id),
       only: MANUAL,
       key: keyFor(record.id),
@@ -70,17 +78,37 @@ export async function manual(item: Item): Promise<void> {
             .then(() =>
               notices.raise({
                 what: MANUAL_UNDONE,
-                about,
+                ...said,
                 key: cancelledKey(record.id),
               }),
             )
             .catch(() => {
-              notices.raise({ what: "could not undo", about, alarm: true });
+              notices.raise({ what: "could not undo", ...said, alarm: true });
             });
         },
       },
     });
+    return undefined;
   } catch (error) {
-    notices.raise({ what: saidBy(error), about, alarm: true });
+    return saidBy(error);
+  }
+}
+
+/** Says again where a mark went. Answers why it failed, or nothing. */
+export async function amend(
+  record: RoutingRecord,
+  mark: ManualMark,
+  about?: string,
+): Promise<string | undefined> {
+  try {
+    await client.routing.amend(record.id, record.item, mark);
+    notices.mark(amendedKey(record.id, mark));
+    notices.raise({
+      what: "manual changed",
+      ...(about === undefined ? {} : { about }),
+    });
+    return undefined;
+  } catch (error) {
+    return saidBy(error);
   }
 }

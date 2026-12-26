@@ -306,7 +306,7 @@
 {/if}
 
 {#if quick.item !== undefined && !shut}
-  <Quick item={quick.item} onclose={() => quick.close()} />
+  <Quick item={quick.item} mode={quick.mode} onclose={() => quick.close()} />
 {/if}
 
 <Dropping />

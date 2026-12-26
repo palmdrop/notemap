@@ -97,14 +97,14 @@ Verify: `pnpm check`, then `pnpm test:stack`.
 
 ### Phase 3: the sheet (depends on 2)
 
-- [ ] The quick route sheet's Manual mode (`ui/src/lib/routing/quick.ts` and the sheet). The
+- [x] The quick route sheet's Manual mode (`ui/src/lib/routing/quick.ts` and the sheet). The
       destination line suggests destinations, then earlier words. The keys are as decided.
-- [ ] `m`, the item bar's Manual and the route page's Manual open it. The held row's Undo is
+- [x] `m`, the item bar's Manual and the route page's Manual open it. The held row's Undo is
       unchanged.
-- [ ] The row's record line, the record page (`components/record/Record.svelte`) and the log
+- [x] The row's record line, the record page (`components/record/Record.svelte`) and the log
       draw the mark's place and the amend entry.
-- [ ] Changing a mark afterwards, from the record page.
-- [ ] Commit
+- [x] Changing a mark afterwards, from the record page.
+- [x] Commit
 
 Verify: `pnpm check`; stage the branch and mark one item each way: by hand, to a destination, to
 words of your own, with and without a note, and with `Ctrl+⏎`.

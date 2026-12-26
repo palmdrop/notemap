@@ -7,5 +7,5 @@
 </script>
 
 {#if quick.item !== undefined}
-  <Quick item={quick.item} onclose={() => quick.close()} />
+  <Quick item={quick.item} mode={quick.mode} onclose={() => quick.close()} />
 {/if}

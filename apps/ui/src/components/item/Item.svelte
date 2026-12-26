@@ -195,18 +195,22 @@
       onprocess: () => quick.open(id),
       onedit: edit,
       tag: () => tags?.add(),
-    }).map((command) =>
-      (command.id === "manual" || command.id === "discard") && "run" in command
-        ? {
-            ...command,
-            run: async () => {
-              const onward = moveOn();
-              await command.run();
-              onward();
-            },
-          }
-        : command,
-    );
+    }).map((command) => {
+      if (!("run" in command)) return command;
+      if (command.id === "manual") {
+        // Asked where it went first: the page moves on once it is marked.
+        return { ...command, run: () => quick.manual(id, moveOn()) };
+      }
+      if (command.id !== "discard") return command;
+      return {
+        ...command,
+        run: async () => {
+          const onward = moveOn();
+          await command.run();
+          onward();
+        },
+      };
+    });
   });
 
   publish(() => (editing !== undefined ? whileEditing(commands) : commands));

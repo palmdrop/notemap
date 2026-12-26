@@ -76,7 +76,7 @@ function joined(parts: readonly (string | undefined)[]): { why?: string } {
 }
 
 /** What a Manual mark said, as an entry about one carries it: under `was` for what it said before. */
-function markOf(detail: Record<string, unknown>): ManualMark {
+export function markOf(detail: Record<string, unknown>): ManualMark {
   const place = detail["place"];
   const note = stringAt(detail, "note");
   const held =

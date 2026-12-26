@@ -165,7 +165,13 @@
       : summary.to.map((went) =>
           went.kind === "destination"
             ? { name: nameOf(went.destination), sketched: awaiting }
-            : { name: "manual", manual: true },
+            : {
+                name:
+                  went.destination === undefined
+                    ? "Manual"
+                    : nameOf(went.destination),
+                manual: true,
+              },
         ),
   );
 
@@ -218,9 +224,7 @@
       name={line.manual === true ? "check" : "route"}
       class="size-3.5 shrink-0 self-center"
     />
-    <span class="min-w-0 truncate text-ink"
-      >{line.manual === true ? "Manual" : line.name}</span
-    >
+    <span class="min-w-0 truncate text-ink">{line.name}</span>
   </span>
   {#if line.place !== undefined || line.note !== undefined || line.pending === true || line.sketched === true || line.state !== undefined}
     <span class="flex max-w-full min-w-0 items-baseline gap-x-[1ch] text-muted">
@@ -292,9 +296,7 @@
               />
             {/if}
             <span class="flex min-w-0 flex-1 items-baseline gap-x-[1ch]">
-              <span class="flex-none"
-                >{line.manual === true ? "Manual" : line.name}</span
-              >
+              <span class="flex-none">{line.name}</span>
               {#if line.place !== undefined || line.note !== undefined}
                 <span class="min-w-0 truncate text-muted"
                   >{line.place ?? line.note}</span

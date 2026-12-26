@@ -37,9 +37,11 @@
   import { askingToWithdraw } from "$lib/routing/presence";
   import { reachable } from "$lib/client/reachable.svelte";
   import { recordsOf } from "$lib/routing/records.svelte";
+  import { quick } from "$lib/routing/quicking.svelte";
   import {
     cancelledKey,
     keyFor,
+    markPlace,
     placeIn,
     reinstatedKey,
     withdrawnKey,
@@ -98,11 +100,12 @@
 
   const target = $derived(held?.target);
   const byHand = $derived(target?.kind === "user");
+  const nameOf = (id: string): string =>
+    $destinations.find((one) => one.id === id)?.name ?? "a destination";
   const to = $derived(
     target?.kind === "destination"
-      ? ($destinations.find((one) => one.id === target.destination)?.name ??
-          "a destination")
-      : "by hand",
+      ? nameOf(target.destination)
+      : (markPlace(target?.place, nameOf) ?? "by hand"),
   );
   const kind = $derived(
     target?.kind === "destination"
@@ -155,8 +158,13 @@
   const facts = $derived.by((): Fact[] => {
     if (held === undefined || target === undefined) return [];
     if (target.kind !== "destination") {
+      const place = target.place;
       return [
-        { label: "destination", value: "by hand" },
+        place === undefined
+          ? { label: "destination", value: "by hand" }
+          : "destination" in place
+            ? { label: "destination", value: to }
+            : { label: "place", value: place.words },
         { label: "action", value: "Manual: processed by hand" },
         ...(target.note === undefined
           ? []
@@ -486,6 +494,18 @@
           onclick={() => void takeBack("cancelled")}
         />
       {:else if byHand}
+        {@const mark = held}
+        <BarAction
+          icon="edit"
+          label="Change"
+          disabled={!pool.yes}
+          onclick={() =>
+            quick.open(item, {
+              kind: "manual",
+              record: mark,
+              onmarked: () => records.reread(),
+            })}
+        />
         <BarAction
           icon="undo"
           label="Undo"

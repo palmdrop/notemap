@@ -3,6 +3,7 @@ import { expect, test, vi } from "vitest";
 import { tick } from "svelte";
 import { asked as sentTo, routeOf } from "@notemap/client/testing";
 import { online } from "$testing/dom";
+import { markInSheet } from "$testing/manual";
 import { asked } from "$testing/pool";
 import { notices } from "$lib/status/notices.svelte";
 import {
@@ -380,12 +381,14 @@ test("an entry that cannot apply stays in the list and says why", async () => {
   expect(manual.getAttribute("title")).toContain("already marked");
 });
 
-/** The `otherwise` band acts at once, as the row does: no note, no second step. */
-test("manual marks processed at once, says so with an undo, and advances", async () => {
+/** The `otherwise` band asks where it went, as the row does, and moves on once marked. */
+test("manual asks where it went, marks it, says so with an undo, and advances", async () => {
   const transport = serving();
   draw();
 
   await choose("Manual");
+  expect(left()).toBeUndefined();
+  await markInSheet();
 
   await vi.waitFor(() => {
     expect(left()).toBe("/");

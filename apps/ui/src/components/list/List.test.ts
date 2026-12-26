@@ -18,6 +18,8 @@ import { tick } from "svelte";
 import { anItem, json, read, routeOf } from "@notemap/client/testing";
 
 import { asked, client, pool, sent } from "$testing/pool";
+import { markInSheet } from "$testing/manual";
+import Framed from "$components/quick/Quick.fixture.svelte";
 import { keyboard, online, viewport } from "$testing/dom";
 import { registering, said } from "$testing/highlights";
 import { arriving } from "$lib/list/arrival";
@@ -363,9 +365,57 @@ test("a held row marked manual says so where it stands", async () => {
   await screen.findByText("one");
   await open(0);
   await run("manual");
+  await markInSheet();
 
-  const row = screen.getByText("one").closest("[data-row]") as HTMLElement;
+  const row = screen
+    .getAllByText("one")
+    .map((one) => one.closest("[data-row]"))
+    .find((one) => one !== null) as HTMLElement;
   expect(await within(row).findByText("Manual")).toBeDefined();
+});
+
+test("a held row marked to words of its own says them, then the note, and not Manual", async () => {
+  let record: Record<string, unknown> = {};
+  let queued = [anItem("one")];
+  pool(async (request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/queue") return json(200, { values: queued });
+    if (route === "POST /v1/items/one/mark-processed") {
+      queued = [];
+      record = {
+        id: "r",
+        item: "one",
+        at: "2026-09-03T10:00:00.000Z",
+        state: "delivered",
+        target: { kind: "user", ...(await request.json()) },
+      };
+      return json(200, record);
+    }
+    if (route === "GET /v1/items/one/routing") {
+      return json(200, { values: [record] });
+    }
+    return json(200, { values: [] });
+  });
+
+  render(Listed);
+  await screen.findByText("one");
+  await open(0);
+  await run("manual");
+  render(Framed);
+  const line = await screen.findByLabelText("Where it went");
+  await fireEvent.input(line, { target: { value: "Apple Notes" } });
+  await fireEvent.keyDown(line, { key: "Tab" });
+  const note = screen.getByLabelText("Note");
+  await fireEvent.input(note, { target: { value: "the long one" } });
+  await fireEvent.keyDown(note, { key: "Enter" });
+
+  const row = screen
+    .getAllByText("one")
+    .map((one) => one.closest("[data-row]"))
+    .find((one) => one !== null) as HTMLElement;
+  expect(await within(row).findByText("Apple Notes")).toBeDefined();
+  expect(within(row).getByText("the long one")).toBeDefined();
+  expect(within(row).queryByText("Manual")).toBeNull();
 });
 
 test("walking off a held row leaves it behind", async () => {
