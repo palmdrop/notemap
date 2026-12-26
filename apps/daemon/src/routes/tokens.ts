@@ -1,21 +1,22 @@
-import type { Context } from "hono";
-
 import type { Timestamp } from "@notemap/core";
 
 import type { Auth, TokenId } from "../auth/types";
-import type { AppEnv } from "../types";
 import { mintTokenRequestSchema } from "../schemas/token";
 import { toTimestamp } from "../schemas/timestamp";
 import { readBody } from "../utils/body";
-import { json, refuse } from "../utils/responses";
+import type {
+  mintTokenRoute,
+  revokeTokenRoute,
+  tokensRoute,
+} from "./definitions";
+import type { Answer } from "./sending";
 
-export function tokensHandler(auth: Auth) {
-  return async (): Promise<Response> =>
-    json({ values: await auth.listTokens() }, 200);
+export function tokensHandler(auth: Auth): Answer<typeof tokensRoute> {
+  return async (_, { send }) => send(200, { values: await auth.listTokens() });
 }
 
-export function mintTokenHandler(auth: Auth) {
-  return async (context: Context<AppEnv>): Promise<Response> => {
+export function mintTokenHandler(auth: Auth): Answer<typeof mintTokenRoute> {
+  return async (context, { send, refuse }) => {
     const body = await readBody(context, mintTokenRequestSchema);
     if (!body.ok) return refuse(body.refusal);
 
@@ -26,12 +27,14 @@ export function mintTokenHandler(auth: Auth) {
 
     const minted = await auth.mintToken(body.value.name, expiresAt);
 
-    return json(minted, 201);
+    return send(201, minted);
   };
 }
 
-export function revokeTokenHandler(auth: Auth) {
-  return async (context: Context<AppEnv>): Promise<Response> => {
+export function revokeTokenHandler(
+  auth: Auth,
+): Answer<typeof revokeTokenRoute> {
+  return async (context) => {
     await auth.revokeToken((context.req.param("id") ?? "") as TokenId);
 
     return new Response(null, { status: 204 });
