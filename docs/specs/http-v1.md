@@ -468,7 +468,7 @@ carries no record times, so a decision taken back is not something it could reco
 - **`words` is a filter** ([ADR 70](../adr/0070-a-filter-may-name-words.md)), on the feed, the
   queue and the archive: `words=bike%20rack` reads only the items whose words hold both `bike` and `rack`, in any case,
   with or without accents, inside a word too ([core.md](core.md#the-queue)). One parameter, split
-  on whitespace into terms; no phrases and no operators. Blank is no filter, and over 200
+  on whitespace, `-` and `_` into terms; no phrases and no operators. Blank is no filter, and over 200
   UTF-16 code units, as sent, is `422 words-too-long` carrying the `limit`. `next` carries the words as the pool
   folded them, which read the same again.
 - **`by` names the key**
@@ -809,9 +809,9 @@ Both answer `200 OK` with the `Item` as it now stands.
   person took it by hand. For a destination, a routing record naming it. For a remembered place, a
   routing record that used the value. A record counts if it is delivered or pending, and not
   withdrawn. A delivery given up on removes its record.
-- **`name` ignores case and accents**, and reads a final sigma as a medial one, as a search does.
-  It breaks a tie by the exact name and then the id. So `eagle`, `Éclair` and `zeal` come in that
-  order.
+- **`name` ignores case and accents**, reads a final sigma as a medial one, and a dash or an
+  underscore as a space, as a search does. It breaks a tie by the exact name and then the id. So
+  `eagle`, `Éclair` and `zeal` come in that order, and `to_a`, `to-b` and `to c` in theirs.
 - **The order is the answer and the score is not.** A score is relative to the moment it was
   read, and means nothing once a client has kept it. A client wanting another order sorts what it
   holds.

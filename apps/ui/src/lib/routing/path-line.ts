@@ -1,6 +1,6 @@
 import type { CandidateEntry, RememberedPlace } from "@notemap/client";
 
-import { commonPrefix } from "$lib/destinations/candidate-list";
+import { commonPrefix, continues } from "$lib/destinations/candidate-list";
 import { heads, search } from "@notemap/text";
 
 /**
@@ -298,10 +298,7 @@ export function completionOf(
   }
 
   const shared = commonPrefix(headed.map((entry) => entry.label));
-  return shared.length > typing.length &&
-    shared.toLowerCase().startsWith(typing.toLowerCase())
-    ? shared
-    : undefined;
+  return continues(shared, typing) ? shared : undefined;
 }
 
 /**

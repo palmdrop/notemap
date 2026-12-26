@@ -181,8 +181,11 @@ takes the caret when wide, and not on a phone, where it would raise the keyboard
 disabled destination is not in the band**: disabling one is saying it is not somewhere to route to,
 and it is not about the item, so leaving it out does not make the list change shape by what
 happened to the item. The bands narrow together by the one matching rule every line uses; the one
-entry the line has narrowed to is drawn bold and `⏎` or `⇥` takes it, an ambiguous line taking
-nothing. Typing is an accelerator: the bands are the way in for a pointer and for somebody who does
+entry the line has narrowed to is drawn bold and `⏎` or `⇥` takes it. Where several match, `⇥`
+**turns the line through their names**, each press writing the next and the last wrapping back to
+what was typed, the bands staying narrowed by what was typed; `⏎` takes the one the line holds, and
+typing anything else narrows afresh. An ambiguous line `⇥` has not turned takes nothing, and `⇥` on
+an empty line leaves it. Typing is an accelerator: the bands are the way in for a pointer and for somebody who does
 not know the names. **Taken, it leaves the line** and folds to its row with Change. Backspacing past
 the head of an empty place line does what Change does. A destination is described only once it is
 taken. **A late answer is dropped**: a destination's description, what a template resolves to, or
@@ -308,8 +311,9 @@ not happen ([client.md](../client.md#the-outbox)); what differs is where the she
 
 **For a place field marked as a path, the place is one line.** Typing filters the entries at the
 deepest settled scope, `/` descends, `⇥` completes the segment under the caret as far as the matches
-agree — and **does nothing where there is nothing to complete**, rather than handing focus to
-whatever is next: the line is what the step is for, and leaving it is `⇧⇥` or the pointer. `⌫` at
+agree, and pressed again where they agree no further **turns the segment through the names that
+match it**, as the destination line does, marking the one written so `⏎` takes it. It **does
+nothing where nothing matches**, rather than handing focus to whatever is next: the line is what the step is for, and leaving it is `⇧⇥` or the pointer. `⌫` at
 the end of a line that ends in `/` pops the whole segment rather than one character of it. For the
 pointer, the folders the line runs through are named above it, the destination first, each a press
 back up to that level, and a × at the line's end empties it; **on a phone a tap on a folder, a level

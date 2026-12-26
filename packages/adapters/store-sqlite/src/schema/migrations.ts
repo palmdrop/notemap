@@ -412,6 +412,11 @@ export const MIGRATIONS: readonly string[] = [
   DROP INDEX item_tags_name;
   CREATE INDEX item_tags_name ON item_tags (name, item_id, added_at);
   `,
+  // 40: every item's words folded again, now that a dash and an underscore
+  // fold to a space.
+  `
+  UPDATE items SET words = ${WORDS};
+  `,
 ];
 
 export const LAST_MODIFIED_AT = "last_modified_at";

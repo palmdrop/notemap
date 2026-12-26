@@ -28,6 +28,7 @@
     landedOn,
     levelAt,
     marked,
+    matching,
     parsePath,
     pathOf,
     pending,
@@ -44,6 +45,7 @@
     type Row,
     type Refusal,
   } from "$lib/routing/path-line";
+  import { holding, stopsOf, turnedOn, type Turn } from "$lib/input/turn";
 
   /**
    * One line holding a place, with the hierarchy along it drawn beneath. The
@@ -94,6 +96,8 @@
   let at = $state(0);
   /** Whether `↑↓` has been used since the list last changed, which is what makes `⏎` mean *take this one*. */
   let moved = $state(false);
+  /** While `⇥` turns the segment being typed through the names its level offers. */
+  let turn = $state<Turn<CandidateEntry> | undefined>(undefined);
   let input = $state<HTMLInputElement | undefined>(undefined);
   let shown = $state<HTMLElement | undefined>(undefined);
   let list = $state<HTMLElement | undefined>(undefined);
@@ -299,8 +303,19 @@
     // Whatever the caret was on stops meaning anything once the list beneath it
     // has changed.
     void choices;
-    at = 0;
-    moved = false;
+    const written = untrack(() =>
+      holding(turn, path.typing) ? turn.stops[turn.at]?.item : undefined,
+    );
+    const marking =
+      written === undefined
+        ? -1
+        : untrack(() => choices).findIndex(
+            (choice) =>
+              choice.row.entry.label === written.label &&
+              choice.row.entry.scope === written.scope,
+          );
+    at = Math.max(marking, 0);
+    moved = marking !== -1;
   });
 
   // The whole line, not a segment appended to it: the tree shows every level at
@@ -320,13 +335,47 @@
     if (finished !== undefined) onchange(withTyping(path, finished));
   }
 
+  /**
+   * `⇥`: the segment completed where that adds to it, else turned through the
+   * names that match it — a completion that is only one of several names
+   * would write that one alone and make the others a second press away.
+   */
+  function completeOrTurn(): void {
+    const entries = caretIn?.entries ?? [];
+    if (!holding(turn, path.typing)) {
+      const finished = completionOf(entries, path.typing);
+      const among = matching(entries, path.typing);
+      const oneOf =
+        among.length > 1 &&
+        among.some(
+          (entry) => entry.label === finished || textOf(entry) === finished,
+        );
+      if (finished !== undefined && !oneOf) {
+        onchange(withTyping(path, finished));
+        return;
+      }
+    }
+    if (path.typing === "") return;
+    const next = turnedOn(turn, path.typing, () =>
+      stopsOf(
+        matching(entries, path.typing),
+        (entry) => entry.label,
+        path.typing,
+      ),
+    );
+    const line = next?.stops[next.at]?.line;
+    if (next === undefined || line === undefined) return;
+    turn = next;
+    onchange(withTyping(path, line));
+  }
+
   function onkeydown(event: KeyboardEvent): void {
     if (event.key === "Tab" && !event.shiftKey) {
       // With nothing to complete it does nothing, rather than handing focus to
       // whatever is next: the line is what the composer is for, and leaving it
       // is `⇧⇥` or the pointer.
       event.preventDefault();
-      complete();
+      completeOrTurn();
       return;
     }
 

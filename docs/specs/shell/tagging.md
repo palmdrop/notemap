@@ -59,6 +59,16 @@ pool's order too, and a declared trigger tag nothing carries yet comes last. Typ
 goes and each match takes its place by how it matched. The rule is not a row: the walk passes it as
 though it were not there.
 
+**A match is banded by how closely it answers**: what begins with the line, then what holds it
+whole, then what holds its letters in order, then what holds every word of it in any order, each
+band in the order the list came in. The line and a name are compared folded, as a search folds
+them: case and accents set aside, and a space, `-` and `_` one separator, while `/` and `.` stay what
+they are. A separator typed asks for one in the name, and one in the name that was not typed is
+passed over. So `to watch` and `To-Watch` begin `to-watch`, `andso` begins `and-so`, `cafe` begins
+`café`, and `watch to` finds `to-watch` after every match in order. A line of nothing but `-` and
+`_` matches nothing. Every picker in the web shell, and the CLI's, narrows by this rule: tags,
+destinations, templates, headings and a path's segments.
+
 **When wide, the offer is anchored to the line**, so it follows the line as tags taken beside it
 push the line along or onto a row of its own, and where it would run off the side it ends where the
 line does. **Going away it stays put**, pinned where it stood as it slides shut, whatever the line
@@ -85,15 +95,23 @@ stays where they left it.
 `⏎` on a half-typed name takes the match rather than making a second, unrelated tag: `qu` then `⏎`
 takes `quote`. Nothing is marked while the line is empty: a reflex `⏎` after `+ tag` puts the line
 away rather than classifying the item with whatever is offered first. `⇥` completes what was typed
-as far as the offer agrees, and once there is nothing left to complete walks the offer, moving the
-mark; `↑↓` and the pointer walk it too, without moving the caret out of the line, and the walk goes
-on from wherever the mark is — there is no dead press. `⏎` takes the marked row. A name no offer
+as far as the offer agrees, compared folded and completed to the names as they are spelled — `to w`
+completes to `to-watch` — and once there is nothing left to complete **turns the line through the
+offer**: the first press writes the marked row's name into the line, and each press after it the
+next row's, moving the mark with it and wrapping, the row for a fresh name giving back what was
+typed. The offer stays narrowed by what was typed while it turns, and typing anything else narrows
+it afresh. So `andso`, with `and-so` and `and so` offered, gives `and-so`, then `and so`, then
+`andso`. `↑↓` and the pointer walk the offer without writing in the line or moving the caret out of
+it, and the walk goes on from wherever the mark is — there is no dead press. `⏎` takes the marked
+row. A name no offer
 holds has a row of its own — how a fresh tag is made — **after what begins with or holds the line
-and ahead of what only holds its letters in order**, so it is the first row, and the one marked,
-exactly where nothing begins with or holds what was typed: `cat` then `⏎` makes `cat` rather than
-taking `chart`. An asked field's typed value is placed the same way. When wide, `esc` or leaving the
-line puts it away and takes nothing: a name half-typed is not a decision, and an offered row is
-taken without the line ever losing focus.
+and ahead of what only holds its letters in order or its words out of order**, so it is the first
+row, and the one marked, exactly where nothing begins with or holds what was typed: `cat` then `⏎`
+makes `cat` rather than taking `chart`. A name that only nearly matches one offered is still a name
+of its own: `To watch` beside `to-watch` marks `to-watch`, and `andso` beside `and-so` marks
+`and-so`, each with the row that makes the typed name beneath it. An asked field's typed value is
+placed the same way. When wide, `esc` or leaving the line puts it away and takes nothing: a name
+half-typed is not a decision, and an offered row is taken without the line ever losing focus.
 
 **The route page's check carries the chooser too**, in its `tags` band, because classifying and
 filing are one thought and making the person close one surface to finish the other splits it. A

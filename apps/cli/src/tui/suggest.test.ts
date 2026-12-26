@@ -10,6 +10,15 @@ describe("what is offered", () => {
     expect(suggested(TAGS, "rtd")).toEqual(["route/todo"]);
   });
 
+  it("reads a space as a dash, and offers what holds the words out of order last", () => {
+    expect(suggested(TAGS, "read me")).toEqual(["Read-me"]);
+    expect(suggested(TAGS, "me read")).toEqual(["Read-me"]);
+    expect(suggested([...TAGS, "me-reading"], "read me")).toEqual([
+      "Read-me",
+      "me-reading",
+    ]);
+  });
+
   it("leaves out what is already taken", () => {
     expect(suggested(TAGS, "rea", ["reading"])).toEqual(["Read-me", "bread"]);
   });

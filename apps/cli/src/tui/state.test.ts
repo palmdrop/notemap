@@ -110,6 +110,15 @@ describe("the highlighted offer", () => {
     });
     expect(firstChoice(["education"], "cat")).toBe(0);
   });
+
+  it("starts on the first offer where it holds what was typed with a dash for a space", () => {
+    expect(firstChoice(["to-watch"], "to watch")).toBe(0);
+    expect(firstChoice(["and-so"], "andso")).toBe(0);
+  });
+
+  it("starts on nothing where the first offer only holds the words typed out of order", () => {
+    expect(firstChoice(["to-watch"], "watch to")).toBe(-1);
+  });
 });
 
 describe("the offers on one line", () => {

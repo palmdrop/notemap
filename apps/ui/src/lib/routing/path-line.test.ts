@@ -152,6 +152,18 @@ describe("completing a segment", () => {
     expect(completionOf(level, "not")).toBe("notes");
   });
 
+  test("completes a segment typed with a space to the name as it is spelled", () => {
+    expect(completionOf([folder("to-read", "to-read")], "to r")).toBe(
+      "to-read/",
+    );
+    expect(
+      completionOf(
+        [folder("to-read", "to-read"), folder("to-review", "to-review")],
+        "To r",
+      ),
+    ).toBe("to-re");
+  });
+
   test("finishes the one name that begins with the segment, among others that only hold its letters", () => {
     const level = [
       folder("kontradiktion", "kontradiktion"),

@@ -2,6 +2,7 @@
   import Icon from "$components/primitives/icon/Icon.svelte";
   import { search } from "@notemap/text";
   import type { Takeable } from "$lib/routing/processing";
+  import { holding, stopsOf, turnedOn, type Turn } from "$lib/input/turn";
 
   /**
    * Typing narrows the bands drawn under this line by name. An accelerator
@@ -37,6 +38,9 @@
 
   let typed = $state("");
   let input = $state<HTMLInputElement | undefined>(undefined);
+  /** While `⇥` turns the line through the names, which narrow by what was typed. */
+  let turn = $state<Turn<Takeable> | undefined>(undefined);
+  const narrowing = $derived(holding(turn, typed) ? turn.typed : typed);
 
   // The first step of a decision you type is this line, so it takes the caret
   // rather than waiting to be clicked into.
@@ -44,7 +48,7 @@
     if (focus) input?.focus();
   });
 
-  $effect(() => ontyped?.(typed.trim()));
+  $effect(() => ontyped?.(narrowing.trim()));
 
   const takeable = $derived(
     destinations.filter(
@@ -53,18 +57,41 @@
   );
 
   const matching = $derived(
-    search(takeable, typed.trim(), (one) => [one.name]),
+    search(takeable, narrowing.trim(), (one) => [one.name]),
   );
 
   const only = $derived(
-    typed.trim() !== "" && matching.length === 1 ? matching[0] : undefined,
+    narrowing.trim() !== "" && matching.length === 1 ? matching[0] : undefined,
+  );
+
+  /** The name `⇥` wrote, while the line still holds it. */
+  const written = $derived(
+    holding(turn, typed) ? turn.stops[turn.at]?.item : undefined,
   );
 
   function onkeydown(event: KeyboardEvent): void {
-    if (event.key !== "Enter" && event.key !== "Tab") return;
-    if (only === undefined) return;
+    if (event.key === "Enter") {
+      const chosen = written ?? only;
+      if (chosen === undefined) return;
+      event.preventDefault();
+      ontake(chosen.id);
+      return;
+    }
+    if (event.key !== "Tab" || event.shiftKey || narrowing.trim() === "") {
+      return;
+    }
+    if (only !== undefined) {
+      event.preventDefault();
+      ontake(only.id);
+      return;
+    }
+    const next = turnedOn(turn, typed, () =>
+      stopsOf(matching, (one) => one.name, typed),
+    );
+    if (next === undefined) return;
     event.preventDefault();
-    ontake(only.id);
+    turn = next;
+    typed = next.stops[next.at]?.line ?? typed;
   }
 </script>
 

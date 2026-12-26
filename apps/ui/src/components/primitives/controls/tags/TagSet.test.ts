@@ -159,7 +159,10 @@ test("an offered tag is taken by pressing its row, and the line never blurs firs
   expect(screen.queryByRole("combobox")).toBeNull();
 });
 
-test("tab completes what is typed, then walks what still matches", async () => {
+const marked = () =>
+  screen.getByRole("option", { selected: true }).getAttribute("id");
+
+test("tab completes what is typed, then turns the line through what still matches", async () => {
   const { added } = tagSet({ offered: ["reading", "reasoning", "seedling"] });
 
   const line = (await opened()) as HTMLInputElement;
@@ -174,9 +177,11 @@ test("tab completes what is typed, then walks what still matches", async () => {
       .getAttribute("aria-selected"),
   ).toBe("true");
 
-  // Nothing left to complete: the very next press walks, no dead press between.
+  // Nothing left to complete: the very next press writes the marked name, no dead press between.
   await pressed(line, "Tab");
-  expect(line.value).toBe("rea");
+  expect(line.value).toBe("reading");
+  await pressed(line, "Tab");
+  expect(line.value).toBe("reasoning");
   expect(
     screen
       .getByRole("option", { name: "reasoning" })
@@ -185,6 +190,43 @@ test("tab completes what is typed, then walks what still matches", async () => {
 
   await pressed(line, "Enter");
   expect(added).toHaveBeenCalledWith("reasoning");
+});
+
+test("tab turns the line through every near name and back to what was typed, the offer kept", async () => {
+  const { added } = tagSet({ offered: ["and-so", "and so"] });
+
+  const line = (await opened()) as HTMLInputElement;
+  await typed(line, "andso");
+  expect(options()).toEqual(["and-so", "and so", "+ andso"]);
+
+  await pressed(line, "Tab");
+  expect(line.value).toBe("and-so");
+  await pressed(line, "Tab");
+  expect(line.value).toBe("and so");
+  expect(options()).toEqual(["and-so", "and so", "+ andso"]);
+  const second = marked();
+  await pressed(line, "Tab");
+  expect(line.value).toBe("andso");
+  expect(marked()).not.toBe(second);
+  await pressed(line, "Tab");
+  expect(line.value).toBe("and-so");
+
+  await pressed(line, "Enter");
+  expect(added).toHaveBeenCalledWith("and-so");
+});
+
+test("typing after tab narrows by what is typed again", async () => {
+  const { added } = tagSet({ offered: ["and-so", "and so", "and-sour"] });
+
+  const line = (await opened()) as HTMLInputElement;
+  await typed(line, "andso");
+  await pressed(line, "Tab");
+  expect(line.value).toBe("and-so");
+  await typed(line, "and-sou");
+  expect(options()).toEqual(["and-sour", "+ and-sou"]);
+
+  await pressed(line, "Enter");
+  expect(added).toHaveBeenCalledWith("and-sour");
 });
 
 test("nothing is marked while the line is empty, so a reflex enter tags nothing", async () => {
