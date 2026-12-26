@@ -16,6 +16,7 @@
   let {
     title,
     wide = "panel",
+    tall = false,
     onclose,
     children,
     foot,
@@ -23,6 +24,8 @@
   }: {
     title: string;
     wide?: "panel" | "dialog";
+    /** On a phone, as tall as a sheet goes from the start, rather than as tall as what it holds. */
+    tall?: boolean;
     onclose: () => void;
     children: Snippet;
     /** A bar docked at the sheet's foot: Reset and Show, Apply. */
@@ -60,7 +63,7 @@
 
   const placed = $derived(
     form === "sheet"
-      ? "inset-x-0 bottom-0 max-h-[85%] border-t"
+      ? `inset-x-0 bottom-0 border-t ${tall ? "h-[85%]" : "max-h-[85%]"}`
       : form === "panel"
         ? "inset-y-0 right-0 w-[min(var(--spacing-panel),100vw)] border-l"
         : "top-[12vh] left-1/2 max-h-[76vh] w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 rounded-[0.75rem] border",

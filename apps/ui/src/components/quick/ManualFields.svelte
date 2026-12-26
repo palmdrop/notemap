@@ -5,6 +5,7 @@
   import Icon from "$components/primitives/icon/Icon.svelte";
   import Walked from "$components/primitives/composer/Walked.svelte";
   import { client } from "$lib/client/client";
+  import { caretFollows } from "$lib/input/caret";
   import { kindIcon } from "$lib/destinations/looks";
   import { markPlace } from "$lib/routing/routing";
   import {
@@ -59,12 +60,12 @@
 
   onMount(() => {
     note = initial.note ?? "";
-    if (initial.place === undefined) {
-      line?.focus({ preventScroll: true });
-      return;
-    }
-    taken = { place: initial.place };
-    void tick().then(() => noting?.focus({ preventScroll: true }));
+    if (initial.place !== undefined) taken = { place: initial.place };
+    // After the sheet around it has opened, which focuses itself.
+    void tick().then(() => {
+      if (!caretFollows()) return;
+      (taken === undefined ? line : noting)?.focus({ preventScroll: true });
+    });
   });
 
   const rows = $derived(placeRows($destinations, words, draft));

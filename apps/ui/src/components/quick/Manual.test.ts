@@ -4,6 +4,7 @@ import { expect, test, vi } from "vitest";
 import type { RoutingRecord } from "@notemap/client";
 import { anItem, json, routeOf } from "@notemap/client/testing";
 
+import { viewport } from "$testing/dom";
 import { client, pool } from "$testing/pool";
 import { notices } from "$lib/status/notices.svelte";
 import Quick from "./Quick.svelte";
@@ -178,4 +179,22 @@ test("earlier words arriving late leave the walked mark where it was", async () 
   await fireEvent.keyDown(line, { key: "Enter", ctrlKey: true });
 
   expect(await marked(sent)).toEqual({ place: { words: "o" } });
+});
+
+test("opens with the caret on where it went", async () => {
+  const { line } = await opened();
+
+  await vi.waitFor(() => expect(document.activeElement).toBe(line));
+});
+
+test("on a phone, opens as tall as a sheet goes", async () => {
+  viewport(390);
+  try {
+    await opened();
+
+    const sheet = document.querySelector('[data-sheet="sheet"] section');
+    expect(sheet?.classList.contains("h-[85%]")).toBe(true);
+  } finally {
+    viewport(1024);
+  }
 });

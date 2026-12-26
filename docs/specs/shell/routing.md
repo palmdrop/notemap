@@ -87,7 +87,9 @@ follows it there ([An item has an address](row.md#an-item-has-an-address)).
 ### Manual
 
 **`m` and every Manual button open the quick route sheet in its Manual mode**, titled `manual`,
-the item's words at its head. It asks two things: **where it went**, and a **note**.
+the item's words at its head. It asks two things: **where it went**, and a **note**. It opens with
+the caret on where it went — except on a phone opened by a tap, where the caret would raise the
+keyboard over the suggestions — and on a phone as tall as a sheet goes, so the suggestions have room and the sheet does not grow as they arrive.
 
 **Where it went is one line** with suggestions under it, a listbox walked by the arrows: the
 destinations that are not retired, then the words earlier marks gave, most used first

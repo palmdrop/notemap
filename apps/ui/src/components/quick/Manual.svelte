@@ -69,6 +69,7 @@
 <Sheet
   title={record === undefined ? "manual" : "change manual"}
   wide="dialog"
+  tall
   {onclose}
   main={{ label: verb, onclick: () => fields?.submit() }}
 >

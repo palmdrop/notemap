@@ -28,6 +28,7 @@
 <Sheet
   title="manual · {itemCount(marked.length)}"
   wide="dialog"
+  tall
   {onclose}
   {...nothing
     ? {}
