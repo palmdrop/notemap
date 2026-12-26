@@ -1,11 +1,11 @@
 import type { RoutingTemplateRefusal } from "#types/api/refusal";
+import type { ItemId, SourceId, Timestamp } from "#types/domain/ids";
+import type { JsonObject, JsonValue } from "#types/json";
 
 type PatternRefusal = Extract<
   RoutingTemplateRefusal,
   { kind: "unknown-pattern-field" | "unknown-pattern-format" }
 >;
-import type { ItemId, SourceId, Timestamp } from "#types/domain/ids";
-import type { JsonObject, JsonValue } from "#types/json";
 
 /**
  * What a pattern may expand to, and what it is expanded against. Every field is
