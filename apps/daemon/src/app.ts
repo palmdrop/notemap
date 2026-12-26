@@ -45,7 +45,6 @@ import {
   templateReportRoute,
   templatesRoute,
   updateTemplateRoute,
-  feedRoute,
   endAllSessionsRoute,
   healthRoute,
   loginRoute,
@@ -71,6 +70,7 @@ import {
   unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import { feedRoute } from "./routes/feed/routes";
 import { editRoute } from "./routes/edit/routes";
 import { countsRoute } from "./routes/counts/routes";
 import { captureRoute } from "./routes/captures/routes";
@@ -112,7 +112,7 @@ import {
   templatesHandler,
   updateTemplateHandler,
 } from "./routes/templates";
-import { feedHandler } from "./routes/feed";
+import { feedHandler } from "./routes/feed/handlers";
 import { healthHandler } from "./routes/health";
 import { itemHandler, itemsHandler } from "./routes/items/handlers";
 import { itemViewHandler } from "./routes/queue";

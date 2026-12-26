@@ -1,14 +1,14 @@
 import type { Pool } from "@notemap/core";
 
-import { pageUrl } from "../utils/positions";
+import { pageUrl } from "../../utils/positions";
 import {
   filterParameters,
   readFeedFilter,
   readFeedKey,
   readPageQuery,
-} from "../utils/query";
-import type { feedRoute } from "./shared/routes";
-import type { Answer } from "./shared/sending";
+} from "../../utils/query";
+import type { feedRoute } from "./routes";
+import type { Answer } from "../shared/sending";
 
 export function feedHandler(pool: Pool): Answer<typeof feedRoute> {
   return async (context, { send, refuse }) => {
