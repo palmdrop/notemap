@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { JSON_MEDIA_TYPE, MAX_LIMIT } from "../../constants";
-import { KEY_STATUS, codesFor } from "../../errors/refusals";
+import { BODY_STATUS, KEY_STATUS, codesFor } from "../../errors/refusals";
 import type { StatusMap } from "../../errors/refusals";
 import { errorSchema } from "../../schemas/error";
 
@@ -16,6 +16,13 @@ export function errorResponse(
     },
   };
 }
+
+/** What a route reading no body answers a request that declares no JSON media type. */
+export const notJson = errorResponse(
+  "The request did not declare `application/json`.",
+  415,
+  BODY_STATUS,
+);
 
 export const pageQuery = z.object({
   order: z

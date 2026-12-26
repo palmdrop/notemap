@@ -21,7 +21,7 @@ import {
   destinationsSchema,
   updateDestinationRequestSchema,
 } from "../../schemas/destination";
-import { badPickKey, errorResponse, pickQuery } from "./shared";
+import { badPickKey, errorResponse, notJson, pickQuery } from "./shared";
 import { SIGNED_IN } from "./security";
 
 const destinationId = z.object({
@@ -366,6 +366,7 @@ export const retireDestinationRoute = createRoute({
     },
     404: errorResponse("No destination has that id.", 404, RETIRE_STATUS),
     409: errorResponse("It is already retired.", 409, RETIRE_STATUS),
+    415: notJson,
   },
 });
 
@@ -382,6 +383,7 @@ export const unretireDestinationRoute = createRoute({
     },
     404: errorResponse("No destination has that id.", 404, RETIRE_STATUS),
     409: errorResponse("It is not retired.", 409, RETIRE_STATUS),
+    415: notJson,
   },
 });
 

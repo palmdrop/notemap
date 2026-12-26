@@ -25,7 +25,13 @@ import {
   routingRecordSchema,
   routingRecordsSchema,
 } from "../../schemas/routing";
-import { badPickKey, errorResponse, itemId, pickQuery } from "./shared";
+import {
+  badPickKey,
+  errorResponse,
+  itemId,
+  notJson,
+  pickQuery,
+} from "./shared";
 import { SIGNED_IN } from "./security";
 
 export const markProcessedRoute = createRoute({
@@ -223,6 +229,7 @@ export const cancelDeliveryRoute = createRoute({
       409,
       CANCEL_STATUS,
     ),
+    415: notJson,
   },
 });
 
@@ -249,6 +256,7 @@ export const withdrawDeliveryRoute = createRoute({
       409,
       WITHDRAW_STATUS,
     ),
+    415: notJson,
   },
 });
 
@@ -271,6 +279,7 @@ export const reinstateDeliveryRoute = createRoute({
       409,
       REINSTATE_STATUS,
     ),
+    415: notJson,
   },
 });
 

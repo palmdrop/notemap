@@ -2187,13 +2187,16 @@ none.
 **What a route declares is what it sends.** Each route's schemas are what its responses are held
 to, twice. At compile time a handler sends JSON only through the sender its route gives it, which
 takes a status the route declares a JSON body for and a body that schema's output describes. In
-the daemon's own tests every response a route's handlers send is checked as it leaves: a status the route does not list,
-a body its schema refuses, or a field its schema does not name fails the test. So a field reaches
-`/v1` only where a schema names it. A refusal's code is held to the codes its status lists by the
-tests alone. The bytes of an asset and of a delivery's output, and the `204`s, are held only to a
-status their route lists, since no schema describes them; `/v1/openapi.json` and `/docs` are held
-to nothing, since no route declares them. The running daemon does not check: the production
-binary has no switch for it.
+the daemon's own tests every response from a route's own chain, its door's session check and its
+handlers, is checked as it leaves: a status the route does not list, a body its schema refuses,
+or a field its schema does not name fails the test. So a field reaches `/v1` only where a schema
+names it. A refusal's code is held to the codes its status lists by the tests alone. What the
+daemon refuses before a route is reached is outside the check: `401 unauthenticated`, which the
+door answers on every route behind it, and `415 unsupported-media-type`, which every `POST`,
+`PUT` and `PATCH` lists. The bytes of an asset and of a
+delivery's output, and the `204`s, are held only to a status their route lists, since no schema
+describes them; `/v1/openapi.json` and `/docs` are held to nothing, since no route declares them.
+The running daemon does not check: the production binary has no switch for it.
 
 The client's types are generated from the checked-in document with `openapi-typescript`, and CI
 fails a change whose generated types are not current. The document is also what lets anything
