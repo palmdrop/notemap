@@ -440,6 +440,57 @@ test("takes an ancestor's sibling the arrows reached", async () => {
   expect(line.value()).toBe("projects/notemap/readme.md");
 });
 
+test("tab turns the segment through the names that match it, and back to what was typed", async () => {
+  serving(() =>
+    answered([
+      folder("and-so", "and-so"),
+      folder("and so", "and so"),
+      folder("elsewhere", "elsewhere"),
+    ]),
+  );
+  const line = draw("andso");
+
+  await screen.findByText("and-so/");
+  const pressed = () => fireEvent.keyDown(line.line(), { key: "Tab" });
+  await pressed();
+  expect(line.value()).toBe("and-so");
+  await pressed();
+  expect(line.value()).toBe("and so");
+  await pressed();
+  expect(line.value()).toBe("andso");
+  await pressed();
+  expect(line.value()).toBe("and-so");
+});
+
+test("enter takes the name tab turned to", async () => {
+  serving(() =>
+    answered([folder("and-so", "and-so"), folder("and so", "and so")]),
+  );
+  const line = draw("andso");
+
+  await screen.findByText("and-so/");
+  await fireEvent.keyDown(line.line(), { key: "Tab" });
+  await fireEvent.keyDown(line.line(), { key: "Tab" });
+  await fireEvent.keyDown(line.line(), { key: "Enter" });
+
+  expect(line.value()).toBe("and so/");
+});
+
+test("tab turns on through what several matches share once they agree no further", async () => {
+  serving(() =>
+    answered([folder("projects", "projects"), folder("promises", "promises")]),
+  );
+  const line = draw("p");
+
+  await screen.findByText("projects/");
+  await fireEvent.keyDown(line.line(), { key: "Tab" });
+  expect(line.value()).toBe("pro");
+  await fireEvent.keyDown(line.line(), { key: "Tab" });
+  expect(line.value()).toBe("projects");
+  await fireEvent.keyDown(line.line(), { key: "Tab" });
+  expect(line.value()).toBe("promises");
+});
+
 test("enter with nothing picked completes what is typed", async () => {
   servingTree();
   const line = draw("projects/no");

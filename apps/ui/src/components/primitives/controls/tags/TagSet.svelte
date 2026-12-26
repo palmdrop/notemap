@@ -8,6 +8,7 @@
 
   import type { Ask, Supplied } from "$lib/templates/asked";
   import { completed } from "$lib/destinations/candidate-list";
+  import { holding, turnedOn, type Turn } from "$lib/input/turn";
   import { width } from "$lib/frame/breakpoint";
   import { keyboard } from "$lib/input/keyboard.svelte";
   import { drawOut, grow, pinned, slide } from "$lib/motion/motion";
@@ -16,7 +17,7 @@
   import { Asking } from "./asking.svelte";
   import Carried from "./Carried.svelte";
   import Offer from "./Offer.svelte";
-  import { lineOf, tagRows, turned, valueRows } from "./offer";
+  import { lineOf, tagRows, valueRows, type Row } from "./offer";
   import Question from "./Question.svelte";
 
   /**
@@ -118,15 +119,10 @@
   let draft = $state("");
   /** Where the walk stands, and the row that is marked. Nothing, until the line is typed into or walked. */
   let at = $state<number | undefined>(undefined);
-  /**
-   * While `⇥` turns through the offer: what was typed, which the offer stays
-   * narrowed by, and what the last press wrote. Typing anything else ends it.
-   */
-  let turn = $state<{ typed: string; wrote: string } | undefined>(undefined);
-  const turning = $derived(turn !== undefined && draft === turn.wrote);
-  const narrowing = $derived(
-    turning && turn !== undefined ? turn.typed : draft,
-  );
+  /** While `⇥` turns the line through the offer, which narrows by what was typed. */
+  let turn = $state<Turn<Row> | undefined>(undefined);
+  const turning = $derived(holding(turn, draft));
+  const narrowing = $derived(holding(turn, draft) ? turn.typed : draft);
   let line = $state<HTMLInputElement | null>(null);
 
   /** On a phone the `+` opens a sheet: a line hung under a tag, with the keyboard up, has no room. */
@@ -341,10 +337,15 @@
           return;
         }
       }
-      const next = turned(rows, at, turning);
+      const next = turnedOn(
+        turn,
+        draft,
+        () => rows.map((row) => ({ line: lineOf(row), item: row })),
+        at,
+      );
       if (next === undefined) return;
-      turn = { typed: narrowing, wrote: next.line };
-      draft = next.line;
+      turn = next;
+      draft = next.stops[next.at]?.line ?? draft;
       at = next.at;
       return;
     }
