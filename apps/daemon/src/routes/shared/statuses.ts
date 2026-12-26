@@ -24,8 +24,8 @@ import type {
 } from "@notemap/core";
 
 import type { AccountRefusal } from "../../accounts";
-import type { UnfurlRefusal } from "../../unfurl";
 import type { DaemonRefusal, ErrorBody } from "../../types";
+import type { RouteUnfurlRefusal } from "../unfurl/statuses";
 
 export type StatusMap = Readonly<Record<string, number>>;
 
@@ -96,21 +96,6 @@ export const DESTINATION_DELETION_STATUS = {
   "unknown-destination": 404,
   "destination-in-use": 409,
 } as const satisfies Record<DestinationDeletionRefusal["kind"], number>;
-
-/**
- * Asking what a link points at. `422` is a request that is wrong on its face —
- * an address that is not `http` or `https`, or one the guard will not fetch;
- * `409` is the pool setting being off, which the caller can read. A target
- * that could not be read is none of these: it answers `200`, unreached.
- */
-export const UNFURL_STATUS = {
-  "bad-url": 422,
-  "address-refused": 422,
-  "unfurl-off": 409,
-} as const satisfies Record<RouteUnfurlRefusal["kind"], number>;
-
-export type RouteUnfurlRefusal =
-  UnfurlRefusal | { readonly kind: "unfurl-off"; readonly setting: string };
 
 /**
  * Saving a template. `404` is the id itself; `409` is a trigger tag another
@@ -385,12 +370,6 @@ export function templateResolveStatus<R extends TemplateResolveRefusal>(
   refusal: R,
 ): (typeof TEMPLATE_RESOLVE_STATUS)[R["kind"]] {
   return statusIn(TEMPLATE_RESOLVE_STATUS, refusal);
-}
-
-export function unfurlStatus<R extends RouteUnfurlRefusal>(
-  refusal: R,
-): (typeof UNFURL_STATUS)[R["kind"]] {
-  return statusIn(UNFURL_STATUS, refusal);
 }
 
 export type DaemonStatus<R extends DaemonRefusal> =

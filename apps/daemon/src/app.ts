@@ -51,9 +51,9 @@ import {
   routingRecordsRoute,
   unretireDestinationRoute,
   updateDestinationRoute,
-  unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import { unfurlRoute } from "./routes/unfurl/routes";
 import {
   mintTokenRoute,
   revokeTokenRoute,
@@ -127,7 +127,7 @@ import {
   poolSettingsHandler,
   updatePoolSettingsHandler,
 } from "./routes/settings/handlers";
-import { unfurlHandler } from "./routes/unfurl";
+import { unfurlHandler } from "./routes/unfurl/handlers";
 import type { Unfurler } from "./unfurl";
 import { countsHandler } from "./routes/counts/handlers";
 import {

@@ -1,7 +1,7 @@
 import { createRoute } from "@hono/zod-openapi";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { UNFURL_STATUS } from "../shared/statuses";
-import { unfurlQuery, unfurlSchema } from "../../schemas/unfurl";
+import { UNFURL_STATUS } from "./statuses";
+import { unfurlQuery, unfurlSchema } from "./schemas";
 import { errorResponse } from "../shared/responses";
 import { SIGNED_IN } from "../shared/security";
 

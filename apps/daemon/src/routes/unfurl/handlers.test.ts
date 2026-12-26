@@ -8,18 +8,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { PoolSettingName, Timestamp } from "@notemap/core";
 
-import { createAuth } from "../auth";
-import { createSqliteAuthStore } from "../auth/store";
-import { daemon, type Daemon } from "../testing/fixture";
-import { createUnfurler } from "../unfurl";
+import { createAuth } from "../../auth";
+import { createSqliteAuthStore } from "../../auth/store";
+import { daemon, type Daemon } from "../../testing/fixture";
+import { createUnfurler } from "../../unfurl";
 import {
   FAILED_UNFURL_LIFETIME_MS,
   MAX_REDIRECTS,
   UNFURL_LIFETIME_MS,
   UNFURL_TIMEOUT_MS,
-} from "../unfurl/limits";
-import type { Address, Fetched, PinnedFetch } from "../unfurl/types";
-import { CHEAP_HASHING } from "../testing/hashing";
+} from "../../unfurl/limits";
+import type { Address, Fetched, PinnedFetch } from "../../unfurl/types";
+import { CHEAP_HASHING } from "../../testing/hashing";
 
 const PUBLIC: Address = { address: "93.184.215.14", family: 4 };
 

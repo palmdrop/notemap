@@ -74,12 +74,11 @@ import {
   revokeTokenRoute,
   tokensRoute,
 } from "../tokens/routes";
-import { unfurlRoute } from "../definitions/unfurl";
+import { unfurlRoute } from "../unfurl/routes";
 
 export * from "../definitions/destinations";
 export * from "../definitions/routing";
 export * from "../definitions/templates";
-export * from "../definitions/unfurl";
 
 export const ROUTES = [
   healthRoute,
