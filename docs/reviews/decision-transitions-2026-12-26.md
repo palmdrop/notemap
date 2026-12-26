@@ -1,7 +1,7 @@
 # Review: the route page's Decision owns its transitions
 
 **Date**: 2026-12-26
-**Status**: Partially addressed — 1, 3–9 fixed on the branch; 2 fixed in part (the unit test no longer asserts the frame, the plan records why `pin` exists), its follow-up parked
+**Status**: Partially addressed
 **Scope**: `git diff main...HEAD` on `agent/decision-transitions` (PR #182): `apps/ui/src/components/process/`, `CONTEXT.md`, `docs/specs/shell/routing.md`
 **Plan**: `docs/plans/done/decision-transitions.md`
 **Spec**: `docs/specs/shell/routing.md`
@@ -135,3 +135,19 @@ cannot reach, because the bands are hidden while a template is applied.
   of it.
 
 ---
+
+## Resolution
+
+1. **Fixed** in `ee5730b9`. `take` hands back a taking, and `resolve`, `pin` and a template's
+   `refuse` name it. `restore` lets go of any taking in flight.
+2. **Still open.** In `ee5730b9` the unit test no longer asserts the frame, and the plan records
+   why `pin` exists. Folding inside `describe` and rewriting the six tests is planned in
+   a follow-up plan on `agent/template-folds-at-once`.
+3. **Fixed** in `ee5730b9`. The `Held` doc says "assign", which the type enforces.
+4. **Fixed** in `ee5730b9`. CONTEXT says "the route being decided there".
+5. **Fixed** in `ee5730b9`. The `key` comment gives the real reason.
+6. **Fixed** in `ee5730b9`. The `pin` doc says how the form opens.
+7. **Fixed** in `ee5730b9`. A DOM test covers the stale refusal, and fails with its guard reverted.
+8. **Fixed** in `ee5730b9`. The spec says a late answer changes nothing about what is picked, and
+   that a late refusal is still drawn.
+9. **Fixed** in `ee5730b9`. Both tests were removed with the unreachable guard they covered.
