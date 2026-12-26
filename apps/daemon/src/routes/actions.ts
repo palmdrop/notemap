@@ -1,5 +1,3 @@
-import type { Context } from "hono";
-
 import {
   ACTION_KINDS,
   type ActionKind,
@@ -10,10 +8,11 @@ import {
 
 import { pageUrl } from "../utils/positions";
 import { readPageQuery } from "../utils/query";
-import { json, refuse } from "../utils/responses";
+import type { actionsRoute } from "./definitions";
+import type { Answer } from "./sending";
 
-export function actionsHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function actionsHandler(pool: Pool): Answer<typeof actionsRoute> {
+  return async (context, { send, refuse }) => {
     const url = new URL(context.req.url);
     const query = readPageQuery(url);
     if (!query.ok) return refuse(query.refusal);
@@ -50,26 +49,23 @@ export function actionsHandler(pool: Pool) {
       page,
     );
 
-    return json(
-      {
-        values: slice.values,
-        ...(slice.next === undefined
-          ? {}
-          : {
-              next: pageUrl(
-                "/v1/actions",
-                {
-                  order: query.order,
-                  limit: String(query.limit),
-                  ...(item === undefined ? {} : { item }),
-                  ...(batch === undefined ? {} : { batch }),
-                  ...(rawKind === null ? {} : { kind: rawKind }),
-                },
-                slice.next,
-              ),
-            }),
-      },
-      200,
-    );
+    return send(200, {
+      values: slice.values,
+      ...(slice.next === undefined
+        ? {}
+        : {
+            next: pageUrl(
+              "/v1/actions",
+              {
+                order: query.order,
+                limit: String(query.limit),
+                ...(item === undefined ? {} : { item }),
+                ...(batch === undefined ? {} : { batch }),
+                ...(rawKind === null ? {} : { kind: rawKind }),
+              },
+              slice.next,
+            ),
+          }),
+    });
   };
 }
