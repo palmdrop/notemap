@@ -91,7 +91,8 @@ the item's words at its head. It asks two things: **where it went**, and a **not
 
 **Where it went is one line** with suggestions under it, a listbox walked by the arrows: the
 destinations that are not retired, then the words earlier marks gave, most used first
-([`GET /v1/marks/words`](../http-v1.md#marking-an-item-processed)), each narrowed by the line as it
+([`GET /v1/marks/words`](../http-v1.md#marking-an-item-processed)), words that fold alike offered
+once, as the most used spelling, each narrowed by the line as it
 is typed. Words typed that no suggestion spells are offered as **your words**, after the close
 matches and before the loose ones. `⏎` or `⇥` takes the marked suggestion, or by hand where
 nothing is marked, and moves to the note; taken, the line folds to what it said with a button to

@@ -37,7 +37,9 @@ export function placeRows(
   );
   // Words that name a destination are that destination.
   const own = words.filter(
-    (one) => !usable.some((destination) => same(destination.name, one)),
+    (one, at) =>
+      !usable.some((destination) => same(destination.name, one)) &&
+      !words.slice(0, at).some((before) => same(before, one)),
   );
   const earlier = search(own, typed, (one) => [one]).map((one): PlaceRow => ({
     kind: "words",
