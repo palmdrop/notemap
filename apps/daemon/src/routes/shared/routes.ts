@@ -63,7 +63,7 @@ import {
   reclaimRoute,
   storageRoute,
 } from "../definitions/storage";
-import { tagRoute, tagsInUseRoute, untagRoute } from "../definitions/tags";
+import { tagRoute, tagsInUseRoute, untagRoute } from "../tags/routes";
 import {
   createTemplateRoute,
   deleteTemplateRoute,
@@ -97,7 +97,6 @@ export * from "../definitions/session";
 export * from "../definitions/settings";
 export * from "../definitions/sources";
 export * from "../definitions/storage";
-export * from "../definitions/tags";
 export * from "../definitions/templates";
 export * from "../definitions/tokens";
 export * from "../definitions/unfurl";

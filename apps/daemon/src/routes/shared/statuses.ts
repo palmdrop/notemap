@@ -86,33 +86,6 @@ export const ARCHIVE_STATUS = {
 } as const satisfies Record<ArchiveRefusal["kind"], number>;
 
 /**
- * Both halves absorb a call for what the item already says, so nothing else
- * declines about the tag itself. `trigger-refused` is `422` by the table's own
- * rule — the request was understood and declined — and the conflict it reports
- * is with the template rather than with anything the caller sent.
- */
-export const TAG_STATUS = {
-  "no-such-item": 404,
-  "item-purged": 404,
-  "tag-invalid": 422,
-  "trigger-refused": 422,
-} as const satisfies Record<TaggingRefusal["kind"], number>;
-
-/**
- * Untagging fires nothing, so `trigger-refused` cannot arise on that half and
- * is not offered as if it could. It raises the one thing tagging cannot:
- * `trigger-tag-held`, `409`, where the tag filed the item and what it filed
- * still stands. That is a conflict with the item's state rather than with what
- * was sent, and cancelling the record is the way through it.
- */
-export const UNTAG_STATUS = {
-  "no-such-item": 404,
-  "item-purged": 404,
-  "tag-invalid": 422,
-  "trigger-tag-held": 409,
-} as const satisfies Record<UntaggingRefusal["kind"], number>;
-
-/**
  * `source-item-changed` is `409` on capture's terms: the envelope's identity
  * names an item the pool already holds and did not revise from this one.
  * `not-head` is `409` too, the item having moved on since the caller read it.
@@ -398,10 +371,10 @@ const DAEMON_STATUS = {
   ...AUTH_STATUS,
 } as const satisfies Record<DaemonRefusal["kind"], number>;
 
-function statusIn<M extends StatusMap, R extends { readonly kind: keyof M }>(
-  map: M,
-  refusal: R,
-): M[R["kind"]] {
+export function statusIn<
+  M extends StatusMap,
+  R extends { readonly kind: keyof M },
+>(map: M, refusal: R): M[R["kind"]] {
   const kind: R["kind"] = refusal.kind;
   return map[kind];
 }
@@ -428,18 +401,6 @@ export function archiveStatus<R extends ArchiveRefusal>(
   refusal: R,
 ): (typeof ARCHIVE_STATUS)[R["kind"]] {
   return statusIn(ARCHIVE_STATUS, refusal);
-}
-
-export function tagStatus<R extends TaggingRefusal>(
-  refusal: R,
-): (typeof TAG_STATUS)[R["kind"]] {
-  return statusIn(TAG_STATUS, refusal);
-}
-
-export function untagStatus<R extends UntaggingRefusal>(
-  refusal: R,
-): (typeof UNTAG_STATUS)[R["kind"]] {
-  return statusIn(UNTAG_STATUS, refusal);
 }
 
 export function editStatus<R extends EditRefusal>(

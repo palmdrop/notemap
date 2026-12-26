@@ -81,17 +81,15 @@ import {
   previewRouteRoute,
   routeItemRoute,
   routingRecordsRoute,
-  tagRoute,
   sourcesInUseRoute,
-  tagsInUseRoute,
   unarchiveRoute,
   unretireDestinationRoute,
-  untagRoute,
   updateDestinationRoute,
   updatePoolSettingsRoute,
   unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import { tagRoute, tagsInUseRoute, untagRoute } from "./routes/tags/routes";
 import {
   createDestinationHandler,
   deleteDestinationHandler,
@@ -130,7 +128,11 @@ import {
   storageHandler,
 } from "./routes/storage";
 import { sourcesInUseHandler } from "./routes/sources";
-import { tagHandler, tagsInUseHandler, untagHandler } from "./routes/tags";
+import {
+  tagHandler,
+  tagsInUseHandler,
+  untagHandler,
+} from "./routes/tags/handlers";
 import {
   cancelDeliveryHandler,
   presenceHandler,

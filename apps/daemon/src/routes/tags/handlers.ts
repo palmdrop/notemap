@@ -1,11 +1,12 @@
 import type { ItemId, Pool, TagAgent, TagName } from "@notemap/core";
 
-import { errorBody, tagStatus, untagStatus } from "./shared/statuses";
-import { tagRequestSchema } from "../schemas/tags";
-import { readBody } from "../utils/body";
-import { readPickKey } from "../utils/query";
-import type { tagRoute, tagsInUseRoute, untagRoute } from "./shared/routes";
-import type { Answer } from "./shared/sending";
+import { errorBody } from "../shared/statuses";
+import { tagStatus, untagStatus } from "./statuses";
+import { tagRequestSchema } from "./schemas";
+import { readBody } from "../../utils/body";
+import { readPickKey } from "../../utils/query";
+import type { tagRoute, tagsInUseRoute, untagRoute } from "./routes";
+import type { Answer } from "../shared/sending";
 
 const by: TagAgent = { kind: "person" };
 

@@ -1,8 +1,9 @@
 import { createRoute } from "@hono/zod-openapi";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { BODY_STATUS, TAG_STATUS, UNTAG_STATUS } from "../shared/statuses";
+import { BODY_STATUS } from "../shared/statuses";
+import { TAG_STATUS, UNTAG_STATUS } from "./statuses";
 import { itemSchema } from "../shared/schemas/item";
-import { tagRequestSchema, tagsInUseSchema } from "../../schemas/tags";
+import { tagRequestSchema, tagsInUseSchema } from "./schemas";
 import {
   badPickKey,
   errorResponse,
