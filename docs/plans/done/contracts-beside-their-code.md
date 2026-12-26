@@ -1,8 +1,8 @@
 # Contracts beside their code
 
 **Date**: 2026-12-26
-**Status**: Todo
-**Closed**:
+**Status**: Done
+**Closed**: 2026-12-26
 
 ---
 
@@ -85,11 +85,11 @@ file outside `packages/core`.
 
 Independent of phase 1.
 
-- [ ] Record the exports of `@notemap/client`'s entry points: `.`, `./testing`, `./indexeddb` and
-      `./filesystem`.
-- [ ] Move one sub-API per commit, as decided. Run `pnpm --filter @notemap/client typecheck` and
-      then `pnpm typecheck` after each, then `git commit`.
-- [ ] Compare the exports with the record.
+- [x] Record the exports of `@notemap/client`'s entry points: `.`, `./testing`, `./indexeddb` and
+      `./filesystem`. _(2026-12-26)_
+- [x] Move one sub-API per commit, as decided. Run `pnpm --filter @notemap/client typecheck` and
+      then `pnpm typecheck` after each, then `git commit`. _(2026-12-26)_
+- [x] Compare the exports with the record. _(2026-12-26)_
 
 **Verify**: `pnpm check` is green, including `apps/ui`'s `svelte-check`, the CLI and Raycast. The
 export comparison is empty. No file outside `packages/client` changed.
