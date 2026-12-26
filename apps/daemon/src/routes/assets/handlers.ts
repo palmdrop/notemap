@@ -9,20 +9,21 @@ import type {
 import {
   contentDisposition,
   filenameFrom,
-} from "../assets/content-disposition";
-import { dispositionFor } from "../assets/disposition";
-import { claimedDigest } from "../assets/repr-digest";
-import { guarded, type UploadLimits } from "../assets/upload";
-import { assetStatus, assetStoreStatus, errorBody } from "./shared/statuses";
-import { RefusedUpload } from "../errors/refused-upload";
+} from "../../assets/content-disposition";
+import { dispositionFor } from "../../assets/disposition";
+import { claimedDigest } from "../../assets/repr-digest";
+import { guarded, type UploadLimits } from "../../assets/upload";
+import { errorBody } from "../shared/statuses";
+import { assetStatus, assetStoreStatus } from "./statuses";
+import { RefusedUpload } from "../../errors/refused-upload";
 import type {
   assetContentRoute,
   assetLimitsRoute,
   assetRoute,
   assetUploadRoute,
-} from "./shared/routes";
-import type { Answer } from "./shared/sending";
-import { webStream } from "../utils/stream";
+} from "./routes";
+import type { Answer } from "../shared/sending";
+import { webStream } from "../../utils/stream";
 
 export type { UploadLimits };
 

@@ -11,7 +11,7 @@ import {
   assetLimitsRoute,
   assetRoute,
   assetUploadRoute,
-} from "../definitions/assets";
+} from "../assets/routes";
 import { batchRoute, cancelManyRoute } from "../definitions/batch";
 import { captureRoute } from "../definitions/captures";
 import { countsRoute } from "../definitions/counts";
@@ -79,7 +79,6 @@ import {
 } from "../definitions/tokens";
 import { unfurlRoute } from "../definitions/unfurl";
 
-export * from "../definitions/assets";
 export * from "../definitions/batch";
 export * from "../definitions/captures";
 export * from "../definitions/counts";

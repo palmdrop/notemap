@@ -1,12 +1,8 @@
 import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import {
-  ASSET_STATUS,
-  ASSET_STORE_STATUS,
-  BODY_STATUS,
-  UPLOAD_STATUS,
-} from "../shared/statuses";
+import { BODY_STATUS, UPLOAD_STATUS } from "../shared/statuses";
+import { ASSET_STATUS, ASSET_STORE_STATUS } from "./statuses";
 import { assetSchema } from "../shared/schemas/item";
 import { errorResponse } from "../shared/responses";
 import { SIGNED_IN } from "../shared/security";

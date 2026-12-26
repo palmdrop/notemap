@@ -8,11 +8,12 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { Timestamp } from "@notemap/core";
 
-import { createAuth } from "../auth";
-import { createSqliteAuthStore } from "../auth/store";
-import { CHEAP_HASHING } from "../testing/hashing";
-import { assetUploadRoute, ROUTES } from "./shared/routes";
-import { daemon, put, type Daemon } from "../testing/fixture";
+import { createAuth } from "../../auth";
+import { createSqliteAuthStore } from "../../auth/store";
+import { CHEAP_HASHING } from "../../testing/hashing";
+import { ROUTES } from "../shared/routes";
+import { assetUploadRoute } from "./routes";
+import { daemon, put, type Daemon } from "../../testing/fixture";
 
 const open: Daemon[] = [];
 
