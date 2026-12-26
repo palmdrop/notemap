@@ -1,15 +1,14 @@
-import type { Context } from "hono";
-
 import type { ItemId, Pool } from "@notemap/core";
 
 import { editStatus, errorBody } from "../errors/refusals";
 import { toEditEnvelope } from "../schemas/envelope";
 import { editEnvelopeSchema } from "../schemas/item";
 import { readBody } from "../utils/body";
-import { json, refuse } from "../utils/responses";
+import type { editRoute } from "./definitions";
+import type { Answer } from "./sending";
 
-export function editHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function editHandler(pool: Pool): Answer<typeof editRoute> {
+  return async (context, { send, refuse }) => {
     const body = await readBody(context, editEnvelopeSchema);
     if (!body.ok) return refuse(body.refusal);
 
@@ -22,7 +21,7 @@ export function editHandler(pool: Pool) {
     );
 
     return result.kind === "refused"
-      ? json(errorBody(result.refusal), editStatus(result.refusal))
-      : json(result.value, 200);
+      ? send(editStatus(result.refusal), errorBody(result.refusal))
+      : send(200, result.value);
   };
 }
