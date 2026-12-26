@@ -1,20 +1,23 @@
-import type { Context } from "hono";
-
 import type { CookieOptions } from "../auth/sessions/config";
 import { clearSessionCookie, setSessionCookie } from "../auth/sessions/cookie";
 import type { Auth, MintedSession } from "../auth/types";
-import type { AppEnv } from "../types";
 import { loginRequestSchema } from "../schemas/session";
 import { readBody } from "../utils/body";
-import { json, refuse } from "../utils/responses";
+import type {
+  endAllSessionsRoute,
+  loginRoute,
+  logoutRoute,
+  sessionRoute,
+} from "./definitions";
+import type { Answer } from "./sending";
 import type { Throttle } from "../auth/throttle";
 
 export function loginHandler(
   auth: Auth,
   cookies: CookieOptions,
   throttle: Throttle,
-) {
-  return async (context: Context<AppEnv>): Promise<Response> => {
+): Answer<typeof loginRoute> {
+  return async (context, { send, refuse }) => {
     // Before the throttle, so that a body nobody could read is not a guess.
     const body = await readBody(context, loginRequestSchema);
     if (!body.ok) return refuse(body.refusal);
@@ -39,37 +42,32 @@ export function loginHandler(
 
     setSessionCookie(context, minted, cookies);
 
-    // Hono's own builder, not the `json` helper: `setSessionCookie` stages the
-    // header on the context, and a freshly constructed Response would drop it.
-    return context.json(
-      {
-        authenticated: true,
-        requiresCredentials: true,
-        identity: { kind: "session", id: minted.id },
-      },
-      200,
-    );
+    return send(200, {
+      authenticated: true,
+      requiresCredentials: true,
+      identity: { kind: "session", id: minted.id },
+    });
   };
 }
 
-export function sessionHandler(auth: Auth) {
-  return async (context: Context<AppEnv>): Promise<Response> => {
+export function sessionHandler(auth: Auth): Answer<typeof sessionRoute> {
+  return async (context, { send }) => {
     // Set by `identify`, which lets this route through either way.
     const identity = context.get("identity");
 
-    return json(
-      {
-        authenticated: identity !== undefined,
-        requiresCredentials: await auth.requiresCredentials(),
-        ...(identity === undefined ? {} : { identity }),
-      },
-      200,
-    );
+    return send(200, {
+      authenticated: identity !== undefined,
+      requiresCredentials: await auth.requiresCredentials(),
+      ...(identity === undefined ? {} : { identity }),
+    });
   };
 }
 
-export function logoutHandler(auth: Auth, cookies: CookieOptions) {
-  return async (context: Context<AppEnv>): Promise<Response> => {
+export function logoutHandler(
+  auth: Auth,
+  cookies: CookieOptions,
+): Answer<typeof logoutRoute> {
+  return async (context, { refuse }) => {
     const identity = context.get("identity");
 
     // An access token is not a session, and silently answering 204 would claim
@@ -86,8 +84,11 @@ export function logoutHandler(auth: Auth, cookies: CookieOptions) {
   };
 }
 
-export function endAllSessionsHandler(auth: Auth, cookies: CookieOptions) {
-  return async (context: Context<AppEnv>): Promise<Response> => {
+export function endAllSessionsHandler(
+  auth: Auth,
+  cookies: CookieOptions,
+): Answer<typeof endAllSessionsRoute> {
+  return async (context) => {
     await auth.endAllSessions();
 
     clearSessionCookie(context, cookies);
