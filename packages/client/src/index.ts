@@ -6,6 +6,7 @@ export * from "./client";
 export * from "./errors";
 export type { SessionState, Signed } from "./session/session";
 export * from "./types";
+export type { CountsApi } from "./counts/counts";
 export type { TagsApi } from "./tags/tags";
 export type { PoolSettingsApi } from "./settings/settings";
 export type { DestinationsApi } from "./destinations/destinations";

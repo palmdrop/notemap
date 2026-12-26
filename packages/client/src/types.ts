@@ -9,7 +9,6 @@ import type {
   AssetId,
   BatchAction,
   CancelManyAnswer,
-  Counts,
   ManualMark,
   MarkWords,
   Item,
@@ -51,6 +50,7 @@ import type { TemplatesApi } from "./templates/templates";
 import type { DestinationsApi } from "./destinations/destinations";
 import type { PoolSettingsApi } from "./settings/settings";
 import type { TagsApi } from "./tags/tags";
+import type { CountsApi } from "./counts/counts";
 
 /**
  * Which end of a surface a reader starts from. Oldest first is why the queue is
@@ -112,21 +112,6 @@ export type CaptureInput = {
   /** By trigger tag among `tags`: values for what its template asks. */
   readonly arguments?: Readonly<Record<string, SuppliedArguments>>;
 };
-
-/**
- * How much the pool holds, as it last answered. The client reads it again on
- * its own whenever something it can see may have changed it: its own work
- * draining, or the log showing the pool did something. Reading it when the
- * pool comes into reach is the caller's, as it is for the other reads a
- * surface needs on every screen.
- */
-export interface CountsApi {
-  /** The items the queue holds. Absent until the pool has answered once. */
-  readonly queue: Observable<number | undefined>;
-  /** The items captured since this device's midnight. Absent until the pool has answered once. */
-  readonly capturedToday: Observable<number | undefined>;
-  load(): Promise<Counts>;
-}
 
 /**
  * Not cached and not held: a settings screen reads this to notice a source that
