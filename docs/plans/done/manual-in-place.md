@@ -1,11 +1,11 @@
 # Manual in place
 
 **Date**: 2026-12-26
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/shell/routing.md` (Manual), `docs/specs/shell/row.md`,
 `docs/specs/shell/actions.md`, `CONTEXT.md` (Offer), `docs/adr/0072-processing-is-a-quick-sheet-and-a-route-in-steps.md`
 (an amendment, if agreed below)
-**Closed**:
+**Closed**: 2026-12-26
 
 Builds on PR #188 (`agent/manual-says-where`), which is not on `main` yet. Branch from `main` once
 it has landed, or rebase onto it when it does.
@@ -210,19 +210,19 @@ Verify: `pnpm check`. On the stage, mark an item from its page when wide and on 
 
 ### Phase 4: docs (depends on 1–3)
 
-- [ ] `docs/specs/shell/routing.md`, Manual: when wide, on a row and on the item, Manual opens in
+- [x] `docs/specs/shell/routing.md`, Manual: when wide, on a row and on the item, Manual opens in
       place. Its layout, its `esc`, its leaving, and where a refusal is said. The sheet stays for a
       phone, the route page, Change and a batch. "Suggestions" becomes "offer". Header date.
-- [ ] `docs/specs/shell/row.md`: the body's order gains the Manual fields where the record lines
+- [x] `docs/specs/shell/row.md`: the body's order gains the Manual fields where the record lines
       stand. The selected row's "nothing is drawn under it" is reworded so the open fields are not
       a contradiction. The held row, the item's records box, and the bar's Manual each get their
       in-place form.
-- [ ] `docs/specs/shell/actions.md`: the decisions paragraph and "Where each is drawn" say in place
+- [x] `docs/specs/shell/actions.md`: the decisions paragraph and "Where each is drawn" say in place
       when wide. The hover icons are not offered while Manual is open. The rule that "what a command
       could not do is said in the status line" is reworded as answered in question 5.
-- [ ] `CONTEXT.md`: **Offer** widened (question 6).
-- [ ] ADR 72 amendment (question 7), and its line in `docs/adr/README.md`.
-- [ ] Commit
+- [x] `CONTEXT.md`: **Offer** widened (question 6).
+- [x] ADR 72 amendment (question 7), and its line in `docs/adr/README.md`.
+- [x] Commit
 
 Verify: `pnpm lint`, which checks the plan's links and the Map. Read each changed paragraph against
 what phases 1–3 built.

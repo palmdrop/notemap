@@ -6,6 +6,7 @@
 row's ruled strip and the process surface as one page.
 Amended by [ADR 76](0076-a-wide-window-draws-the-same-views-with-a-wide-form-of-each-piece.md): on a wide window the route page is one surface.
 Amended 2026-12-15: a first tap selects a row; Next where something is typed, there is more than one choice, or the one choice holds a value; a fact with no step is inert (see [Amendment](#amendment-2026-12-15)).
+Amended 2026-12-26: when wide, Manual opens in place on a row and on the item (see [Amendment](#amendment-2026-12-26)).
 **Deciders**: palmdrop, with Claude
 
 ---
@@ -147,3 +148,16 @@ Settled with the developer while the specs were rewritten against the built shel
   picked.
 - **A fact on the check opens the step that set it, where there is one.** An action with no how
   step, and a template's shape and folder mode, have no step to open and are inert.
+
+## Amendment, 2026-12-26
+
+**When wide, Manual opens in place**, on a queue or feed row where the mark's record line will
+stand, and on the item under its records box. A phone keeps the sheet, as do the route page, a
+record's Change and a batch.
+
+This brings back, for one decision and only when wide, a part of what the sheet replaced: something
+decided in the row. Manual is not a route in steps. It is two fields, where it went and a note,
+and a sheet over the row hid the words the person was deciding about and the place the mark would
+be drawn. The reasons the sheet was chosen hold on a phone, where a line in the row has no room
+under the keyboard, so the phone keeps it. Opened in place on a row not selected, Manual selects
+it, so the row is held with its record line once marked.
