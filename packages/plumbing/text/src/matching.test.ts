@@ -40,6 +40,18 @@ describe("how a name answers what is typed", () => {
     expect(match("re_route", "re-r")).toBe("prefix");
   });
 
+  it("passes over a separator in the name that was not typed", () => {
+    expect(match("and-so", "andso")).toBe("prefix");
+    expect(match("and so on", "andso")).toBe("prefix");
+    expect(match("andso", "and so")).toBe("words");
+    expect(match("this and_so", "dso")).toBe("within");
+  });
+
+  it("asks for a typed space letter by letter", () => {
+    expect(match("project ideas", "pr id")).toBe("scattered");
+    expect(match("pride", "pr id")).toBe("words");
+  });
+
   it("sets accents aside, on either side", () => {
     expect(match("Café", "cafe")).toBe("prefix");
     expect(match("cafe", "CAFÉ")).toBe("prefix");
@@ -91,12 +103,12 @@ describe("searching a list", () => {
   });
 
   it("puts what is whole inside a name ahead of what is only scattered through one", () => {
-    const tags = ["o-u-t", "no-outline", "outer", "routes"];
+    const tags = ["o-x-u-t", "no-outline", "outer", "routes"];
     expect(search(tags, "out", each)).toEqual([
       "outer",
       "no-outline",
       "routes",
-      "o-u-t",
+      "o-x-u-t",
     ]);
   });
 

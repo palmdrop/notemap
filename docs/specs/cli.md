@@ -81,7 +81,7 @@ long that takes.
   the cached templates declare — and a tag not among them can be typed. What is typed narrows them
   by the web shell's rule, from `@notemap/text`: what starts with it, then what holds it, then what
   holds its letters in order, then what holds every word of it in any order, compared folded, so
-  `to watch` starts `to-watch` and `cafe` starts `café`.
+  `to watch` starts `to-watch`, `andso` starts `and-so` and `cafe` starts `café`.
 - An asked field offers the values its schema fixes, starting on the template's default where it has
   one. The values a destination holds are asked for once the tag is chosen and offered if the pool
   answers; a value it does not hold can still be typed. Where the default is not among what is

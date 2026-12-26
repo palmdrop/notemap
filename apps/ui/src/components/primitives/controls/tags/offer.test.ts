@@ -50,6 +50,11 @@ test("a near-equal tag is marked first, and the fresh name is still offered bene
     "café",
     "+ cafe",
   ]);
+  expect(labels(tagRows(entries("and-so", "and so"), [], "andso"))).toEqual([
+    "and-so",
+    "and so",
+    "+ andso",
+  ]);
 });
 
 test("a fresh name goes ahead of a tag that holds its words only out of order", () => {

@@ -2,6 +2,17 @@ import { fold, holds, termsOf } from "./fold";
 
 export type Match = "prefix" | "within" | "scattered" | "words";
 
+/** Whether `wanted` is in `held` from `at`, any space in `held` it does not ask for passed over. */
+function passingOver(held: string, wanted: string, at: number): boolean {
+  let from = at;
+  for (const unit of wanted) {
+    while (held[from] === " " && unit !== " ") from += 1;
+    if (!held.startsWith(unit, from)) return false;
+    from += unit.length;
+  }
+  return true;
+}
+
 /** The letters typed, in the order typed, each somewhere after the one before. */
 function inOrder(held: string, wanted: string): boolean {
   let at = 0;
@@ -13,13 +24,19 @@ function inOrder(held: string, wanted: string): boolean {
   return true;
 }
 
-/** How a name answers what is typed, both folded as a search folds them. */
+/**
+ * How a name answers what is typed, both folded as a search folds them. A
+ * separator typed asks for one in the name, and one in the name that was not
+ * typed is passed over, so `andso` begins `and-so`.
+ */
 export function match(name: string, typing: string): Match | undefined {
   const wanted = fold(typing);
   if (wanted === "" && typing.trim() !== "") return undefined;
   const held = fold(name);
-  if (held.startsWith(wanted)) return "prefix";
-  if (held.includes(wanted)) return "within";
+  if (passingOver(held, wanted, 0)) return "prefix";
+  for (let at = 1; at < held.length; at++) {
+    if (passingOver(held, wanted, at)) return "within";
+  }
   if (inOrder(held, wanted)) return "scattered";
   return holds(held, termsOf(typing)) ? "words" : undefined;
 }
