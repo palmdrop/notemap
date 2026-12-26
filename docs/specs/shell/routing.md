@@ -91,11 +91,12 @@ on where Manual was pressed.
 
 **When wide, on a row and on the item, Manual opens in place**, where the mark's record line will
 stand: on a row after its tags, below any record lines it already has; on the item under its
-records box, in a box of its own drawn as one of that box's rows. That is `m` on the selected row
+records box and what is said about them, in a box of its own drawn as one of that box's rows. That is `m` on the selected row
 or index line, a queue row's hover Manual, and the item's own Manual and `m`. A hover Manual on a
 row not selected selects it first, so the row is held with its record line once marked. **Everywhere
-else Manual opens the quick route sheet in its Manual mode**: on a phone whatever opened it, from
-the route page, and in a batch ([Marking rows for a batch](actions.md#marking-rows-for-a-batch)). The sheet is titled `manual`,
+else Manual opens the quick route sheet in its Manual mode**: on a phone whatever opened it, and from
+the route page. A batch has a sheet of its own holding the same two fields
+([Marking rows for a batch](actions.md#marking-rows-for-a-batch)). The sheet is titled `manual`,
 the item's words at its head, and on a phone as tall as a sheet goes, so the offer has room and the
 sheet does not grow as it arrives.
 

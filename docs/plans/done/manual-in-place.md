@@ -221,7 +221,8 @@ Verify: `pnpm check`. On the stage, mark an item from its page when wide and on 
       when wide. The hover icons are not offered while Manual is open. The rule that "what a command
       could not do is said in the status line" is reworded as answered in question 5.
 - [x] `CONTEXT.md`: **Offer** widened (question 6).
-- [x] ADR 72 amendment (question 7), and its line in `docs/adr/README.md`.
+- [x] ADR 72 amendment (question 7). `docs/adr/README.md` is unchanged: its **Changed by** lists
+      later ADRs, and a dated amendment, as 2026-12-15's, has no line there.
 - [x] Commit
 
 Verify: `pnpm lint`, which checks the plan's links and the Map. Read each changed paragraph against

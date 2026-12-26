@@ -254,3 +254,23 @@ test("fields that send through the outbox mark with the pool out of reach, and s
   expect(onmark).toHaveBeenCalledWith({});
   expect(screen.queryByRole("status")).toBeNull();
 });
+
+test("in place, pressing the folded place keeps the caret where it was until the line is given back", async () => {
+  const { line } = await fields();
+  await fireEvent.keyDown(line, { key: "Enter" });
+  const folded = screen.getByRole("button", { name: /^Change where it went/ });
+
+  expect(await fireEvent.mouseDown(folded)).toBe(false);
+});
+
+test("in place, the fields are brought into view as they open", async () => {
+  const scrolled = vi.mocked(Element.prototype.scrollIntoView);
+  scrolled.mockClear();
+  const { line } = await fields();
+
+  await vi.waitFor(() => {
+    expect(scrolled.mock.contexts).toContain(
+      line.closest(".relative") as HTMLElement,
+    );
+  });
+});

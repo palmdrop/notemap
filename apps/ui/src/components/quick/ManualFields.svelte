@@ -93,6 +93,8 @@
     void tick().then(() => {
       if (!inPlace && !caretFollows()) return;
       (taken === undefined ? line : noting)?.focus({ preventScroll: true });
+      // In place nothing scrolls them in, and they open under all there is to read.
+      if (inPlace) fields?.scrollIntoView({ block: "nearest" });
     });
   });
 
@@ -326,8 +328,11 @@
             "Where it went",
           )}
         {:else}
+          <!-- Not every browser focuses a pressed button, and the caret
+               leaving for nowhere would close the fields before the click. -->
           <button
             type="button"
+            onmousedown={(event) => event.preventDefault()}
             onclick={change}
             aria-label="Change where it went: {said}"
             class="flex h-full w-full min-w-0 items-center text-left text-ink"

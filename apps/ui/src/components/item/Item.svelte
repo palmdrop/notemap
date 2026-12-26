@@ -348,6 +348,15 @@
           offline={!pool.yes}
           onundone={() => records.reread()}
         />
+        {#if aboutRecords !== undefined}
+          {#if aboutRecords.asking === true}
+            <Asking />
+          {:else if aboutRecords.alarm}
+            <div role="status" class="text-danger">{aboutRecords.said}</div>
+          {:else}
+            <div>{aboutRecords.said}</div>
+          {/if}
+        {/if}
         {#if placing}
           <!-- Where its record will be, as one of the records box's rows. -->
           <div
@@ -360,15 +369,6 @@
               onclose={() => (placing = false)}
             />
           </div>
-        {/if}
-        {#if aboutRecords !== undefined}
-          {#if aboutRecords.asking === true}
-            <Asking />
-          {:else if aboutRecords.alarm}
-            <div role="status" class="text-danger">{aboutRecords.said}</div>
-          {:else}
-            <div>{aboutRecords.said}</div>
-          {/if}
         {/if}
       {/if}
     </div>
