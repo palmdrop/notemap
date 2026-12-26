@@ -304,8 +304,9 @@ export function revealed(node: HTMLImageElement): () => void {
  * box stands when a change lands mid-way. The child is what is measured and the
  * box what moves, so a change mid-way is never mistaken for the box's own
  * motion. A change of width is the window's, and moves nothing. A box holding
- * something that hangs out past its edge, marked `data-hangs`, takes each change
- * at once: a growth clips the box, and what hangs would be cut off with it.
+ * anything marked `data-hangs` takes each change at once, whether or not what is
+ * marked reaches past the box's edge: a growth clips the box, and what hangs
+ * would be cut off with it.
  *
  * The child must not stretch to the box — `self-start` in a grid or a flex
  * box — or every frame of the box's growth reads as a change of its own.

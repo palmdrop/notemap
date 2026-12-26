@@ -230,8 +230,10 @@ _Avoid_: tag list, taxonomy, vocabulary, autocomplete
 **Offer**:
 The list a tag line holds out while it is open, from `+ tag` until a tag is taken, `esc`, or the
 line is left: the **tags in use** an item does not carry yet, narrowed as the line is typed into,
-or an asked field's answers. Walked by `↑↓` and `⇥`, the walked row marked, and `⏎` takes it. When
-wide it hangs under the line, over whatever is beneath; on a phone it is part of the tags sheet.
+or an asked field's answers. Walked by `↑↓` and `⇥`, the walked row marked, and `⏎` takes it. Under a
+row's or the capture's line, when wide, it hangs over whatever is beneath; in a field, as on a
+phone's tags sheet, it stands in the flow; an asked field's answers are in the question's own
+dialog.
 A notice's offer, the one action it holds out, is the plain word and not this.
 _Avoid_: dropdown, suggestions, autocomplete, menu
 

@@ -500,6 +500,8 @@
       style="position-anchor: {anchor}"
       in:hung|global
       out:unhung|global
+      onoutrostart={(event) =>
+        event.currentTarget.removeAttribute("data-hangs")}
     >
       <div
         bind:this={panel}

@@ -5,7 +5,8 @@ import {
   screen,
   within,
 } from "@testing-library/svelte";
-import { expect, test, vi } from "vitest";
+import { tick } from "svelte";
+import { expect, onTestFinished, test, vi } from "vitest";
 
 import TagSet from "./TagSet.svelte";
 import { viewport } from "$testing/dom";
@@ -484,6 +485,38 @@ test("an offer under a line hangs out of what holds it, and a field's, standing 
       .getByRole("listbox", { name: "Tags in use" })
       .closest("[data-hangs]"),
   ).toBeNull();
+});
+
+test("an offer on its way out hangs no longer, so a tag it gave grows the row", async () => {
+  // jsdom animates nothing: an outro whose wait is over begins, and never ends.
+  Object.defineProperty(Element.prototype, "animate", {
+    configurable: true,
+    value: (_: unknown, timing: { duration: number }) => {
+      const animation = { onfinish: null as (() => void) | null, cancel() {} };
+      if (timing.duration === 0) queueMicrotask(() => animation.onfinish?.());
+      return animation;
+    },
+  });
+  document.documentElement.style.setProperty("--duration-short", "150ms");
+  onTestFinished(() => {
+    document.documentElement.style.removeProperty("--duration-short");
+    Reflect.deleteProperty(Element.prototype, "animate");
+  });
+  const { added } = tagSet({ offered: ["reading"] });
+
+  const line = await opened();
+  const offer = screen
+    .getByRole("listbox", { name: "Tags in use" })
+    .closest(".offer")!;
+  expect(offer.hasAttribute("data-hangs")).toBe(true);
+
+  await typed(line, "rea");
+  await pressed(line, "Enter");
+  await tick();
+
+  expect(added).toHaveBeenCalledWith("reading");
+  expect(offer.isConnected).toBe(true);
+  expect(offer.hasAttribute("data-hangs")).toBe(false);
 });
 
 /**

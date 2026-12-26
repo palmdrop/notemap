@@ -103,7 +103,8 @@ typed. The offer stays narrowed by what was typed while it turns, and typing any
 it afresh. So `andso`, with `and-so` and `and so` offered, gives `and-so`, then `and so`, then
 `andso`. `↑↓` and the pointer walk the offer without writing in the line or moving the caret out of
 it, and the walk goes on from wherever the mark is — there is no dead press. A row the mark moves
-to by a key is brought into view within the offer; one the pointer is on already is. `⏎` takes the
+to by a key is brought into view, the offer scrolling and, where the offer runs past the window,
+the page with it; one the pointer is on already is. `⏎` takes the
 marked row. A name no offer
 holds has a row of its own — how a fresh tag is made — **after what begins with or holds the line
 and ahead of what only holds its letters in order or its words out of order**, so it is the first
