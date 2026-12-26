@@ -46,6 +46,11 @@ describe("how a name answers what is typed", () => {
     expect(match("Crème brûlée", "brulee")).toBe("within");
   });
 
+  it("is not, for a line of only dashes and underscores", () => {
+    expect(match("to-watch", "-")).toBeUndefined();
+    expect(match("re_route", " _- ")).toBeUndefined();
+  });
+
   it("keeps a slash and a dot as they are", () => {
     expect(match("notes/to-read.md", "notes to")).toBe("words");
     expect(match("notes/to-read.md", "notes/to read")).toBe("prefix");
@@ -103,6 +108,10 @@ describe("searching a list", () => {
       "top watchers",
       "watch-to",
     ]);
+  });
+
+  it("keeps nothing where only separators have been typed", () => {
+    expect(search(["to-watch", "re_route"], "-", each)).toEqual([]);
   });
 
   it("drops what matches under no name", () => {

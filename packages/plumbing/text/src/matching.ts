@@ -16,6 +16,7 @@ function inOrder(held: string, wanted: string): boolean {
 /** How a name answers what is typed, both folded as a search folds them. */
 export function match(name: string, typing: string): Match | undefined {
   const wanted = fold(typing);
+  if (wanted === "" && typing.trim() !== "") return undefined;
   const held = fold(name);
   if (held.startsWith(wanted)) return "prefix";
   if (held.includes(wanted)) return "within";

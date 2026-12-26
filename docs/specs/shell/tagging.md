@@ -64,8 +64,9 @@ whole, then what holds its letters in order, then what holds every word of it in
 band in the order the list came in. The line and a name are compared folded, as a search folds
 them: case and accents set aside, and a space, `-` and `_` one separator, while `/` and `.` stay what
 they are. So `to watch` and `To-Watch` begin `to-watch`, `cafe` begins `café`, and `watch to` finds
-`to-watch` after every match in order. Every picker in the web shell, and the CLI's, narrows by this
-rule: tags, destinations, templates, headings and a path's segments.
+`to-watch` after every match in order. A line of nothing but `-` and `_` matches nothing. Every
+picker in the web shell, and the CLI's, narrows by this rule: tags, destinations, templates,
+headings and a path's segments.
 
 **When wide, the offer is anchored to the line**, so it follows the line as tags taken beside it
 push the line along or onto a row of its own, and where it would run off the side it ends where the

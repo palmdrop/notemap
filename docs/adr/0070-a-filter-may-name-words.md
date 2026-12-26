@@ -131,3 +131,12 @@ Plan: [features from the mobile rethink](../plans/done/features-from-the-mobile-
 
 Revisit if a measured page with words is slow past FTS5 `trigram` too, if people ask for typo
 tolerance by name, or if the log, settings or a destination's files want the same search.
+
+---
+
+## Amendment, 2026-12-26
+
+A dash and an underscore fold to a space, as whitespace does, so they split terms too:
+`to-watch` finds an item saying `to watch`, and `re_route` finds one holding `re` and `route`
+anywhere. Migration 40 folds every item's stored words again by that rule. A filter matches more
+than it did. If that proves noisy, this is the first rule to revisit.
