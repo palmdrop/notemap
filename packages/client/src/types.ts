@@ -5,20 +5,12 @@ import type {
   RemovedAccount,
   AssetId,
   BatchAction,
-  CancelManyAnswer,
-  ManualMark,
-  MarkWords,
   Item,
   ItemId,
   MintTokenRequest,
   MintedToken,
   Payload,
   Unfurl,
-  RouteRequest,
-  RoutingPreview,
-  Presence,
-  RoutedRecord,
-  RoutingRecord,
   SuppliedArguments,
   Token,
 } from "#api/types";
@@ -47,6 +39,7 @@ import type { CountsApi } from "./counts/counts";
 import type { SourcesApi } from "./sources/sources";
 import type { StorageApi } from "./storage/storage";
 import type { ActionsApi } from "./actions/actions";
+import type { RoutingApi } from "./routing/routing";
 
 /**
  * Which end of a surface a reader starts from. Oldest first is why the queue is
@@ -108,56 +101,6 @@ export type CaptureInput = {
   /** By trigger tag among `tags`: values for what its template asks. */
   readonly arguments?: Readonly<Record<string, SuppliedArguments>>;
 };
-
-/**
- * Routing reaches the pool directly and is never an outbox operation: a
- * decision to deliver cannot be replayed from a client that was offline when it
- * was made. A shell disables these rather than queuing them.
- */
-export interface RoutingApi {
-  /** Pending until it lands, which the log says: nothing is attempted before `until`. */
-  route(item: ItemId, request: RouteRequest): Promise<RoutedRecord>;
-  /**
-   * Indicative rather than binding: the delivery converts again when it runs.
-   * Not an outbox operation and not cached.
-   */
-  preview(item: ItemId, request: RouteRequest): Promise<RoutingPreview>;
-  /** A mark saying nothing is a mark by hand. */
-  markProcessed(item: ItemId, mark?: ManualMark): Promise<RoutingRecord>;
-  /** Replaces what a Manual mark says, whole; the log keeps what it said before. */
-  amend(
-    record: RoutingRecord["id"],
-    item: ItemId,
-    mark: ManualMark,
-  ): Promise<RoutingRecord>;
-  /** The words earlier marks went to, by frecency. Not cached: a picker reads it as it opens. */
-  markWords(): Promise<MarkWords>;
-  recordsFor(item: ItemId): Promise<readonly RoutingRecord[]>;
-  /**
-   * Withdraws a decision whose delivery has not happened yet. Takes the item as
-   * well as the record, because whether it is work again depends on the records
-   * it still holds and the pool answers nothing on a cancel.
-   */
-  cancel(record: RoutingRecord["id"], item: ItemId): Promise<void>;
-  /**
-   * Many at once, as a batch is called off: each record answered on its own,
-   * with the item it gave back, which is what the client then holds.
-   */
-  cancelMany(
-    records: readonly RoutingRecord["id"][],
-  ): Promise<CancelManyAnswer>;
-  /**
-   * Says a delivery no longer stands. The record stays and stops counting, so
-   * the item may be work again, and a trigger tag that made it comes off.
-   */
-  withdraw(record: RoutingRecord["id"], item: ItemId): Promise<RoutingRecord>;
-  /** Undoes a withdrawal, putting the trigger tag back without firing it. */
-  reinstate(record: RoutingRecord["id"], item: ItemId): Promise<RoutingRecord>;
-  /** Asks the destination, every time. Not cached: the answer is about now. */
-  presence(record: RoutingRecord["id"]): Promise<Presence>;
-  /** As text; the record says what the bytes are, and one carrying none refuses. */
-  output(record: RoutingRecord["id"]): Promise<string>;
-}
 
 /**
  * The credentials handed to things that are not browsers. A session is required
