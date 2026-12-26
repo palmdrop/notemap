@@ -227,6 +227,14 @@ has produced, never a vocabulary: it is what a person is offered while they type
 carries simply is not in it.
 _Avoid_: tag list, taxonomy, vocabulary, autocomplete
 
+**Offer**:
+The list a tag line holds out while it is open, from `+ tag` until a tag is taken, `esc`, or the
+line is left: the **tags in use** an item does not carry yet, narrowed as the line is typed into,
+or an asked field's answers. Walked by `↑↓` and `⇥`, the walked row marked, and `⏎` takes it. When
+wide it hangs under the line, over whatever is beneath; on a phone it is part of the tags sheet.
+A notice's offer, the one action it holds out, is the plain word and not this.
+_Avoid_: dropdown, suggestions, autocomplete, menu
+
 **Frecency**:
 How much something has been used, with recent use weighing more. The order the pool answers a list
 a person picks from in, unless the read asks for name order instead. A use of a tag is its being
