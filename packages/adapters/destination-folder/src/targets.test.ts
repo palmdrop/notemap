@@ -38,17 +38,36 @@ describe("where an append goes", () => {
           arguments: { path: "a.md", heading: "Notes" },
         }),
       ),
-    ).toStrictEqual({ path: "a.md", heading: "Notes" });
+    ).toStrictEqual({ path: "a.md", heading: "Notes", at: "last" });
     expect(
       appendTarget(
         delivery({ capability: "append", arguments: { path: "a.md" } }),
       ),
-    ).toStrictEqual({ path: "a.md" });
+    ).toStrictEqual({ path: "a.md", at: "last" });
+  });
+
+  it("is first or last, last where the arguments say nothing", () => {
+    expect(
+      appendTarget(
+        delivery({
+          capability: "append",
+          arguments: { path: "a.md", heading: "Notes", at: "first" },
+        }),
+      ),
+    ).toStrictEqual({ path: "a.md", heading: "Notes", at: "first" });
   });
 
   it("is refused for arguments of another shape", () => {
     expect(() =>
       appendTarget(delivery({ capability: "append", arguments: { path: 5 } })),
+    ).toThrow(new Refused("that is not an append argument set"));
+    expect(() =>
+      appendTarget(
+        delivery({
+          capability: "append",
+          arguments: { path: "a.md", at: "middle" },
+        }),
+      ),
     ).toThrow(new Refused("that is not an append argument set"));
   });
 });
@@ -67,8 +86,24 @@ describe("where a create-or-append goes", () => {
       directory: "notes",
       filename: "a.md",
       heading: "Notes",
+      at: "last",
     });
-    expect(asked("notes/")).toStrictEqual({ directory: "notes" });
+    expect(asked("notes/")).toStrictEqual({ directory: "notes", at: "last" });
+  });
+
+  it("carries first, and refuses what is neither first nor last", () => {
+    const at = (value: string) =>
+      createOrAppendTarget(
+        delivery({
+          capability: "create-or-append",
+          arguments: { path: "a.md", at: value },
+        }),
+      );
+
+    expect(at("first")).toMatchObject({ at: "first" });
+    expect(() => at("middle")).toThrow(
+      new Refused("that is not a create-or-append argument set"),
+    );
   });
 
   it("is refused for arguments of another shape", () => {

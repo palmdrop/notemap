@@ -45,6 +45,30 @@ export function previewing(fixture: FolderFixture): void {
       );
     });
 
+    it("answers what an append first under a heading would insert", async () => {
+      const folder = await open();
+      await folder.write("todo.md", "## Todo\n\n* older\n");
+      const each = delivery({
+        capability: "append",
+        arguments: {
+          path: "todo.md",
+          heading: "Todo",
+          at: "first",
+          conversion: "list-item",
+        },
+      });
+
+      const shown = await textOf(await folder.preview(each));
+
+      expect(shown.text).toBe("* a thought\n");
+      expect((await outputOf(await folder.deliver(each))).text).toBe(
+        shown.text,
+      );
+      expect(await folder.read("todo.md")).toBe(
+        "## Todo\n\n* a thought\n* older\n",
+      );
+    });
+
     it("shows the whole note where the append would bring one into being", async () => {
       const folder = await open({ frontmatter: "full" });
 

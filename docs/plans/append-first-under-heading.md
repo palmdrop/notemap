@@ -61,12 +61,12 @@ Verify: `pnpm --filter @notemap/output-markdown test`; mutation run over `sectio
 
 ### Phase 2: the argument (depends on 1)
 
-- [ ] The argument in `output-markdown/src/capabilities.ts`, on both capabilities that take a
+- [x] The argument in `output-markdown/src/capabilities.ts`, on both capabilities that take a
       heading. A template or record stored without it reads as last, so no stored data changes.
-- [ ] `destination-folder`'s `targets.ts` and `delivering/notes.ts` pass it through, and the
+- [x] `destination-folder`'s `targets.ts` and `delivering/notes.ts` pass it through, and the
       preview with them.
-- [ ] The contract suite in `destination-folder` covers it for both fs and WebDAV.
-- [ ] Commit
+- [x] The contract suite in `destination-folder` covers it for both fs and WebDAV.
+- [x] Commit
 
 Verify: `pnpm check`; `pnpm test:stack`, since the capability's schema crosses `/v1`.
 

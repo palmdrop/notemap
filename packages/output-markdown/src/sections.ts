@@ -8,7 +8,7 @@ const OWN_LEVEL = "##";
 export type Inserted = { readonly file: string; readonly inserted: string };
 
 /** Whether a fragment opens what it is filed into or closes it. */
-export type Placement = "first" | "last";
+export type FirstOrLast = "first" | "last";
 
 /**
  * A heading that is not there is written rather than refused: sections of a
@@ -23,7 +23,7 @@ export function insertUnder(
   existing: string,
   fragment: string,
   heading?: string,
-  at: Placement = "last",
+  at: FirstOrLast = "last",
 ): Inserted {
   const { frontmatter, body } = splitFrontmatter(existing);
   if (frontmatter === "") return placedIn(body, fragment, heading, at);
@@ -41,7 +41,7 @@ function placedIn(
   existing: string,
   fragment: string,
   heading: string | undefined,
-  at: Placement,
+  at: FirstOrLast,
 ): Inserted {
   if (existing.trim() === "") {
     const added = trimmed(fragment);

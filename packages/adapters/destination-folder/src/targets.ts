@@ -6,6 +6,7 @@ import {
   deriveFilename,
   placeOf,
   type Place,
+  type FirstOrLast,
 } from "@notemap/output-markdown";
 
 import { Refused } from "./errors";
@@ -26,10 +27,10 @@ export function createTarget(delivery: Delivery): {
   };
 }
 
-export function appendTarget(delivery: Delivery): {
-  path: string;
-  heading?: string;
-} {
+/** Where in a note an append lands: under a heading, or the whole note, first or last. */
+export type Within = { heading?: string; at: FirstOrLast };
+
+export function appendTarget(delivery: Delivery): { path: string } & Within {
   const args = asAppendToFileArguments(delivery.arguments);
   if (args === undefined) {
     throw new Refused("that is not an append argument set");
@@ -38,12 +39,11 @@ export function appendTarget(delivery: Delivery): {
   return {
     path: args.path,
     ...(args.heading === undefined ? {} : { heading: args.heading }),
+    at: args.at,
   };
 }
 
-export function createOrAppendTarget(
-  delivery: Delivery,
-): Place & { heading?: string } {
+export function createOrAppendTarget(delivery: Delivery): Place & Within {
   const args = asCreateOrAppendFileArguments(delivery.arguments);
   if (args === undefined) {
     throw new Refused("that is not a create-or-append argument set");
@@ -52,5 +52,6 @@ export function createOrAppendTarget(
   return {
     ...placeOf(args.path),
     ...(args.heading === undefined ? {} : { heading: args.heading }),
+    at: args.at,
   };
 }
