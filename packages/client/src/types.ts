@@ -3,9 +3,6 @@ import type {
   AccountKind,
   PutAccountRequest,
   RemovedAccount,
-  Action,
-  ActionId,
-  ActionKind,
   AssetId,
   BatchAction,
   CancelManyAnswer,
@@ -34,7 +31,6 @@ import type { SessionState } from "./session/session";
 import type { Batch } from "#state/batches";
 import type { Filter, FilterNamed, Surface } from "#state/filters";
 
-import type { ActionsSince } from "./actions/watching";
 import type {
   Drained,
   OperationId,
@@ -50,6 +46,7 @@ import type { TagsApi } from "./tags/tags";
 import type { CountsApi } from "./counts/counts";
 import type { SourcesApi } from "./sources/sources";
 import type { StorageApi } from "./storage/storage";
+import type { ActionsApi } from "./actions/actions";
 
 /**
  * Which end of a surface a reader starts from. Oldest first is why the queue is
@@ -111,51 +108,6 @@ export type CaptureInput = {
   /** By trigger tag among `tags`: values for what its template asks. */
   readonly arguments?: Readonly<Record<string, SuppliedArguments>>;
 };
-
-/** Where a read of the log continues from: the sort key of the last row it handed out. */
-export type ActionPosition = {
-  readonly at: string;
-  /** Absent bounds the read on the instant alone, and may skip rows sharing it. */
-  readonly id?: ActionId;
-};
-
-export type ActionsRequest = {
-  readonly order: Order;
-  /** Narrows the read to one subject. Never validated: the log outlives the material. */
-  readonly item?: ItemId;
-  /** Narrows the read to the entries one batch wrote, read in pages as large as the pool answers. */
-  readonly batch?: string;
-  /** Narrows the read to entries of any of these kinds. */
-  readonly kinds?: readonly ActionKind[];
-  readonly after?: ActionPosition;
-};
-
-export type ActionsPage = {
-  readonly values: readonly Action[];
-  /** Where the next read continues from; absent on the last page. */
-  readonly after?: ActionPosition;
-};
-
-/**
- * Everything the pool has done. Not a surface with a held page and not in the
- * store: the log is read for diagnosis rather than drained, so what has been
- * walked belongs to whoever is looking and nothing about it survives them.
- */
-export interface ActionsApi {
-  read(request: ActionsRequest): Promise<ActionsPage>;
-  /**
-   * What the pool has done since this client started looking, in the order it
-   * happened. Asked for on its own tempo while the client is watched and the
-   * pool answers; the first read is the mark it counts from and says nothing.
-   */
-  watch(): Observable<ActionsSince>;
-  /**
-   * Has the watcher read now rather than on its tempo, for a shell that knows
-   * when something is due — a fired template's window closing. Nothing where
-   * nobody is watching.
-   */
-  ask(): void;
-}
 
 /**
  * Routing reaches the pool directly and is never an outbox operation: a

@@ -2,7 +2,7 @@ import type { Observable } from "rxjs";
 
 import type { Action, ItemId } from "#api/types";
 import { emitter } from "../observable/observable";
-import type { ActionPosition, ActionsPage } from "../types";
+import type { ActionPosition, ActionsPage } from "./actions";
 
 /**
  * The rate the reachability probe settles into, so a shell has one tempo. It
