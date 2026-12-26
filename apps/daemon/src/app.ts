@@ -46,7 +46,6 @@ import {
   templatesRoute,
   updateTemplateRoute,
   endAllSessionsRoute,
-  healthRoute,
   loginRoute,
   logoutRoute,
   mintTokenRoute,
@@ -70,6 +69,7 @@ import {
   unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import { healthRoute } from "./routes/health/routes";
 import { feedRoute } from "./routes/feed/routes";
 import { editRoute } from "./routes/edit/routes";
 import { countsRoute } from "./routes/counts/routes";
@@ -113,7 +113,7 @@ import {
   updateTemplateHandler,
 } from "./routes/templates";
 import { feedHandler } from "./routes/feed/handlers";
-import { healthHandler } from "./routes/health";
+import { healthHandler } from "./routes/health/handlers";
 import { itemHandler, itemsHandler } from "./routes/items/handlers";
 import { itemViewHandler } from "./routes/queue";
 import {

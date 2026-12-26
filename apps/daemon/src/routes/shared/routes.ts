@@ -31,7 +31,7 @@ import {
 } from "../definitions/destinations";
 import { editRoute } from "../edit/routes";
 import { feedRoute } from "../feed/routes";
-import { healthRoute } from "../definitions/health";
+import { healthRoute } from "../health/routes";
 import { itemRoute, itemsRoute } from "../items/routes";
 import { archivedRoute, queueRoute } from "../definitions/queue";
 import {
@@ -80,7 +80,6 @@ import {
 import { unfurlRoute } from "../definitions/unfurl";
 
 export * from "../definitions/destinations";
-export * from "../definitions/health";
 export * from "../definitions/queue";
 export * from "../definitions/routing";
 export * from "../definitions/session";

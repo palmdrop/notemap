@@ -5,7 +5,7 @@ import type { Auth } from "../../auth/types";
 import { captureMany, daemon, type Daemon } from "../../testing/fixture";
 import type { AppEnv } from "../../types";
 import { ResponseMismatch, undeclared } from "./checking";
-import { healthRoute } from "./routes";
+import { healthRoute } from "../health/routes";
 import type { Answer } from "./sending";
 import { serving } from "./serve";
 

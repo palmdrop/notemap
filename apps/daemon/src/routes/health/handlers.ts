@@ -1,9 +1,9 @@
 import type { Pool } from "@notemap/core";
 
-import type { Auth } from "../auth/types";
-import type { healthRoute } from "./shared/routes";
-import type { Answer } from "./shared/sending";
-import { VERSION } from "../version";
+import type { Auth } from "../../auth/types";
+import type { healthRoute } from "./routes";
+import type { Answer } from "../shared/sending";
+import { VERSION } from "../../version";
 
 /**
  * Open, because the shell probes it to tell a closed door from a dead daemon

@@ -12,7 +12,8 @@ import type { AuthStore } from "../../auth/store/types";
 import { daemon, type Daemon } from "../../testing/fixture";
 import { CHEAP_HASHING } from "../../testing/hashing";
 import type { AppEnv } from "../../types";
-import { healthRoute, ROUTES } from "./routes";
+import { ROUTES } from "./routes";
+import { healthRoute } from "../health/routes";
 import { doorOf, SESSION, SIGNED_IN } from "./security";
 import { openPaths, serving } from "./serve";
 

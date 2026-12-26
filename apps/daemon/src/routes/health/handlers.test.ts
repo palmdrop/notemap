@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { daemon, type Daemon } from "../testing/fixture";
-import { VERSION } from "../version";
+import { daemon, type Daemon } from "../../testing/fixture";
+import { VERSION } from "../../version";
 
 const open: Daemon[] = [];
 
