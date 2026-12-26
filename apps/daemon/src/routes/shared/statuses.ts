@@ -23,8 +23,7 @@ import type {
 } from "@notemap/core";
 
 import type { AccountRefusal } from "../../accounts";
-import type { DaemonRefusal, ErrorBody } from "../../types";
-import type { RouteUnfurlRefusal } from "../unfurl/statuses";
+import type { DaemonRefusal, ErrorBody, RouteUnfurlRefusal } from "../../types";
 
 export type StatusMap = Readonly<Record<string, number>>;
 

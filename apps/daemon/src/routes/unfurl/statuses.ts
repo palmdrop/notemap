@@ -1,4 +1,4 @@
-import type { UnfurlRefusal } from "../../unfurl";
+import type { RouteUnfurlRefusal } from "../../types";
 
 import { statusIn } from "../shared/statuses";
 
@@ -13,9 +13,6 @@ export const UNFURL_STATUS = {
   "address-refused": 422,
   "unfurl-off": 409,
 } as const satisfies Record<RouteUnfurlRefusal["kind"], number>;
-
-export type RouteUnfurlRefusal =
-  UnfurlRefusal | { readonly kind: "unfurl-off"; readonly setting: string };
 
 export function unfurlStatus<R extends RouteUnfurlRefusal>(
   refusal: R,
