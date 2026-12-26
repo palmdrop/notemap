@@ -6,6 +6,7 @@ import { identify, requireSession } from "../middleware/authenticate";
 import type { AppEnv } from "../types";
 import { honoPath, ROUTES } from "./definitions";
 import { doorOf } from "./definitions/security";
+import { checking } from "./checking";
 import { sending, type Answer } from "./sending";
 
 type Route = (typeof ROUTES)[number];
@@ -35,7 +36,12 @@ export function openPaths(routes: readonly Route[]): string[] {
  * sender typed by the route. `check` throws when a route in `ROUTES` was never
  * served.
  */
-export function serving(app: Hono<AppEnv>, auth: Auth, cookies: CookieOptions) {
+export function serving(
+  app: Hono<AppEnv>,
+  auth: Auth,
+  cookies: CookieOptions,
+  checkResponses: boolean,
+) {
   const served = new Set<Route>();
 
   const guards: Record<
@@ -63,6 +69,7 @@ export function serving(app: Hono<AppEnv>, auth: Auth, cookies: CookieOptions) {
       app.on(
         route.method.toUpperCase(),
         [honoPath(route.path)],
+        ...(checkResponses ? [checking(route)] : []),
         ...guards[doorOf(route)],
         ...before,
         (context) => answer(context, sending<R>(context)),
