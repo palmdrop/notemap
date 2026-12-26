@@ -1,9 +1,9 @@
 # Responses match their schemas
 
 **Date**: 2026-12-26
-**Status**: Todo
+**Status**: Done
 **Spec**: `docs/specs/http-v1.md`
-**Closed**:
+**Closed**: 2026-12-26
 
 ---
 
@@ -66,21 +66,21 @@ These are settled. Do not reopen them while implementing.
 
 Depends on nothing.
 
-- [ ] Create branch `agent/responses-match-their-schemas`.
-- [ ] Give `serve` a sender typed by the route it serves, as decided above.
-- [ ] Do the same for refusals: a refusal is sent only with a status its route declares through
+- [x] Create branch `agent/responses-match-their-schemas`. _(2026-12-26)_
+- [x] Give `serve` a sender typed by the route it serves, as decided above. _(2026-12-26)_
+- [x] Do the same for refusals: a refusal is sent only with a status its route declares through
       `errorResponse`. Where the types cannot express that, leave it to phase 2's runtime check,
-      and say so in the commit.
-- [ ] Move every handler under `apps/daemon/src/routes/` onto the sender, one resource per
+      and say so in the commit. _(2026-12-26)_
+- [x] Move every handler under `apps/daemon/src/routes/` onto the sender, one resource per
       commit. About a hundred `json(…)` and `refuse(…)` calls across 24 files. `json` stays only
-      for the non-JSON cases listed above, or goes.
-- [ ] Fix every type error this turns up, starting with the `notemap` agent. Fix the schema where
+      for the non-JSON cases listed above, or goes. _(2026-12-26)_
+- [x] Fix every type error this turns up, starting with the `notemap` agent. Fix the schema where
       it is the schema that lags, and the handler where the handler is wrong; never a cast. List
       each one in its commit message. A schema change regenerates `openapi.json`
       (`pnpm --filter @notemap/daemon openapi`) and `generated.d.ts`
       (`pnpm --filter @notemap/client codegen`), and updates the client code that reads the field
-      in the same commit.
-- [ ] `git commit` after each resource.
+      in the same commit. _(2026-12-26)_
+- [x] `git commit` after each resource. _(2026-12-26)_
 
 **Verify**: `pnpm typecheck` is green. `git diff main -- apps/daemon/openapi.json` shows only the
 drift fixes. Dropping `processedAt` from core's `Item` fails
@@ -90,22 +90,22 @@ drift fixes. Dropping `processedAt` from core's `Item` fails
 
 Depends on phase 1, for the lookup from a route to its schemas.
 
-- [ ] Add an option to `createApp`, off in `main.ts`, and on in
+- [x] Add an option to `createApp`, off in `main.ts`, and on in
       `apps/daemon/src/testing/fixture.ts` and in every other test that builds the app (find them
       with `grep -rn "createApp(" apps/daemon/src`). With it on, each JSON response is checked
       against the schema its route declares for its status, and a mismatch throws, which fails
       the test. A mismatch is:
   - a field the schema does not name;
   - a body that does not parse;
-  - a status the route does not list.
-- [ ] Detect undeclared fields by comparing the body with what the schema's parse keeps. Parsing
+  - a status the route does not list. _(2026-12-26)_
+- [x] Detect undeclared fields by comparing the body with what the schema's parse keeps. Parsing
       strips unknown keys, so any difference is an undeclared field. Do not declare schemas
-      strict, because that would change the published document.
-- [ ] Run the daemon's whole suite with the check on, and fix every drift it finds the same way as
-      in phase 1.
-- [ ] Tests beside the check: a handler that sends an undeclared field fails, and a status its
-      route does not list fails. Revert the check and watch both fail, then restore it.
-- [ ] `git commit`.
+      strict, because that would change the published document. _(2026-12-26)_
+- [x] Run the daemon's whole suite with the check on, and fix every drift it finds the same way as
+      in phase 1. _(2026-12-26)_
+- [x] Tests beside the check: a handler that sends an undeclared field fails, and a status its
+      route does not list fails. Revert the check and watch both fail, then restore it. _(2026-12-26)_
+- [x] `git commit`. _(2026-12-26)_
 
 **Verify**: `pnpm check` and `pnpm test:stack` are green. Adding a field to what one handler sends
 fails that route's tests. Remove it afterwards.
@@ -114,11 +114,11 @@ fails that route's tests. Remove it afterwards.
 
 Depends on phase 2.
 
-- [ ] `docs/specs/http-v1.md`: each route's declared schema is what its responses are held to, at
+- [x] `docs/specs/http-v1.md`: each route's declared schema is what its responses are held to, at
       compile time and in the daemon's tests, and a field reaches `/v1` only where a schema names
-      it.
-- [ ] AGENTS.md, Verification: add the line given under Decisions.
-- [ ] `git commit`.
+      it. _(2026-12-26)_
+- [x] AGENTS.md, Verification: add the line given under Decisions. _(2026-12-26)_
+- [x] `git commit`. _(2026-12-26)_
 
 ---
 

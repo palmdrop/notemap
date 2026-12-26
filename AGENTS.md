@@ -55,6 +55,8 @@ Verification
 - `pnpm --filter <package> mutation` is not part of finishing a feature either. Run it while
   designing or reworking the decisions a package makes, not after wiring something in.
 - A new test must fail with its fix reverted: revert the fix, watch the test fail, restore it.
+- A type error at a handler's response, or a response the daemon's tests refuse, is drift between
+  core and `/v1`. Fix the schema or the handler, never cast.
 - Resolve every issue before you commit or state that you are done.
 - A branch can be staged with `agent stage <branch>`: the daemon built from it, with a destination
   of every kind behind it, seeded. See `.claude/stage/README.md`.

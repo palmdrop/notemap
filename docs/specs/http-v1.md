@@ -3,7 +3,7 @@
 **Status**: Draft — capture, feed, assets, the action log, the queue, the archive, classification,
 editing, destinations, routing to one, pool settings, unfurling, storage, health and authentication
 are settled; the rest is stub
-**Last updated**: 2026-12-14
+**Last updated**: 2026-12-26
 
 ---
 
@@ -1921,8 +1921,9 @@ sandbox already covers.
 
 - `at` is when the pool applied the action, which for a capture is its arrival and not the
   `capturedAt` its source reported.
-- `by` is the agent, and unlike a tag's it may be `{ "kind": "notemap" }` — work core drives on
-  nobody's behalf.
+- `by` is the agent, and may be `{ "kind": "notemap" }` — work core drives on nobody's behalf. A
+  tag's `by` has the same shape, since core's tag carries any agent, though nothing in core tags
+  as `notemap`.
 - `detail` is open JSON whose shape follows the kind. It carries facts and never a sentence, the
   same as an error body.
 - `batch`, where present, is the id of the [batch](#a-batch-of-items) the entry was written by,
@@ -2183,6 +2184,17 @@ or an `accessToken`), or a `session` alone. The daemon applies the door from
 the same declaration, so the two cannot disagree, and it refuses to start while a route declares
 none.
 
+**What a route declares is what it sends.** Each route's schemas are what its responses are held
+to, twice. At compile time a handler sends JSON only through the sender its route gives it, which
+takes a status the route declares a JSON body for and a body that schema's output describes. In
+the daemon's own tests every response a route's handlers send is checked as it leaves: a status the route does not list,
+a body its schema refuses, or a field its schema does not name fails the test. So a field reaches
+`/v1` only where a schema names it. A refusal's code is held to the codes its status lists by the
+tests alone. The bytes of an asset and of a delivery's output, and the `204`s, are held only to a
+status their route lists, since no schema describes them; `/v1/openapi.json` and `/docs` are held
+to nothing, since no route declares them. The running daemon does not check: the production
+binary has no switch for it.
+
 The client's types are generated from the checked-in document with `openapi-typescript`, and CI
 fails a change whose generated types are not current. The document is also what lets anything
 speaking OpenAPI read this API without the spec.
@@ -2291,6 +2303,8 @@ remains the interop surface; `/docs` is a convenience over it.
   with an `Allow` header.
 - `GET /v1/openapi.json` returns a valid OpenAPI 3.1 document describing every route above, and
   it matches the copy checked into the repo.
+- A handler that sends a field its route's schema does not name, or a status its route does not
+  list, fails the daemon's tests.
 - `GET /v1/queue` returns every unprocessed item oldest first — excluding the archived, the routed
   and those something was revised from — and following `next` until it is absent yields each
   exactly once with no trailing empty page.
