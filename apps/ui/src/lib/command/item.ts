@@ -19,7 +19,7 @@ import type { Command } from "./command";
  * What a surface hands `commandsFor` beyond the item itself. `address` is
  * where this item is read, absent on the surface that already is it; `tag`
  * is `Row`'s own exported `+`, absent where nothing on this surface draws
- * one.
+ * one. `manual` is the surface's own way to Manual; absent, the sheet.
  */
 export type Surroundings = {
   readonly address?: string;
@@ -27,6 +27,7 @@ export type Surroundings = {
   readonly onprocess: () => void;
   readonly onedit: () => void;
   readonly tag?: () => void;
+  readonly manual?: () => void;
   /** The surface edits a sealed item by revising it: the item's own and the feed, never the queue. */
   readonly revises?: boolean;
 };
@@ -87,7 +88,7 @@ export function commandsFor(item: Item, at: Surroundings): readonly Command[] {
       id: MANUAL,
       label: "Manual",
       refusal: refusalFor(MANUAL, item, offline),
-      run: () => quick.manual(item.id),
+      run: at.manual ?? (() => quick.manual(item.id)),
     },
     {
       id: DISCARD,

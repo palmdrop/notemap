@@ -40,10 +40,12 @@
   <ManualFields
     bind:this={fields}
     id="batch-manual"
-    busy={nothing}
+    direct={false}
+    disabled={nothing}
     onmark={(mark) => {
       onclose();
       onbatch({ kind: "mark", ...mark });
+      return Promise.resolve(undefined);
     }}
   />
   {#snippet foot()}

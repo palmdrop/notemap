@@ -1,7 +1,7 @@
 # Spec: The web shell — routing an item
 
 **Status**: Implemented
-**Last updated**: 2026-12-15
+**Last updated**: 2026-12-26
 
 Part of [the web shell](../shell.md), which holds what every surface shares.
 
@@ -86,23 +86,51 @@ follows it there ([An item has an address](row.md#an-item-has-an-address)).
 
 ### Manual
 
-**`m` and every Manual button open the quick route sheet in its Manual mode**, titled `manual`,
-the item's words at its head. It asks two things: **where it went**, and a **note**. It opens with
-the caret on where it went — except on a phone opened by a tap, where the caret would raise the
-keyboard over the suggestions — and on a phone as tall as a sheet goes, so the suggestions have room and the sheet does not grow as they arrive.
+**Manual asks two things: where it went, and a note.** Where it is asked depends on the width and
+on where Manual was pressed.
 
-**Where it went is one line** with suggestions under it, a listbox walked by the arrows: the
+**When wide, on a row and on the item, Manual opens in place**, where the mark's record line will
+stand: on a row after its tags, below any record lines it already has; on the item under its
+records box and what is said about them. That is `m` on the selected row
+or index line, a queue row's hover Manual, and the item's own Manual and `m`. A hover Manual on a
+row not selected selects it first, so the row is held with its record line once marked. **Everywhere
+else Manual opens the quick route sheet in its Manual mode**: on a phone whatever opened it, and from
+the route page. A batch has a sheet of its own holding the same two fields
+([Marking rows for a batch](actions.md#marking-rows-for-a-batch)). The sheet is titled `manual`,
+the item's words at its head, and on a phone as tall as a sheet goes, so the offer has room and the
+sheet does not grow as it arrives.
+
+In place the two fields are one line in a box the size of a route in its window's on a row
+([The quick route](#the-quick-route)), the box grey with its edge in ink while the caret is in it:
+the check icon, where it went, narrow while it is typed into, and the note beside it taking the
+rest, wrapping under the place where there is not room for both. The place line's placeholder is
+`Destination` and the note's `Note (optional)`. Their labels are read by a screen reader and not
+drawn. The row grows into the box as the rest of its changes do, and the offer hangs once it has.
+The caret starts on where it went, in place always, and in the sheet except on a phone opened by
+a tap, where the caret would raise the keyboard over the offer.
+
+**Where it went is one line** with an offer under it, a listbox walked by the arrows: the
 destinations that are not retired, then the words earlier marks gave, most used first
 ([`GET /v1/marks/words`](../http-v1.md#marking-an-item-processed)), each narrowed by the line as it
-is typed. Words typed that no suggestion spells are offered as **your words**, after the close
-matches and before the loose ones. `⏎` or `⇥` takes the marked suggestion, or by hand where
-nothing is marked, and moves to the note; taken, the line folds to what it said with a button to
-change it. `ctrl`/`cmd` `⏎` marks from the line, taking what is marked. **`⏎` in the note marks
+is typed. Words typed that nothing in the offer spells are offered as **your words**, after the
+close matches and before the loose ones. Each walk brings the walked row into view. In the sheet
+the offer stands in the flow; in place it hangs over what is beneath, as a tag line's does
+([Offer](../../../CONTEXT.md)). `⏎` or `⇥` takes the marked row, or by hand where nothing is
+marked, and moves to the note. Taken, the line folds: in the sheet to what it said with `change`;
+in place to what the record line will say, `Manual` where it was by hand, only as wide as that,
+with the note right beside it; pressing it gives the line back. `ctrl`/`cmd` `⏎` marks from the line, taking what is marked. **`⏎` in the note marks
 it**, and so does **Mark** at the sheet's foot. A note left empty is none.
 
+**In place, `esc` in either field closes them and marks nothing**, and the row stays selected; a
+second `esc` lets the row go. The caret leaving both fields closes them too, as a tag line closes,
+and so does the row losing the selection. Moving between the two with `⇥` and `⇧⇥` is not leaving.
+In the sheet, `esc` closes the sheet.
+
 Marking calls the pool at once, and the status line says `manual` with `undo`
-([Actions](actions.md#actions)). Refused — a destination retired meanwhile — the sheet stays open,
-saying why. While the pool is out of reach the sheet says so, and nothing can be marked.
+([Actions](actions.md#actions)); in place, the held row's record line then reads where it went and
+the note, ending in Undo. Refused — a destination retired meanwhile — the sheet or the fields stay
+open as they were typed, saying why: in the sheet at its head, in place under the fields. While the
+pool is out of reach they say so in the same place, and nothing can be marked.
 
 **Change**, on a mark's record page, opens the same sheet titled `change manual`, holding what the
 mark says, the caret in the note where it said a place and on the line where it was by hand, and

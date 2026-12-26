@@ -2,11 +2,14 @@
   import { onMount, tick } from "svelte";
   import type { ManualMark, ManualPlace } from "@notemap/client";
 
+  import Hanging from "$components/primitives/controls/Hanging.svelte";
   import Icon from "$components/primitives/icon/Icon.svelte";
   import Walked from "$components/primitives/composer/Walked.svelte";
   import { client } from "$lib/client/client";
+  import { reachable } from "$lib/client/reachable.svelte";
   import { caretFollows } from "$lib/input/caret";
   import { kindIcon } from "$lib/destinations/looks";
+  import { grown } from "$lib/motion/motion";
   import { markPlace } from "$lib/routing/routing";
   import {
     markOf,
@@ -16,23 +19,51 @@
   } from "$lib/routing/manual";
 
   /**
-   * Where an item went, then a note. `⏎` or `⇥` takes the marked suggestion,
-   * or the words typed, and moves to the note; on an empty line either one
-   * takes by hand. `⏎` in the note marks it, and `Ctrl+⏎` marks it from
-   * either line.
+   * Where an item went, then a note. `⏎` or `⇥` takes the marked row of the
+   * offer, or the words typed, and moves to the note; on an empty line either
+   * one takes by hand. `⏎` in the note marks it, and `Ctrl+⏎` marks it from
+   * either line. What could not be marked is said beside the fields, which
+   * stay as they were typed.
+   *
+   * In place, the fields are one line where the mark's record line will
+   * stand, the offer hung under the place, and the place once taken reads as
+   * that line will. `esc`, or the caret leaving both fields, closes them and
+   * marks nothing.
    */
   let {
     id,
     initial = {},
-    busy = false,
+    inPlace = false,
+    direct = true,
+    disabled = false,
+    busy = $bindable(false),
     onmark,
+    onclose,
   }: {
     id: string;
     /** What the mark says already, where it is being amended. */
     initial?: ManualMark;
+    inPlace?: boolean;
+    /**
+     * Sent to the pool at once rather than through the outbox: nothing is
+     * marked while the pool is out of reach, and the fields say so.
+     */
+    direct?: boolean;
+    /** Nothing can be marked from these fields. */
+    disabled?: boolean;
+    /** While a mark is being sent. */
     busy?: boolean;
-    onmark: (mark: ManualMark) => void;
+    /** Sends the mark. Answers why it could not be marked, or nothing. */
+    onmark: (mark: ManualMark) => Promise<string | undefined>;
+    /** In place, closed without marking. */
+    onclose?: () => void;
   } = $props();
+
+  const pool = reachable();
+  let refused = $state("");
+  let fields = $state<HTMLElement | null>(null);
+  /** In place, whatever holds the fields has finished growing to hold them. */
+  let grew = $state(false);
 
   const destinations = client.destinations.all;
   const nameOf = $derived(
@@ -63,8 +94,16 @@
     if (initial.place !== undefined) taken = { place: initial.place };
     // After the sheet around it has opened, which focuses itself.
     void tick().then(() => {
-      if (!caretFollows()) return;
+      if (!inPlace && !caretFollows()) return;
       (taken === undefined ? line : noting)?.focus({ preventScroll: true });
+    });
+    if (!inPlace || fields === null) return;
+    // The row grows to hold the fields first, and the offer hangs once it has.
+    const opened = fields;
+    void grown(opened).then(() => {
+      grew = true;
+      // In place nothing scrolls them in, and they open under all there is to read.
+      opened.scrollIntoView({ block: "nearest" });
     });
   });
 
@@ -108,10 +147,14 @@
     void tick().then(() => line?.focus({ preventScroll: true }));
   }
 
-  function mark(place: ManualPlace | undefined): void {
-    if (busy) return;
+  async function mark(place: ManualPlace | undefined): Promise<void> {
+    if (busy || disabled || (direct && !pool.yes)) return;
+    busy = true;
+    refused = "";
     // Plain, so the outbox can copy it.
-    onmark($state.snapshot(markOf(place, note)));
+    const failed = await onmark($state.snapshot(markOf(place, note)));
+    busy = false;
+    refused = failed ?? "";
   }
 
   function walk(step: 1 | -1): void {
@@ -123,13 +166,44 @@
           : rows.length - 1
         : (at + step + rows.length) % rows.length;
     const row = rows[next];
-    if (row !== undefined) walked = keyOf(row);
+    if (row === undefined) return;
+    walked = keyOf(row);
+    void tick().then(() =>
+      document
+        .getElementById(`${id}-place-${String(next)}`)
+        ?.scrollIntoView({ block: "nearest" }),
+    );
+  }
+
+  function onescape(event: KeyboardEvent): boolean {
+    if (!inPlace || event.key !== "Escape") return false;
+    // Closing is what the key did here, so the row holding the fields keeps
+    // its selection on the one press.
+    event.stopPropagation();
+    event.preventDefault();
+    onclose?.();
+    return true;
+  }
+
+  /** In place, the caret gone from both fields closes them. */
+  function onfocusout(event: FocusEvent): void {
+    if (!inPlace) return;
+    const to = event.relatedTarget;
+    if (to instanceof Node && fields?.contains(to)) return;
+    // A field swapped for its other shape drops the caret before the other
+    // takes it.
+    setTimeout(() => {
+      if (fields !== null && !fields.contains(document.activeElement)) {
+        onclose?.();
+      }
+    });
   }
 
   function onlinekey(event: KeyboardEvent): void {
+    if (onescape(event)) return;
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      mark(placeOf(marked()));
+      void mark(placeOf(marked()));
       return;
     }
     if ((event.key === "Tab" && !event.shiftKey) || event.key === "Enter") {
@@ -144,84 +218,81 @@
   }
 
   function onnotekey(event: KeyboardEvent): void {
+    if (onescape(event)) return;
     if (event.key !== "Enter") return;
     event.preventDefault();
-    mark(taken?.place ?? placeOf(marked()));
+    void mark(taken?.place ?? placeOf(marked()));
   }
 
-  /** What the line says once taken. */
+  /** What the line says once taken: in place, what its record line will say. */
   const said = $derived(
     taken === undefined
       ? undefined
-      : (markPlace(taken.place, nameOf) ?? "by hand"),
+      : (markPlace(taken.place, nameOf) ?? (inPlace ? "Manual" : "by hand")),
   );
 
   /** Marks it as the fields stand, for a button outside them. */
   export function submit(): void {
-    mark(taken === undefined ? placeOf(marked()) : taken.place);
+    void mark(taken === undefined ? placeOf(marked()) : taken.place);
   }
 
   const iconOf = (row: PlaceRow) =>
     row.kind === "destination"
       ? kindIcon($destinations.find((one) => one.id === row.id)?.kind)
       : "check";
+
+  /** Names the place line's room for the offer to hang from, one per row on the page. */
+  const anchor = $derived(`--place-${id.replace(/[^\w-]/g, "")}`);
 </script>
 
-<div class="flex flex-col gap-3 px-gutter py-3">
-  <label for="{id}-where" class="text-small text-muted">Where it went</label>
-  {#if taken === undefined}
-    <input
-      bind:this={line}
-      bind:value={draft}
-      id="{id}-where"
-      onkeydown={onlinekey}
-      spellcheck="false"
-      autocapitalize="off"
-      autocomplete="off"
-      placeholder="A destination, your own words, or nothing for by hand"
-      role="combobox"
-      aria-autocomplete="list"
-      aria-expanded={rows.length > 0}
-      aria-controls="{id}-places"
-      aria-activedescendant={active}
-      class="min-h-11 w-full rounded-control border border-rule bg-tag px-3 caret-ink outline-none placeholder:text-muted focus:border-ink"
-    />
-  {:else}
-    <button
-      type="button"
-      onclick={change}
-      aria-label="Change where it went: {said}"
-      class="flex min-h-11 w-full items-center justify-between gap-3 rounded-control border border-rule bg-tag px-3 text-left"
-    >
-      <span class="inline-flex min-w-0 items-center gap-2"
-        ><Icon name="check" class="size-4 flex-none" /><span class="truncate"
-          >{said}</span
-        ></span
-      >
-      <span class="text-small text-muted underline underline-offset-[0.2em]"
-        >change</span
-      >
-    </button>
+{#snippet status(classes: string)}
+  {#if refused !== ""}
+    <p role="status" class="{classes} text-danger">{refused}</p>
+  {:else if direct && !pool.yes}
+    <p role="status" class="{classes} text-muted">
+      The pool is out of reach, so nothing can be marked from here until it
+      answers.
+    </p>
   {/if}
+{/snippet}
 
-  <label for="{id}-note" class="text-small text-muted">Note</label>
+{#snippet placeLine(classes: string, placeholder: string)}
+  <input
+    bind:this={line}
+    bind:value={draft}
+    id="{id}-where"
+    onkeydown={onlinekey}
+    spellcheck="false"
+    autocapitalize="off"
+    autocomplete="off"
+    {placeholder}
+    role="combobox"
+    aria-autocomplete="list"
+    aria-expanded={rows.length > 0}
+    aria-controls="{id}-places"
+    aria-activedescendant={active}
+    class={classes}
+  />
+{/snippet}
+
+{#snippet noteLine(classes: string, placeholder: string)}
   <input
     bind:this={noting}
     bind:value={note}
     id="{id}-note"
     onkeydown={onnotekey}
     autocomplete="off"
-    placeholder="Optional"
-    class="min-h-11 w-full rounded-control border border-rule bg-tag px-3 caret-ink outline-none placeholder:text-muted focus:border-ink"
+    {placeholder}
+    class={classes}
   />
-</div>
+{/snippet}
 
-{#if taken === undefined && rows.length > 0}
+{#snippet places(classes: string)}
   <div
     id="{id}-places"
     role="listbox"
     aria-label="Places to say"
-    class="divide-y divide-rule border-t border-rule"
+    class="divide-y divide-rule {classes}"
   >
     {#each rows as row, index (keyOf(row))}
       {@const on = at === index}
@@ -251,4 +322,84 @@
       </Walked>
     {/each}
   </div>
+{/snippet}
+
+{#if inPlace}
+  <!-- Where the record line will stand, drawn as it will read, in the box a
+       route in its window is said in. -->
+  <div bind:this={fields} data-fields {onfocusout}>
+    <div
+      class="relative flex flex-wrap items-center gap-x-2 gap-y-1 rounded-tag border border-tag-line bg-tag px-2 py-1 text-small text-tag-ink focus-within:border-ink"
+    >
+      <Icon name="check" class="size-3.5 flex-none" />
+      <label for="{id}-where" class="sr-only">Where it went</label>
+      <span
+        class="flex-none {taken === undefined ? 'w-32' : 'max-w-full'}"
+        style="anchor-name: {anchor}"
+      >
+        {#if taken === undefined}
+          {@render placeLine(
+            "w-full min-w-0 bg-transparent text-ink caret-ink outline-none placeholder:text-muted",
+            "Destination",
+          )}
+        {:else}
+          <!-- Not every browser focuses a pressed button, and the caret
+               leaving for nowhere would close the fields before the click. -->
+          <button
+            type="button"
+            onmousedown={(event) => event.preventDefault()}
+            onclick={change}
+            aria-label="Change where it went: {said}"
+            class="block max-w-full truncate text-left text-ink">{said}</button
+          >
+        {/if}
+      </span>
+      <label for="{id}-note" class="sr-only">Note</label>
+      {@render noteLine(
+        "min-w-32 flex-1 bg-transparent text-ink caret-ink outline-none placeholder:text-muted",
+        "Note (optional)",
+      )}
+      {#if grew && taken === undefined && rows.length > 0}
+        <Hanging {anchor} {rows}>{@render places("")}</Hanging>
+      {/if}
+    </div>
+    {@render status("mt-1")}
+  </div>
+{:else}
+  {@render status("px-gutter py-2")}
+  <div class="flex flex-col gap-3 px-gutter py-3">
+    <label for="{id}-where" class="text-small text-muted">Where it went</label>
+    {#if taken === undefined}
+      {@render placeLine(
+        "min-h-11 w-full rounded-control border border-rule bg-tag px-3 caret-ink outline-none placeholder:text-muted focus:border-ink",
+        "A destination, your own words, or nothing for by hand",
+      )}
+    {:else}
+      <button
+        type="button"
+        onclick={change}
+        aria-label="Change where it went: {said}"
+        class="flex min-h-11 w-full items-center justify-between gap-3 rounded-control border border-rule bg-tag px-3 text-left"
+      >
+        <span class="inline-flex min-w-0 items-center gap-2"
+          ><Icon name="check" class="size-4 flex-none" /><span class="truncate"
+            >{said}</span
+          ></span
+        >
+        <span class="text-small text-muted underline underline-offset-[0.2em]"
+          >change</span
+        >
+      </button>
+    {/if}
+
+    <label for="{id}-note" class="text-small text-muted">Note</label>
+    {@render noteLine(
+      "min-h-11 w-full rounded-control border border-rule bg-tag px-3 caret-ink outline-none placeholder:text-muted focus:border-ink",
+      "Optional",
+    )}
+  </div>
+
+  {#if taken === undefined && rows.length > 0}
+    {@render places("border-t border-rule")}
+  {/if}
 {/if}

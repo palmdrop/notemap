@@ -239,6 +239,24 @@ export async function settled(node: Element): Promise<void> {
   );
 }
 
+/**
+ * Resolves once every box around `node` that grows toward its content's height
+ * has finished growing, two frames on, as `settled` waits. What hangs out of a
+ * box waits for this: a box that holds something hanging takes its change at
+ * once, and a growth would clip what hangs.
+ */
+export async function grown(node: Element): Promise<void> {
+  if (typeof requestAnimationFrame !== "function") return;
+  await nextFrame();
+  await nextFrame();
+  const growing: Animation[] = [];
+  for (let at = node.parentElement; at !== null; at = at.parentElement) {
+    if (typeof at.getAnimations !== "function") continue;
+    growing.push(...at.getAnimations().filter((one) => one.id === GROWING));
+  }
+  await Promise.all(growing.map((one) => one.finished.catch(() => undefined)));
+}
+
 /** Fading in from a little below where it comes to rest. */
 export function rise(node: Element, params: Moving = {}): TransitionConfig {
   if (params.still === true) return STILL;
