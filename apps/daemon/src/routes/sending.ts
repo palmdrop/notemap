@@ -5,6 +5,7 @@ import type { z } from "zod";
 import { JSON_TYPE, type JSON_MEDIA_TYPE } from "../constants";
 import { daemonStatus, errorBody, type DaemonStatus } from "../errors/refusals";
 import type { AppEnv, DaemonRefusal } from "../types";
+import { json } from "../utils/responses";
 
 type Declared = { readonly responses: object };
 
@@ -52,12 +53,17 @@ type RefusalAt<S extends number> = DaemonRefusal extends infer Each
     : never
   : never;
 
+type Send<R extends Declared> = <S extends JsonStatus<R>>(
+  status: S,
+  body: BodyOf<R, S>,
+  headers?: Record<string, string>,
+) => Response;
+
 export type Sending<R extends Declared> = {
-  readonly send: <S extends JsonStatus<R>>(
-    status: S,
-    body: BodyOf<R, S>,
-    headers?: Record<string, string>,
-  ) => Response;
+  /** A fresh Response: nothing staged on the context goes out with it. */
+  readonly send: Send<R>;
+  /** Carries what the context has staged, a session cookie set on it. */
+  readonly sendStaged: Send<R>;
   /** A refusal the daemon raises itself, at the status its table gives the kind. */
   readonly refuse: (
     refusal: RefusalAt<JsonStatus<R>>,
@@ -71,10 +77,6 @@ export type Answer<R extends Declared> = (
   sending: Sending<R>,
 ) => Response | Promise<Response>;
 
-/**
- * Built on the context rather than a fresh Response, so a header staged on it,
- * a session cookie, goes out with the body.
- */
 export function sending<R extends Declared>(
   context: Context<AppEnv>,
 ): Sending<R> {
@@ -82,14 +84,15 @@ export function sending<R extends Declared>(
     status: number,
     body: unknown,
     headers: Record<string, string> = {},
-  ): Response =>
-    context.body(JSON.stringify(body), status as ContentfulStatusCode, {
-      "content-type": JSON_TYPE,
-      ...headers,
-    });
+  ): Response => json(body, status, headers);
 
   return {
     send,
+    sendStaged: (status, body, headers = {}) =>
+      context.body(JSON.stringify(body), status as ContentfulStatusCode, {
+        "content-type": JSON_TYPE,
+        ...headers,
+      }),
     refuse: (refusal, headers) =>
       send(daemonStatus(refusal), errorBody(refusal), headers),
   };

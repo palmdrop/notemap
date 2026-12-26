@@ -17,7 +17,7 @@ export function loginHandler(
   cookies: CookieOptions,
   throttle: Throttle,
 ): Answer<typeof loginRoute> {
-  return async (context, { send, refuse }) => {
+  return async (context, { sendStaged, refuse }) => {
     // Before the throttle, so that a body nobody could read is not a guess.
     const body = await readBody(context, loginRequestSchema);
     if (!body.ok) return refuse(body.refusal);
@@ -42,7 +42,7 @@ export function loginHandler(
 
     setSessionCookie(context, minted, cookies);
 
-    return send(200, {
+    return sendStaged(200, {
       authenticated: true,
       requiresCredentials: true,
       identity: { kind: "session", id: minted.id },
