@@ -10,8 +10,6 @@ import type {
   PayloadTypeName,
   PoolSettingName,
   RoutingRecordId,
-  RoutingTemplateId,
-  TagName,
   Timestamp,
 } from "../domain/ids";
 
@@ -22,65 +20,6 @@ export type SubjectRefusal =
       readonly item: ItemId;
       readonly at: Timestamp;
     };
-
-/**
- * Everything a template can be refused for before anything is attempted. The
- * arguments are not among them: a pattern is checked when it is written
- * (statically total, so it expands for every item), and whether the capability
- * still accepts them is a live question the report answers.
- */
-export type RoutingTemplateRefusal =
-  | {
-      readonly kind: "unknown-template";
-      readonly template: RoutingTemplateId;
-    }
-  | {
-      readonly kind: "unknown-destination";
-      readonly destination: DestinationId;
-    }
-  /** Not a tag at all — empty, or nothing but space. */
-  | { readonly kind: "trigger-tag-invalid"; readonly tag: string }
-  /** A tag, but outside the reserved namespace a trigger tag must live in. */
-  | { readonly kind: "trigger-tag-unreserved"; readonly tag: string }
-  | {
-      readonly kind: "trigger-tag-taken";
-      readonly tag: TagName;
-      readonly template: RoutingTemplateId;
-    }
-  /** A pattern naming something no item has. Refused when it is written. */
-  | {
-      readonly kind: "unknown-pattern-field";
-      readonly pattern: string;
-      readonly field: string;
-    }
-  | {
-      readonly kind: "unknown-pattern-format";
-      readonly pattern: string;
-      readonly format: string;
-    }
-  /** A field that cannot be asked: unnamed, or the folder mode, which is core's. */
-  | { readonly kind: "asked-invalid"; readonly field: string };
-
-export type TemplateCreationRefusal = Exclude<
-  RoutingTemplateRefusal,
-  { readonly kind: "unknown-template" }
->;
-
-export type TemplateDeletionRefusal = Extract<
-  RoutingTemplateRefusal,
-  { readonly kind: "unknown-template" }
->;
-
-/**
- * What a template is refused for when it is applied with arguments of its own.
- * Whether the values fit the capability is the schema's to say, as it is for any
- * route.
- */
-export type SuppliedArgumentsRefusal =
-  /** A value for a field the template fixes, which applying it cannot change. */
-  | { readonly kind: "argument-not-asked"; readonly field: string }
-  /** An asked field with no value given and no default to fall back on. */
-  | { readonly kind: "argument-missing"; readonly field: string };
 
 export type PreparationRefusal =
   | SubjectRefusal
@@ -166,26 +105,6 @@ export type LocateRefusal =
   | { readonly kind: "marked-by-hand"; readonly record: RoutingRecordId };
 
 export type DeliveryRefusal = PreparationRefusal | DescribeFailure;
-
-/** What resolving a template refuses: never a value missing, since it answers as far as it was given. */
-export type TemplateResolveRefusal =
-  | { readonly kind: "no-such-item"; readonly item: ItemId }
-  | { readonly kind: "unknown-template"; readonly template: RoutingTemplateId }
-  | Extract<SuppliedArgumentsRefusal, { readonly kind: "argument-not-asked" }>;
-
-export type TemplateAsIsRefusal = Exclude<
-  TemplateResolveRefusal,
-  { readonly kind: "argument-not-asked" }
->;
-
-/**
- * Routing from a template is routing, plus what only a template can be refused
- * for. Nothing about the patterns is here: what saved expands.
- */
-export type TemplateRoutingRefusal =
-  | DeliveryRefusal
-  | SuppliedArgumentsRefusal
-  | { readonly kind: "unknown-template"; readonly template: RoutingTemplateId };
 
 /**
  * A preview is refused for the reasons a route is refused, minus the ones about

@@ -4,7 +4,7 @@ import type { PoolPorts } from "#types/api/ports";
 
 import { assetsApi } from "./assets";
 import { destinationsApi } from "./destinations";
-import * as templates from "./templates";
+import { templatesApi } from "./templates";
 import { capture } from "./items/capture";
 import { itemsApi } from "./items";
 import * as maintenance from "./maintenance";
@@ -33,19 +33,7 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
 
     destinations: destinationsApi(ports),
 
-    templates: {
-      list: (by) => templates.list(ports, by),
-      get: (id) => templates.read(ports, id),
-      create: (draft) => templates.create(ports, draft),
-      edit: (id, changes) => templates.edit(ports, id, changes),
-      delete: (id) => templates.remove(ports, id),
-      report: (id, signal) => templates.report(ports, id, signal),
-      resolve: (item, id) => templates.resolve(config, ports, item, id),
-      resolveWith: (item, id, supplied) =>
-        templates.resolveWith(config, ports, item, id, supplied),
-      route: (item, id, options) =>
-        templates.routeFrom(config, ports, item, id, options),
-    },
+    templates: templatesApi(config, ports),
 
     settings: {
       list: () => settings.list(config, ports),

@@ -32,6 +32,18 @@ export { asDeliveryWorkOutcome, DELIVERY_FAILURE } from "./routing/delivery";
 export { destinationRegistry } from "./destinations/registry";
 
 export type {
+  RoutingTemplateRefusal,
+  SuppliedArgumentsRefusal,
+  TemplateAsIsRefusal,
+  TemplateCreationRefusal,
+  TemplateDeletionRefusal,
+  TemplateResolveRefusal,
+  TemplateRouting,
+  TemplateRoutingRefusal,
+  TemplatesApi,
+} from "./templates";
+
+export type {
   DestinationCreationRefusal,
   DestinationDeletionRefusal,
   DestinationRefusal,

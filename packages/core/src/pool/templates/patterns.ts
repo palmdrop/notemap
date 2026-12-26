@@ -1,4 +1,4 @@
-import type { RoutingTemplateRefusal } from "#types/api/refusal";
+import type { RoutingTemplateRefusal } from "./lifecycle";
 import type { ItemId, SourceId, Timestamp } from "#types/domain/ids";
 import type { JsonObject, JsonValue } from "#types/json";
 

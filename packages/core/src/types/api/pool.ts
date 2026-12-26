@@ -1,16 +1,9 @@
-import type { JsonObject, JsonValue } from "../json";
+import type { JsonValue } from "../json";
 import type { Page, PickKey, Result, Slice } from "../result";
 import type { CaptureEnvelope, CaptureOutcome } from "../domain/capture";
-import type {
-  RoutingTemplate,
-  RoutingTemplateChanges,
-  RoutingTemplateDraft,
-  SuppliedArguments,
-} from "../domain/template";
-import type { ResolvedTemplate } from "#pool/templates/apply";
-import type { RoutingTemplateReport } from "#pool/templates/report";
 import type { AssetsApi } from "#pool/assets/index";
 import type { DestinationsApi } from "#pool/destinations/index";
+import type { TemplatesApi } from "#pool/templates/index";
 import type { CaptureRefusal, ItemsApi } from "#pool/items/index";
 import type {
   ActionsApi,
@@ -20,7 +13,6 @@ import type {
 } from "#pool/views/index";
 import type {
   AssetId,
-  RoutingTemplateId,
   Duration,
   ItemId,
   LeaseId,
@@ -64,87 +56,12 @@ import type {
   WithdrawRefusal,
   CompletionRefusal,
   DeliveryRefusal,
-  RoutingTemplateRefusal,
-  TemplateAsIsRefusal,
-  TemplateCreationRefusal,
-  TemplateDeletionRefusal,
-  TemplateResolveRefusal,
-  TemplateRoutingRefusal,
   LeaseRefusal,
   OutputRefusal,
   PoolSettingRefusal,
   PreviewRefusal,
   RoutingRefusal,
 } from "./refusal";
-
-export interface TemplatesApi {
-  /** Instant and asking nothing: what the pool holds, by frecency unless asked by name. */
-  list(by?: PickKey): Promise<readonly RoutingTemplate[]>;
-  get(id: RoutingTemplateId): Promise<RoutingTemplate | undefined>;
-
-  create(
-    draft: RoutingTemplateDraft,
-  ): Promise<Result<RoutingTemplate, TemplateCreationRefusal>>;
-  /**
-   * Every field a person supplied, in one transaction, on `destinations.edit`'s
-   * terms. A `triggerTag` of `null` takes the tag off.
-   */
-  edit(
-    id: RoutingTemplateId,
-    changes: RoutingTemplateChanges,
-  ): Promise<Result<RoutingTemplate, RoutingTemplateRefusal>>;
-  /**
-   * Deleted rather than retired: a record made from one keeps resolving without
-   * it, since the record carries what it routed as.
-   */
-  delete(id: RoutingTemplateId): Promise<Result<void, TemplateDeletionRefusal>>;
-
-  /**
-   * Whether its destination can support it *now*: the one call here that
-   * reaches the outside world, and so the one that can hang. Asked per
-   * template. Absent means no template has that id.
-   */
-  report(
-    id: RoutingTemplateId,
-    signal?: AbortSignal,
-  ): Promise<RoutingTemplateReport | undefined>;
-
-  /**
-   * What this template would route this item as — the destination, the
-   * capability and the expanded arguments — reserving nothing. A different
-   * question from a preview, which answers bytes.
-   */
-  resolve(
-    item: ItemId,
-    id: RoutingTemplateId,
-  ): Promise<Result<ResolvedTemplate, TemplateAsIsRefusal>>;
-  /** As `resolve`, with the asked arguments filled in as far as they are supplied. */
-  resolveWith(
-    item: ItemId,
-    id: RoutingTemplateId,
-    supplied: SuppliedArguments,
-  ): Promise<Result<ResolvedTemplate, TemplateResolveRefusal>>;
-
-  /**
-   * The decision, made from a template. Lands in the same path a hand-made one
-   * takes, with the arguments expanded and the record naming the template.
-   */
-  route(
-    item: ItemId,
-    id: RoutingTemplateId,
-    options?: TemplateRouting,
-  ): Promise<Result<RoutedRecord, TemplateRoutingRefusal>>;
-}
-
-/** What a decision from a template carries that the template itself does not. */
-export type TemplateRouting = {
-  readonly firedByTag?: boolean;
-  readonly signal?: AbortSignal;
-  /** The words this one delivery carries. A template holds none of its own. */
-  readonly content?: JsonObject;
-  /** Values for the template's asked arguments. */
-  readonly arguments?: SuppliedArguments;
-};
 
 export interface PoolSettingsApi {
   /** Every known pool setting, with its effective value — unset reads as its default. */
