@@ -306,6 +306,14 @@
           ? 0
           : rows.length - 1
         : (at + step + rows.length) % rows.length;
+    reveal(at);
+  }
+
+  function reveal(index: number): void {
+    const walked = `${id}-tag-${String(index)}`;
+    void tick().then(() =>
+      document.getElementById(walked)?.scrollIntoView({ block: "nearest" }),
+    );
   }
 
   function onkeydown(event: KeyboardEvent): void {
@@ -347,6 +355,7 @@
       turn = next;
       draft = next.stops[next.at]?.line ?? draft;
       at = next.at;
+      reveal(next.at);
       return;
     }
 

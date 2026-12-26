@@ -1,7 +1,7 @@
 # A row's circle moves nothing, its tag offer is never clipped, and the walk stays in view
 
 **Date**: 2026-12-26
-**Status**: Todo
+**Status**: In progress
 **Spec**: `docs/specs/shell/actions.md`, `docs/specs/shell.md`, `docs/specs/shell/tagging.md`
 **Closed**:
 
@@ -57,20 +57,20 @@ removes the loop for every other height change, such as a tag line wrapping.
 
 ### Phase 0: Branch
 
-- [ ] Work on `agent/row-hover-and-offer-walk` in the worktree `../notemap-ui-investigate`.
+- [x] Work on `agent/row-hover-and-offer-walk` in the worktree `../notemap-ui-investigate`. _(2026-12-26)_
 
 ### Phase 1: The walk scrolls
 
 Depends on nothing.
 
-- [ ] `walk()` in `TagSet.svelte` brings the walked row into view within the offer's panel, the
+- [x] `walk()` in `TagSet.svelte` brings the walked row into view within the offer's panel, the
   nearest way, once the mark is drawn. This also covers the answers of an asked field
   (`Question.svelte`), since they share the walk.
-- [ ] Test in `TagSet.test.ts`: walking past the panel's first row scrolls the walked option into
+- [x] Test in `TagSet.test.ts`: walking past the panel's first row scrolls the walked option into
   view. Revert the fix and watch the test fail.
-- [ ] `tagging.md` says the walk keeps the walked row in view.
-- [ ] Verify: `pnpm --filter ui test`, then `pnpm check`.
-- [ ] `git commit`: `fix(ui): walking a tag offer keeps the walked row in view`.
+- [x] `tagging.md` says the walk keeps the walked row in view.
+- [x] Verify: `pnpm --filter ui test`, then `pnpm check`.
+- [x] `git commit`: `fix(ui): walking a tag offer keeps the walked row in view`.
 
 ### Phase 2: A row's room for its circle
 

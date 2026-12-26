@@ -251,6 +251,45 @@ test("the first arrow from an empty line lands on the first row, not on a dead p
   expect(added).toHaveBeenCalledWith("seedling");
 });
 
+test("each walk brings the walked row into view, past the top and back round", async () => {
+  tagSet({ offered: ["reading", "recipe", "seedling"] });
+  const scrolled = vi.mocked(Element.prototype.scrollIntoView);
+
+  const line = await opened();
+  for (const [key, landed] of [
+    ["ArrowDown", "reading"],
+    ["ArrowDown", "recipe"],
+    ["ArrowDown", "seedling"],
+    ["ArrowDown", "reading"],
+    ["ArrowUp", "seedling"],
+  ] as const) {
+    scrolled.mockClear();
+    await pressed(line, key);
+    await vi.waitFor(() => {
+      expect(scrolled.mock.contexts.at(-1)).toBe(
+        screen.getByRole("option", { name: landed }),
+      );
+    });
+    expect(scrolled).toHaveBeenLastCalledWith({ block: "nearest" });
+  }
+});
+
+test("turning the line through the offer brings each row it marks into view", async () => {
+  tagSet({ offered: ["reading", "recipe", "seedling"] });
+  const scrolled = vi.mocked(Element.prototype.scrollIntoView);
+
+  const line = await opened();
+  for (let press = 0; press < 3; press++) {
+    scrolled.mockClear();
+    await pressed(line, "Tab");
+    await vi.waitFor(() => {
+      expect(scrolled.mock.contexts.at(-1)).toBe(
+        screen.getByRole("option", { selected: true }),
+      );
+    });
+  }
+});
+
 /** The bug this replaces: `⏎` used to create what was typed over the match it drew. */
 test("enter takes the marked match rather than creating what was typed over it", async () => {
   const { added } = tagSet({ offered: ["quote", "question"] });
