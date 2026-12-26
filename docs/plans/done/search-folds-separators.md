@@ -1,9 +1,9 @@
 # Search folds separators
 
 **Date**: 2026-12-26
-**Status**: In progress
-**Spec**: `docs/specs/core.md`, `docs/specs/shell/tagging.md`, `docs/specs/cli.md`
-**Closed**:
+**Status**: Done
+**Spec**: `docs/specs/core.md`, `docs/specs/shell/tagging.md`, `docs/specs/cli.md`, `docs/specs/http-v1.md`
+**Closed**: 2026-12-26
 
 ---
 
@@ -84,9 +84,9 @@ Verify: `pnpm check`. Reverting the matcher fails the band tests.
 
 ### Phase 4: docs
 
-- [ ] `core.md`'s words filter: separators fold too. `tagging.md` and `cli.md`: the picker's rule
+- [x] `core.md`'s words filter: separators fold too. `tagging.md` and `cli.md`: the picker's rule
       with its four bands. Remove the item from `docs/todo.md`.
-- [ ] Commit
+- [x] Commit
 
 ---
 
