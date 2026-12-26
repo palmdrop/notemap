@@ -19,7 +19,7 @@ import {
 } from "./routes/assets/handlers";
 import { archiveHandler, unarchiveHandler } from "./routes/archive/handlers";
 import { batchHandler, cancelManyHandler } from "./routes/batch/handlers";
-import { captureHandler } from "./routes/captures";
+import { captureHandler } from "./routes/captures/handlers";
 import { editHandler } from "./routes/edit";
 import {
   archivedRoute,
@@ -30,7 +30,6 @@ import {
   amendMarkRoute,
   markWordsRoute,
   routingOutputRoute,
-  captureRoute,
   createDestinationRoute,
   deleteDestinationRoute,
   destinationCandidatesRoute,
@@ -74,6 +73,7 @@ import {
   unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import { captureRoute } from "./routes/captures/routes";
 import { cancelManyRoute, batchRoute } from "./routes/batch/routes";
 import {
   assetContentRoute,

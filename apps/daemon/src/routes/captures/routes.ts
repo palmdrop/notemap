@@ -1,7 +1,8 @@
 import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { BODY_STATUS, CAPTURE_STATUS } from "../shared/statuses";
+import { BODY_STATUS } from "../shared/statuses";
+import { CAPTURE_STATUS } from "./statuses";
 import { captureEnvelopeSchema } from "../shared/schemas/envelope";
 import { captureOutcomeSchema } from "../shared/schemas/item";
 import { errorResponse } from "../shared/responses";
