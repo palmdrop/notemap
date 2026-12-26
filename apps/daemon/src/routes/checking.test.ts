@@ -1,7 +1,8 @@
 import { Hono } from "hono";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import type { Auth } from "../auth/types";
+import { captureMany, daemon, type Daemon } from "../testing/fixture";
 import type { AppEnv } from "../types";
 import { ResponseMismatch, undeclared } from "./checking";
 import { healthRoute } from "./definitions";
@@ -96,5 +97,27 @@ describe("what the parse did not keep", () => {
         { values: [{ id: "a" }] },
       ),
     ).toEqual(["values[0].extra", "next"]);
+  });
+});
+
+describe("the app the fixture builds", () => {
+  const open: Daemon[] = [];
+  afterEach(async () => {
+    await Promise.all(open.splice(0).map((it) => it.cleanup()));
+  });
+
+  it("throws a mismatch out of the request rather than answering 500", async () => {
+    const host = daemon();
+    open.push(host);
+    const [id] = await captureMany(host.app, 1);
+    const get = host.pool.items.get;
+    host.pool.items.get = async (asked) => {
+      const item = await get(asked);
+      return item === undefined ? undefined : { ...item, uptime: 3 };
+    };
+
+    await expect(host.app.request(`/v1/items/${id}`)).rejects.toThrow(
+      ResponseMismatch,
+    );
   });
 });
