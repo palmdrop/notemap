@@ -1020,6 +1020,74 @@ test("Manual on the marked rows asks where they went, once, and marks every one 
   expect(within(head()).queryByText(/selected/)).toBeNull();
 });
 
+test("the batch Manual sheet says how many marked rows already hold a mark, and still sends at once", async () => {
+  const manual = (id: string) =>
+    anItem(id, {
+      routing: {
+        records: 1,
+        pending: 0,
+        to: [{ kind: "user" }],
+        templates: [],
+      },
+    });
+  pool(held(anItem("fresh"), manual("one"), manual("two")));
+
+  render(Listed, { props: { surface: "feed", headed: true } });
+  await screen.findByText("fresh");
+  await fireEvent.click(stampOf("fresh"), { metaKey: true });
+  await fireEvent.click(stampOf("one"), { metaKey: true });
+  await fireEvent.click(within(head()).getByRole("button", { name: "Manual" }));
+  expect(
+    within(screen.getByRole("dialog")).getByText(
+      "1 already manual, left as it is",
+    ),
+  ).toBeDefined();
+  await fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: "Mark" }),
+  );
+  await vi.waitFor(() => {
+    expect(asked()).toContain("POST /v1/batches");
+  });
+});
+
+test("the batch Manual sheet says nothing where no marked row holds a mark", async () => {
+  pool(held(anItem("fresh"), anItem("other")));
+
+  render(Listed, { props: { surface: "feed", headed: true } });
+  await screen.findByText("fresh");
+  await fireEvent.click(stampOf("fresh"), { metaKey: true });
+  await fireEvent.click(within(head()).getByRole("button", { name: "Manual" }));
+
+  expect(
+    within(screen.getByRole("dialog")).queryByText(/already manual/),
+  ).toBeNull();
+});
+
+test("the batch Manual sheet counts several marked rows that already hold a mark", async () => {
+  const manual = (id: string) =>
+    anItem(id, {
+      routing: {
+        records: 1,
+        pending: 0,
+        to: [{ kind: "user" }],
+        templates: [],
+      },
+    });
+  pool(held(manual("one"), manual("two")));
+
+  render(Listed, { props: { surface: "feed", headed: true } });
+  await screen.findByText("one");
+  await fireEvent.click(stampOf("one"), { metaKey: true });
+  await fireEvent.click(stampOf("two"), { metaKey: true });
+  await fireEvent.click(within(head()).getByRole("button", { name: "Manual" }));
+
+  expect(
+    within(screen.getByRole("dialog")).getByText(
+      "2 already manual, left as they are",
+    ),
+  ).toBeDefined();
+});
+
 /** Marks each row by its words with `mod` held, then discards them as one batch. */
 async function discardMarked(...said: string[]) {
   for (const one of said) {

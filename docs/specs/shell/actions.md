@@ -236,7 +236,9 @@ dashed with how many (`2/5`), and a press puts it on the rest. Trigger tags are 
 **Manual** opens a sheet titled with how many, `manual · 3 items`, holding the Manual sheet's two
 fields, where it went and a note ([routing](routing.md#manual)). Marking sends one batch that marks
 every marked row with the same place and note, and leaves the mode; the sheet is what was asked,
-so no question follows. A row already marked Manual is skipped. The rows leave the queue once the
+so no question follows. A row already marked Manual is skipped, which the sheet says under its title
+where any marked row is one, `1 already manual, left as it is` or `2 already manual, left as they
+are`, and says nothing otherwise. The rows leave the queue once the
 pool answers, since the place it names can be refused. The status line says it once,
 `3 items marked`, **Apple Notes**, with `undo`, which cancels every mark the batch made in one
 `POST /v1/routing/cancel` and says `manual mark undone`, **3 items**.

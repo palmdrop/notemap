@@ -109,11 +109,7 @@
 {#if sheet === "tag"}
   <BatchTags {marked} {onbatch} onclose={() => (sheet = undefined)} />
 {:else if sheet === "manual"}
-  <BatchManual
-    count={marked.length}
-    {onbatch}
-    onclose={() => (sheet = undefined)}
-  />
+  <BatchManual {marked} {onbatch} onclose={() => (sheet = undefined)} />
 {:else if sheet === "route"}
   <BatchRoute
     count={marked.length}

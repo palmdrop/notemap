@@ -1,32 +1,37 @@
 <script lang="ts">
-  import type { BatchAction } from "@notemap/client";
+  import type { BatchAction, Item } from "@notemap/client";
 
   import ActionBar from "$components/primitives/blocks/ActionBar.svelte";
   import BarAction from "$components/primitives/blocks/BarAction.svelte";
   import Sheet from "$components/primitives/sheets/Sheet.svelte";
   import ManualFields from "$components/quick/ManualFields.svelte";
-  import { itemCount } from "$lib/batch/batching";
+  import { itemCount, leftManual } from "$lib/batch/batching";
 
   /** One Manual mark, the same place and note, on every marked row. */
   let {
-    count,
+    marked,
     onbatch,
     onclose,
   }: {
-    count: number;
+    marked: readonly Item[];
     onbatch: (action: BatchAction) => void;
     onclose: () => void;
   } = $props();
 
   let fields = $state<ManualFields | undefined>(undefined);
+
+  const left = $derived(leftManual(marked));
 </script>
 
 <Sheet
-  title="manual · {itemCount(count)}"
+  title="manual · {itemCount(marked.length)}"
   wide="dialog"
   {onclose}
   main={{ label: "Mark", onclick: () => fields?.submit() }}
 >
+  {#if left !== undefined}
+    <p class="m-0 px-gutter pb-3 text-small text-muted">{left}</p>
+  {/if}
   <ManualFields
     bind:this={fields}
     id="batch-manual"
