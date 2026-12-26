@@ -138,7 +138,7 @@ Two flows carry most changes:
   (`core/src/pool/routing/`). The daemon's delivery runner leases the job
   (`daemon/src/destinations/runner.ts`), and the destination's adapter makes the delivery.
 - **Asking.** A shell draws `@notemap/client`, which writes to its outbox and reads through its
-  cache, and speaks `/v1`. A daemon route (`daemon/src/routes/definitions/`) calls core.
+  cache, and speaks `/v1`. A daemon route (`daemon/src/routes/<resource>/`) calls core.
 
 Each package, its job, and where to start reading it, relative to its `src/`:
 
@@ -187,9 +187,11 @@ an alternative was rejected, and do not write a paragraph where the code is alre
 reasoning belongs in the docs, which the code never points back at. A comment that claims a
 guarantee must be one the code actually enforces; a stale or false comment is worse than none.
 
-Keep files small and grouped by concern, in folders — routes, middleware, schemas, errors,
-types, utils, constants. A flat directory of everything is not a structure. Tests live beside
-what they test.
+Keep files small and grouped by concern, in folders. Group first by what a caller asks for (a
+resource, a surface, a part of the pool) and split by layer only inside it:
+`routes/tags/{routes,handlers,schemas,statuses}.ts`. What several groups share sits in a
+`shared/` folder beside them. A flat directory of everything is not a structure, and neither is
+one folder per layer. Tests live beside what they test.
 
 Within a folder, import relatively. Reaching across a top-level folder under `src/` goes through
 an alias where one exists — `#types/domain/ids`, not `../../types/domain/ids` — which leaves `..`
