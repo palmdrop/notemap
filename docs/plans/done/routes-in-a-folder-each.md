@@ -1,8 +1,8 @@
 # Routes in a folder each
 
 **Date**: 2026-12-26
-**Status**: Todo
-**Closed**:
+**Status**: Done
+**Closed**: 2026-12-26
 
 ---
 
@@ -72,10 +72,13 @@ These are settled. Do not reopen them while implementing.
 
 ### Phase 1 — shared first, then one resource per commit
 
-- [ ] Create branch `agent/routes-in-a-folder-each`.
-- [ ] Create `routes/shared/` as decided, and move its contents there with `git mv` where a file
-      moves whole. `git commit`.
-- [ ] For each resource, starting with `tags`, then `items`, and leaving `routing` and
+- [x] 2026-12-26 Create branch `agent/routes-in-a-folder-each`.
+- [x] 2026-12-26 Create `routes/shared/` as decided, and move its contents there with `git mv` where a file
+      moves whole. `git commit`. `sending.ts` and `checking.ts`, with its test, went there too.
+      `ManualPlace` and `SuppliedArguments` left the routing schemas for
+      `shared/schemas/manual-place.ts` and `shared/schemas/supplied-arguments.ts`: batch, tags and
+      the envelope read them as well as routing.
+- [x] 2026-12-26 For each resource, starting with `tags`, then `items`, and leaving `routing` and
       `destinations` for last:
   - Move its handler file, definition file, schema file and its core-refusal status tables into
     `routes/<resource>/`.
@@ -83,9 +86,13 @@ These are settled. Do not reopen them while implementing.
   - Run `pnpm --filter @notemap/daemon typecheck` and `pnpm --filter @notemap/daemon test`, and
     check that `openapi.json` is unchanged (see Verify).
   - `git commit`.
-- [ ] Delete `routes/definitions/`, `schemas/` and `errors/refusals.ts` once they are empty.
+  - `marks.test.ts` went to `routes/routing/`. `Capability` went from the routing schemas to the
+    destinations', its one reader. `routes.test.ts`, which drives several resources, stays in
+    `routes/`.
+- [x] 2026-12-26 Delete `routes/definitions/`, `schemas/` and `errors/refusals.ts` once they are empty.
       `errors/envelope-issues.ts` and `errors/refused-upload.ts` move to the resource that reads
-      them, or to `routes/shared/` if more than one does. `git commit`.
+      them, or to `routes/shared/` if more than one does. `git commit`. The envelope's issues went
+      to `routes/shared/` (captures and `utils/body.ts`), the refused upload to `routes/assets/`.
 
 **Verify**, after every commit:
 
@@ -98,8 +105,11 @@ These are settled. Do not reopen them while implementing.
 
 Depends on phase 1.
 
-- [ ] Replace lines 188–189 with the wording under Decisions.
-- [ ] `git commit`.
+- [x] 2026-12-26 Replace lines 188–189 with the wording under Decisions. "Tests live beside what they
+      test." stays at the paragraph's end. The map's `daemon/src/routes/definitions/` became
+      `daemon/src/routes/<resource>/`. `apps/daemon/README.md` and `docs/plans/purge.md` named
+      moved paths too, and name the new ones.
+- [x] 2026-12-26 `git commit`.
 
 ---
 
