@@ -158,17 +158,17 @@ export class Choosing {
   async take(one: RoutingTemplate): Promise<void> {
     const decision = this.#decision;
     this.#release();
-    decision.take(one);
+    const taking = decision.take(one);
 
     let answer: ResolvedRoutingTemplate;
     try {
       answer = await client.templates.resolve(decision.item.id, one.id);
     } catch (error) {
-      decision.refuse(one.id, saidBy(error));
+      decision.refuse(one.id, saidBy(error), taking);
       return;
     }
-    if (!decision.resolve(one.id, answer)) return;
-    if (await this.#describe(answer.destination)) decision.pin(one.id);
+    if (!decision.resolve(taking, answer)) return;
+    if (await this.#describe(answer.destination)) decision.pin(taking);
   }
 
   /**

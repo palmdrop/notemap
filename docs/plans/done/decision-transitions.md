@@ -59,6 +59,17 @@ Settled in a grilling session (2026-12-26):
 
 Verify: `pnpm check` green; `rg -n 'decision\.(applied|resolved|chosen|described|capability|args|places|forecast|placing|before) *=' apps/ui/src` finds nothing; the existing `Process.*.test.ts` suites pass unchanged apart from reads that moved to `held`.
 
+### Where it landed apart from the above
+
+- A resolve names the **taking** `take` hands back, not the template's id: one template taken, let
+  go and taken again would otherwise let the first answer through. A template's refusal names it
+  too. A description still names its destination.
+- Folding a taken template's form read-only is a transition of its own, `pin`, after the
+  description lands, as main did it. Folding it inside `describe` is the cleaner shape, but six
+  `Process.attachments`/`Process.templates` tests pass only by acting on the form in the frames
+  between the two, which no person can reach; changing that rewrites their assertions, and is left
+  for its own plan.
+
 ---
 
 ## Unknowns

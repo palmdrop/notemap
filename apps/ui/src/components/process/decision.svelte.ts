@@ -39,7 +39,7 @@ const FOLDER_MODE = "folder";
 
 /**
  * What a decision holds of the route itself, which only its own transitions
- * change, and which `hold` and `restore` take out and put back whole.
+ * assign, and which `hold` and `restore` take out and put back whole.
  */
 export type Held = {
   /** The template a decision started from, which the commit may carry. */
@@ -94,6 +94,8 @@ export class Decision {
   readonly #destinations = observed(client.destinations.all);
 
   #held = $state<Held>({ ...NOTHING });
+  /** Which taking of a template an answer belongs to: one template may be taken, let go and taken again. */
+  #taking = 0;
 
   get held(): Readonly<Held> {
     return this.#held;
@@ -458,7 +460,7 @@ export class Decision {
       : `${nameOf(this.#held.chosen)} / ${path}`;
   });
 
-  /** Serialised because a keystroke changes a field of `args` rather than `args`. */
+  /** A string, so that two keys of one decision compare equal. */
   readonly key = $derived(
     JSON.stringify({
       chosen: this.#held.chosen,
@@ -561,18 +563,21 @@ export class Decision {
     );
   }
 
-  /** A template taken, what it resolves to still to come. */
-  take(one: RoutingTemplate): void {
-    this.#held = { ...NOTHING, applied: one };
-    this.said = "";
+  /**
+   * A template taken, what it resolves to still to come. Gives back the
+   * taking, which what answers it names.
+   */
+  take(one: RoutingTemplate): number {
+    this.restore({ ...NOTHING, applied: one });
+    return this.#taking;
   }
 
   /**
    * What a taken template resolved to, which settles on its destination. Says
-   * whether it did: one that arrives after the template was let go is dropped.
+   * whether it did: one that arrives after its taking was let go is dropped.
    */
-  resolve(template: string, answer: ResolvedRoutingTemplate): boolean {
-    if (this.#held.applied?.id !== template) return false;
+  resolve(taking: number, answer: ResolvedRoutingTemplate): boolean {
+    if (taking !== this.#taking) return false;
     this.#held.resolved = answer;
     this.settle(answer.destination);
     return true;
@@ -615,11 +620,11 @@ export class Decision {
   }
 
   /**
-   * What a taken template resolved to stands as the decision, the form behind
-   * `edit` until somebody asks to correct it.
+   * What a taken template resolved to stands as the decision, the form folded
+   * until a place it fixed is changed for this route.
    */
-  pin(template: string): void {
-    if (this.#held.applied?.id !== template) return;
+  pin(taking: number): void {
+    if (taking !== this.#taking) return;
     if (this.#held.chosen === undefined) return;
     this.#held.placing = false;
   }
@@ -627,21 +632,17 @@ export class Decision {
   /**
    * Why a template or a destination cannot be routed to, said beside it. Where
    * it is the one held it is let go, and a template whose destination refused
-   * goes with it.
+   * goes with it. A template's refusal names the taking it answers.
    */
-  refuse(id: string, why: string): void {
+  refuse(id: string, why: string, taking?: number): void {
     this.refusing = { ...this.refusing, [id]: why };
-    const { applied, resolved, chosen } = this.#held;
-    if (applied?.id === id) {
-      this.#held.applied = undefined;
-      this.#held.resolved = undefined;
-    }
-    if (chosen === id) {
-      this.#held.chosen = undefined;
-      if (resolved?.destination === id) {
-        this.#held.applied = undefined;
-        this.#held.resolved = undefined;
-      }
+    const held = this.#held;
+    const destination = held.chosen === id;
+    const template = taking === this.#taking;
+    if (destination) held.chosen = undefined;
+    if (template || (destination && held.applied !== undefined)) {
+      held.applied = undefined;
+      held.resolved = undefined;
     }
   }
 
@@ -668,6 +669,7 @@ export class Decision {
   }
 
   restore(held: Readonly<Held>): void {
+    this.#taking += 1;
     this.#held = { ...held };
     this.said = "";
   }

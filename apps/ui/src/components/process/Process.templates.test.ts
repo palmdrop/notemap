@@ -828,12 +828,16 @@ test("a place a template fixed is changed for one route, which then goes as a de
 });
 
 /** A pool that holds back what a route of this kind answers until the test lets it go. */
-function holdingBack(slow: (route: string) => boolean) {
+function holdingBack(
+  slow: (route: string) => boolean,
+  { failing = false }: { failing?: boolean } = {},
+) {
   const waiting: (() => void)[] = [];
   pool(async (request) => {
     const route = routeOf(request);
     if (slow(route)) {
       await new Promise<void>((done) => waiting.push(done));
+      if (failing) return json(503, { error: { code: "unavailable" } });
     }
     if (route === "GET /v1/destinations") {
       return json(200, {
@@ -906,4 +910,25 @@ test("a description that lands after another destination was picked is not drawn
     "boarded",
   );
   expect(screen.queryByLabelText("directory")).toBeNull();
+});
+
+test("a destination that fails after another was picked leaves the other picked", async () => {
+  const vault = holdingBack(
+    (route) => route === `GET /v1/destinations/${VAULT}/description`,
+    { failing: true },
+  );
+  draw();
+
+  await choose(/Vault/);
+  await vi.waitFor(() => {
+    expect(vault.reached()).toBe(true);
+  });
+  await fireEvent.click(screen.getByRole("button", { name: "change" }));
+  await choose(/Board/);
+  await screen.findByLabelText("channel");
+
+  await vault.letGo();
+
+  expect(settled().textContent).toContain("Board");
+  expect(screen.getByLabelText("channel")).toBeDefined();
 });

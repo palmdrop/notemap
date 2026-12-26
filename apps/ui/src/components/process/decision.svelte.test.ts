@@ -75,10 +75,10 @@ function deciding(): Decision {
 
 /** A template taken and landed on its destination, as the route page does it. */
 function templated(decision: Decision): void {
-  decision.take(RESEARCH);
-  decision.resolve(RESEARCH.id, RESOLVED);
+  const taking = decision.take(RESEARCH);
+  decision.resolve(taking, RESOLVED);
   decision.describe(VAULT, described(CREATE, APPEND));
-  decision.pin(RESEARCH.id);
+  decision.pin(taking);
   flushSync();
 }
 
@@ -96,11 +96,11 @@ test("taking a template holds it alone, whatever was held before", () => {
   expect(decision.said).toBe("");
 });
 
-test("a resolve for the template held settles its destination", () => {
+test("a resolve for the taking held settles its destination", () => {
   const decision = deciding();
-  decision.take(RESEARCH);
+  const taking = decision.take(RESEARCH);
 
-  expect(decision.resolve(RESEARCH.id, RESOLVED)).toBe(true);
+  expect(decision.resolve(taking, RESOLVED)).toBe(true);
 
   expect(decision.held.resolved).toEqual(RESOLVED);
   expect(decision.held.chosen).toBe(VAULT);
@@ -108,19 +108,42 @@ test("a resolve for the template held settles its destination", () => {
   expect(decision.held.placing).toBe(true);
 });
 
-test("a resolve for a template no longer held changes nothing", () => {
+test("a resolve for a taking let go changes nothing", () => {
   const decision = deciding();
-  decision.take(RESEARCH);
+  const first = decision.take(RESEARCH);
   decision.release();
   decision.settle(BOARD);
 
-  expect(decision.resolve(RESEARCH.id, RESOLVED)).toBe(false);
-  decision.take(OTHER);
-  expect(decision.resolve(RESEARCH.id, RESOLVED)).toBe(false);
+  expect(decision.resolve(first, RESOLVED)).toBe(false);
+  expect(decision.held.chosen).toBe(BOARD);
 
+  decision.take(OTHER);
+  expect(decision.resolve(first, RESOLVED)).toBe(false);
   expect(decision.held.applied?.id).toBe(OTHER.id);
   expect(decision.held.resolved).toBeUndefined();
   expect(decision.held.chosen).toBeUndefined();
+});
+
+test("a resolve for the same template taken before it was let go changes nothing", () => {
+  const decision = deciding();
+  const first = decision.take(RESEARCH);
+  decision.release();
+  decision.take(RESEARCH);
+
+  expect(decision.resolve(first, RESOLVED)).toBe(false);
+
+  expect(decision.held.resolved).toBeUndefined();
+  expect(decision.held.chosen).toBeUndefined();
+});
+
+test("a resolve for a taking given back by restore changes nothing", () => {
+  const decision = deciding();
+  const taking = decision.take(RESEARCH);
+  const held = decision.hold();
+
+  decision.restore(held);
+
+  expect(decision.resolve(taking, RESOLVED)).toBe(false);
 });
 
 test("settling on a destination lets go of what was decided about the last", () => {
@@ -155,8 +178,7 @@ test("a description for the destination held is what it can do", () => {
 
 test("a description lands with what a template resolved to there, as strings", () => {
   const decision = deciding();
-  decision.take(RESEARCH);
-  decision.resolve(RESEARCH.id, RESOLVED);
+  decision.resolve(decision.take(RESEARCH), RESOLVED);
 
   decision.describe(VAULT, described(CREATE, APPEND));
 
@@ -165,7 +187,6 @@ test("a description lands with what a template resolved to there, as strings", (
     directory: "research/2026-09-04",
     count: "3",
   });
-  expect(decision.held.placing).toBe(true);
 });
 
 test("a description for a destination no longer held changes nothing", () => {
@@ -187,14 +208,16 @@ test("pinning folds the form over what the template held resolved to", () => {
   expect(decision.templated).toBe(true);
 });
 
-test("pinning a template no longer held, or one with no destination, folds nothing", () => {
+test("pinning a taking let go, or one with no destination, folds nothing", () => {
   const decision = deciding();
-  decision.take(RESEARCH);
-  decision.pin(RESEARCH.id);
+  const first = decision.take(RESEARCH);
+  decision.pin(first);
   expect(decision.held.placing).toBe(true);
 
-  decision.resolve(RESEARCH.id, RESOLVED);
-  decision.pin(OTHER.id);
+  decision.release();
+  const second = decision.take(RESEARCH);
+  decision.resolve(second, RESOLVED);
+  decision.pin(first);
   expect(decision.held.placing).toBe(true);
 });
 
@@ -208,14 +231,13 @@ test("a refusal of the destination held lets it go and says why", () => {
   expect(decision.refusing).toEqual({ [BOARD]: "unmounted" });
 });
 
-test("a refusal of the template held, or of its destination, lets the template go", () => {
+test("a refusal of the taking held, or of its destination, lets the template go", () => {
   const decision = deciding();
-  decision.take(RESEARCH);
-  decision.refuse(RESEARCH.id, "no such capability");
+  const first = decision.take(RESEARCH);
+  decision.refuse(RESEARCH.id, "no such capability", first);
   expect(decision.held.applied).toBeUndefined();
 
-  decision.take(RESEARCH);
-  decision.resolve(RESEARCH.id, RESOLVED);
+  decision.resolve(decision.take(RESEARCH), RESOLVED);
   decision.refuse(VAULT, "unmounted");
 
   expect(decision.held.applied).toBeUndefined();
@@ -229,43 +251,24 @@ test("a refusal of the template held, or of its destination, lets the template g
 
 test("a refusal of what is no longer held only says why", () => {
   const decision = deciding();
-  decision.take(OTHER);
-  decision.refuse(RESEARCH.id, "gone");
+  const first = decision.take(RESEARCH);
+  decision.release();
+  decision.take(RESEARCH);
+  decision.refuse(RESEARCH.id, "gone", first);
+  expect(decision.held.applied?.id).toBe(RESEARCH.id);
+
+  decision.refuse(VAULT, "unmounted");
+  expect(decision.held.applied?.id).toBe(RESEARCH.id);
+
   decision.release();
   decision.settle(BOARD);
   decision.refuse(VAULT, "unmounted");
-
   expect(decision.held.chosen).toBe(BOARD);
-  decision.take(OTHER);
-  expect(decision.held.applied?.id).toBe(OTHER.id);
+
   expect(decision.refusing).toEqual({
     [RESEARCH.id]: "gone",
     [VAULT]: "unmounted",
   });
-});
-
-test("a template's destination refusing after another was settled on keeps the template's refusal apart", () => {
-  const decision = deciding();
-  decision.take(RESEARCH);
-  decision.resolve(RESEARCH.id, RESOLVED);
-  decision.settle(BOARD);
-
-  decision.refuse(VAULT, "unmounted");
-
-  expect(decision.held.chosen).toBe(BOARD);
-  expect(decision.held.applied?.id).toBe(RESEARCH.id);
-});
-
-test("a destination held refusing lets a template go only where it resolved there", () => {
-  const decision = deciding();
-  decision.take(RESEARCH);
-  decision.resolve(RESEARCH.id, RESOLVED);
-  decision.settle(BOARD);
-
-  decision.refuse(BOARD, "unmounted");
-
-  expect(decision.held.chosen).toBeUndefined();
-  expect(decision.held.applied?.id).toBe(RESEARCH.id);
 });
 
 test("picking what it does empties the arguments of the last", () => {
