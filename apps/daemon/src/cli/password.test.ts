@@ -27,7 +27,7 @@ describe("setting the password", () => {
     const heard = said();
 
     try {
-      await setPassword(argv, piped(`${PASSWORD}\n`));
+      await setPassword(argv, piped(`${PASSWORD}\n`), CHEAP_HASHING);
     } finally {
       heard.restore();
     }
@@ -48,7 +48,11 @@ describe("setting the password", () => {
     const heard = said();
 
     try {
-      await setPassword([...argv, "--name", "anton"], piped(PASSWORD));
+      await setPassword(
+        [...argv, "--name", "anton"],
+        piped(PASSWORD),
+        CHEAP_HASHING,
+      );
     } finally {
       heard.restore();
     }
@@ -83,7 +87,7 @@ describe("setting the password", () => {
 
     const heard = said();
     try {
-      await setPassword(argv, piped(PASSWORD));
+      await setPassword(argv, piped(PASSWORD), CHEAP_HASHING);
     } finally {
       heard.restore();
     }
@@ -109,7 +113,9 @@ describe("setting the password", () => {
     const heard = said();
 
     try {
-      await expect(setPassword(argv, piped("\n"))).rejects.toThrow(/not one/);
+      await expect(
+        setPassword(argv, piped("\n"), CHEAP_HASHING),
+      ).rejects.toThrow(/not one/);
     } finally {
       heard.restore();
     }
@@ -127,7 +133,11 @@ describe("setting the password", () => {
     const heard = said();
 
     try {
-      await setPassword([...argv, "--name", "anton"], piped(PASSWORD));
+      await setPassword(
+        [...argv, "--name", "anton"],
+        piped(PASSWORD),
+        CHEAP_HASHING,
+      );
     } finally {
       heard.restore();
     }

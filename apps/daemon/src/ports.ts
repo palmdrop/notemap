@@ -55,6 +55,7 @@ import { renderersFor } from "./mirror/renderers";
 import { createAuth } from "./auth";
 import { createSqliteAuthStore } from "./auth/store";
 import type { AuthStore } from "./auth/store/types";
+import type { ScryptParams } from "./auth/passwords/scrypt";
 import type { Account } from "./config/load";
 
 export const systemClock: Clock = {
@@ -223,11 +224,12 @@ type OpenAuthConfig = {
 type OpenAuthPorts = {
   clock: Clock;
   log?: Logger;
+  hashing?: ScryptParams;
 };
 
 export const openAuth = (
   config: OpenAuthConfig,
-  { clock, log }: OpenAuthPorts,
+  { clock, log, hashing }: OpenAuthPorts,
 ) => {
   const store = createSqliteAuthStore({
     file: config.file,
@@ -237,6 +239,7 @@ export const openAuth = (
   const auth = createAuth(store, {
     clock,
     ...(log === undefined ? {} : { log }),
+    ...(hashing === undefined ? {} : { hashing }),
   });
 
   return { auth, store };
