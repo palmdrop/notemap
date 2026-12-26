@@ -139,13 +139,14 @@ before.
 
 ---
 
-## Outcomes
+## Resolution
 
 1. Fixed in 16dd663d. A batch's mark keeps the batch in the record's `batch` column, which a
    Manual mark didn't use, so no migration. A resend answers `marked` with the same record.
    `markInBatch` does the check and the mark in one transaction.
 2. Fixed in 16dd663d. `core.md` says a batch never marks an item twice. A single `markProcessed`
-   is still not refused, as before, since the shells never offer it twice.
+   is still not refused, as before, since the shells never offer it twice. Superseded: a single
+   `markProcessed` now refuses `already-marked` too.
 3. Fixed in 16dd663d. `client.md`'s routing kinds, the watcher's re-read list and the batch kinds
    now include the mark. `shell.md` says eight kinds. `core.md` says a mark's `routed` entry
    carries its place and note.
