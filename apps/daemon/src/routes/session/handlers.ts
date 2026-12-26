@@ -1,16 +1,19 @@
-import type { CookieOptions } from "../auth/sessions/config";
-import { clearSessionCookie, setSessionCookie } from "../auth/sessions/cookie";
-import type { Auth, MintedSession } from "../auth/types";
-import { loginRequestSchema } from "../schemas/session";
-import { readBody } from "../utils/body";
+import type { CookieOptions } from "../../auth/sessions/config";
+import {
+  clearSessionCookie,
+  setSessionCookie,
+} from "../../auth/sessions/cookie";
+import type { Auth, MintedSession } from "../../auth/types";
+import { loginRequestSchema } from "./schemas";
+import { readBody } from "../../utils/body";
 import type {
   endAllSessionsRoute,
   loginRoute,
   logoutRoute,
   sessionRoute,
-} from "./shared/routes";
-import type { Answer } from "./shared/sending";
-import type { Throttle } from "../auth/throttle";
+} from "./routes";
+import type { Answer } from "../shared/sending";
+import type { Throttle } from "../../auth/throttle";
 
 export function loginHandler(
   auth: Auth,

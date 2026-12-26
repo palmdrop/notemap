@@ -44,12 +44,8 @@ import {
   templateReportRoute,
   templatesRoute,
   updateTemplateRoute,
-  endAllSessionsRoute,
-  loginRoute,
-  logoutRoute,
   mintTokenRoute,
   revokeTokenRoute,
-  sessionRoute,
   tokensRoute,
   markProcessedRoute,
   poolSettingsRoute,
@@ -67,6 +63,12 @@ import {
   unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import {
+  endAllSessionsRoute,
+  loginRoute,
+  logoutRoute,
+  sessionRoute,
+} from "./routes/session/routes";
 import { archivedRoute, queueRoute } from "./routes/queue/routes";
 import { healthRoute } from "./routes/health/routes";
 import { feedRoute } from "./routes/feed/routes";
@@ -151,7 +153,7 @@ import {
   loginHandler,
   logoutHandler,
   sessionHandler,
-} from "./routes/session";
+} from "./routes/session/handlers";
 import {
   mintTokenHandler,
   revokeTokenHandler,

@@ -1,7 +1,7 @@
 import { createRoute } from "@hono/zod-openapi";
 import { JSON_MEDIA_TYPE } from "../../constants";
 import { AUTH_STATUS, BODY_STATUS } from "../shared/statuses";
-import { loginRequestSchema, sessionSchema } from "../../schemas/session";
+import { loginRequestSchema, sessionSchema } from "./schemas";
 import { errorResponse } from "../shared/responses";
 import { OPEN, SESSION } from "../shared/security";
 

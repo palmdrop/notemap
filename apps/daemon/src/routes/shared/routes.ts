@@ -52,7 +52,7 @@ import {
   loginRoute,
   logoutRoute,
   sessionRoute,
-} from "../definitions/session";
+} from "../session/routes";
 import {
   poolSettingsRoute,
   updatePoolSettingsRoute,
@@ -81,7 +81,6 @@ import { unfurlRoute } from "../definitions/unfurl";
 
 export * from "../definitions/destinations";
 export * from "../definitions/routing";
-export * from "../definitions/session";
 export * from "../definitions/settings";
 export * from "../definitions/sources";
 export * from "../definitions/storage";
