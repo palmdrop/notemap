@@ -129,7 +129,7 @@ import {
   storageHandler,
 } from "./routes/storage";
 import { sourcesInUseHandler } from "./routes/sources";
-import { tagHandler, tagsInUseHandler } from "./routes/tags";
+import { tagHandler, tagsInUseHandler, untagHandler } from "./routes/tags";
 import {
   cancelDeliveryHandler,
   presenceHandler,
@@ -239,8 +239,8 @@ export function createApp(pool: Pool, options: AppOptions): Hono<AppEnv> {
   serve(itemRoute, itemHandler(pool));
   serve(archiveRoute, archiveHandler(pool));
   serve(unarchiveRoute, unarchiveHandler(pool));
-  serve(tagRoute, tagHandler(pool, "tag"));
-  serve(untagRoute, tagHandler(pool, "untag"));
+  serve(tagRoute, tagHandler(pool));
+  serve(untagRoute, untagHandler(pool));
   serve(tagsInUseRoute, tagsInUseHandler(pool));
   serve(sourcesInUseRoute, sourcesInUseHandler(pool));
   serve(editRoute, editHandler(pool));

@@ -17,9 +17,10 @@ import type {
   RetireRefusal,
   RoutingRefusal,
   RoutingTemplateRefusal,
-  TagRefusal,
+  TaggingRefusal,
   TemplateResolveRefusal,
   TemplateRoutingRefusal,
+  UntaggingRefusal,
 } from "@notemap/core";
 
 import type { AccountRefusal } from "../accounts";
@@ -95,8 +96,7 @@ export const TAG_STATUS = {
   "item-purged": 404,
   "tag-invalid": 422,
   "trigger-refused": 422,
-  "trigger-tag-held": 409,
-} as const satisfies Record<TagRefusal["kind"], number>;
+} as const satisfies Record<TaggingRefusal["kind"], number>;
 
 /**
  * Untagging fires nothing, so `trigger-refused` cannot arise on that half and
@@ -110,7 +110,7 @@ export const UNTAG_STATUS = {
   "item-purged": 404,
   "tag-invalid": 422,
   "trigger-tag-held": 409,
-} as const;
+} as const satisfies Record<UntaggingRefusal["kind"], number>;
 
 /**
  * `source-item-changed` is `409` on capture's terms: the envelope's identity
@@ -412,8 +412,16 @@ export function archiveStatus(refusal: ArchiveRefusal): (typeof ARCHIVE_STATUS)[
   return ARCHIVE_STATUS[refusal.kind];
 }
 
-export function tagStatus(refusal: TagRefusal): (typeof TAG_STATUS)[TagRefusal["kind"]] {
+export function tagStatus(
+  refusal: TaggingRefusal,
+): (typeof TAG_STATUS)[TaggingRefusal["kind"]] {
   return TAG_STATUS[refusal.kind];
+}
+
+export function untagStatus(
+  refusal: UntaggingRefusal,
+): (typeof UNTAG_STATUS)[UntaggingRefusal["kind"]] {
+  return UNTAG_STATUS[refusal.kind];
 }
 
 export function editStatus(refusal: EditRefusal): (typeof EDIT_STATUS)[EditRefusal["kind"]] {
@@ -517,7 +525,8 @@ export function errorBody(
     | RetireRefusal
     | RoutingRefusal
     | RoutingTemplateRefusal
-    | TagRefusal
+    | TaggingRefusal
+    | UntaggingRefusal
     | TemplateRoutingRefusal
     | RouteUnfurlRefusal,
 ): ErrorBody {

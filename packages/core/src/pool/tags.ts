@@ -5,7 +5,11 @@ import { ok, refused } from "#utils/result";
 import type { PoolConfig } from "#types/api/config";
 import type { Tagged, Tagging } from "#types/api/pool";
 import type { PoolPorts, PoolReads, PoolTx } from "#types/api/ports";
-import type { TagRefusal } from "#types/api/refusal";
+import type {
+  TagRefusal,
+  TaggingRefusal,
+  UntaggingRefusal,
+} from "#types/api/refusal";
 import type { Agent } from "#types/domain/agent";
 import type {
   BatchId,
@@ -19,7 +23,7 @@ import type { RoutingTemplate } from "#types/domain/template";
 import type { Result } from "#types/result";
 import type { Firing } from "./templates/fire";
 
-type TagResult = Result<Tagged, TagRefusal>;
+type TagResult = Result<Tagged, TaggingRefusal>;
 
 /**
  * Trimmed here rather than at a caller, because absorbing a tag the item already
@@ -192,7 +196,7 @@ export async function untag(
   name: TagName,
   by: Agent,
   batch?: BatchId,
-): Promise<TagResult> {
+): Promise<Result<Tagged, UntaggingRefusal>> {
   const tag = normalised(name);
   if (tag === undefined) return refused({ kind: "tag-invalid", tag: name });
 
@@ -233,7 +237,7 @@ async function filed(
   tx: PoolTx,
   id: ItemId,
   tag: TagName,
-): Promise<TagRefusal | undefined> {
+): Promise<Extract<TagRefusal, { kind: "trigger-tag-held" }> | undefined> {
   if (!tag.startsWith(TRIGGER_TAG_NAMESPACE)) return undefined;
 
   const template = await tx.routingTemplateByTriggerTag(tag);

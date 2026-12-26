@@ -97,6 +97,16 @@ export type TagRefusal =
       readonly record: RoutingRecordId;
     };
 
+export type TaggingRefusal = Exclude<
+  TagRefusal,
+  { readonly kind: "trigger-tag-held" }
+>;
+
+export type UntaggingRefusal = Exclude<
+  TagRefusal,
+  { readonly kind: "trigger-refused" }
+>;
+
 export type ArchiveRefusal =
   | SubjectRefusal
   | {

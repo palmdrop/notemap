@@ -109,6 +109,8 @@ import type {
   RetireRefusal,
   RoutingRefusal,
   TagRefusal,
+  TaggingRefusal,
+  UntaggingRefusal,
 } from "./refusal";
 
 export interface ItemsApi {
@@ -130,13 +132,13 @@ export interface ItemsApi {
     tag: TagName,
     by: Agent,
     options?: Tagging,
-  ): Promise<Result<Tagged, TagRefusal>>;
+  ): Promise<Result<Tagged, TaggingRefusal>>;
   untag(
     id: ItemId,
     tag: TagName,
     by: Agent,
     batch?: BatchId,
-  ): Promise<Result<Tagged, TagRefusal>>;
+  ): Promise<Result<Tagged, UntaggingRefusal>>;
   archive(
     id: ItemId,
     reason?: string,
