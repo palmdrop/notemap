@@ -1063,7 +1063,7 @@ test("the batch Manual sheet says nothing where no marked row holds a mark", asy
   ).toBeNull();
 });
 
-test("the batch Manual sheet counts several marked rows that already hold a mark", async () => {
+test("the batch Manual sheet counts several marked rows that already hold a mark, and with every one held offers no Mark", async () => {
   const manual = (id: string) =>
     anItem(id, {
       routing: {
@@ -1081,11 +1081,17 @@ test("the batch Manual sheet counts several marked rows that already hold a mark
   await fireEvent.click(stampOf("two"), { metaKey: true });
   await fireEvent.click(within(head()).getByRole("button", { name: "Manual" }));
 
+  const dialog = screen.getByRole("dialog");
   expect(
-    within(screen.getByRole("dialog")).getByText(
-      "2 already manual, left as they are",
-    ),
+    within(dialog).getByText("2 already manual, left as they are"),
   ).toBeDefined();
+  const mark = within(dialog).getByRole("button", { name: "Mark" });
+  expect(mark.hasAttribute("disabled")).toBe(true);
+  await fireEvent.keyDown(within(dialog).getByLabelText("Where it went"), {
+    key: "Enter",
+    ctrlKey: true,
+  });
+  expect(asked()).not.toContain("POST /v1/batches");
 });
 
 /** Marks each row by its words with `mod` held, then discards them as one batch. */

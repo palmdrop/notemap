@@ -49,15 +49,37 @@ function rememberedSql(given: number): string {
     GROUP BY value`;
 }
 
-/** Grouped on the words as they were typed: two spellings are two answers. */
+/**
+ * Grouped on the words folded, so spellings that fold alike are one answer,
+ * said as the spelling most marks used.
+ */
 const MARK_WORDS = `
-   SELECT r.place_words AS value,
+   WITH spelled AS (
+     SELECT r.place_words AS spelling,
+            notemap_fold(r.place_words) AS folded,
+            COUNT(*) AS said,
+            MAX(r.at) AS latest
+       FROM routing_records r
+      WHERE r.place_words IS NOT NULL
+        AND ${COUNTS_AS_USE}
+      GROUP BY spelling
+   ),
+   chosen AS (
+     SELECT folded, spelling,
+            ROW_NUMBER() OVER (
+              PARTITION BY folded ORDER BY said DESC, latest DESC, spelling
+            ) AS rank
+       FROM spelled
+   )
+   SELECT chosen.spelling AS value,
           COUNT(*) AS uses,
           MAX(r.at) AS last_at
      FROM routing_records r
+     JOIN chosen
+       ON chosen.folded = notemap_fold(r.place_words) AND chosen.rank = 1
     WHERE r.place_words IS NOT NULL
       AND ${COUNTS_AS_USE}
-    GROUP BY value`;
+    GROUP BY chosen.folded`;
 
 function answered(rows: readonly RememberedRow[]): RememberedAnswer {
   return {

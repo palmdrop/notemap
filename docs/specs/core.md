@@ -498,14 +498,16 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - **A Manual mark says where the item went**, its place, and an optional note. The place is a
   destination (`{ destination }`), words of the person's own (`{ words }`), or absent, which is by
   hand. Naming a destination delivers nothing to it. A destination that does not exist is refused
-  with `unknown-destination`, and a retired one with `destination-retired`. A mark naming a
+  with `unknown-destination`, and a retired one with `destination-retired`. An item that already
+  holds a Manual mark is refused with `already-marked`: a mark is changed by amending it. A mark naming a
   destination counts for it wherever a record naming it would: the destination filter, the
   item's routing summary (`{ kind: "user", destination }`), the destination's frecency, and the
   refusal to delete it. It is not one of the destination's remembered places, which are only what
   a capability's arguments held. The mark's `routed` entry carries `target: user` with the place
   and the note, so the log keeps what a mark said when it was made.
 - **`markWords`** answers the words earlier marks gave, each with its uses and the last of them,
-  by frecency unless asked by name. Words are kept as typed, so two spellings are two entries.
+  by frecency unless asked by name. Words that fold alike are one entry, said as the spelling most
+  marks used, counting the uses of every spelling.
 - **A mark is amended**, `amendMark(record, mark)`: its place and note are replaced, and
   `mark-amended` is appended with the new values and what it said before as `was`. A record that
   is not a Manual mark is refused with `not-a-mark`, and an unknown one with `no-such-record`. The

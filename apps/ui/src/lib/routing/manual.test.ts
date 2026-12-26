@@ -31,14 +31,6 @@ test("reads words and a destination's name as the same where they fold alike", (
   expect(labels(placeRows([ECLAIR], ["eclair"], ""))).toEqual(["d:Éclair"]);
 });
 
-test("offers earlier words that fold alike once, as the most used spelling", () => {
-  expect(
-    labels(
-      placeRows([], ["Apple Notes", "x", "apple notes", "Äpple notes"], ""),
-    ),
-  ).toEqual(["w:Apple Notes", "w:x"]);
-});
-
 test("marks a destination whose name was typed whole, rather than the same words", () => {
   const rows = placeRows([VAULT], [], "vault");
   expect(labels(rows)).toEqual(["d:Vault"]);

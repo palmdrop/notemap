@@ -5,17 +5,15 @@ import {
   type Item,
 } from "@notemap/client";
 
+import { marked } from "../routing/processing";
 import type { Raised } from "../status/notices.svelte";
 
 export function itemCount(count: number): string {
   return count === 1 ? "1 item" : `${String(count)} items`;
 }
 
-/** What a Manual batch will leave alone, said under its sheet's title; nothing where no row holds a mark. */
 export function leftManual(items: readonly Item[]): string | undefined {
-  const held = items.filter((item) =>
-    item.routing?.to.some((to) => to.kind === "user"),
-  ).length;
+  const held = items.filter(marked).length;
   if (held === 0) return undefined;
   return held === 1
     ? "1 already manual, left as it is"

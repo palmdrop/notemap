@@ -125,7 +125,7 @@ export const markWordsRoute = createRoute({
   security: SIGNED_IN,
   summary: "Read the words Manual marks have said they went to",
   description:
-    "Each distinct set of words a standing Manual mark gave as its place, with how many marks gave it and when last, for a picker to suggest. Grouped as typed, so two spellings are two entries. A mark naming a destination is not here: the destinations are their own list. By frecency unless read by name, and capped on `/v1/destinations/{id}/remembered`'s terms.",
+    "The words standing Manual marks gave as its place, with how many marks gave it and when last, for a picker to suggest. Words that fold alike are one entry, said as the spelling most marks used, with the uses of every spelling. A mark naming a destination is not here: the destinations are their own list. By frecency unless read by name, and capped on `/v1/destinations/{id}/remembered`'s terms.",
   request: { query: pickQuery },
   responses: {
     200: {

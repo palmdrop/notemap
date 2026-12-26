@@ -1,6 +1,7 @@
 import { acknowledged, answered, type Api } from "#api/http";
 import type { Item, ItemId, RoutingRecord } from "#api/types";
 import type { RoutingApi } from "../types";
+import { Refused } from "../errors";
 
 export type RoutingDeps = {
   readonly api: Api;
@@ -53,13 +54,19 @@ export function createRouting(deps: RoutingDeps): RoutingApi {
       return record;
     },
 
+    /** Refused as already marked, the item is read again for the mark this copy has not seen. */
     async markProcessed(item, mark = {}) {
       const record = await answered(
         api.POST("/v1/items/{id}/mark-processed", {
           params: { path: { id: item } },
           body: mark,
         }),
-      );
+      ).catch(async (error: unknown) => {
+        if (error instanceof Refused && error.code === "already-marked") {
+          await deps.rerouted(item);
+        }
+        throw error;
+      });
       await deps.processed(item, record);
       return record;
     },

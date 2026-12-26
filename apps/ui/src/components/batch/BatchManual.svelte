@@ -6,6 +6,7 @@
   import Sheet from "$components/primitives/sheets/Sheet.svelte";
   import ManualFields from "$components/quick/ManualFields.svelte";
   import { itemCount, leftManual } from "$lib/batch/batching";
+  import { marked as holdsMark } from "$lib/routing/processing";
 
   /** One Manual mark, the same place and note, on every marked row. */
   let {
@@ -21,13 +22,16 @@
   let fields = $state<ManualFields | undefined>(undefined);
 
   const left = $derived(leftManual(marked));
+  const nothing = $derived(marked.every(holdsMark));
 </script>
 
 <Sheet
   title="manual · {itemCount(marked.length)}"
   wide="dialog"
   {onclose}
-  main={{ label: "Mark", onclick: () => fields?.submit() }}
+  {...nothing
+    ? {}
+    : { main: { label: "Mark", onclick: () => fields?.submit() } }}
 >
   {#if left !== undefined}
     <p class="m-0 px-gutter pb-3 text-small text-muted">{left}</p>
@@ -35,6 +39,7 @@
   <ManualFields
     bind:this={fields}
     id="batch-manual"
+    busy={nothing}
     onmark={(mark) => {
       onclose();
       onbatch({ kind: "mark", ...mark });
@@ -46,6 +51,7 @@
         icon="check"
         label="Mark"
         primary
+        disabled={nothing}
         onclick={() => fields?.submit()}
       />
     </ActionBar>

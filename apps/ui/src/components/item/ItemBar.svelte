@@ -8,6 +8,7 @@
   import { notices } from "$lib/status/notices.svelte";
   import { SAVED_AS_REVISION } from "$lib/status/said";
   import { trail } from "$lib/frame/trail.svelte";
+  import { marked } from "$lib/routing/processing";
 
   import { itemHref } from "./href";
 
@@ -43,9 +44,7 @@
   }
 
   const discarded = $derived(item.archived !== undefined);
-  const manual = $derived(
-    item.routing?.to.some((went) => went.kind === "user") === true,
-  );
+  const manual = $derived(marked(item));
   /** The feed's items are sealed; routing one again is a second decision. */
   const routed = $derived(item.routing !== undefined);
   /** Manual and Discard are for work: a routed, marked or discarded item is past them. */

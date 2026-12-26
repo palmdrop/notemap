@@ -5,7 +5,6 @@ import { notices, type Offer } from "../status/notices.svelte";
 import { MANUAL_UNDONE } from "../status/said";
 import { itemCount } from "./batching";
 
-/** Taking back a batch's discards, one batch of unarchives for the items it archived. */
 export function undoingDiscards(batch: Batch): Offer | undefined {
   if (batch.action.kind !== "archive") return undefined;
   const items = (batch.outcomes ?? []).flatMap((one) =>

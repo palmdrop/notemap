@@ -992,8 +992,8 @@ now stands, and `mark-amended` in the log carrying what it said before as `was`.
 
 `GET /v1/marks/words` — the words earlier marks gave as their place, each with how many marks said
 them and when the last was, in the shape a destination's remembered places answer, on the terms of
-[lists a person picks from](#lists-a-person-picks-from): by frecency, or `by=name`. Words are kept
-as typed, so two spellings are two entries.
+[lists a person picks from](#lists-a-person-picks-from): by frecency, or `by=name`. Words that
+fold alike are one entry, said as the spelling most marks used, with the uses of every spelling.
 
 ```json
 {
@@ -2313,7 +2313,8 @@ remains the interop surface; `/docs` is a convenience over it.
 - Archiving an item removes it from `GET /v1/queue` and adds it to `GET /v1/archived`;
   unarchiving returns it to the queue between the same two neighbours it had before.
 - Marking an item processed answers a routing record naming the user, removes it from the queue,
-  and leaves it in the feed unarchived; doing it twice answers two records and refuses neither.
+  and leaves it in the feed unarchived; marking it again is `409 already-marked` and appends
+  nothing.
 - Archiving an archived item is `409 already-archived` and changes nothing; unarchiving one that
   is not archived is `409 not-archived`.
 - `POST /v1/items/{id}/archive` with no body at all succeeds, and with a key the route does not

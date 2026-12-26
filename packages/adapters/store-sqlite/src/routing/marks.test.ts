@@ -272,6 +272,36 @@ describe("the words Manual marks went to", () => {
     ]);
   });
 
+  it("answers spellings that fold alike once, as the one most marks used, with every use", async () => {
+    const { pool: p } = pool();
+    const items = ["item-1", "item-2", "item-3"].map((id) => capture({ id }));
+    for (const each of items) await appendCapture(p, each);
+    await p.transaction(async (tx) => {
+      await tx.insertRoutingRecord(
+        markedProcessed(items[0]!, {
+          place: { words: "Apple Notes" },
+          at: "2026-07-01T10:00:00.000Z",
+        }),
+      );
+      await tx.insertRoutingRecord(
+        markedProcessed(items[1]!, {
+          place: { words: "Apple Notes" },
+          at: "2026-07-02T10:00:00.000Z",
+        }),
+      );
+      await tx.insertRoutingRecord(
+        markedProcessed(items[2]!, {
+          place: { words: "apple  notes" },
+          at: "2026-07-03T10:00:00.000Z",
+        }),
+      );
+    });
+
+    expect((await p.markWords({ by: "name" })).places).toEqual([
+      { value: "Apple Notes", uses: 3, lastAt: "2026-07-03T10:00:00.000Z" },
+    ]);
+  });
+
   it("leaves out a mark naming a destination, and one by hand", async () => {
     const { pool: p } = await marked();
 

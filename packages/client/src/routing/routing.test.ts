@@ -87,6 +87,23 @@ describe("routing", () => {
     ]);
   });
 
+  it("refused as already marked, reads the item again for the mark it holds", async () => {
+    const { client, transport } = clientOver((request) =>
+      routeOf(request) === "GET /v1/items/one"
+        ? json(200, anItem("one"))
+        : refusal(409, "already-marked", { item: "one" }),
+    );
+
+    await expect(client.routing.markProcessed("one")).rejects.toBeInstanceOf(
+      Refused,
+    );
+
+    expect(asked(transport).map(routeOf)).toEqual([
+      "POST /v1/items/one/mark-processed",
+      "GET /v1/items/one",
+    ]);
+  });
+
   const record = (id: string) => ({
     id,
     item: "one",
