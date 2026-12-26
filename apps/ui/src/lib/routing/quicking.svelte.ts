@@ -1,5 +1,7 @@
 import type { RoutingRecord } from "@notemap/client";
 
+import { width } from "../frame/breakpoint";
+
 /** What the sheet is open to do: route, or say where an item went by hand. */
 export type QuickMode =
   | { readonly kind: "route" }
@@ -37,6 +39,14 @@ export const quick = {
       kind: "manual",
       ...(onmarked === undefined ? {} : { onmarked }),
     });
+  },
+  /**
+   * Manual where a surface draws its fields in place: there when wide, by
+   * `here`, and the sheet on a phone.
+   */
+  manualIn(item: string, here: () => void, onmarked?: () => void): void {
+    if (width.wide) here();
+    else quick.manual(item, onmarked);
   },
   close(): void {
     open = undefined;

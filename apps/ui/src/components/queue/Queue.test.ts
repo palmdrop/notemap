@@ -18,7 +18,7 @@ import { tick } from "svelte";
 import { anItem, json, read, routeOf } from "@notemap/client/testing";
 
 import { asked, client, pool, sent } from "$testing/pool";
-import { markInSheet } from "$testing/manual";
+import { markInPlace } from "$testing/manual";
 import { notices } from "$lib/status/notices.svelte";
 import { quick } from "$lib/routing/quicking.svelte";
 import { NO_MORE_OFFLINE } from "$lib/status/said";
@@ -86,6 +86,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // A key pressed in one test would leave the next one's pointer offering nothing.
+  void fireEvent.pointerDown(document.body);
   editOnOpen.forget();
   forgetSecondTap();
   quick.close();
@@ -555,7 +557,7 @@ test("a row that leaves the queue says where it went", async () => {
   await open(0);
 
   await run("manual");
-  await markInSheet();
+  await markInPlace();
 
   await vi.waitFor(() => {
     expect(notices.shown.map((notice) => notice.what)).toContain("manual");
@@ -2762,13 +2764,49 @@ test.each([false, true])(
       expect(within(row).getByRole("button", { name })).toBeDefined();
     }
     await fireEvent.click(within(row).getByRole("button", { name: "Manual" }));
-    await markInSheet();
+    expect(quick.item).toBeUndefined();
+    expect(row.querySelector("[data-selected]")).not.toBeNull();
+    await markInPlace();
     await vi.waitFor(() => {
       expect(asked()).toContain("POST /v1/items/one/mark-processed");
     });
     expect(went.to).toEqual([]);
   },
 );
+
+test("when wide, a hovered row offers nothing beside its words while its Manual is open", async () => {
+  pool(queued("one", "two"));
+  render(Listed);
+  await screen.findByText("one");
+  const row = screen.getByText("one").closest("[data-row]") as HTMLElement;
+
+  await fireEvent.pointerEnter(row);
+  await fireEvent.click(within(row).getByRole("button", { name: "Manual" }));
+  expect(within(row).getByLabelText("Where it went")).toBeDefined();
+
+  for (const name of ["Route", "Manual", "Discard", "Copy"]) {
+    expect(within(row).queryByRole("button", { name })).toBeNull();
+  }
+});
+
+test("on a phone a row's shelf opens the Manual sheet", async () => {
+  viewport(390);
+  pool(queued("one"));
+  render(Listed);
+  await screen.findByText("one");
+  const row = document.querySelector('[data-row="one"]')!;
+
+  await swipe(row, 100, 200);
+  await fireEvent.click(
+    within(uncovered("one", "by-hand") as HTMLElement).getByRole("button", {
+      name: /Manual/,
+    }),
+  );
+
+  expect(quick.item).toBe("one");
+  expect(quick.mode.kind).toBe("manual");
+  expect(screen.queryByLabelText("Where it went")).toBeNull();
+});
 
 test("when wide a key takes the hover from a row under a still pointer, until the pointer moves", async () => {
   pool(queued("one", "two", "three"));

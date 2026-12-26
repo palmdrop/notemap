@@ -19,6 +19,7 @@ import {
   settled,
   slide,
   unfold,
+  widen,
 } from "./motion";
 
 const root = document.documentElement;
@@ -185,6 +186,40 @@ describe("grow", () => {
 
     root.style.setProperty("--duration-short", "150ms");
     grow(node, 200);
+
+    expect(animate).not.toHaveBeenCalled();
+  });
+});
+
+describe("widen", () => {
+  function box(width: number) {
+    const node = document.createElement("span");
+    Object.defineProperty(node, "offsetWidth", { value: width });
+    const animate = vi.fn();
+    Object.assign(node, { animate });
+    return { node, animate };
+  }
+
+  test("moves a box from the width it had to the width it has", () => {
+    root.style.setProperty("--duration-short", "150ms");
+    const { node, animate } = box(60);
+
+    widen(node, 96);
+
+    const [frames, timing] = animate.mock.calls[0] as [
+      { width: string }[],
+      { duration: number },
+    ];
+    expect(frames.map((frame) => frame.width)).toEqual(["96px", "60px"]);
+    expect(timing.duration).toBe(150);
+  });
+
+  test("does nothing where nothing would move, or nothing is allowed to", () => {
+    const { node, animate } = box(60);
+    widen(node, 96);
+
+    root.style.setProperty("--duration-short", "150ms");
+    widen(node, 60);
 
     expect(animate).not.toHaveBeenCalled();
   });

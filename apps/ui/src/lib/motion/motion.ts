@@ -239,6 +239,24 @@ export async function settled(node: Element): Promise<void> {
   );
 }
 
+/**
+ * Resolves once every box around `node` that grows toward its content's height
+ * has finished growing, two frames on, as `settled` waits. What hangs out of a
+ * box waits for this: a box that holds something hanging takes its change at
+ * once, and a growth would clip what hangs.
+ */
+export async function grown(node: Element): Promise<void> {
+  if (typeof requestAnimationFrame !== "function") return;
+  await nextFrame();
+  await nextFrame();
+  const growing: Animation[] = [];
+  for (let at = node.parentElement; at !== null; at = at.parentElement) {
+    if (typeof at.getAnimations !== "function") continue;
+    growing.push(...at.getAnimations().filter((one) => one.id === GROWING));
+  }
+  await Promise.all(growing.map((one) => one.finished.catch(() => undefined)));
+}
+
 /** Fading in from a little below where it comes to rest. */
 export function rise(node: Element, params: Moving = {}): TransitionConfig {
   if (params.still === true) return STILL;
@@ -272,6 +290,25 @@ export function grow(node: HTMLElement, from: number, to?: number): void {
       duration: time,
       easing: token("--ease-motion") || "linear",
     },
+  );
+}
+
+/**
+ * A box that has just changed width in place, widened or narrowed from the
+ * width it had to the width it now has: a field that gives way to what it
+ * took, and what stands beside it slides along.
+ */
+export function widen(node: HTMLElement, from: number): void {
+  const time = duration("short");
+  if (time === 0 || typeof node.animate !== "function") return;
+  const to = node.offsetWidth;
+  if (to === from) return;
+  node.animate(
+    [
+      { width: `${String(from)}px`, overflowX: "clip" },
+      { width: `${String(to)}px`, overflowX: "clip" },
+    ],
+    { duration: time, easing: token("--ease-motion") || "linear" },
   );
 }
 

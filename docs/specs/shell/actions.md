@@ -1,7 +1,7 @@
 # Spec: The web shell — actions and batch
 
 **Status**: Implemented
-**Last updated**: 2026-12-15
+**Last updated**: 2026-12-26
 
 Part of [the web shell](../shell.md), which holds what every surface shares.
 
@@ -22,9 +22,9 @@ selected row.
 What an item offers falls in two groups.
 
 **The decisions**: **Route**, **Manual** and **Discard**. Route opens the quick route
-([routing](routing.md#the-quick-route)), whose More options leads to the route page. Manual opens
-the same sheet in its Manual mode, which asks where the item went
-([routing](routing.md#manual)). Discard needs no destination and acts at once. **Undiscard** is offered on a discarded item instead:
+([routing](routing.md#the-quick-route)), whose More options leads to the route page. Manual asks
+where the item went: when wide on a row and on the item in place, where its record line will
+stand, and elsewhere in the same sheet's Manual mode ([routing](routing.md#manual)). Discard needs no destination and acts at once. **Undiscard** is offered on a discarded item instead:
 not processing — it puts the item back rather than sending it away.
 
 **Working with the item**: **Edit**, **Copy**, **Follow link**, and **Open** on a row or
@@ -39,12 +39,14 @@ Where each is drawn:
 offers **Change**, which opens the Manual sheet on what the mark says. The header's ⋯ menu
   holds Edit, Copy and History, each where the item offers it. Manual and Discard taken here move
   on to the next item in its list, and the line over the next item's bar says what was just done,
-  with Undo.
+  with Undo. When wide, Manual and `m` open the Manual fields in place under the records box;
+  on a phone, the sheet.
 - **On a queue row under the pointer, when wide**, Copy, Manual and Discard are icons named on
   hover beside **Route**, which carries its word. The column beside the words is held wide enough
-  for all of them on every row, so a hover moves nothing. **A feed row under the pointer offers
+  for all of them on every row, so a hover moves nothing. Manual opens its fields in place on the
+  row, selecting it, while Discard acts without selecting. **A feed row under the pointer offers
   Copy** alone, in a column one box wide held on every row, words or none. Neither is offered while
-  the row is being edited or rows are being marked. **A hover is offered only while the pointer is
+  the row is being edited, while its Manual fields are open, or while rows are being marked. **A hover is offered only while the pointer is
   what is being used.** From a key until the pointer is pressed or moves, a row under it is drawn as
   one with no pointer over it: no hover tint, no icons, no circle, no `+ tag`. Moving is the pointer
   reaching other coordinates on the screen; a row the layout carries under a still pointer, as the
@@ -55,7 +57,7 @@ offers **Change**, which opens the Manual sheet on what the mark says. The heade
 - **On the selected row of the queue or the feed**, every command is reached by its key
   ([below](#a-command-is-what-a-key-and-a-button-both-reach)), and the row draws nothing for them.
 
-**Manual calls the pool once the sheet is answered**, and the status line says so with `undo`,
+**Manual calls the pool once its fields are answered**, and the status line says so with `undo`,
 which cancels the record the mark made.
 **Discard calls the pool at once too**, and the status line says so with `undo`, which
 unarchives. **Neither notice is an alarm, and neither stands**: both linger as a confirmation that
@@ -124,9 +126,11 @@ so `esc` is the way from writing to working. The same rule covers a control reac
 field that kept the press, or a button the browser is about to click, has answered for the press,
 and a command taking it too would act twice on one of them.
 
-**What a command could not do is said in the status line**, never under the row. A deed a key took
-may have no row on screen to draw a failure beneath, which is why discarding and marking manual
-speak there, and why a failed `copy` and a failed `undiscard` do too.
+**What a command could not do at once is said in the status line**, never under the row. A deed a
+key took may have no row on screen to draw a failure beneath, which is why discarding speaks there,
+and why a failed `copy` and a failed `undiscard` do too. Fields a command opened are another
+matter: they are on screen and hold the caret, so what they could not do is said beside them, as
+Manual's fields say a refused mark ([routing](routing.md#manual)).
 
 **The bindings are not configurable, and are printed only in a wide window's tooltips**, beside the
 button that has one, and in the capture box as `Ctrl+Enter`. A page for changing them, and a palette that lists every command a surface

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { BatchAction, Item } from "@notemap/client";
+  import type { BatchAction, Item, ManualMark } from "@notemap/client";
 
   import Edit from "$components/item/Edit.svelte";
   import EditBar from "$components/item/EditBar.svelte";
@@ -16,6 +16,7 @@
   import Pending from "$components/primitives/marks/Pending.svelte";
   import Stamp from "$components/primitives/marks/Stamp.svelte";
   import Became from "$components/primitives/marks/Became.svelte";
+  import ManualFields from "$components/quick/ManualFields.svelte";
 
   import { itemHref } from "$components/item/href";
   import { width } from "$lib/frame/breakpoint";
@@ -35,7 +36,12 @@
     settled,
     slide,
   } from "$lib/motion/motion";
-  import { ALONE, pickedBy, type Picked } from "$lib/batch/marking.svelte";
+  import {
+    ALONE,
+    PLAINLY,
+    pickedBy,
+    type Picked,
+  } from "$lib/batch/marking.svelte";
   import { Holding } from "$lib/input/holding.svelte";
   import { copyable } from "$lib/input/clipboard";
   import { client } from "$lib/client/client";
@@ -46,7 +52,8 @@
     refusalFor,
     type ByHand,
   } from "$lib/routing/processing";
-  import { discard } from "$lib/routing/quick";
+  import { aboutItem } from "$lib/item/excerpt";
+  import { discard, manual as markManual } from "$lib/routing/quick";
   import { quick } from "$lib/routing/quicking.svelte";
   import { swiped } from "$lib/input/swiped.svelte";
   import { Swiping } from "$lib/input/swiping.svelte";
@@ -197,6 +204,32 @@
     tags?.add();
   }
 
+  /** Manual open in place, where the mark's record line will stand. */
+  let placing = $state(false);
+
+  // Only the selected row is held once it is marked, and the fields are left
+  // with the selection, as the tag line is.
+  $effect(() => {
+    if (!selected) placing = false;
+  });
+
+  /**
+   * Opens Manual, for the key that asks for it: when wide in place, selecting
+   * the row so that it is held with its record line once marked.
+   */
+  export function manual(): void {
+    quick.manualIn(item.id, () => {
+      if (!selected) onselect?.(PLAINLY);
+      placing = true;
+    });
+  }
+
+  async function mark(given: ManualMark): Promise<string | undefined> {
+    const failed = await markManual(item.id, given, aboutItem(item));
+    if (failed === undefined) placing = false;
+    return failed;
+  }
+
   /**
    * Opens the capture's editable shape, for the key that asks for it. On a
    * phone the words are edited on the item's own surface, never in the row.
@@ -250,7 +283,7 @@
 
   function byHand(id: ByHand): void {
     swiped.shut();
-    if (id === MANUAL) quick.manual(item.id);
+    if (id === MANUAL) manual();
     else discard(item);
   }
 
@@ -394,6 +427,15 @@
     />
   {/if}
 
+  {#if placing}
+    <ManualFields
+      id="manual-{item.id}"
+      inPlace
+      onmark={mark}
+      onclose={() => (placing = false)}
+    />
+  {/if}
+
   {#if records.refused !== ""}
     <div role="status" class="mt-2 text-danger">{records.refused}</div>
   {/if}
@@ -519,7 +561,7 @@
     {/snippet}
 
     {#snippet copyBeside()}
-      {#if hovered && width.wide && !marking && editing === undefined}
+      {#if hovered && width.wide && !marking && editing === undefined && !placing}
         <span transition:fade class="flex justify-end">
           {@render copyBox()}
         </span>
@@ -527,7 +569,7 @@
     {/snippet}
 
     {#snippet routeBeside()}
-      {#if hovered && width.wide && !marking && reach !== undefined && surface === "queue"}
+      {#if hovered && width.wide && !marking && !placing && reach !== undefined && surface === "queue"}
         {@const manualRefused = refusalFor(MANUAL, item, offline)}
         {@const discardRefused = refusalFor(DISCARD, item, offline)}
         <span transition:fade class="flex justify-end gap-1">

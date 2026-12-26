@@ -3,6 +3,7 @@
   import Asking from "$components/primitives/marks/Asking.svelte";
   import type { Step } from "$lib/templates/asked";
   import { width } from "$lib/frame/breakpoint";
+  import { growsWith } from "$lib/motion/growing.svelte";
   import { fade, fromFoot, rise } from "$lib/motion/motion";
   import { triggerName } from "$lib/templates/trigger";
 
@@ -17,7 +18,6 @@
     rows,
     at,
     draft = $bindable(),
-    panel = $bindable(),
     onkeydown,
     onhover,
     ontake,
@@ -32,13 +32,18 @@
     rows: readonly Row[];
     at: number | undefined;
     draft: string;
-    panel?: HTMLElement | null;
     onkeydown: (event: KeyboardEvent) => void;
     onhover: (index: number) => void;
     ontake: (row: Row) => void;
     /** Put away unanswered: the tag stays off. */
     onleave: () => void;
   } = $props();
+
+  let panel = $state<HTMLElement | null>(null);
+  growsWith(
+    () => panel,
+    () => rows,
+  );
 
   const asking = (node: Element) => (width.wide ? rise(node) : fromFoot(node));
 

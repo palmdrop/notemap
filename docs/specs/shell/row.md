@@ -1,7 +1,7 @@
 # Spec: The web shell — the row and the item
 
 **Status**: Implemented
-**Last updated**: 2026-12-15
+**Last updated**: 2026-12-26
 
 Part of [the web shell](../shell.md), which holds what every surface shares.
 
@@ -30,9 +30,10 @@ after it. A capture with nothing this shell knows how to draw names its payload 
 **Under the capture, in the body**, are what the item carries and what became of it, in one order:
 on the queue, a route in its window, in a box of the box grey — a spinner, `Routing by **Todo**, list
 Next`, the seconds left and **Cancel** ([The quick route](routing.md#the-quick-route)); a delivery
-turned down after its window, in red; a word for a state no record line says; the tags; and the
-record lines, each with the route icon and the end of the path it went to. **The tags come before
-the record lines**, on the item as on a row
+turned down after its window, in red; a word for a state no record line says; the tags; the
+record lines, each with the route icon and the end of the path it went to; and, when wide, Manual's
+fields while they are open, where the mark's record line will stand
+([Manual](routing.md#manual)). **The tags come before the record lines**, on the item as on a row
 ([An item has an address](#an-item-has-an-address)); the item draws no rejected line or state word
 in its body, its state being the box over its bar, and says a route in its window on that route's
 record line, a box of the box grey standing in where the records box is until the record has been
@@ -56,7 +57,9 @@ the `+ tag` a hovered row offers moves nothing; **on a phone** a row draws the l
 carries a tag or is selected ([Marking rows for a batch](actions.md#marking-rows-for-a-batch)).
 Taking a tag on and off is [Tagging](tagging.md#tagging)'s.
 
-**A selected row** is tinted `picked`, and nothing is drawn under it: the row draws no actions.
+**A selected row** is tinted `picked`, and draws no actions under it: what it offers is reached by
+its keys. What a key opens in the row is the row's own — its edit, its tag line, its Manual
+fields.
 **A first tap or click on a row selects it, and a second, on the selected row, opens its item**
 ([An item has an address](#an-item-has-an-address)), on a phone and when wide alike; when wide, the
 row's time selects it in place too, for the keys. A row under the pointer when wide
@@ -149,7 +152,7 @@ what they are, so there is one of them, and what a surface hands it is what diff
 row leaves the queue and is seen on the feed. **The selected row is held until the selection leaves
 it**: a decision made on it — Manual, Discard, a trigger tag — takes it off the queue and leaves it
 drawn where it stood, from the client's own copy, with its state and its record lines (`✓ Manual`
-for a manual mark, with Undo), so the decision can be looked at and taken back from the row it was
+for a manual mark, or `✓ Vault  margins of p.12` where it said where and why, with Undo), so the decision can be looked at and taken back from the row it was
 made on. **A route in its window keeps its row** too, by hand or by trigger tag, until the window
 closes. `esc`, `j`/`k` or selecting another row lets a held row go, and **letting go is when it
 slides out**: the selection is already on the next row while it does, and no key can land on a row
@@ -388,7 +391,8 @@ each the route icon (the check icon for a Manual mark), the destination (for a m
 went, or `Manual` by hand), the end of its place (or the note the person wrote), and a chevron, opening the record's page. **A route in its
 window is said on its record's line** — a spinner in place of the icon, the seconds left and
 **Cancel**, or `Sending to **Vault**` while it is attempted — which becomes the plain line once it
-lands; a box of the box grey stands in only until the record has been read. A pending record's line
+lands; a box of the box grey stands in only until the record has been read. When wide, Manual's
+fields open under the box, in the same box as on a row. A pending record's line
 ends in a spinner. Records out of reach say `offline; records when the daemon answers`, refused
 records say why in red, and the asking mark stands while they are read; nothing about records is
 said where the item was never routed. Opened at its address, the item reads its list — the queue
@@ -408,7 +412,9 @@ where the walk began. A decision moving on replaces its entry, as a step taken b
 rather than by the person.
 
 **Its bar** is **Discard**, **Manual** and **Route**, docked at the foot of its pane. Route opens
-the quick route ([The quick route](routing.md#the-quick-route)). **Manual and Discard move on** to
+the quick route ([The quick route](routing.md#the-quick-route)); Manual, when wide, its fields in
+place where the records are, and on a phone its sheet ([Manual](routing.md#manual)). **Manual and
+Discard move on** to
 the next item in its list, or back to the list after the last, and that item's bar says `Manual: …`
 or `Discarded: …` on the ruled line over it, with Undo. Where to is settled before the decision is
 sent, since a discard takes the item off its list at once. The line says only what moved it there:

@@ -228,12 +228,13 @@ carries simply is not in it.
 _Avoid_: tag list, taxonomy, vocabulary, autocomplete
 
 **Offer**:
-The list a tag line holds out while it is open, from `+ tag` until a tag is taken, `esc`, or the
-line is left: the **tags in use** an item does not carry yet, narrowed as the line is typed into,
-or an asked field's answers. Walked by `↑↓`, the line turned through it by `⇥`, the row marked either way, and `⏎` takes it. Under a
-row's or the capture's line, when wide, it hangs over whatever is beneath; in a field, as on a
-phone's tags sheet, it stands in the flow; an asked field's answers are in the question's own
-dialog.
+The list a line holds out while it is open, narrowed as the line is typed into. A tag line's, from
+`+ tag` until a tag is taken, `esc`, or the line is left: the **tags in use** an item does not carry
+yet, or an asked field's answers. A Manual place line's: the destinations and the words earlier
+marks gave. Walked by `↑↓`, and `⏎` takes the marked row; a tag line is turned through its offer by
+`⇥` too. Under a row's, the item's or the capture's line, when wide, it hangs over whatever is
+beneath; in a field or a sheet, as on a phone's tags sheet, it stands in the flow; an asked field's
+answers are in the question's own dialog.
 A notice's offer, the one action it holds out, is the plain word and not this.
 _Avoid_: dropdown, suggestions, autocomplete, menu
 

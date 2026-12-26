@@ -33,7 +33,6 @@
 
   let fields = $state<ManualFields | undefined>(undefined);
   let busy = $state(false);
-  let said = $state("");
 
   const verb = $derived(record === undefined ? "Mark" : "Save");
 
@@ -46,23 +45,18 @@
     };
   });
 
-  async function mark(mark: ManualMark): Promise<void> {
-    busy = true;
-    said = "";
+  async function mark(mark: ManualMark): Promise<string | undefined> {
     const about = item === undefined ? undefined : aboutItem(item);
     const failed =
       record === undefined
         ? await manual(id, mark, about)
         : await amend(record, mark, about);
-    busy = false;
-    if (failed !== undefined) {
-      said = failed;
-      return;
-    }
+    if (failed !== undefined) return failed;
     // Closing lets go of the mode the callback came with.
     const then = onmarked;
     onclose();
     then?.();
+    return undefined;
   }
 </script>
 
@@ -78,20 +72,12 @@
       {excerptOf(client.says(item)) ?? item.payload.type}
     </p>
   {/if}
-  {#if said !== ""}
-    <p role="status" class="px-gutter py-2 text-danger">{said}</p>
-  {:else if !pool.yes}
-    <p role="status" class="px-gutter py-2 text-muted">
-      The pool is out of reach, so nothing can be marked from here until it
-      answers.
-    </p>
-  {/if}
   <ManualFields
     bind:this={fields}
+    bind:busy
     id="manual-{id}"
     {initial}
-    busy={busy || !pool.yes}
-    onmark={(given) => void mark(given)}
+    onmark={mark}
   />
   {#snippet foot()}
     <ActionBar label="Manual">

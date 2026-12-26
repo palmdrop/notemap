@@ -11,7 +11,9 @@
   import { holding, turnedOn, type Turn } from "$lib/input/turn";
   import { width } from "$lib/frame/breakpoint";
   import { keyboard } from "$lib/input/keyboard.svelte";
-  import { drawOut, grow, pinned, slide } from "$lib/motion/motion";
+  import Hanging from "$components/primitives/controls/Hanging.svelte";
+  import { growsWith } from "$lib/motion/growing.svelte";
+  import { drawOut } from "$lib/motion/motion";
   import { steady } from "$lib/list/steady";
 
   import { Asking } from "./asking.svelte";
@@ -208,27 +210,12 @@
     at = untrack(() => narrowing).trim() === "" ? undefined : 0;
   });
 
+  /** A field's offer, which stands in the flow and changes height in it. */
   let panel = $state<HTMLElement | null>(null);
-  let tall: number | undefined;
-
-  // The offer narrows at typing speed; each change turns the panel toward its
-  // new height from wherever it stands, and never holds a key back.
-  $effect.pre(() => {
-    void rows;
-    tall = panel?.getBoundingClientRect().height;
-  });
-
-  $effect(() => {
-    void rows;
-    if (panel !== null && tall !== undefined) grow(panel, tall);
-  });
-
-  // A field's offer stands in the flow and changes height instead: sliding
-  // out, it would keep drawing the rows it no longer has.
-  const hung = (node: Element) =>
-    field ? {} : slide(node, { magnitude: "short" });
-  const unhung = (node: HTMLElement) =>
-    field ? {} : pinned(node, { magnitude: "short" });
+  growsWith(
+    () => panel,
+    () => rows,
+  );
 
   /** Names the line's place for the offer to hang from, one per set on the page. */
   const anchor = `--tags-${id.replace(/[^\w-]/g, "")}`;
@@ -472,6 +459,18 @@
   </span>
 {/snippet}
 
+{#snippet inUse()}
+  <Offer
+    {id}
+    {rows}
+    {at}
+    label="Tags in use"
+    {fires}
+    onhover={(index) => (at = index)}
+    ontake={(row) => take(row.label)}
+  />
+{/snippet}
+
 {#snippet offer()}
   {#if asking.tag !== undefined}
     <Question
@@ -482,44 +481,22 @@
       {rows}
       {at}
       bind:draft
-      bind:panel
       {onkeydown}
       onhover={(index) => (at = index)}
       ontake={(row) => give(row.value ?? row.label)}
       onleave={leaveOff}
     />
-  {:else if (adding || field) && rows.length > 0}
-    <!-- Rows taken on `mousedown` with the default prevented, so taking one
-       never blurs the line out from under the click. -->
-    <!-- Hung from the line where the browser can tie it there, and from the
-       start of the set's own row where it cannot; the set's container is
-       what it is placed against, so callers make that container relative. -->
-    <div
-      class={field ? "basis-full" : "offer z-30"}
-      data-hangs={field ? undefined : ""}
-      style="position-anchor: {anchor}"
-      in:hung|global
-      out:unhung|global
-      onoutrostart={(event) =>
-        event.currentTarget.removeAttribute("data-hangs")}
-    >
+  {:else if field && rows.length > 0}
+    <div class="basis-full">
       <div
         bind:this={panel}
-        class="overflow-y-auto rounded-control border border-rule bg-paper {field
-          ? 'max-h-72 w-full'
-          : 'my-1 max-h-72 w-max max-w-[min(22rem,calc(100vw-2*var(--spacing-gutter)))] min-w-56'}"
+        class="max-h-72 w-full overflow-y-auto rounded-control border border-rule bg-paper"
       >
-        <Offer
-          {id}
-          {rows}
-          {at}
-          label="Tags in use"
-          {fires}
-          onhover={(index) => (at = index)}
-          ontake={(row) => take(row.label)}
-        />
+        {@render inUse()}
       </div>
     </div>
+  {:else if adding && rows.length > 0}
+    <Hanging {anchor} {rows}>{@render inUse()}</Hanging>
   {/if}
 {/snippet}
 

@@ -2,7 +2,7 @@
   import { quick } from "$lib/routing/quicking.svelte";
   import { untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
-  import { saidBy, type ItemState } from "@notemap/client";
+  import { saidBy, type ItemState, type ManualMark } from "@notemap/client";
 
   import Edit from "$components/item/Edit.svelte";
   import { Editing } from "$components/item/editing.svelte";
@@ -16,6 +16,7 @@
   import Pending from "$components/primitives/marks/Pending.svelte";
   import Skeleton from "$components/primitives/marks/Skeleton.svelte";
   import Prose from "$components/primitives/text/Prose.svelte";
+  import ManualFields from "$components/quick/ManualFields.svelte";
   import { client } from "$lib/client/client";
   import { commandsFor, whileEditing } from "$lib/command/item";
   import { publish } from "$lib/command/stack.svelte";
@@ -29,6 +30,8 @@
   import { doubled } from "$lib/input/pick";
   import { reachable } from "$lib/client/reachable.svelte";
   import { trail } from "$lib/frame/trail.svelte";
+  import { aboutItem } from "$lib/item/excerpt";
+  import { manual } from "$lib/routing/quick";
   import { recordsOf } from "$lib/routing/records.svelte";
   import {
     NO_ITEM_OFFLINE,
@@ -54,6 +57,8 @@
 
   let read = $state<ItemState | undefined>(undefined);
   let editing = $state<Editing | undefined>(undefined);
+  /** Manual open in place, where its record will be. */
+  let placing = $state(false);
   let tags = $state<Tags | undefined>(undefined);
 
   // The read settles what is drawn and what it was drawn from; the item itself
@@ -113,6 +118,7 @@
     const wanted = id;
     read = undefined;
     editing = undefined;
+    placing = false;
     following = undefined;
     untrack(() => standing.clear());
 
@@ -199,7 +205,10 @@
       if (!("run" in command)) return command;
       if (command.id === "manual") {
         // Asked where it went first: the page moves on once it is marked.
-        return { ...command, run: () => quick.manual(id, moveOn()) };
+        return {
+          ...command,
+          run: () => quick.manualIn(id, () => (placing = true), moveOn()),
+        };
       }
       if (command.id !== "discard") return command;
       return {
@@ -230,6 +239,19 @@
   const unread = $derived(
     flying.filter((firing) => !drawn.some((one) => one.id === firing.record)),
   );
+
+  async function mark(given: ManualMark): Promise<string | undefined> {
+    const onward = moveOn();
+    const failed = await manual(
+      id,
+      given,
+      item === undefined ? undefined : aboutItem(item),
+    );
+    if (failed !== undefined) return failed;
+    placing = false;
+    onward();
+    return undefined;
+  }
 
   /** The manual mark standing on the item, which its box takes back. */
   const marked = $derived(
@@ -334,6 +356,14 @@
           {:else}
             <div>{aboutRecords.said}</div>
           {/if}
+        {/if}
+        {#if placing}
+          <ManualFields
+            id="manual-{id}"
+            inPlace
+            onmark={mark}
+            onclose={() => (placing = false)}
+          />
         {/if}
       {/if}
     </div>
