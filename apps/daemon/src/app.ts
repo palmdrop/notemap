@@ -22,7 +22,6 @@ import { batchHandler, cancelManyHandler } from "./routes/batch/handlers";
 import { captureHandler } from "./routes/captures/handlers";
 import { editHandler } from "./routes/edit/handlers";
 import {
-  archivedRoute,
   cancelDeliveryRoute,
   deliveryPresenceRoute,
   reinstateDeliveryRoute,
@@ -54,7 +53,6 @@ import {
   tokensRoute,
   markProcessedRoute,
   poolSettingsRoute,
-  queueRoute,
   storageRoute,
   measureStorageRoute,
   reclaimRoute,
@@ -69,6 +67,7 @@ import {
   unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import { archivedRoute, queueRoute } from "./routes/queue/routes";
 import { healthRoute } from "./routes/health/routes";
 import { feedRoute } from "./routes/feed/routes";
 import { editRoute } from "./routes/edit/routes";
@@ -115,7 +114,7 @@ import {
 import { feedHandler } from "./routes/feed/handlers";
 import { healthHandler } from "./routes/health/handlers";
 import { itemHandler, itemsHandler } from "./routes/items/handlers";
-import { itemViewHandler } from "./routes/queue";
+import { itemViewHandler } from "./routes/queue/handlers";
 import {
   poolSettingsHandler,
   updatePoolSettingsHandler,

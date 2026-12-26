@@ -33,7 +33,7 @@ import { editRoute } from "../edit/routes";
 import { feedRoute } from "../feed/routes";
 import { healthRoute } from "../health/routes";
 import { itemRoute, itemsRoute } from "../items/routes";
-import { archivedRoute, queueRoute } from "../definitions/queue";
+import { archivedRoute, queueRoute } from "../queue/routes";
 import {
   cancelDeliveryRoute,
   deliveryPresenceRoute,
@@ -80,7 +80,6 @@ import {
 import { unfurlRoute } from "../definitions/unfurl";
 
 export * from "../definitions/destinations";
-export * from "../definitions/queue";
 export * from "../definitions/routing";
 export * from "../definitions/session";
 export * from "../definitions/settings";

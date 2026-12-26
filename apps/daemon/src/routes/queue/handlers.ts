@@ -1,13 +1,13 @@
 import type { PageRequest, Pool } from "@notemap/core";
 
-import { pageUrl } from "../utils/positions";
+import { pageUrl } from "../../utils/positions";
 import {
   filterParameters,
   readPageQuery,
   readSurfaceFilter,
-} from "../utils/query";
-import type { archivedRoute, queueRoute } from "./shared/routes";
-import type { Answer } from "./shared/sending";
+} from "../../utils/query";
+import type { archivedRoute, queueRoute } from "./routes";
+import type { Answer } from "../shared/sending";
 
 export type ItemView = Extract<keyof Pool["views"], "queue" | "archived">;
 

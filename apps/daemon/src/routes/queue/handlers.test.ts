@@ -1,5 +1,5 @@
 import type { Hono } from "hono";
-import type { AppEnv } from "../types";
+import type { AppEnv } from "../../types";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
@@ -11,7 +11,7 @@ import {
   send,
   slice,
   type Daemon,
-} from "../testing/fixture";
+} from "../../testing/fixture";
 
 const open: Daemon[] = [];
 
