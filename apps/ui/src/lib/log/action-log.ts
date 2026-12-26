@@ -292,7 +292,7 @@ export function noticeOf(
   if (action.kind === "delivery-failed") {
     const again = retried(action.kind, detail);
     if (!again) {
-      // Over with a code the pool retries: its attempts ran out, and nobody turned it down.
+      // Over with a code the pool retries means its attempts ran out.
       const over = hasRetriedCode(detail) ? NOT_DELIVERED : REJECTED;
       return {
         ...rejected(over, at, told, code, record),

@@ -1,7 +1,7 @@
 # Review: a failed delivery says whether the pool will try again
 
 **Date**: 2026-12-26
-**Status**: Open
+**Status**: Partially addressed
 **Scope**: commit 4cf7b27a on `agent/action-kinds` (PR #183): `packages/core/src/pool/work.ts`, `packages/client/src/actions/kinds.ts`, `apps/ui/src/lib/log/action-log.ts`, `docs/specs/{core,client,shell}.md`, the tests beside them
 **Plan**: `docs/plans/done/action-kinds.md`
 **Spec**: `docs/specs/core.md`, `docs/specs/client.md`, `docs/specs/shell.md`
@@ -11,7 +11,7 @@
 ## Overall
 
 The commit does what the developer decided, and it closes finding 1 of
-[action-kinds-2026-12-26.md](action-kinds-2026-12-26.md). `concluded` writes `retrying: !giveUp` on
+[action-kinds-2026-12-26.md](done/action-kinds-2026-12-26.md). `concluded` writes `retrying: !giveUp` on
 every new `delivery-failed`. The daemon's `delivery-unprepared` settles with `retryable: true`
 (`apps/daemon/src/destinations/runner.ts:95`), goes through `complete` and reaches `concluded` with
 `giveUp = !retryable || exhausted`, so it is written `retrying: true` until its attempts run out.
@@ -107,3 +107,18 @@ old entries, while its comment describes the current pool.
   Checked by reading; the suites are green as committed.
 - **The dead `again ? {} : …` branches** in the `retrying` return (`action-log.ts:310-311`) can
   never fire after the early return. They are on `main` too and are not this commit's.
+
+---
+
+## Resolution
+
+1. **Still open**, as a question for the developer. This is how `main` already behaves, and it is
+   outside this fix. Should the abandon beside a rejection say `Rejected by`, so the popup keeps the
+   spec's wording, or should the spec say a rejection ends as `Not delivered to`?
+2. **Fixed** in the commit after b4399d6f. The comment says only that a retried code means the
+   attempts ran out. The client spec sets a delivery given up on after its retries apart from every
+   other failure that is over.
+3. **Fixed** in the same commit. The test's last failure carries `retrying: false`, as the pool
+   writes it now, and reads `Not delivered to` with the strip, which the abandon then restates in
+   its place. Entries without the flag are covered by the unprepared test and the client's
+   fallback tests.

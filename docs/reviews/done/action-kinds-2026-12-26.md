@@ -1,7 +1,7 @@
 # Review: what a kind of action is, said once
 
 **Date**: 2026-12-26
-**Status**: Partially addressed
+**Status**: Resolved
 **Scope**: `git diff origin/main...HEAD` on `agent/action-kinds` (PR #183): `packages/client/src/actions/kinds.ts`, `apps/ui/src/lib/log/`, `apps/ui/src/components/log/`, `apps/ui/src/components/record/Record.svelte`, `docs/specs/`
 **Plan**: `docs/plans/done/action-kinds.md`
 **Spec**: `docs/specs/client.md`, `docs/specs/shell.md`, `docs/specs/shell/log.md`
@@ -139,14 +139,12 @@ older code. Leave them for now; fold them together if (1) moves the retried rule
 
 ## Resolution
 
-1. **Still open**, as a question. The regression is fixed in 14ba8c59 by taking the plan's fallback: `ROUTE_ENDINGS`
-   keeps `delivery-failed`, and `endsRoute(action)` leaves out one with the retried code, so a
-   `delivery-unprepared` failure closes its route as it did on `main`. What remains is for the developer: on
-   `main` too, a retried `delivery-unprepared` is said as `Rejected by …, back in the queue` and
-   closes its route while the pool goes on trying. Should the client's retried predicate cover
-   every code the pool retries, or should core's `delivery-failed` say whether it will try again?
-   The second is a `/v1` change. The client spec no longer says `unreachable` is the only code the
-   pool retries.
+1. **Fixed** in 14ba8c59 and 4cf7b27a. 14ba8c59 fixed the regression by taking the plan's fallback.
+   The developer answered the question: core's `delivery-failed` now says `retrying`, and the
+   client reads it, falling back for older entries to the codes the pool retries, `unreachable` and
+   `delivery-unprepared`. A retried unprepared delivery says `retrying` and keeps its route in
+   flight. That follow-up is reviewed in
+   [action-kinds-retrying-2026-12-26.md](../action-kinds-retrying-2026-12-26.md).
 2. **Fixed** in 14ba8c59. The failure closes the firing again, before its notice's lookup, as on
    `main`.
 3. **Fixed** in 14ba8c59. Neither `RETRIED_CODE` nor `ROUTE_ENDINGS` is exported. `failureOf`

@@ -167,6 +167,7 @@ test("a delivery given up on keeps its reason and takes the failure's place", ()
       destination: "vault",
       attempt: 5,
       failure: { code: "unreachable", detail: "still not mounted" },
+      retrying: false,
     }),
     reading,
   );
@@ -186,8 +187,13 @@ test("a delivery given up on keeps its reason and takes the failure's place", ()
   expect(abandoned?.why).toBe("still not mounted, back in the queue");
   expect(abandoned?.alarm).toBe(true);
   expect(abandoned?.strip).toBe(true);
-  // Retried, it is not over, and says nothing over the header.
-  expect(failed?.strip).toBeUndefined();
+  // The last failure already said it, so the abandon restates it in its place.
+  expect(failed).toMatchObject({
+    what: abandoned?.what,
+    subject: abandoned?.subject,
+    why: abandoned?.why,
+    strip: true,
+  });
   expect(abandoned?.only).toBe(failed?.only);
   expect(abandoned?.only).toBe("delivery:r1");
 });
