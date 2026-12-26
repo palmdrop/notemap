@@ -1,10 +1,8 @@
 import { createRoute } from "@hono/zod-openapi";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { ARCHIVE_STATUS, BODY_STATUS } from "../shared/statuses";
-import {
-  archiveRequestSchema,
-  unarchiveRequestSchema,
-} from "../../schemas/archive";
+import { BODY_STATUS } from "../shared/statuses";
+import { ARCHIVE_STATUS } from "./statuses";
+import { archiveRequestSchema, unarchiveRequestSchema } from "./schemas";
 import { itemSchema } from "../shared/schemas/item";
 import { errorResponse, itemId } from "../shared/responses";
 import { SIGNED_IN } from "../shared/security";

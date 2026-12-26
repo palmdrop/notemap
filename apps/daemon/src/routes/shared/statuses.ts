@@ -77,14 +77,6 @@ export const ASSET_STORE_STATUS = {
   "blob-reclaimed": 503,
 } as const satisfies Record<AssetStoreRefusal["kind"], number>;
 
-/** `item-purged` is part of the refusal a client parses; purge is not built. */
-export const ARCHIVE_STATUS = {
-  "no-such-item": 404,
-  "item-purged": 404,
-  "already-archived": 409,
-  "not-archived": 409,
-} as const satisfies Record<ArchiveRefusal["kind"], number>;
-
 /**
  * `source-item-changed` is `409` on capture's terms: the envelope's identity
  * names an item the pool already holds and did not revise from this one.
@@ -382,12 +374,6 @@ export function assetStoreStatus<R extends AssetStoreRefusal>(
   refusal: R,
 ): (typeof ASSET_STORE_STATUS)[R["kind"]] {
   return statusIn(ASSET_STORE_STATUS, refusal);
-}
-
-export function archiveStatus<R extends ArchiveRefusal>(
-  refusal: R,
-): (typeof ARCHIVE_STATUS)[R["kind"]] {
-  return statusIn(ARCHIVE_STATUS, refusal);
 }
 
 export function editStatus<R extends EditRefusal>(

@@ -17,13 +17,12 @@ import {
   assetUploadHandler,
   type UploadLimits,
 } from "./routes/assets";
-import { archiveHandler, unarchiveHandler } from "./routes/archive";
+import { archiveHandler, unarchiveHandler } from "./routes/archive/handlers";
 import { batchHandler, cancelManyHandler } from "./routes/batch";
 import { captureHandler } from "./routes/captures";
 import { editHandler } from "./routes/edit";
 import {
   archivedRoute,
-  archiveRoute,
   assetContentRoute,
   assetLimitsRoute,
   assetRoute,
@@ -75,13 +74,13 @@ import {
   routeItemRoute,
   routingRecordsRoute,
   sourcesInUseRoute,
-  unarchiveRoute,
   unretireDestinationRoute,
   updateDestinationRoute,
   updatePoolSettingsRoute,
   unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import { archiveRoute, unarchiveRoute } from "./routes/archive/routes";
 import { actionsRoute } from "./routes/actions/routes";
 import {
   accountKindsRoute,

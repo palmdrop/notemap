@@ -1,13 +1,11 @@
 import type { ItemId, Pool } from "@notemap/core";
 
-import { archiveStatus, errorBody } from "./shared/statuses";
-import {
-  archiveRequestSchema,
-  unarchiveRequestSchema,
-} from "../schemas/archive";
-import { readBody } from "../utils/body";
-import type { archiveRoute, unarchiveRoute } from "./shared/routes";
-import type { Answer } from "./shared/sending";
+import { errorBody } from "../shared/statuses";
+import { archiveStatus } from "./statuses";
+import { archiveRequestSchema, unarchiveRequestSchema } from "./schemas";
+import { readBody } from "../../utils/body";
+import type { archiveRoute, unarchiveRoute } from "./routes";
+import type { Answer } from "../shared/sending";
 
 export function archiveHandler(pool: Pool): Answer<typeof archiveRoute> {
   return async (context, { send, refuse }) => {
