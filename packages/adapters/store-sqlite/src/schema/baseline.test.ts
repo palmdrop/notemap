@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 
 import type { ItemId } from "@notemap/core";
 import { migrate } from "@notemap/sqlite";
+import { fold } from "@notemap/text";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { describe as described } from "../../../../../scripts/describe-schema";
@@ -160,10 +161,60 @@ describe("opening a pool", () => {
     ]);
   });
 
+  it("takes one at 39 onward, folding every item's words by the rule as it now is", async () => {
+    const file = poolFile();
+    const raw = new DatabaseSync(file);
+    raw.exec("PRAGMA journal_mode = WAL");
+    migrate(raw, MIGRATIONS.slice(0, 2), "pool", BASELINE);
+    raw.exec(
+      `INSERT INTO pool_identity (singleton, identity) VALUES (1, 'live')`,
+    );
+    // Words as the fold before this one left them.
+    const item = raw.prepare(
+      `INSERT INTO items (id, source_id, source_item_id, payload_type,
+         payload_content, payload_metadata, created_at, modified_at, words)
+       VALUES (?, 'web', ?, 'note', ?, '{}', 1, 1, ?)`,
+    );
+    item.run(
+      "dashed",
+      "dashed",
+      '{"text":"Things to-watch"}',
+      "things to-watch",
+    );
+    item.run(
+      "underscored",
+      "underscored",
+      '{"text":"A re_route"}',
+      "a re_route",
+    );
+    raw.close();
+
+    const pool = createSqlitePoolStore({ file, synchronous: "off" });
+    const kept = await pool.item("dashed" as ItemId);
+    await pool.close();
+
+    const after = new DatabaseSync(file, { readOnly: true });
+    const version = after.prepare("PRAGMA user_version").get();
+    const words = after
+      .prepare(`SELECT id, words FROM items ORDER BY id`)
+      .all();
+    after.close();
+
+    expect(kept?.payload.content).toEqual({ text: "Things to-watch" });
+    expect(version).toEqual({ user_version: 37 + MIGRATIONS.length });
+    expect(words).toEqual([
+      { id: "dashed", words: "things to watch" },
+      { id: "underscored", words: "a re route" },
+    ]);
+  });
+
   it("writes nothing to one already at the latest version, so its file is byte for byte what it was", async () => {
     const file = poolFile();
     const raw = new DatabaseSync(file);
     raw.exec("PRAGMA journal_mode = WAL");
+    raw.function("notemap_fold", (text) =>
+      fold(typeof text === "string" ? text : ""),
+    );
     migrate(raw, MIGRATIONS, "pool", BASELINE);
     raw.exec(
       `INSERT INTO pool_identity (singleton, identity) VALUES (1, 'live')`,

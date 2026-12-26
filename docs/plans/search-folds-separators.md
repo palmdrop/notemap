@@ -55,12 +55,12 @@ items whether the stored words have `-` or a space there. The migration keeps th
 the same as what `fold` now returns, so the next change to `fold` doesn't build on a column that
 disagrees with it. It can be dropped.
 
-- [ ] Migration 40 in `store-sqlite/src/schema/migrations.ts`: `UPDATE items SET words = WORDS`,
+- [x] Migration 40 in `store-sqlite/src/schema/migrations.ts`: `UPDATE items SET words = WORDS`,
       so every item's stored words are folded by the new rule. A pool keeps every item, and the
       upgrade needs nothing from the operator.
-- [ ] A migration test: a pool at 39 holding `re_route` and `to-watch` reads back their words
+- [x] A migration test: a pool at 39 holding `re_route` and `to-watch` reads back their words
       folded with spaces after the upgrade.
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm --filter @notemap/store-sqlite test`; `pnpm test:stack`, since the feed's filter
 crosses `/v1`.
