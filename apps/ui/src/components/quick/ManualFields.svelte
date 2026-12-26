@@ -9,7 +9,7 @@
   import { reachable } from "$lib/client/reachable.svelte";
   import { caretFollows } from "$lib/input/caret";
   import { kindIcon } from "$lib/destinations/looks";
-  import { grown } from "$lib/motion/motion";
+  import { grown, widen } from "$lib/motion/motion";
   import { markPlace } from "$lib/routing/routing";
   import {
     markOf,
@@ -88,6 +88,18 @@
   let walked = $state<string | undefined>(undefined);
   let line = $state<HTMLInputElement | null>(null);
   let noting = $state<HTMLInputElement | null>(null);
+  /** In place, the room the place line stands in. */
+  let room = $state<HTMLElement | null>(null);
+
+  /** Swaps the place line's shape, the note sliding along as its room changes width. */
+  async function reshape(
+    to: { readonly place?: ManualPlace } | undefined,
+  ): Promise<void> {
+    const from = room?.offsetWidth;
+    taken = to;
+    await tick();
+    if (room !== null && from !== undefined) widen(room, from);
+  }
 
   onMount(() => {
     note = initial.note ?? "";
@@ -134,8 +146,9 @@
   );
 
   function take(row: PlaceRow | undefined): void {
-    taken = { ...(row === undefined ? {} : { place: placeOf(row) }) };
-    void tick().then(() => noting?.focus({ preventScroll: true }));
+    void reshape({
+      ...(row === undefined ? {} : { place: placeOf(row) }),
+    }).then(() => noting?.focus({ preventScroll: true }));
   }
 
   function marked(): PlaceRow | undefined {
@@ -143,8 +156,7 @@
   }
 
   function change(): void {
-    taken = undefined;
-    void tick().then(() => line?.focus({ preventScroll: true }));
+    void reshape(undefined).then(() => line?.focus({ preventScroll: true }));
   }
 
   async function mark(place: ManualPlace | undefined): Promise<void> {
@@ -334,7 +346,8 @@
       <Icon name="check" class="size-3.5 flex-none" />
       <label for="{id}-where" class="sr-only">Where it went</label>
       <span
-        class="flex-none {taken === undefined ? 'w-32' : 'max-w-full'}"
+        bind:this={room}
+        class="flex-none {taken === undefined ? 'w-24' : 'max-w-full'}"
         style="anchor-name: {anchor}"
       >
         {#if taken === undefined}
@@ -360,7 +373,8 @@
         "Note (optional)",
       )}
       {#if grew && taken === undefined && rows.length > 0}
-        <Hanging {anchor} {rows}>{@render places("")}</Hanging>
+        <Hanging {anchor} {rows}>{@render places("text-body text-ink")}</Hanging
+        >
       {/if}
     </div>
     {@render status("mt-1")}

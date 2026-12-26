@@ -294,6 +294,25 @@ export function grow(node: HTMLElement, from: number, to?: number): void {
 }
 
 /**
+ * A box that has just changed width in place, widened or narrowed from the
+ * width it had to the width it now has: a field that gives way to what it
+ * took, and what stands beside it slides along.
+ */
+export function widen(node: HTMLElement, from: number): void {
+  const time = duration("short");
+  if (time === 0 || typeof node.animate !== "function") return;
+  const to = node.offsetWidth;
+  if (to === from) return;
+  node.animate(
+    [
+      { width: `${String(from)}px`, overflowX: "clip" },
+      { width: `${String(to)}px`, overflowX: "clip" },
+    ],
+    { duration: time, easing: token("--ease-motion") || "linear" },
+  );
+}
+
+/**
  * Marks a picture `data-loaded` once it has arrived, so it can fade in over
  * the room already kept for it, and `data-failed` if it never will. One the
  * browser already held is marked before it is ever painted, and so is simply

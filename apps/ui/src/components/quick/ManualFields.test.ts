@@ -298,3 +298,50 @@ test("in place, the offer hangs only once what holds the fields has grown to hol
     await screen.findByRole("listbox", { name: "Places to say" }),
   ).toBeDefined();
 });
+
+test("in place, the place's room narrows to what was taken and back, the note sliding along", async () => {
+  const root = document.documentElement;
+  root.style.setProperty("--duration-short", "150ms");
+  // Whatever else moves under the token: the offer hanging and going.
+  const animate = vi.fn(() => ({
+    cancel: () => undefined,
+    finished: Promise.resolve(),
+  }));
+  Object.defineProperty(HTMLElement.prototype, "animate", {
+    configurable: true,
+    value: animate,
+  });
+  onTestFinished(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, "animate");
+    root.style.removeProperty("--duration-short");
+  });
+  const { line } = await fields();
+  const room = line.parentElement as HTMLElement;
+  Object.defineProperty(room, "offsetWidth", {
+    get: () => (room.querySelector("input") === null ? 40 : 96),
+  });
+  const widths = () =>
+    animate.mock.calls
+      .filter((_, at) => animate.mock.contexts[at] === room)
+      .map((call) =>
+        (call as unknown as [{ width: string }[]])[0].map(
+          (frame) => frame.width,
+        ),
+      );
+
+  await fireEvent.input(line, { target: { value: "paper" } });
+  await fireEvent.keyDown(line, { key: "Enter" });
+  await vi.waitFor(() => {
+    expect(widths()).toEqual([["96px", "40px"]]);
+  });
+
+  await fireEvent.click(
+    screen.getByRole("button", { name: /^Change where it went/ }),
+  );
+  await vi.waitFor(() => {
+    expect(widths()).toEqual([
+      ["96px", "40px"],
+      ["40px", "96px"],
+    ]);
+  });
+});

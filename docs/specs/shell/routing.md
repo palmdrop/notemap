@@ -118,7 +118,9 @@ the offer stands in the flow; in place it hangs over what is beneath, as a tag l
 ([Offer](../../../CONTEXT.md)). `⏎` or `⇥` takes the marked row, or by hand where nothing is
 marked, and moves to the note. Taken, the line folds: in the sheet to what it said with `change`;
 in place to what the record line will say, `Manual` where it was by hand, only as wide as that,
-with the note right beside it; pressing it gives the line back. `ctrl`/`cmd` `⏎` marks from the line, taking what is marked. **`⏎` in the note marks
+with the note sliding along to stand right beside it; pressing it gives the line back, and the
+note slides back. In place the offer's rows read as a tag line's do, in body ink, not the box's
+grey. `ctrl`/`cmd` `⏎` marks from the line, taking what is marked. **`⏎` in the note marks
 it**, and so does **Mark** at the sheet's foot. A note left empty is none.
 
 **In place, `esc` in either field closes them and marks nothing**, and the row stays selected; a
