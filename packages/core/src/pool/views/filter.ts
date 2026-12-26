@@ -3,9 +3,20 @@ import { MAX_WORDS, termsOf } from "@notemap/text";
 import { ok, refused } from "#utils/result";
 import type { TagName } from "#types/domain/ids";
 import type { TagFilter, WordsFilter } from "#types/domain/filter";
-import type { TagFilterRefusal, WordsFilterRefusal } from "#types/api/refusal";
 import type { Result } from "#types/result";
-import { normalised } from "./items/tags";
+import { normalised } from "../items/tags";
+
+/** A filter naming a tag that trims to nothing, which no item could carry. */
+export type TagFilterRefusal = {
+  readonly kind: "tag-invalid";
+  readonly tag: string;
+};
+
+/** Words past what a search can sensibly be, which is a paste rather than a question. */
+export type WordsFilterRefusal = {
+  readonly kind: "words-too-long";
+  readonly limit: number;
+};
 
 /** Trimmed as tagging trims, so a filter matches what tagging wrote. */
 export function tagFilter(

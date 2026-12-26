@@ -14,6 +14,15 @@ export type {
   UntaggingRefusal,
 } from "./items";
 
+export type {
+  ActionsApi,
+  SourcesApi,
+  TagFilterRefusal,
+  TagsApi,
+  ViewsApi,
+  WordsFilterRefusal,
+} from "./views";
+
 // Core owns which code each failure is reported under, so a host driving
 // delivery work reports through these rather than inventing its own.
 export { asDeliveryWorkOutcome, DELIVERY_FAILURE } from "./routing/delivery";
@@ -56,4 +65,4 @@ export { PAYLOAD_TYPES } from "./items/payload";
 export { POOL_SETTINGS } from "./settings";
 
 // A host reads a filter off its own request and hands core what this made of it.
-export { MAX_WORDS, tagFilter, wordsFilter } from "./filter";
+export { MAX_WORDS, tagFilter, wordsFilter } from "./views/filter";

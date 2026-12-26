@@ -1,13 +1,5 @@
 import type { JsonObject, JsonValue } from "../json";
-import type {
-  FeedPageRequest,
-  Page,
-  PageRequest,
-  PickKey,
-  Result,
-  Slice,
-} from "../result";
-import type { Action, ActionQuery } from "../domain/action-log";
+import type { Page, PickKey, Result, Slice } from "../result";
 import type {
   Asset,
   AssetMeta,
@@ -37,6 +29,12 @@ import type { ResolvedTemplate } from "#pool/templates/apply";
 import type { RoutingTemplateReport } from "#pool/templates/report";
 import type { CaptureRefusal, ItemsApi } from "#pool/items/index";
 import type {
+  ActionsApi,
+  SourcesApi,
+  TagsApi,
+  ViewsApi,
+} from "#pool/views/index";
+import type {
   AssetId,
   DestinationId,
   RoutingTemplateId,
@@ -48,8 +46,7 @@ import type {
   RoutingRecordId,
   Timestamp,
 } from "../domain/ids";
-import type { Counts, Item, TagUse } from "../domain/item";
-import type { FeedFilter, SurfaceFilter } from "../domain/filter";
+import type { Item } from "../domain/item";
 import type { MirrorRecord, MirrorSubject } from "../domain/mirror";
 import type { AbandonedPosition } from "../domain/position";
 import type { PoolSetting } from "../domain/pool-setting";
@@ -65,7 +62,6 @@ import type {
   RoutedRecord,
   RoutingRecord,
 } from "../domain/routing";
-import type { SourceUse } from "../domain/source";
 import type {
   MeasuredStorage,
   ReclaimOutcome,
@@ -104,32 +100,6 @@ import type {
   RetireRefusal,
   RoutingRefusal,
 } from "./refusal";
-
-export interface ViewsApi {
-  feed(page: FeedPageRequest, filter?: FeedFilter): Promise<Slice<Item>>;
-  /** Oldest first unless asked otherwise, which is the only way it differs from the feed. */
-  queue(page: PageRequest, filter?: SurfaceFilter): Promise<Slice<Item>>;
-  archived(page: PageRequest, filter?: SurfaceFilter): Promise<Slice<Item>>;
-  /** `since` adds how many were captured from then on: a shell asks from its own midnight. */
-  counts(since?: Timestamp): Promise<Counts>;
-}
-
-export interface TagsApi {
-  /**
-   * Whole and unpaginated: a caller completing a tag holds the set and matches
-   * it itself. By frecency unless asked by name.
-   */
-  inUse(by?: PickKey): Promise<readonly TagUse[]>;
-}
-
-export interface SourcesApi {
-  /**
-   * Every source the pool has seen, most recently captured first. Whole and
-   * unnarrowed, as tags are: a source is discovered rather than created, so
-   * there is nothing to list beside what the items say.
-   */
-  inUse(): Promise<readonly SourceUse[]>;
-}
 
 export interface DestinationsApi {
   /**
@@ -410,10 +380,6 @@ export interface WorkApi {
   abandoned(
     page: Page<AbandonedPosition>,
   ): Promise<Slice<AbandonedWork, AbandonedPosition>>;
-}
-
-export interface ActionsApi {
-  read(query: ActionQuery, page: PageRequest): Promise<Slice<Action>>;
 }
 
 export interface MirrorApi {

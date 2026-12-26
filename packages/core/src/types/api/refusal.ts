@@ -25,18 +25,6 @@ export type SubjectRefusal =
       readonly at: Timestamp;
     };
 
-/** A filter naming a tag that trims to nothing, which no item could carry. */
-export type TagFilterRefusal = {
-  readonly kind: "tag-invalid";
-  readonly tag: string;
-};
-
-/** Words past what a search can sensibly be, which is a paste rather than a question. */
-export type WordsFilterRefusal = {
-  readonly kind: "words-too-long";
-  readonly limit: number;
-};
-
 /** Every way a destination can be refused before anything is attempted. */
 export type DestinationRefusal =
   | {

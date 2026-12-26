@@ -1,7 +1,6 @@
 import type { PoolConfig } from "#types/api/config";
 import type { Pool } from "#types/api/pool";
 import type { PoolPorts } from "#types/api/ports";
-import type { OrderedPage, PageRequest, ReadOrder } from "#types/result";
 
 import * as assets from "./assets";
 import * as destinations from "./destinations";
@@ -14,12 +13,8 @@ import { observed } from "./observe";
 import * as routing from "./routing";
 import * as settings from "./settings";
 import * as storage from "./storage";
-import { ranking } from "./ranking";
 import * as work from "./work";
-
-function ordered<P>(page: PageRequest<P>, fallback: ReadOrder): OrderedPage<P> {
-  return { ...page, order: page.order ?? fallback };
-}
+import { actionsApi, sourcesApi, tagsApi, viewsApi } from "./views";
 
 export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
   const ports = observed(wired);
@@ -32,22 +27,9 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
 
     items: itemsApi(config, ports),
 
-    views: {
-      feed: (page, filter) =>
-        store.feed(
-          { ...ordered(page, "newest-first"), by: page.by ?? "capture" },
-          filter,
-        ),
-      queue: (page, filter) =>
-        store.queue(ordered(page, "oldest-first"), filter),
-      archived: (page, filter) =>
-        store.archived(ordered(page, "oldest-first"), filter),
-      counts: (since) => store.counts(since),
-    },
-
-    tags: { inUse: (by) => store.tagsInUse(ranking(ports, by)) },
-
-    sources: { inUse: () => store.sourcesInUse() },
+    views: viewsApi(ports),
+    tags: tagsApi(ports),
+    sources: sourcesApi(ports),
 
     destinations: {
       list: (by) => destinations.list(ports, by),
@@ -123,10 +105,7 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
 
     mirror: { recordFor: (subject) => mirror.recordFor(ports, subject) },
 
-    actions: {
-      read: (query, page) =>
-        store.actions(query, ordered(page, "newest-first")),
-    },
+    actions: actionsApi(ports),
 
     storage: {
       recorded: () => storage.recorded(ports),
