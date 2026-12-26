@@ -30,9 +30,12 @@ export function foldedLetters(text: string): string {
     .replaceAll("ς", "σ");
 }
 
-/** Words as a search compares them: `foldedLetters`, every run of whitespace one space. */
+/**
+ * Words as a search compares them: `foldedLetters`, every run of whitespace,
+ * `-` and `_` one space.
+ */
 export function fold(text: string): string {
-  return foldedLetters(text).replace(/\s+/gu, " ").trim();
+  return foldedLetters(text).replace(/[\s_-]+/gu, " ").trim();
 }
 
 /**

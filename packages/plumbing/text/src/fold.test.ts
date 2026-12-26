@@ -12,8 +12,28 @@ describe("fold", () => {
     expect(fold("  a\n\tbike   rack ")).toBe("a bike rack");
   });
 
-  it("is `foldedLetters`, which leaves whitespace as it was", () => {
+  it("reads a dash and an underscore as a space", () => {
+    expect(fold("to-watch")).toBe("to watch");
+    expect(fold("re_route")).toBe("re route");
+    expect(fold("to-watch")).toBe(fold("To Watch"));
+  });
+
+  it("makes a run of mixed separators one space", () => {
+    expect(fold("a - _\tb__c--d")).toBe("a b c d");
+  });
+
+  it("drops a separator at either end", () => {
+    expect(fold("-to-watch_")).toBe("to watch");
+    expect(fold(" _- ")).toBe("");
+  });
+
+  it("keeps a slash and a dot", () => {
+    expect(fold("notes/to-read.md")).toBe("notes/to read.md");
+  });
+
+  it("is `foldedLetters`, which leaves whitespace and separators as they were", () => {
     expect(foldedLetters(" Café\n\tÖLAND ")).toBe(" cafe\n\toland ");
+    expect(foldedLetters("To-Watch_")).toBe("to-watch_");
   });
 
   it("leaves a letter that lower-casing decomposes whole", () => {
@@ -42,6 +62,11 @@ describe("terms", () => {
 
   it("are none for words that are only space", () => {
     expect(termsOf("  \n ")).toEqual([]);
+    expect(termsOf(" - _ ")).toEqual([]);
+  });
+
+  it("split where a dash or an underscore is", () => {
+    expect(termsOf("re-route to_watch")).toEqual(["re", "route", "to", "watch"]);
   });
 });
 
@@ -63,6 +88,11 @@ describe("holds", () => {
 
   it("finds words in a script written without spaces", () => {
     expect(holds(fold("東京で自転車を買った"), termsOf("自転車"))).toBe(true);
+  });
+
+  it("finds a dashed name for spaced words, and spaced words for a dashed name", () => {
+    expect(holds(fold("Things to-watch"), termsOf("to watch"))).toBe(true);
+    expect(holds(fold("Things to watch"), termsOf("to-watch"))).toBe(true);
   });
 });
 
