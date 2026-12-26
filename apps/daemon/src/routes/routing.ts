@@ -36,7 +36,20 @@ import { MAX_PREVIEW_BYTES } from "../constants";
 import { dispositionFor, essence } from "../assets/disposition";
 import { readBody } from "../utils/body";
 import { readPickKey } from "../utils/query";
-import { json, refuse } from "../utils/responses";
+import type {
+  amendMarkRoute,
+  cancelDeliveryRoute,
+  deliveryPresenceRoute,
+  markProcessedRoute,
+  markWordsRoute,
+  previewRouteRoute,
+  reinstateDeliveryRoute,
+  routeItemRoute,
+  routingOutputRoute,
+  routingRecordsRoute,
+  withdrawDeliveryRoute,
+} from "./definitions";
+import type { Answer } from "./sending";
 import { webStream } from "../utils/stream";
 
 /** An output has no filename of its own, and an unknown media type gets no extension rather than a guessed one. */
@@ -50,8 +63,10 @@ function outputFilename(record: RoutingRecordId, mediaType: string): string {
   return `${record}${EXTENSIONS[essence(mediaType)] ?? ""}`;
 }
 
-export function markProcessedHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function markProcessedHandler(
+  pool: Pool,
+): Answer<typeof markProcessedRoute> {
+  return async (context, { send, refuse }) => {
     const body = await readBody(context, markProcessedRequestSchema);
     if (!body.ok) return refuse(body.refusal);
 
@@ -62,13 +77,13 @@ export function markProcessedHandler(pool: Pool) {
     );
 
     return result.kind === "refused"
-      ? json(errorBody(result.refusal), routingStatus(result.refusal))
-      : json(result.value, 200);
+      ? send(routingStatus(result.refusal), errorBody(result.refusal))
+      : send(200, result.value);
   };
 }
 
-export function amendMarkHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function amendMarkHandler(pool: Pool): Answer<typeof amendMarkRoute> {
+  return async (context, { send, refuse }) => {
     const body = await readBody(context, markProcessedRequestSchema);
     if (!body.ok) return refuse(body.refusal);
 
@@ -79,17 +94,17 @@ export function amendMarkHandler(pool: Pool) {
     );
 
     return result.kind === "refused"
-      ? json(errorBody(result.refusal), amendMarkStatus(result.refusal))
-      : json(result.value, 200);
+      ? send(amendMarkStatus(result.refusal), errorBody(result.refusal))
+      : send(200, result.value);
   };
 }
 
-export function markWordsHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function markWordsHandler(pool: Pool): Answer<typeof markWordsRoute> {
+  return async (context, { send, refuse }) => {
     const key = readPickKey(new URL(context.req.url));
     if (!key.ok) return refuse(key.refusal);
 
-    return json(await pool.routing.markWords(key.by), 200);
+    return send(200, await pool.routing.markWords(key.by));
   };
 }
 
@@ -107,8 +122,10 @@ export function manualMark(
   };
 }
 
-export function routingRecordsHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function routingRecordsHandler(
+  pool: Pool,
+): Answer<typeof routingRecordsRoute> {
+  return async (context, { send, refuse }) => {
     const id = context.req.param("id") ?? "";
 
     // Unlike the action log, this is the item's own state and goes when it
@@ -117,13 +134,13 @@ export function routingRecordsHandler(pool: Pool) {
       return refuse({ kind: "no-such-item", item: id });
     }
 
-    return json({ values: await pool.routing.recordsFor(id as ItemId) }, 200);
+    return send(200, { values: await pool.routing.recordsFor(id as ItemId) });
   };
 }
 
 /** A decision, held for its undo window: the `200` is a pending record and when it comes due. */
-export function routeHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function routeHandler(pool: Pool): Answer<typeof routeItemRoute> {
+  return async (context, { send, refuse }) => {
     const body = await readBody(context, routeRequestSchema);
     if (!body.ok) return refuse(body.refusal);
 
@@ -143,11 +160,11 @@ export function routeHandler(pool: Pool) {
       );
 
       return applied.kind === "refused"
-        ? json(
-            errorBody(applied.refusal),
+        ? send(
             templateRoutingStatus(applied.refusal),
+            errorBody(applied.refusal),
           )
-        : json(applied.value, 200);
+        : send(200, applied.value);
     }
 
     const result = await pool.routing.route(id as ItemId, {
@@ -158,14 +175,14 @@ export function routeHandler(pool: Pool) {
     });
 
     return result.kind === "refused"
-      ? json(errorBody(result.refusal), deliveryStatus(result.refusal))
-      : json(result.value, 200);
+      ? send(deliveryStatus(result.refusal), errorBody(result.refusal))
+      : send(200, result.value);
   };
 }
 
 /** A `POST` that reserves nothing, appends nothing and writes nothing. */
-export function previewHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function previewHandler(pool: Pool): Answer<typeof previewRouteRoute> {
+  return async (context, { send, refuse }) => {
     const body = await readBody(context, routeRequestSchema);
     if (!body.ok) return refuse(body.refusal);
 
@@ -183,9 +200,9 @@ export function previewHandler(pool: Pool) {
         body.value.arguments,
       );
       if (from.kind === "refused") {
-        return json(
-          errorBody(from.refusal),
+        return send(
           templateResolveStatus(from.refusal),
+          errorBody(from.refusal),
         );
       }
       resolved = from.value;
@@ -206,15 +223,15 @@ export function previewHandler(pool: Pool) {
     );
 
     if (result.kind === "refused") {
-      return json(errorBody(result.refusal), deliveryStatus(result.refusal));
+      return send(deliveryStatus(result.refusal), errorBody(result.refusal));
     }
 
     const report = result.value;
-    return json(
+    return send(
+      200,
       report.kind === "previewed"
         ? await readable(report, context.req.raw.signal)
         : report,
-      200,
     );
   };
 }
@@ -272,8 +289,10 @@ async function take(
 }
 
 /** On the inert terms an asset's bytes are served: this is content from the daemon's own origin. */
-export function routingOutputHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function routingOutputHandler(
+  pool: Pool,
+): Answer<typeof routingOutputRoute> {
+  return async (context, { send }) => {
     const record = (context.req.param("record") ?? "") as RoutingRecordId;
     const opened = await pool.routing.openOutput(
       record,
@@ -281,7 +300,7 @@ export function routingOutputHandler(pool: Pool) {
     );
 
     if (opened.kind === "refused") {
-      return json(errorBody(opened.refusal), outputStatus(opened.refusal));
+      return send(outputStatus(opened.refusal), errorBody(opened.refusal));
     }
 
     const { blob, mediaType, bytes } = opened.value;
@@ -306,41 +325,49 @@ export function routingOutputHandler(pool: Pool) {
 }
 
 /** `204`: the reservation is gone and the item is back in the queue, so there is nothing to answer with. */
-export function cancelDeliveryHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function cancelDeliveryHandler(
+  pool: Pool,
+): Answer<typeof cancelDeliveryRoute> {
+  return async (context, { send }) => {
     const record = context.req.param("record") ?? "";
     const result = await pool.routing.cancelDelivery(record as RoutingRecordId);
 
     return result.kind === "refused"
-      ? json(errorBody(result.refusal), cancelStatus(result.refusal))
+      ? send(cancelStatus(result.refusal), errorBody(result.refusal))
       : new Response(null, { status: 204 });
   };
 }
 
-export function withdrawHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function withdrawHandler(
+  pool: Pool,
+): Answer<typeof withdrawDeliveryRoute> {
+  return async (context, { send }) => {
     const record = context.req.param("record") ?? "";
     const result = await pool.routing.withdraw(record as RoutingRecordId);
 
     return result.kind === "refused"
-      ? json(errorBody(result.refusal), withdrawStatus(result.refusal))
-      : json(result.value, 200);
+      ? send(withdrawStatus(result.refusal), errorBody(result.refusal))
+      : send(200, result.value);
   };
 }
 
-export function reinstateHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function reinstateHandler(
+  pool: Pool,
+): Answer<typeof reinstateDeliveryRoute> {
+  return async (context, { send }) => {
     const record = context.req.param("record") ?? "";
     const result = await pool.routing.reinstate(record as RoutingRecordId);
 
     return result.kind === "refused"
-      ? json(errorBody(result.refusal), reinstateStatus(result.refusal))
-      : json(result.value, 200);
+      ? send(reinstateStatus(result.refusal), errorBody(result.refusal))
+      : send(200, result.value);
   };
 }
 
-export function presenceHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function presenceHandler(
+  pool: Pool,
+): Answer<typeof deliveryPresenceRoute> {
+  return async (context, { send }) => {
     const record = context.req.param("record") ?? "";
     const result = await pool.routing.locate(
       record as RoutingRecordId,
@@ -348,7 +375,7 @@ export function presenceHandler(pool: Pool) {
     );
 
     return result.kind === "refused"
-      ? json(errorBody(result.refusal), locateStatus(result.refusal))
-      : json(result.value, 200);
+      ? send(locateStatus(result.refusal), errorBody(result.refusal))
+      : send(200, result.value);
   };
 }
