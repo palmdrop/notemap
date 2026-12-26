@@ -3,16 +3,62 @@ import { Unusable, usability } from "../destinations/usability";
 import { ok, refused } from "#utils/result";
 import type { PoolConfig } from "#types/api/config";
 import type { PoolPorts } from "#types/api/ports";
-import type { PreparationRefusal } from "#types/api/refusal";
 import type {
   Destination,
   DestinationDescriptor,
 } from "#types/domain/destination";
-import type { ItemId } from "#types/domain/ids";
+import type {
+  CapabilityName,
+  DestinationId,
+  ItemId,
+  PayloadTypeName,
+} from "#types/domain/ids";
 import type { Item } from "#types/domain/item";
 import type { Delivery, DeliveryRequest } from "#types/domain/routing";
 import type { Result } from "#types/result";
 import { projectDelivery } from "./delivery";
+import type { SchemaIssue } from "#types/json";
+import type { SubjectRefusal } from "#types/api/refusal";
+
+export type PreparationRefusal =
+  | SubjectRefusal
+  | {
+      readonly kind: "unknown-destination";
+      readonly destination: DestinationId;
+    }
+  | {
+      readonly kind: "capability-undeclared";
+      readonly capability: CapabilityName;
+    }
+  | {
+      readonly kind: "payload-type-unsupported";
+      readonly type: PayloadTypeName;
+      readonly accepts: readonly PayloadTypeName[];
+    }
+  | {
+      readonly kind: "arguments-invalid";
+      readonly issues: readonly SchemaIssue[];
+    }
+  /** The words this delivery was asked to carry, against the item's own payload type. */
+  | {
+      readonly kind: "content-invalid";
+      readonly issues: readonly SchemaIssue[];
+    }
+  /**
+   * Only ever a rewrite: nothing else here reads the payload type's schema, and
+   * an item holding a type the running config has no descriptor for is a pool
+   * that changed under itself rather than a request that was wrong.
+   */
+  | { readonly kind: "unknown-payload-type"; readonly type: PayloadTypeName }
+  | {
+      readonly kind: "destination-retired";
+      readonly destination: DestinationId;
+    }
+  | {
+      readonly kind: "destination-unusable";
+      readonly destination: DestinationId;
+      readonly detail: string;
+    };
 
 export type Prepared = {
   readonly destination: Destination;

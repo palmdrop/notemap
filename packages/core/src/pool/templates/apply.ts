@@ -1,8 +1,8 @@
 import { route } from "../routing/route";
+import type { DeliveryRefusal } from "../routing/route";
 import { ok, refused } from "#utils/result";
 import type { PoolConfig } from "#types/api/config";
 import type { PoolPorts } from "#types/api/ports";
-import type { DeliveryRefusal } from "#types/api/refusal";
 import type { ItemId, RoutingTemplateId } from "#types/domain/ids";
 import type { Item } from "#types/domain/item";
 import type { DeliveryRequest, RoutedRecord } from "#types/domain/routing";

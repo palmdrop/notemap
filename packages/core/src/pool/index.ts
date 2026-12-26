@@ -29,6 +29,22 @@ export type {
 // delivery work reports through these rather than inventing its own.
 export { asDeliveryWorkOutcome, DELIVERY_FAILURE } from "./routing/delivery";
 
+export type {
+  AmendMarkRefusal,
+  CancelRefusal,
+  DeliveryRefusal,
+  DescribeFailure,
+  LocateRefusal,
+  NamedDestinationRefusal,
+  OutputRefusal,
+  PreparationRefusal,
+  PreviewRefusal,
+  ReinstateRefusal,
+  RoutingApi,
+  RoutingRefusal,
+  WithdrawRefusal,
+} from "./routing";
+
 export { destinationRegistry } from "./destinations/registry";
 
 export type {

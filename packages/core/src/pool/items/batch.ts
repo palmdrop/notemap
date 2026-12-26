@@ -1,11 +1,11 @@
 import * as archiving from "./archive";
 import * as routing from "../routing";
+import type { RoutingRefusal } from "../routing";
 import * as tagging from "./tags";
 import type { ArchiveRefusal } from "./archive";
 import type { Tagged, TagRefusal } from "./tags";
 import type { PoolConfig } from "#types/api/config";
 import type { PoolPorts } from "#types/api/ports";
-import type { RoutingRefusal } from "#types/api/refusal";
 import type {
   BatchId,
   ItemId,

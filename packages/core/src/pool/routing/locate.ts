@@ -2,10 +2,15 @@ import { NotOffered } from "../destinations/candidates";
 import { usability } from "../destinations/usability";
 import { ok, refused } from "#utils/result";
 import type { PoolPorts } from "#types/api/ports";
-import type { LocateRefusal } from "#types/api/refusal";
 import type { RoutingRecordId } from "#types/domain/ids";
 import type { Presence } from "#types/domain/routing";
 import type { Result } from "#types/result";
+
+/** Only a record that went somewhere can be looked for. */
+export type LocateRefusal =
+  | { readonly kind: "no-such-record"; readonly record: RoutingRecordId }
+  | { readonly kind: "not-delivered"; readonly record: RoutingRecordId }
+  | { readonly kind: "marked-by-hand"; readonly record: RoutingRecordId };
 
 /** Reads the record outside any transaction: the destination is asked with nothing held. */
 export async function locate(

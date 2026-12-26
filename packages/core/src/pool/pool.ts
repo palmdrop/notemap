@@ -10,7 +10,7 @@ import { itemsApi } from "./items";
 import * as maintenance from "./maintenance";
 import * as mirror from "./mirror";
 import { observed } from "./observe";
-import * as routing from "./routing";
+import { routingApi } from "./routing";
 import * as settings from "./settings";
 import * as storage from "./storage";
 import * as work from "./work";
@@ -40,23 +40,7 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
       change: (name, value) => settings.change(config, ports, name, value),
     },
 
-    routing: {
-      route: (item, delivery, signal) =>
-        routing.route(config, ports, item, delivery, signal),
-      deliveryFor: (record, attempt) =>
-        routing.deliveryFor(ports, record, attempt),
-      preview: (item, delivery, signal) =>
-        routing.preview(config, ports, item, delivery, signal),
-      cancelDelivery: (record) => routing.cancelDelivery(ports, record),
-      withdraw: (record) => routing.withdraw(ports, record),
-      locate: (record, signal) => routing.locate(ports, record, signal),
-      reinstate: (record) => routing.reinstate(ports, record),
-      markProcessed: (item, mark) => routing.markProcessed(ports, item, mark),
-      amendMark: (record, mark) => routing.amendMark(ports, record, mark),
-      recordsFor: (item) => routing.recordsFor(ports, item),
-      markWords: (by) => routing.markWords(ports, by),
-      openOutput: (record, signal) => routing.openOutput(ports, record, signal),
-    },
+    routing: routingApi(config, ports),
 
     assets: assetsApi(ports),
 

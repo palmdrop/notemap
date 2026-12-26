@@ -1,8 +1,9 @@
 import type { JsonValue } from "../json";
-import type { Page, PickKey, Result, Slice } from "../result";
+import type { Page, Result, Slice } from "../result";
 import type { CaptureEnvelope, CaptureOutcome } from "../domain/capture";
 import type { AssetsApi } from "#pool/assets/index";
 import type { DestinationsApi } from "#pool/destinations/index";
+import type { RoutingApi } from "#pool/routing/index";
 import type { TemplatesApi } from "#pool/templates/index";
 import type { CaptureRefusal, ItemsApi } from "#pool/items/index";
 import type {
@@ -14,28 +15,14 @@ import type {
 import type {
   AssetId,
   Duration,
-  ItemId,
   LeaseId,
   PoolIdentity,
   PoolSettingName,
-  RoutingRecordId,
   Timestamp,
 } from "../domain/ids";
-import type { Item } from "../domain/item";
 import type { MirrorRecord, MirrorSubject } from "../domain/mirror";
 import type { AbandonedPosition } from "../domain/position";
 import type { PoolSetting } from "../domain/pool-setting";
-import type {
-  AttemptableDelivery,
-  DeliveryRequest,
-  ManualMark,
-  OpenedOutput,
-  Presence,
-  PreviewReport,
-  RememberedAnswer,
-  RoutedRecord,
-  RoutingRecord,
-} from "../domain/routing";
 import type {
   MeasuredStorage,
   ReclaimOutcome,
@@ -49,18 +36,9 @@ import type {
   WorkOutcome,
 } from "../domain/work";
 import type {
-  AmendMarkRefusal,
-  CancelRefusal,
-  LocateRefusal,
-  ReinstateRefusal,
-  WithdrawRefusal,
   CompletionRefusal,
-  DeliveryRefusal,
   LeaseRefusal,
-  OutputRefusal,
   PoolSettingRefusal,
-  PreviewRefusal,
-  RoutingRefusal,
 } from "./refusal";
 
 export interface PoolSettingsApi {
@@ -71,78 +49,6 @@ export interface PoolSettingsApi {
     name: PoolSettingName,
     value: JsonValue,
   ): Promise<Result<PoolSetting, PoolSettingRefusal>>;
-}
-
-export interface RoutingApi {
-  /** The record it answers is pending: its delivery comes due at `until`, and lands later. */
-  route(
-    item: ItemId,
-    delivery: DeliveryRequest,
-    /** Bounds asking the destination to describe itself. Core imposes no timeout of its own. */
-    signal?: AbortSignal,
-  ): Promise<Result<RoutedRecord, DeliveryRefusal>>;
-  /**
-   * Projected on demand rather than handed over as a snapshot, so what leaves
-   * is the item as it now stands and the destination as it now is. Absent where
-   * there is nothing left to carry out.
-   */
-  deliveryFor(
-    record: RoutingRecordId,
-    /** From 1, which the delivery carries to its adapter. */
-    attempt: number,
-  ): Promise<AttemptableDelivery | undefined>;
-  /**
-   * What this destination would write, committing nothing. Indicative rather
-   * than binding: the delivery converts again when it runs.
-   */
-  preview(
-    item: ItemId,
-    delivery: DeliveryRequest,
-    signal?: AbortSignal,
-  ): Promise<Result<PreviewReport, PreviewRefusal>>;
-  /** Returns the item to the queue, and answers it as it now stands. */
-  cancelDelivery(record: RoutingRecordId): Promise<Result<Item, CancelRefusal>>;
-  /**
-   * The record stays and stops counting, so the item returns to the queue and
-   * is no longer sealed by it. A trigger tag it was made by comes off with it.
-   */
-  withdraw(
-    record: RoutingRecordId,
-  ): Promise<Result<RoutingRecord, WithdrawRefusal>>;
-  /**
-   * Asks the destination whether what the record points at is still there.
-   * Advisory: nothing in the pool reads the answer, and anything the
-   * destination could not say is `unknown`.
-   */
-  locate(
-    record: RoutingRecordId,
-    signal?: AbortSignal,
-  ): Promise<Result<Presence, LocateRefusal>>;
-  /** Puts back the trigger tag, without firing it, where the item no longer holds it. */
-  reinstate(
-    record: RoutingRecordId,
-  ): Promise<Result<RoutingRecord, ReinstateRefusal>>;
-  /** Nothing in the mark is a mark by hand. */
-  markProcessed(
-    item: ItemId,
-    mark?: ManualMark,
-  ): Promise<Result<RoutingRecord, RoutingRefusal>>;
-  /**
-   * Says again where a Manual mark went, and its note: the mark is replaced
-   * whole, and the log keeps what it said before.
-   */
-  amendMark(
-    record: RoutingRecordId,
-    mark: ManualMark,
-  ): Promise<Result<RoutingRecord, AmendMarkRefusal>>;
-  recordsFor(item: ItemId): Promise<readonly RoutingRecord[]>;
-  /** The words earlier Manual marks said they went to, each once, as `remembered` answers places. */
-  markWords(by?: PickKey): Promise<RememberedAnswer>;
-  /** A record carrying no output is refused rather than answered empty. */
-  openOutput(
-    record: RoutingRecordId,
-    signal?: AbortSignal,
-  ): Promise<Result<OpenedOutput, OutputRefusal>>;
 }
 
 export interface WorkApi {
