@@ -76,3 +76,8 @@ export function isRetrying(detail: Action["detail"]): boolean {
   const said = detail["retrying"];
   return typeof said === "boolean" ? said : hasRetriedCode(detail);
 }
+
+/** The destination's own refusal, which asking again would get again. */
+export function isRejection(detail: Action["detail"]): boolean {
+  return failureOf(detail).code === "rejected-by-destination";
+}

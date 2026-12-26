@@ -7,6 +7,7 @@ import {
   FAILURE_KINDS,
   hasRetriedCode,
   isFailure,
+  isRejection,
   isRetrying,
   isRouteEnding,
   isRouting,
@@ -168,5 +169,18 @@ describe("whether the pool will try again", () => {
     expect(
       isRetrying({ failure: { code: "unreachable" }, retrying: "no" }),
     ).toBe(true);
+  });
+});
+
+describe("a rejection", () => {
+  it("is the destination's own refusal and no other failure", () => {
+    expect(isRejection({ failure: { code: "rejected-by-destination" } })).toBe(
+      true,
+    );
+    expect(isRejection({ failure: { code: "unreachable" } })).toBe(false);
+    expect(isRejection({ failure: { code: "delivery-outcome-unknown" } })).toBe(
+      false,
+    );
+    expect(isRejection({})).toBe(false);
   });
 });

@@ -43,6 +43,7 @@ export {
   FAILURE_KINDS,
   hasRetriedCode,
   isFailure,
+  isRejection,
   isRetrying,
   isRouteEnding,
   isRouting,

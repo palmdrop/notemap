@@ -144,7 +144,7 @@ older code. Leave them for now; fold them together if (1) moves the retried rule
    client reads it, falling back for older entries to the codes the pool retries, `unreachable` and
    `delivery-unprepared`. A retried unprepared delivery says `retrying` and keeps its route in
    flight. That follow-up is reviewed in
-   [action-kinds-retrying-2026-12-26.md](../action-kinds-retrying-2026-12-26.md).
+   [action-kinds-retrying-2026-12-26.md](action-kinds-retrying-2026-12-26.md).
 2. **Fixed** in 14ba8c59. The failure closes the firing again, before its notice's lookup, as on
    `main`.
 3. **Fixed** in 14ba8c59. Neither `RETRIED_CODE` nor `ROUTE_ENDINGS` is exported. `failureOf`

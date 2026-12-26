@@ -198,6 +198,32 @@ test("a delivery given up on keeps its reason and takes the failure's place", ()
   expect(abandoned?.only).toBe("delivery:r1");
 });
 
+/** Giving up on a rejection is the same rejection, and the popup keeps saying so. */
+test("a rejection followed by its abandon still reads as rejected, with the reason", () => {
+  const failure = {
+    code: "rejected-by-destination",
+    detail: "taken.md is already there",
+  };
+  const said = (kind: string, more: Record<string, unknown>) =>
+    noticeOf(
+      anAction(kind, { record: "r1", destination: "vault", failure, ...more }),
+      reading,
+    );
+
+  const failed = said("delivery-failed", { attempt: 1, retrying: false });
+  const abandoned = said("work-abandoned", { work: "delivery", attempt: 1 });
+
+  expect(abandoned).toMatchObject({
+    what: "Rejected by",
+    subject: "Vault",
+    why: "taken.md is already there, back in the queue",
+    alarm: true,
+    strip: true,
+    only: failed?.only,
+  });
+  expect(failed?.what).toBe("Rejected by");
+});
+
 test("a fired delivery given up on names the template the tag applied", () => {
   const said = noticeOf(
     anAction("work-abandoned", {

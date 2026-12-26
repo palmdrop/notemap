@@ -2,6 +2,7 @@ import {
   endsRoute,
   failureOf,
   hasRetriedCode,
+  isRejection,
   isRetrying,
   type Action,
   type ActionsSince,
@@ -325,11 +326,13 @@ export function noticeOf(
     return {
       ...(record === undefined
         ? { ...headline(`${work} failed`, told, at), ...joined([at, code]) }
-        : {
-            what: NOT_DELIVERED,
-            subject: at ?? "the destination",
-            ...joined([told ?? code, "back in the queue"]),
-          }),
+        : rejected(
+            isRejection(detail) ? REJECTED : NOT_DELIVERED,
+            at,
+            told,
+            code,
+            record,
+          )),
       ...where,
       alarm: true,
       ...(record === undefined ? {} : { strip: true }),

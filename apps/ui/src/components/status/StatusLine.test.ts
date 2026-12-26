@@ -524,14 +524,23 @@ test("says what logged while nobody was asking", async () => {
   await vi.advanceTimersByTimeAsync(100);
   expect(screen.queryByRole("alert")).toBeNull();
 
+  // As the pool writes a rejection: the failure, and giving up beside it.
+  const failure = {
+    code: "rejected-by-destination",
+    detail: "taken.md is already there",
+  };
   logged = [
+    anAction("3", "work-abandoned", {
+      work: "delivery",
+      record: "r1",
+      attempt: 1,
+      failure,
+    }),
     anAction("2", "delivery-failed", {
       record: "r1",
       attempt: 1,
-      failure: {
-        code: "rejected-by-destination",
-        detail: "taken.md is already there",
-      },
+      failure,
+      retrying: false,
     }),
     ...logged,
   ];

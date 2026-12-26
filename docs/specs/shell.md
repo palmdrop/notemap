@@ -349,8 +349,8 @@ failure reads **`retrying: the vault is not mounted`**, or `retrying **Vault**` 
 gave no words, without the accent, because it is not over and may heal; its route stays in flight.
 Any other ends the route and takes the reservation with it. One the destination turned down reads
 **`Rejected by **Vault**: taken.md is already there, back in the queue`** in the accent, and is the
-one popup. Where the destination gave no words, its code stands in for them. One given up on after
-its retries reads **`Not delivered to **Vault**`** on the same terms, from its last failure and
+one popup, and the abandon beside it says the same. Where the destination gave no words, its code
+stands in for them. One given up on after its retries reads **`Not delivered to **Vault**`** on the same terms, from its last failure and
 again from the abandon beside it, which takes its place. The pool's own names for these — `delivery
 failed`, `work abandoned` — are the log's, not the line's.
 
@@ -504,8 +504,9 @@ reported when the decision was made is the same fact arriving a second time.
 **A delivery given up on says the item is back in the queue**, because it is — giving up removes the
 reservation, and the row returns on its own. That is the one condition nothing else in the shell
 could ever explain, and it is why this exists. It also says **why** and **where** — `Not delivered
-to **Vault**`, the reason, `back in the queue` — and it takes the place of the failure notice it
-ends, so one run of attempts at one record reads as one notice ([above](#the-status-line)).
+to **Vault**`, the reason, `back in the queue`, or `Rejected by **Vault**` where the destination
+turned it down — and it takes the place of the failure notice it ends, so one run of attempts at one
+record reads as one notice ([above](#the-status-line)).
 
 **A notice leads to where the whole of it can be read**: the item it happened to, the feed for
 several arrivals, the log filtered to a batch for a batch's, or the log plain where the work was
