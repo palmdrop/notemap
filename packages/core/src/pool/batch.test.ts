@@ -65,7 +65,6 @@ function steps(
     triggers: boolean;
     reservedBy: (id: ItemId) => RoutingRecordId | undefined;
     mark: (id: ItemId) => Result<RoutingRecord, RoutingRefusal>;
-    markedBy: (id: ItemId) => RoutingRecordId | undefined;
     byHand: (id: ItemId) => boolean;
   }>,
 ): { steps: BatchSteps; calls: Calls } {
@@ -91,7 +90,6 @@ function steps(
       triggers: asked("triggers", () => answers.triggers ?? false),
       reservedBy: asked("reservedBy", answers.reservedBy),
       mark: asked("mark", answers.mark),
-      markedBy: asked("markedBy", answers.markedBy ?? (() => undefined)),
       byHand: asked("byHand", answers.byHand ?? (() => false)),
     },
   };
@@ -436,20 +434,6 @@ describe("a batch marking Manual", () => {
       { place: { words: "Apple Notes" }, note: "p.12" },
       BATCH,
     ]);
-  });
-
-  it("sent again, answers the mark it made the first time and makes none", async () => {
-    const { steps: given, calls } = steps({
-      markedBy: () => EARLIER,
-      item: (id) => item(id),
-    });
-
-    const answer = await runBatch(given, BATCH, [A], { kind: "mark" });
-
-    expect(answer).toEqual([
-      { id: A, outcome: "marked", record: EARLIER, item: item(A) },
-    ]);
-    expect(calls.map((call) => call.kind)).not.toContain("mark");
   });
 
   it("skips an item already marked by hand, marking it no second time", async () => {

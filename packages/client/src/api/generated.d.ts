@@ -6374,7 +6374,7 @@ export interface components {
         } | {
             id: string;
             /**
-             * @description Nothing changed: the item was already as asked, or the template had already filed it.
+             * @description Nothing changed: the item was already as asked, the template had already filed it, or it already held a Manual mark.
              * @enum {string}
              */
             outcome: "skipped";
@@ -6430,7 +6430,7 @@ export interface components {
              */
             kind: "unarchive";
         };
-        /** @description Marks each item Manual, every mark saying the same place and note, as `mark-processed` would. Sent again, a batch answers the marks it made the first time rather than marking twice. */
+        /** @description Marks each item Manual, every mark saying the same place and note, as `mark-processed` would. An item already holding a Manual mark is skipped, which is also what a batch sent again finds. */
         BatchMarkAction: {
             /**
              * @description discriminator enum property added by openapi-typescript
