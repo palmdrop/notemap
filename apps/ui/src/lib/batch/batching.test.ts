@@ -130,3 +130,21 @@ test("counts an untag by the rows that carried the tag", () => {
     ),
   ).toEqual({ what: "1 item untagged", subject: "abc", why: "2 not tagged" });
 });
+
+test("counts a batch of marks by the rows it marked, under where they went", () => {
+  expect(
+    resultOf(
+      { kind: "mark", place: { words: "Apple Notes" } },
+      "Apple Notes",
+      [
+        { id: "a", outcome: "marked", item: anItem("a") },
+        { id: "b", outcome: "skipped", item: anItem("b") },
+      ],
+      [],
+    ),
+  ).toEqual({
+    what: "1 item marked",
+    subject: "Apple Notes",
+    why: "1 already manual",
+  });
+});

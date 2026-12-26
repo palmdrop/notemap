@@ -96,7 +96,8 @@
 
   function mark(place: ManualPlace | undefined): void {
     if (busy) return;
-    onmark(markOf(place, note));
+    // Plain, so the outbox can copy it.
+    onmark($state.snapshot(markOf(place, note)));
   }
 
   function walk(step: 1 | -1): void {

@@ -111,10 +111,10 @@ words of your own, with and without a note, and with `Ctrl+⏎`.
 
 ### Phase 4: batch (depends on 3)
 
-- [ ] Manual in `components/batch/Marked.svelte`, opening a sheet beside `BatchTags.svelte` with
+- [x] Manual in `components/batch/Marked.svelte`, opening a sheet beside `BatchTags.svelte` with
       the two fields. Every marked row is marked. What it says after, and its undo, follow batch
       Discard.
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm --filter ui test`; on the stage, mark three rows by batch and undo them.
 

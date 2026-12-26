@@ -31,7 +31,8 @@
   } from "$lib/capture/refused";
   import { reachable } from "$lib/client/reachable.svelte";
   import { waited } from "$lib/client/waited.svelte";
-  import { discardedKey, keyFor } from "$lib/routing/routing";
+  import { discardedKey, keyFor, markPlace } from "$lib/routing/routing";
+  import { undoingMarks } from "$lib/batch/undoing";
   import { whereOf } from "$lib/templates/asked";
   import { tallying } from "$lib/status/tallies";
   import { heldName, triggeredBy } from "$lib/templates/templates";
@@ -157,9 +158,14 @@
         const name =
           batch.action.kind === "tag"
             ? triggeredBy(batch.action.tag)?.name
-            : undefined;
+            : batch.action.kind === "mark"
+              ? (markPlace(batch.action.place, nameOf) ?? "by hand")
+              : undefined;
         const said = tallying.answered(batch, name);
-        if (said !== undefined) notices.raise(said);
+        const undo = undoingMarks(batch);
+        if (said !== undefined) {
+          notices.raise(undo === undefined ? said : { ...said, offer: undo });
+        }
         for (const outcome of batch.outcomes) {
           if (outcome.outcome !== "reserved") continue;
           // Ended before the answer came: the log already closed it.
@@ -244,6 +250,11 @@
     if (ended?.ending !== undefined) {
       const said = tallying.ended(ended.record, ended.ending);
       if (said !== undefined) notices.raise(said);
+    }
+
+    if (action.kind === "routed" && action.batch !== undefined) {
+      const record = endingOf(action)?.record;
+      if (record !== undefined) tallying.fired(record, action.batch);
     }
 
     const firing = firingOf(action, {

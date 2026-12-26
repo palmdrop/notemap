@@ -990,6 +990,36 @@ test("a discard of the marked rows is asked first, then sent as one batch", asyn
   expect(within(head()).queryByText(/selected/)).toBeNull();
 });
 
+test("Manual on the marked rows asks where they went, once, and marks every one in one batch", async () => {
+  pool(queued("one", "two", "three"));
+
+  render(Listed, { props: { headed: true } });
+  await screen.findByText("one");
+  await fireEvent.click(stampOf("one"), { metaKey: true });
+  await fireEvent.click(stampOf("two"), { metaKey: true });
+
+  await fireEvent.click(within(head()).getByRole("button", { name: "Manual" }));
+  const dialog = screen.getByRole("dialog");
+  expect(within(dialog).getByText("manual · 2 items")).toBeDefined();
+  const where = within(dialog).getByLabelText("Where it went");
+  await fireEvent.input(where, { target: { value: "Apple Notes" } });
+  await fireEvent.keyDown(where, { key: "Enter" });
+  const note = within(dialog).getByLabelText("Note");
+  await fireEvent.input(note, { target: { value: "both" } });
+  await fireEvent.keyDown(note, { key: "Enter" });
+
+  await vi.waitFor(() => {
+    expect(asked()).toContain("POST /v1/batches");
+  });
+  expect(await sent()).toContainEqual(
+    expect.objectContaining({
+      items: ["one", "two"],
+      action: { kind: "mark", place: { words: "Apple Notes" }, note: "both" },
+    }),
+  );
+  expect(within(head()).queryByText(/selected/)).toBeNull();
+});
+
 /** Marks each row by its words with `mod` held, then discards them as one batch. */
 async function discardMarked(...said: string[]) {
   for (const one of said) {

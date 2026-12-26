@@ -59,8 +59,8 @@ export const tallying = {
   },
 
   /**
-   * A reservation the log says a batch made. One made by a batch of this
-   * shell's is the batch's to say, even before the pool's answer arrives.
+   * A reservation or a mark the log says a batch made. One made by a batch of
+   * this shell's is the batch's to say, even before the pool's answer arrives.
    */
   fired(record: string, batch: string): void {
     if (waiting.has(batch)) byRecord.set(record, batch);
@@ -77,6 +77,11 @@ export const tallying = {
 
     const endings = new Map<string, Ending | undefined>();
     for (const outcome of batch.outcomes) {
+      if (outcome.outcome === "marked") {
+        early.delete(outcome.record);
+        byRecord.set(outcome.record, batch.id);
+        continue;
+      }
       if (outcome.outcome !== "reserved") continue;
       endings.set(outcome.record, early.get(outcome.record));
       early.delete(outcome.record);
@@ -114,6 +119,8 @@ export const tallying = {
       if (waiting.has(id)) early.set(record, ending);
       return undefined;
     }
+    // A mark the batch made has nothing to wait for, and taken back is no ending.
+    if (!tally.endings.has(record)) return undefined;
     if (tally.endings.get(record) !== undefined) return undefined;
     tally.endings.set(record, ending);
     return settled(tally);

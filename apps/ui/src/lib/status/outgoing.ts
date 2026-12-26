@@ -48,6 +48,8 @@ export function outgoing(operation: Operation): Outgoing {
           return { what: "discard", subject: many };
         case "unarchive":
           return { what: "unarchive", subject: many };
+        case "mark":
+          return { what: "manual", subject: many };
       }
     }
   }

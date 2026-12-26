@@ -112,13 +112,15 @@ export function wordsFor(
       return { done: "discarded", already: "already discarded" };
     case "unarchive":
       return { done: "undiscarded", already: "not discarded" };
+    case "mark":
+      return { done: "marked", already: "already manual" };
   }
 }
 
 /**
  * A batch's one notice: how many it changed, then what came of the rest,
  * counted, and in the accent where anything went wrong. `template` is the name
- * of the one a tag applied, where it applied one. An ending not yet reached is
+ * of the one a tag applied, where it applied one, or where a mark says it went. An ending not yet reached is
  * counted as pending, which only the log has reason to say.
  */
 export function resultOf<
@@ -154,11 +156,12 @@ export function resultOf<
     .map(([n, said]) => `${String(n)} ${said}`)
     .join(", ");
 
-  const subject = routing
-    ? template
-    : action.kind === "tag" || action.kind === "untag"
-      ? action.tag
-      : undefined;
+  const subject =
+    routing || action.kind === "mark"
+      ? template
+      : action.kind === "tag" || action.kind === "untag"
+        ? action.tag
+        : undefined;
 
   return {
     what: `${itemCount(changed)} ${words.done}`,

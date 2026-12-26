@@ -53,6 +53,13 @@ export function batched(
 
       const template =
         action.kind === "tag" ? triggeredBy(action.tag) : undefined;
+      if (action.kind === "mark") {
+        // The sheet it was said in is what asked; the rows it marks are done.
+        marking.clear();
+        taking?.(items);
+        void send(items, action);
+        return;
+      }
       if (action.kind !== "archive" && template === undefined) {
         void send(items, action);
         return;
