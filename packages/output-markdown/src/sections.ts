@@ -141,9 +141,8 @@ function first(
   // An indented list's next line at the margin would hold the list as its own child.
   const line = existing.lastIndexOf("\n", start - 1) + 1;
   const inserted = indented(joins.inserted, existing.slice(line, start));
-  const before = trimmed(existing.slice(0, line));
   return {
-    file: `${before === "" ? "" : `${before}\n\n`}${trimmed(inserted)}${joins.gap}${existing.slice(line)}`,
+    file: `${existing.slice(0, line)}${trimmed(inserted)}${joins.gap}${existing.slice(line)}`,
     inserted,
   };
 }

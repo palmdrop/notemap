@@ -488,7 +488,7 @@ export function aPaper() {
 }
 
 /** The markdown kinds' line as they now declare it: a heading browsed given the note, and a shape. */
-const CREATE_OR_APPEND_HEADED = capability("create-or-append", {
+export const CREATE_OR_APPEND_HEADED = capability("create-or-append", {
   path: {
     ...ASKABLE,
     title: "place",

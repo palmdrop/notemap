@@ -191,34 +191,53 @@ export class Decision {
 
     /**
      * A route of one's own starts first or last as the last one into the same
-     * note and heading went. A template saved its own, and a choice made here
-     * stands.
+     * note and heading went, by whichever capability. A template saved its
+     * own, and a choice made here stands.
      */
     $effect(() => {
-      const { chosen, capability, applied, firstOrLastGiven } = this.#held;
+      const { chosen, applied, firstOrLastGiven } = this.#held;
       const field = this.firstOrLast;
       const path = this.#notePath;
       const heading = this.#heading;
-      if (chosen === undefined || capability === undefined) return;
-      if (applied !== undefined || firstOrLastGiven || field === undefined) {
-        return;
-      }
+      const capabilities = this.#takingFirstOrLast;
+      if (chosen === undefined || applied !== undefined) return;
+      if (firstOrLastGiven || field === undefined) return;
       if (path === "" || path.endsWith("/")) return;
+
+      const place = { [LINE_FIELD]: path, [HEADING_FIELD]: heading };
+      const preset = field.preset;
+      const asked = (
+        capability: string,
+        asking: string,
+        given: Record<string, string>,
+      ) =>
+        client.destinations
+          .remembered(chosen, { capability, field: asking, given })
+          .then(
+            (answer) => answer.places,
+            () => [],
+          );
 
       let live = true;
       const asking = setTimeout(() => {
         void (async () => {
-          const last = await client.destinations
-            .remembered(chosen, {
-              capability,
-              field: FIRST_OR_LAST,
-              given: { [LINE_FIELD]: path, [HEADING_FIELD]: heading },
-            })
-            .then(
-              (answer) => latest(answer.places),
-              () => undefined,
-            );
+          const answers = await Promise.all(
+            capabilities.flatMap((capability) => [
+              asked(capability, FIRST_OR_LAST, place),
+              // A record holding no `at` went where the default puts it, and
+              // is found by the path it always holds.
+              asked(capability, LINE_FIELD, {
+                ...place,
+                [FIRST_OR_LAST]: "",
+              }).then((places) =>
+                preset === undefined
+                  ? []
+                  : places.map((one) => ({ ...one, value: preset })),
+              ),
+            ]),
+          );
           if (!live) return;
+          const last = latest(answers.flat());
 
           const starting = last ?? field.preset;
           if (starting === this.#held.args[FIRST_OR_LAST]) return;
@@ -379,7 +398,7 @@ export class Decision {
   /** A choice of a few that shapes what is written, rather than where. */
   isHow(one: Field): boolean {
     return (
-      one.name !== FIRST_OR_LAST &&
+      !isFirstOrLast(one) &&
       one.options !== undefined &&
       !one.listable &&
       one.path === undefined &&
@@ -472,7 +491,7 @@ export class Decision {
       (one) =>
         !this.isHow(one) &&
         !OWN_ARGUMENTS.includes(one.name) &&
-        one.name !== FIRST_OR_LAST,
+        !isFirstOrLast(one),
     ),
   );
 
@@ -483,13 +502,15 @@ export class Decision {
   /** First or last, drawn beside the heading, and only where the heading is asked. */
   readonly firstOrLast = $derived(
     this.placeFields.some((one) => one.name === HEADING_FIELD)
-      ? this.fields.find(
-          (one) =>
-            one.name === FIRST_OR_LAST &&
-            one.options?.includes("first") === true &&
-            one.options.includes("last"),
-        )
+      ? this.fields.find(isFirstOrLast)
       : undefined,
+  );
+
+  /** Every capability here that files first or last, since one note and heading is one place to all of them. */
+  readonly #takingFirstOrLast = $derived(
+    this.capabilities
+      .filter((one) => fieldsOf(one.argumentsSchema).some(isFirstOrLast))
+      .map((one) => one.name),
   );
 
   /**
@@ -854,6 +875,14 @@ export class Decision {
     this.words = undefined;
     this.editing = false;
   }
+}
+
+function isFirstOrLast(one: Field): boolean {
+  return (
+    one.name === FIRST_OR_LAST &&
+    one.options?.includes("first") === true &&
+    one.options.includes("last")
+  );
 }
 
 /** The value the most recent of these records held. */

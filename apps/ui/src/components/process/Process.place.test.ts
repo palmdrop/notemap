@@ -28,6 +28,7 @@ import {
   section,
   servingHeadings,
   ASKABLE,
+  CREATE_OR_APPEND_HEADED,
 } from "./process.fixture";
 
 vi.mock("$app/navigation", () => import("./app.fixture"));
@@ -1097,4 +1098,65 @@ test("keeps first or last as it was chosen, whatever the note last took", async 
     expect((await routed(transport)).arguments).toMatchObject({ at: "last" });
   });
   expect(chosenOf(group)).toBe("last");
+});
+
+test("counts a later record holding no first or last as last", async () => {
+  servingHeadings(undefined, (asked) => {
+    if (asked.get("field") === "at") return lastTook("first")(asked);
+    return asked.get("field") === "path" && asked.get("given[at]") === ""
+      ? {
+          truncated: false,
+          places: [
+            { value: "todo.md", uses: 1, lastAt: "2026-09-01T10:00:00.000Z" },
+          ],
+        }
+      : { truncated: false, places: [] };
+  });
+
+  drawAbout({ text: "a thought" });
+  await choose(/Vault/);
+  const line = await screen.findByRole("combobox", { name: "place" });
+  await fireEvent.input(line, { target: { value: "todo.md" } });
+
+  const group = await firstOrLast();
+  await new Promise((settled) => setTimeout(settled, 600));
+  expect(chosenOf(group)).toBe("last");
+});
+
+test("starts on what another capability last filed into the same note and heading", async () => {
+  const transport = serving({
+    description: describes(
+      CREATE_OR_APPEND_HEADED,
+      capability("append", {
+        path: { ...ASKABLE, title: "note", "x-notemap-path": true },
+        heading: { ...ASKABLE, title: "under" },
+        at: { type: "string", enum: ["first", "last"], default: "last" },
+      }),
+    ),
+    candidates: (asked) =>
+      answered(
+        asked.get("field") === "heading"
+          ? []
+          : [{ label: "todo.md", value: "todo.md" }],
+      ),
+    remembered: (asked) =>
+      asked.get("capability") === "append"
+        ? lastTook("first")(asked)
+        : { truncated: false, places: [] },
+  });
+
+  drawAbout({ text: "a thought" });
+  await choose(/Vault/);
+  const line = await screen.findByRole("combobox", { name: "place" });
+  await fireEvent.input(line, { target: { value: "todo.md" } });
+
+  await screen.findByText("append here");
+
+  const group = await firstOrLast();
+  await vi.waitFor(() => {
+    expect(chosenOf(group)).toBe("first");
+  });
+  expect(
+    new Set(askedForFirstOrLast(transport).map((one) => one.get("capability"))),
+  ).toEqual(new Set(["append", "create-or-append"]));
 });

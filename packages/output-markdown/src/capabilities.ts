@@ -65,7 +65,7 @@ const FOLDER_MODE = {
 
 export const FIRST_OR_LAST = "at";
 
-/** `last` is the default, so a template or record from before this lands where it always did. */
+/** Absent is `last`. */
 const FIRST_OR_LAST_ARGUMENT = {
   type: "string",
   enum: ["first", "last"],
@@ -290,7 +290,6 @@ export function folderModeOf(args: JsonObject): FolderMode | undefined {
   return folder === "create" || folder === "require" ? folder : undefined;
 }
 
-/** Absent is `last`, which is where every append landed before this. */
 export function firstOrLastOf(args: JsonObject): FirstOrLast | undefined {
   const at = args[FIRST_OR_LAST];
   if (at === undefined) return "last";

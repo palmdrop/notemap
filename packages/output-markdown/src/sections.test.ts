@@ -280,6 +280,15 @@ describe("inserting first", () => {
     );
   });
 
+  it("keeps the spacing the note had above what it lands before", () => {
+    expect(first("## A\n- x\n- y\n", "- new\n", "A")).toBe(
+      "## A\n- new\n- x\n- y\n",
+    );
+    expect(first("## A\n\nIntro:\n- x\n", "- new\n", "A")).toBe(
+      "## A\n\nIntro:\n- new\n- x\n",
+    );
+  });
+
   it("opens an indented list at its own indent", () => {
     expect(
       insertUnder(
@@ -393,6 +402,12 @@ describe("a note with frontmatter", () => {
   it("keeps the blank lines below the frontmatter as they were", () => {
     expect(first(`${front}\n\nthe first\n`, "a thought")).toBe(
       `${front}\n\na thought\n\nthe first\n`,
+    );
+  });
+
+  it("keeps the blank line below a frontmatter written with CRLF", () => {
+    expect(first('---\r\nid: "x"\r\n---\r\n\r\n- a\r\n', "b")).toBe(
+      '---\r\nid: "x"\r\n---\r\n\r\nb\n\n- a\r\n',
     );
   });
 
