@@ -110,6 +110,63 @@ describe("places a field has already held", () => {
     ).toEqual(["today"]);
   });
 
+  it("reads only the records whose other arguments hold what is given", async () => {
+    const opened = pool();
+    await putDestinations(opened.pool, destination());
+
+    const held: readonly [string, Record<string, string>][] = [
+      [
+        "2026-08-03T10:00:00.000Z",
+        { path: "todo.md", heading: "Todo", at: "first" },
+      ],
+      [
+        "2026-08-03T11:00:00.000Z",
+        { path: "todo.md", heading: "Later", at: "last" },
+      ],
+      [
+        "2026-08-03T12:00:00.000Z",
+        { path: "done.md", heading: "Todo", at: "last" },
+      ],
+      ["2026-08-03T13:00:00.000Z", { path: "todo.md", at: "last" }],
+    ];
+    for (const [index, [when, args]] of held.entries()) {
+      const item = capture({ id: `item-${index}` });
+      await appendCapture(opened.pool, item);
+      await opened.pool.transaction((tx) =>
+        tx.insertRoutingRecord({
+          ...reserved(item, {
+            id: `routing-${index}`,
+            at: when,
+            arguments: args,
+          }),
+          state: "delivered" as const,
+        }),
+      );
+    }
+
+    const given = (values: Record<string, string>) =>
+      opened.pool.remembered(
+        {
+          destination: "vault" as DestinationId,
+          capability: "create-note" as CapabilityName,
+          field: "at",
+          given: values,
+        },
+        SOON_AFTER,
+      );
+
+    expect((await given({ path: "todo.md", heading: "Todo" })).places).toEqual([
+      { value: "first", uses: 1, lastAt: at("2026-08-03T10:00:00.000Z") },
+    ]);
+    expect((await given({ path: "todo.md", heading: "" })).places).toEqual([
+      { value: "last", uses: 1, lastAt: at("2026-08-03T13:00:00.000Z") },
+    ]);
+    expect((await given({ path: "todo.md" })).places).toEqual([
+      { value: "last", uses: 2, lastAt: at("2026-08-03T13:00:00.000Z") },
+      { value: "first", uses: 1, lastAt: at("2026-08-03T10:00:00.000Z") },
+    ]);
+  });
+
   it("counts the records that used each value, and when the last one was", async () => {
     const { pool: p } = await held(
       { at: "2026-08-03T10:00:00.000Z", path: "notes/a.md" },

@@ -217,6 +217,20 @@ const rememberedQuery = pickQuery.extend({
         "A property of that capability's arguments. One no record carries answers no places.",
       example: "path",
     }),
+  given: z
+    .record(z.string(), z.string())
+    .optional()
+    .openapi({
+      param: {
+        name: "given",
+        in: "query",
+        style: "deepObject",
+        explode: true,
+      },
+      description:
+        "Other arguments, as `given[path]=…`: only records holding exactly these values are read, and an empty one matches a record that holds none. Any argument may be given; none is checked against the capability's schema.",
+      example: { path: "todo.md", heading: "Todo" },
+    }),
 });
 
 export const destinationRememberedRoute = createRoute({

@@ -31,7 +31,12 @@ type RememberedRow = {
  * name holding a `.` would otherwise walk into a nested object, and one
  * holding a `-` would match nothing and say so as an empty answer.
  */
-const REMEMBERED = `
+function rememberedSql(given: number): string {
+  const narrowed =
+    "\n      AND IFNULL(json_extract(r.arguments, '$.\"' || ? || '\"'), '') = ?".repeat(
+      given,
+    );
+  return `
    SELECT json_extract(r.arguments, '$."' || ? || '"') AS value,
           COUNT(*) AS uses,
           MAX(r.at) AS last_at
@@ -40,8 +45,9 @@ const REMEMBERED = `
       AND r.capability = ?
       AND r.target_kind = 'destination'
       AND json_extract(r.arguments, '$."' || ? || '"') IS NOT NULL
-      AND ${COUNTS_AS_USE}
+      AND ${COUNTS_AS_USE}${narrowed}
     GROUP BY value`;
+}
 
 export function rememberedReads(db: Statements): Pick<PoolReads, "remembered"> {
   return {
@@ -49,27 +55,27 @@ export function rememberedReads(db: Statements): Pick<PoolReads, "remembered"> {
       request: RememberedRequest,
       ranking: Ranking,
     ): Promise<RememberedAnswer> => {
+      const given = Object.entries(request.given ?? {});
       const asked = [
         request.field,
         request.destination,
         request.capability,
         request.field,
-      ] as const;
+        ...given.flat(),
+      ];
+      const sql = rememberedSql(given.length);
       const rows =
         ranking.by === "name"
           ? db
-              .query<RememberedRow, [string, string, string, string, number]>(
-                `${REMEMBERED}
+              .query<RememberedRow, (string | number)[]>(
+                `${sql}
                   ORDER BY notemap_fold(value), value
                   LIMIT ?`,
               )
               .all(...asked, REMEMBERED_LIMIT + 1)
           : db
-              .query<
-                RememberedRow,
-                [string, string, string, string, number, number, number]
-              >(
-                `${REMEMBERED}
+              .query<RememberedRow, (string | number)[]>(
+                `${sql}
                   ORDER BY SUM(${decayed("r.at")}) DESC, notemap_fold(value), value
                   LIMIT ?`,
               )

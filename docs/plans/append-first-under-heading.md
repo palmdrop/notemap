@@ -72,8 +72,9 @@ Verify: `pnpm check`; `pnpm test:stack`, since the capability's schema crosses `
 
 ### Phase 3: the starting value (depends on 2)
 
-- [ ] The read chosen above, in core, the store and `/v1`, and the client.
-- [ ] Commit
+- [x] The read chosen above, in core, the store and `/v1`, and the client. Taken: `remembered`
+      gains `given`, an empty value matching a record without that argument.
+- [x] Commit
 
 Verify: `pnpm --filter @notemap/core test`, `pnpm --filter @notemap/store-sqlite test`.
 

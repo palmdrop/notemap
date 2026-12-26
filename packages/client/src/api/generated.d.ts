@@ -2945,6 +2945,10 @@ export interface paths {
                     capability: string;
                     /** @description A property of that capability's arguments. One no record carries answers no places. */
                     field: string;
+                    /** @description Other arguments, as `given[path]=…`: only records holding exactly these values are read, and an empty one matches a record that holds none. Any argument may be given; none is checked against the capability's schema. */
+                    given?: {
+                        [key: string]: string;
+                    };
                 };
                 header?: never;
                 path: {

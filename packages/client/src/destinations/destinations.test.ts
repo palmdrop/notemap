@@ -377,6 +377,22 @@ describe("places a field has already held", () => {
     expect(query.get("field")).toBe("path");
   });
 
+  it("carries what the records are narrowed to as given[name], an empty one too", async () => {
+    const { client, transport } = clientOver(() =>
+      json(200, { truncated: false, places: [] }),
+    );
+
+    await client.destinations.remembered(aDestination().id, {
+      capability: "append",
+      field: "at",
+      given: { path: "docs/todo.md", heading: "" },
+    });
+
+    const query = new URL(sentTo(transport).at(-1)?.url ?? "").searchParams;
+    expect(query.get("given[path]")).toBe("docs/todo.md");
+    expect(query.get("given[heading]")).toBe("");
+  });
+
   /** The pool answers this, so it is not a claim about the destination at all. */
   it("says whether the pool held more than it answered", async () => {
     const { client } = clientOver(() =>
