@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { heads, match, search } from "./matching";
+import { begins, heads, match, search } from "./matching";
 
 describe("how a name answers what is typed", () => {
   it("is at the head where the name begins with it, whatever the case", () => {
@@ -171,5 +171,25 @@ describe("what begins with the line", () => {
 
   it("leaves out what holds the words only out of order", () => {
     expect(heads(["watch-to"], "to watch", each)).toEqual([]);
+  });
+});
+
+describe("whether a name begins with what is typed", () => {
+  it("passes over a separator in the name that was not typed", () => {
+    expect(begins("and-so", "andso")).toBe(true);
+    expect(begins("To-Watch", "to w")).toBe(true);
+  });
+
+  it("asks for a separator typed last", () => {
+    expect(begins("today", "to ")).toBe(false);
+    expect(begins("to-day", "to ")).toBe(true);
+  });
+
+  it("does not, for what only holds the line", () => {
+    expect(begins("watch-to", "to")).toBe(false);
+  });
+
+  it("does not, for a line of only separators", () => {
+    expect(begins("and-so", "-")).toBe(false);
   });
 });

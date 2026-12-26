@@ -66,6 +66,17 @@ export function search<T>(
 }
 
 /**
+ * Whether the name begins with what is typed, as `match` reads a head, except
+ * that a separator typed last still asks for one: `to ` does not begin `today`.
+ */
+export function begins(name: string, typing: string): boolean {
+  const wanted = fold(typing);
+  if (wanted === "") return typing.trim() === "";
+  const asked = /[\s_-]$/u.test(typing) ? `${wanted} ` : wanted;
+  return passingOver(fold(name), asked, 0);
+}
+
+/**
  * Only what begins with the line, which is what a completion can continue: a
  * name holding it anywhere else has a head the person never typed.
  */

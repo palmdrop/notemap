@@ -96,9 +96,14 @@ stays where they left it.
 takes `quote`. Nothing is marked while the line is empty: a reflex `⏎` after `+ tag` puts the line
 away rather than classifying the item with whatever is offered first. `⇥` completes what was typed
 as far as the offer agrees, compared folded and completed to the names as they are spelled — `to w`
-completes to `to-watch` — and once there is nothing left to complete walks the offer, moving the
-mark; `↑↓` and the pointer walk it too, without moving the caret out of the line, and the walk goes
-on from wherever the mark is — there is no dead press. `⏎` takes the marked row. A name no offer
+completes to `to-watch` — and once there is nothing left to complete **turns the line through the
+offer**: the first press writes the marked row's name into the line, and each press after it the
+next row's, moving the mark with it and wrapping, the row for a fresh name giving back what was
+typed. The offer stays narrowed by what was typed while it turns, and typing anything else narrows
+it afresh. So `andso`, with `and-so` and `and so` offered, gives `and-so`, then `and so`, then
+`andso`. `↑↓` and the pointer walk the offer without writing in the line or moving the caret out of
+it, and the walk goes on from wherever the mark is — there is no dead press. `⏎` takes the marked
+row. A name no offer
 holds has a row of its own — how a fresh tag is made — **after what begins with or holds the line
 and ahead of what only holds its letters in order or its words out of order**, so it is the first
 row, and the one marked, exactly where nothing begins with or holds what was typed: `cat` then `⏎`

@@ -96,3 +96,22 @@ export function valueRows(
     ? base
     : freshAmong(base, { label: typed, value: typed, fresh: true }, typed);
 }
+
+/** What a row puts in the line. */
+export const lineOf = (row: Row): string => row.value ?? row.label;
+
+/**
+ * Where `⇥` turns to through the offer, and what it writes in the line: the
+ * marked row on the first press, so the name marked is the name written, and
+ * the next on every press after, wrapping.
+ */
+export function turned(
+  rows: readonly Row[],
+  at: number | undefined,
+  turning: boolean,
+): { readonly at: number; readonly line: string } | undefined {
+  if (rows.length === 0) return undefined;
+  const next = turning ? ((at ?? -1) + 1) % rows.length : (at ?? 0);
+  const row = rows[next];
+  return row === undefined ? undefined : { at: next, line: lineOf(row) };
+}

@@ -1,6 +1,6 @@
 import type { CandidateEntry } from "@notemap/client";
 
-import { fold, heads, search } from "@notemap/text";
+import { begins, fold, heads, search } from "@notemap/text";
 
 /**
  * A flat answer, narrowed and completed as it is typed into. The hierarchical
@@ -121,10 +121,7 @@ export function commonPrefix(values: readonly string[]): string {
 
 /** Whether a completion adds to what was typed rather than changing any of it, compared folded. */
 export function continues(completion: string, typing: string): boolean {
-  return (
-    completion.length > typing.length &&
-    fold(completion.slice(0, typing.length)) === fold(typing)
-  );
+  return completion.length > typing.length && begins(completion, typing);
 }
 
 /**

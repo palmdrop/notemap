@@ -16,7 +16,7 @@
   import { Asking } from "./asking.svelte";
   import Carried from "./Carried.svelte";
   import Offer from "./Offer.svelte";
-  import { tagRows, valueRows } from "./offer";
+  import { lineOf, tagRows, turned, valueRows } from "./offer";
   import Question from "./Question.svelte";
 
   /**
@@ -118,6 +118,15 @@
   let draft = $state("");
   /** Where the walk stands, and the row that is marked. Nothing, until the line is typed into or walked. */
   let at = $state<number | undefined>(undefined);
+  /**
+   * While `⇥` turns through the offer: what was typed, which the offer stays
+   * narrowed by, and what the last press wrote. Typing anything else ends it.
+   */
+  let turn = $state<{ typed: string; wrote: string } | undefined>(undefined);
+  const turning = $derived(turn !== undefined && draft === turn.wrote);
+  const narrowing = $derived(
+    turning && turn !== undefined ? turn.typed : draft,
+  );
   let line = $state<HTMLInputElement | null>(null);
 
   /** On a phone the `+` opens a sheet: a line hung under a tag, with the keyboard up, has no room. */
@@ -143,6 +152,7 @@
   function close(): void {
     adding = false;
     draft = "";
+    turn = undefined;
     asking.clear();
     keep.reset();
   }
@@ -161,6 +171,7 @@
     }
     const asked = asking.on;
     draft = "";
+    turn = undefined;
     asking.clear();
     if (asked) void tick().then(() => line?.focus({ preventScroll: true }));
   }
@@ -189,8 +200,8 @@
 
   const rows = $derived(
     step === undefined
-      ? tagRows(entries, names, draft, fires)
-      : valueRows(asking.values, draft, step.closed !== undefined),
+      ? tagRows(entries, names, narrowing, fires)
+      : valueRows(asking.values, narrowing, step.closed !== undefined),
   );
 
   $effect(() => {
@@ -198,7 +209,7 @@
     // it has changed. A line with nothing typed marks nothing: a reflex `⏎`
     // after `+` must not classify the item with whatever is offered first.
     void rows;
-    at = draft.trim() === "" ? undefined : 0;
+    at = untrack(() => narrowing).trim() === "" ? undefined : 0;
   });
 
   let panel = $state<HTMLElement | null>(null);
@@ -243,6 +254,7 @@
     }
 
     draft = "";
+    turn = undefined;
     asking.begin(name, asked, () => {
       done();
       onadd(name);
@@ -254,6 +266,7 @@
     const landed = asking.give(value);
     if (landed === undefined) {
       draft = "";
+      turn = undefined;
       return;
     }
     done();
@@ -283,6 +296,7 @@
   function stepBack(): void {
     if (!asking.on) return;
     draft = "";
+    turn = undefined;
     if (asking.back()) {
       void tick().then(() => line?.focus({ preventScroll: true }));
     }
@@ -313,16 +327,25 @@
       // The line is what the control is for, so the key never leaves it.
       event.preventDefault();
 
-      const finished = completed(
-        step === undefined ? entries : asking.values,
-        draft,
-        "label",
-      );
-      if (finished !== undefined) {
-        draft = finished;
-        return;
+      if (!turning) {
+        const finished = completed(
+          step === undefined ? entries : asking.values,
+          draft,
+          "label",
+        );
+        const whole = rows.some(
+          (row) => row.label === finished || lineOf(row) === finished,
+        );
+        if (finished !== undefined && !whole) {
+          draft = finished;
+          return;
+        }
       }
-      walk(1);
+      const next = turned(rows, at, turning);
+      if (next === undefined) return;
+      turn = { typed: narrowing, wrote: next.line };
+      draft = next.line;
+      at = next.at;
       return;
     }
 

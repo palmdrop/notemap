@@ -159,6 +159,16 @@ describe("what completing leaves", () => {
     expect(completed(both, "To w")).toBe("to-wa");
   });
 
+  it("completes as far as several agree past a separator that was not typed", () => {
+    const both = [channel("and-so", "and-so"), channel("and so", "and so")];
+    expect(completed(both, "andso")).toBe("and-so");
+    const longer = [
+      channel("and-sour", "and-sour"),
+      channel("and-sox", "and-sox"),
+    ];
+    expect(completed(longer, "andso")).toBe("and-so");
+  });
+
   it("leaves a separator typed at the end where what follows it is not one", () => {
     const both = [channel("toxic", "toxic"), channel("toxin", "toxin")];
     expect(completed(both, "to ")).toBeUndefined();
