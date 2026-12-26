@@ -57,7 +57,7 @@ export class Steps {
     // A destination or a template picked is the where answered: on to the next.
     let pickedBefore: string | undefined;
     $effect(() => {
-      const now = decision.chosen ?? decision.applied?.id;
+      const now = decision.held.chosen ?? decision.held.applied?.id;
       if (now !== undefined && now !== pickedBefore && this.step === "where") {
         this.at = Math.min(1, this.names.length - 1);
       }
@@ -65,12 +65,12 @@ export class Steps {
     });
 
     $effect(() => {
-      const template = decision.applied;
+      const template = decision.held.applied;
       this.questions = [];
       this.answers = {};
       if (template === undefined) return;
       void askForTemplate(template).then((asking) => {
-        if (decision.applied?.id === template.id) {
+        if (decision.held.applied?.id === template.id) {
           this.questions = asking?.steps ?? [];
         }
       });
@@ -87,7 +87,7 @@ export class Steps {
           this.#answered(question.field, undefined);
           const field = question.field;
           void question
-            .listed(untrack(() => $state.snapshot(decision.args)))
+            .listed(untrack(() => $state.snapshot(decision.held.args)))
             .then((entries) => {
               this.#answered(
                 field,
@@ -117,7 +117,7 @@ export class Steps {
         "check",
       ];
     }
-    if (decision.chosen === undefined) {
+    if (decision.held.chosen === undefined) {
       return ["where", "how", "place", "check"];
     }
     return [
@@ -163,8 +163,7 @@ export class Steps {
 
   /** A place a template fixed, changed for this one route, which then goes by hand. */
   async unpin(): Promise<void> {
-    this.#decision.placing = true;
-    this.#decision.opened.place = true;
+    this.#decision.unpin();
     await this.goTo("place");
   }
 
@@ -214,7 +213,8 @@ export class Steps {
 
   /** Why Route cannot be pressed yet, said over the bar. */
   readonly whyNot = $derived.by(() => {
-    const { askedFields, args, asking } = this.#decision;
+    const { askedFields, asking } = this.#decision;
+    const { args } = this.#decision.held;
     const unanswered = askedFields.find(
       (one) => (args[one.name] ?? "").trim() === "",
     );
@@ -231,9 +231,10 @@ export class Steps {
    */
   readonly facts = $derived.by((): Fact[] => {
     const decision = this.#decision;
-    const { chosen, applied, capability, templated, lined } = decision;
+    const { templated, lined } = decision;
+    const { chosen, applied, capability } = decision.held;
     if (chosen === undefined) return [];
-    const values = valuesFrom(decision.fields, decision.args);
+    const values = valuesFrom(decision.fields, decision.held.args);
     const facts: Fact[] = [
       {
         label: "destination",
@@ -251,7 +252,7 @@ export class Steps {
     if (capability !== undefined) {
       facts.push({
         label: "action",
-        value: actionOf(capability, decision.forecast),
+        value: actionOf(capability, decision.held.forecast),
         ...(decision.hasHow ? { open: () => void this.goTo("how") } : {}),
       });
     }

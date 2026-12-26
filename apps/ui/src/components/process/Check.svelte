@@ -50,7 +50,7 @@
   class={steps.shows("check") ? "" : "hidden"}
 >
   <StepHead name="check" phone={steps.onPhone} />
-  {#if decision.chosen === undefined && !steps.onPhone}
+  {#if decision.held.chosen === undefined && !steps.onPhone}
     <p class="m-0 px-gutter py-3 text-muted">{NOTHING_PICKED}</p>
   {:else}
     <Facts facts={steps.facts} />
@@ -77,15 +77,15 @@
         place={decision.previewPlace}
         attachments={decision.attachments}
         asking={previewing.pending}
-        subject={decision.chosen === undefined
+        subject={decision.held.chosen === undefined
           ? undefined
-          : nameOf(decision.chosen)}
+          : nameOf(decision.held.chosen)}
       />
     {:else if previewing.failed !== ""}
       <p role="status" class="m-0 text-danger">{previewing.failed}</p>
     {:else}
       <p class="m-0 text-muted">
-        {decision.chosen === undefined
+        {decision.held.chosen === undefined
           ? NOTHING_PICKED
           : "Shown once the place is settled."}
       </p>

@@ -27,27 +27,27 @@
   class={steps.shows("place") ? "" : "hidden"}
 >
   <StepHead name="place" phone={steps.onPhone} />
-  {#if decision.chosen === undefined}
+  {#if decision.held.chosen === undefined}
     <p class="m-0 px-gutter py-3 text-muted">{NOTHING_PICKED}</p>
-  {:else if decision.described === undefined}
+  {:else if decision.held.described === undefined}
     <div class="px-gutter py-3">
-      <Asking subject={nameOf(decision.chosen)} />
+      <Asking subject={nameOf(decision.held.chosen)} />
     </div>
-  {:else if decision.lined && decision.line !== undefined && decision.capability !== undefined}
+  {:else if decision.lined && decision.line !== undefined && decision.held.capability !== undefined}
     {@const line = decision.line}
     <div class="border-b border-rule px-gutter py-3">
       <PathLine
-        destination={decision.chosen}
-        capability={decision.capability}
+        destination={decision.held.chosen}
+        capability={decision.held.capability}
         field={line.name}
         label={labelFor(line)}
-        placeholder={`Find a folder in ${nameOf(decision.chosen)}`}
-        value={decision.args[line.name] ?? ""}
+        placeholder={`Find a folder in ${nameOf(decision.held.chosen)}`}
+        value={decision.held.args[line.name] ?? ""}
         said={decision.spoken}
-        places={decision.places}
+        places={decision.held.places}
         onchange={(value) => decision.give(line.name, value)}
         {onrelease}
-        onforecast={(word) => (decision.forecast = word)}
+        onforecast={(word) => decision.foresee(word)}
         claims={!steps.onPhone}
       />
     </div>
@@ -57,15 +57,15 @@
     {#if decision.folderMode !== undefined}
       {@const mode = decision.folderMode}
       {@const implied =
-        (decision.args[mode.name] ?? "") === ""
+        (decision.held.args[mode.name] ?? "") === ""
           ? impliedOf(mode, decision.inherited)
           : undefined}
       <Band level={3}>if the folder is missing</Band>
       <RadioRows
         label="if the folder is missing"
-        value={(decision.args[mode.name] ?? "") === ""
+        value={(decision.held.args[mode.name] ?? "") === ""
           ? implied
-          : decision.args[mode.name]}
+          : decision.held.args[mode.name]}
         options={(mode.options ?? []).map((one) => ({
           value: one,
           word: wordFor(mode.name, one),

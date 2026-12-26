@@ -185,7 +185,9 @@ entry the line has narrowed to is drawn bold and `⏎` or `⇥` takes it, an amb
 nothing. Typing is an accelerator: the bands are the way in for a pointer and for somebody who does
 not know the names. **Taken, it leaves the line** and folds to its row with Change. Backspacing past
 the head of an empty place line does what Change does. A destination is described only once it is
-taken.
+taken. **A late answer is dropped**: a destination's description, or what a template resolves to,
+that lands after it was let go for something else changes nothing, and what was picked since stays
+picked.
 
 **Manual and Discard act at once**, as they do on the item: no second step, the status line saying
 `manual` or `discarded` with `undo`, and the page moving on. Manual is drawn unavailable while the

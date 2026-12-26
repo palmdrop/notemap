@@ -39,7 +39,7 @@
   class={steps.shows("where") ? "" : "hidden"}
 >
   <StepHead name="where" phone={steps.onPhone} />
-  {#if decision.chosen === undefined && decision.applied === undefined}
+  {#if decision.held.chosen === undefined && decision.held.applied === undefined}
     <div class="border-b border-rule px-gutter py-3">
       <DestinationLine
         destinations={[
@@ -108,7 +108,7 @@
       {/if}
     </div>
   {:else}
-    {@const template = decision.applied}
+    {@const template = decision.held.applied}
     {@const usedBefore = decision.usedBefore}
     <div
       in:slide
@@ -118,13 +118,15 @@
     >
       <Icon
         name={template === undefined
-          ? kindIcon(choosing.kindOf(decision.chosen))
+          ? kindIcon(choosing.kindOf(decision.held.chosen))
           : templateIcon(template, choosing.kindOf(template.destination))}
       />
       <span class="min-w-0">
         <span class="block font-semibold">
           {template?.name ??
-            (decision.chosen === undefined ? "" : nameOf(decision.chosen))}
+            (decision.held.chosen === undefined
+              ? ""
+              : nameOf(decision.held.chosen))}
         </span>
         <small class="block truncate text-small text-muted">
           {#if template !== undefined}
@@ -145,7 +147,7 @@
         Change
       </button>
     </div>
-    {#if decision.chosen === undefined}
+    {#if decision.held.chosen === undefined}
       <div class="px-gutter py-3"><Asking /></div>
     {/if}
   {/if}

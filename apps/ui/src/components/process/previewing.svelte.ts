@@ -59,7 +59,7 @@ export class Previewing {
 
   async #show(): Promise<void> {
     const decision = this.#decision;
-    const { chosen, capability } = decision;
+    const { chosen, capability } = decision.held;
     if (chosen === undefined || capability === undefined) return;
 
     // The answer belongs to the decision it was asked with. One that resolves
@@ -71,7 +71,7 @@ export class Previewing {
       const answer = await client.routing.preview(decision.item.id, {
         destination: chosen,
         capability,
-        arguments: valuesFrom(decision.fields, decision.args),
+        arguments: valuesFrom(decision.fields, decision.held.args),
         ...decision.carried(),
       });
       if (asked === decision.key) {

@@ -20,7 +20,7 @@ import { templatable } from "$lib/templates/template-draft";
 import { trail } from "$lib/frame/trail.svelte";
 import type { Fact } from "$lib/routing/vocabulary";
 
-import type { Decision, Sent } from "./decision.svelte";
+import type { Decision, Held } from "./decision.svelte";
 import type { Steps } from "./steps.svelte";
 
 /** The route just made, drawn in the check's place until the next decision. */
@@ -29,7 +29,7 @@ export type Routed = {
   readonly to: string;
   readonly facts: readonly Fact[];
   /** The decision as it was sent, which Cancel inside the window gives back to the steps. */
-  readonly sent: Sent;
+  readonly sent: Held;
 };
 
 /**
@@ -184,7 +184,7 @@ export class Sending {
 
   async send(): Promise<void> {
     const decision = this.#decision;
-    const { chosen, capability } = decision;
+    const { chosen, capability } = decision.held;
     if (chosen === undefined || capability === undefined || decision.busy) {
       return;
     }

@@ -1,9 +1,9 @@
 # The route page's Decision owns its transitions
 
 **Date**: 2026-12-26
-**Status**: Todo
+**Status**: Done
 **Spec**: `docs/specs/shell/routing.md`
-**Closed**:
+**Closed**: 2026-12-26
 
 ---
 
@@ -41,21 +41,21 @@ Settled in a grilling session (2026-12-26):
 
 ### Phase 1 — the held record and its transitions
 
-- [ ] Branch `agent/decision-transitions` from `main`
-- [ ] `Held` record, `#held`, `get held()`; `hold`/`restore`/`release` over it; `Sent` and
+- [x] Branch `agent/decision-transitions` from `main`
+- [x] `Held` record, `#held`, `get held()`; `hold`/`restore`/`release` over it; `Sent` and
       `NOTHING` folded in
-- [ ] Transition methods; every outside assignment in `choosing.svelte.ts`, `steps.svelte.ts`,
+- [x] Transition methods; every outside assignment in `choosing.svelte.ts`, `steps.svelte.ts`,
       `sending.svelte.ts`, `How.svelte`, `Place.svelte`, `Control.svelte` goes through one
-- [ ] Readers across `components/process/` (and anywhere else `rg 'decision\.'` finds) read
+- [x] Readers across `components/process/` (and anywhere else `rg 'decision\.'` finds) read
       `decision.held.*`
-- [ ] Stale guards on the resolve and the description
-- [ ] `decision.svelte.test.ts` beside it, under `$effect.root` (see
+- [x] Stale guards on the resolve and the description
+- [x] `decision.svelte.test.ts` beside it, under `$effect.root` (see
       `lib/routing/firings.svelte.test.ts` for the pattern): each transition and what it resets,
       the stale guards, hold/restore round trip, `request()` untouched vs corrected
-- [ ] A DOM test in the matching `Process.*.test.ts` for the race: take a template, pick a
+- [x] A DOM test in the matching `Process.*.test.ts` for the race: take a template, pick a
       destination before the resolve lands, the destination stays. Fails with the guard reverted.
-- [ ] `CONTEXT.md` line; `docs/specs/shell/routing.md` says a late answer is dropped
-- [ ] `pnpm check`; commit
+- [x] `CONTEXT.md` line; `docs/specs/shell/routing.md` says a late answer is dropped
+- [x] `pnpm check`; commit
 
 Verify: `pnpm check` green; `rg -n 'decision\.(applied|resolved|chosen|described|capability|args|places|forecast|placing|before) *=' apps/ui/src` finds nothing; the existing `Process.*.test.ts` suites pass unchanged apart from reads that moved to `held`.
 

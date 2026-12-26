@@ -11,7 +11,7 @@
   let { decision, steps }: { decision: Decision; steps: Steps } = $props();
 </script>
 
-{#if decision.hasHow || (!steps.onPhone && !decision.templated && decision.chosen === undefined)}
+{#if decision.hasHow || (!steps.onPhone && !decision.templated && decision.held.chosen === undefined)}
   <section
     id="step-how"
     data-step="how"
@@ -19,7 +19,7 @@
     class={steps.shows("how") ? "" : "hidden"}
   >
     <StepHead name="how" phone={steps.onPhone} />
-    {#if decision.chosen === undefined}
+    {#if decision.held.chosen === undefined}
       <p class="m-0 px-gutter py-3 text-muted">{NOTHING_PICKED}</p>
     {:else}
       {#if decision.offersOutput}
@@ -49,22 +49,19 @@
           >
           <Segmented
             label="action"
-            value={decision.capability}
+            value={decision.held.capability}
             options={decision.capabilities.map((one) => ({
               value: one.name,
               word: actionOf(one.name),
             }))}
             onchoose={(one, by) =>
-              steps.pick(() => {
-                decision.capability = one;
-                decision.args = {};
-              }, by === "press")}
+              steps.pick(() => decision.act(one), by === "press")}
           />
         </div>
       {/if}
       {#each decision.howFields as field (field.name)}
         {@const implied =
-          (decision.args[field.name] ?? "") === ""
+          (decision.held.args[field.name] ?? "") === ""
             ? impliedOf(field, decision.inherited)
             : undefined}
         <div class="border-b border-rule px-gutter py-3">
@@ -73,9 +70,9 @@
           >
           <Segmented
             label={labelFor(field)}
-            value={(decision.args[field.name] ?? "") === ""
+            value={(decision.held.args[field.name] ?? "") === ""
               ? implied
-              : decision.args[field.name]}
+              : decision.held.args[field.name]}
             options={(field.options ?? []).map((one) => ({
               value: one,
               word: wordFor(field.name, labelOf(field, one)),

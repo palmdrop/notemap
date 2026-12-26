@@ -32,19 +32,19 @@
   const title = $derived(labelFor(field));
 </script>
 
-{#if field.listable && decision.chosen !== undefined && decision.capability !== undefined}
+{#if field.listable && decision.held.chosen !== undefined && decision.held.capability !== undefined}
   {@const Browser = browserFor(field)}
   <div class="border-b border-rule px-gutter py-3">
     <Browser
-      destination={decision.chosen}
-      capability={decision.capability}
+      destination={decision.held.chosen}
+      capability={decision.held.capability}
       field={field.name}
       label={title}
       placeholder={field.placeholder ??
         `${field.name === "heading" ? "Under a heading" : `Pick the ${title}`}${field.required ? "" : " (optional)"}`}
-      value={decision.args[field.name] ?? ""}
+      value={decision.held.args[field.name] ?? ""}
       said={field.name === LINE_FIELD ? decision.spoken : undefined}
-      given={givenFor(field, decision.args)}
+      given={givenFor(field, decision.held.args)}
       offeredOnly={field.offeredOnly}
       onchange={(value) => decision.give(field.name, value)}
       {onrelease}
@@ -53,15 +53,15 @@
 {:else if field.options !== undefined}
   <!-- A long choice is rows; one left unset is drawn as what it comes out as. -->
   {@const implied =
-    (decision.args[field.name] ?? "") === ""
+    (decision.held.args[field.name] ?? "") === ""
       ? impliedOf(field, decision.inherited)
       : undefined}
   <Band level={3}>{title}</Band>
   <RadioRows
     label={title}
-    value={(decision.args[field.name] ?? "") === ""
+    value={(decision.held.args[field.name] ?? "") === ""
       ? implied
-      : decision.args[field.name]}
+      : decision.held.args[field.name]}
     options={field.options.map((one) => ({
       value: one,
       word: wordFor(field.name, labelOf(field, one)),
@@ -75,7 +75,8 @@
   <label class="block border-b border-rule px-gutter py-3">
     <span class="mb-1.5 block text-small">{title}</span>
     <input
-      bind:value={decision.args[field.name]}
+      value={decision.held.args[field.name] ?? ""}
+      oninput={(event) => decision.give(field.name, event.currentTarget.value)}
       placeholder={field.required ? "required" : "optional"}
       aria-label={title}
       class="min-h-11 w-full rounded-control border border-edge bg-paper px-3 outline-none focus:border-ink"

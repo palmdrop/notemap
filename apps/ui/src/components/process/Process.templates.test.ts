@@ -16,6 +16,8 @@ import {
   CREATE_WITH_DEFAULT,
   APPEND,
   CREATE_OR_APPEND,
+  TEXT,
+  capability,
   settled,
   aDestination,
   answered,
@@ -823,4 +825,85 @@ test("a place a template fixed is changed for one route, which then goes as a de
       arguments: { directory: "elsewhere" },
     }),
   );
+});
+
+/** A pool that holds back what a route of this kind answers until the test lets it go. */
+function holdingBack(slow: (route: string) => boolean) {
+  const waiting: (() => void)[] = [];
+  pool(async (request) => {
+    const route = routeOf(request);
+    if (slow(route)) {
+      await new Promise<void>((done) => waiting.push(done));
+    }
+    if (route === "GET /v1/destinations") {
+      return json(200, {
+        values: [
+          aDestination(),
+          aDestination({ id: BOARD, name: "Board", kind: "arena" }),
+        ],
+      });
+    }
+    if (route === "GET /v1/templates") return json(200, { values: [RESEARCH] });
+    if (route === "GET /v1/items/one/route/resolve") {
+      return json(200, RESOLVED);
+    }
+    if (route === `GET /v1/destinations/${BOARD}/description`) {
+      return json(200, describes(capability("create", { channel: TEXT })));
+    }
+    if (route.endsWith("/description")) return json(200, describes(CREATE));
+    return json(404, { error: { code: "unknown-route" } });
+  });
+  return {
+    reached: () => waiting.length > 0,
+    letGo: async () => {
+      for (const done of waiting.splice(0)) done();
+      await new Promise((later) => setTimeout(later, 20));
+    },
+  };
+}
+
+test("a template's resolve that lands after another destination was picked leaves it picked", async () => {
+  const resolve = holdingBack(
+    (route) => route === "GET /v1/items/one/route/resolve",
+  );
+  draw();
+
+  await choose("research");
+  await vi.waitFor(() => {
+    expect(resolve.reached()).toBe(true);
+  });
+  await fireEvent.click(screen.getByRole("button", { name: "change" }));
+  await choose(/Board/);
+  await screen.findByLabelText("channel");
+
+  await resolve.letGo();
+
+  expect(settled().textContent).toContain("Board");
+  expect(settled().textContent).not.toContain("research");
+  expect(asked()).not.toContain(`GET /v1/destinations/${VAULT}/description`);
+});
+
+test("a description that lands after another destination was picked is not drawn as it", async () => {
+  const vault = holdingBack(
+    (route) => route === `GET /v1/destinations/${VAULT}/description`,
+  );
+  draw();
+
+  await choose(/Vault/);
+  await vi.waitFor(() => {
+    expect(vault.reached()).toBe(true);
+  });
+  await fireEvent.click(screen.getByRole("button", { name: "change" }));
+  await choose(/Board/);
+  await fireEvent.input(await screen.findByLabelText("channel"), {
+    target: { value: "boarded" },
+  });
+
+  await vault.letGo();
+
+  expect(settled().textContent).toContain("Board");
+  expect((screen.getByLabelText("channel") as HTMLInputElement).value).toBe(
+    "boarded",
+  );
+  expect(screen.queryByLabelText("directory")).toBeNull();
 });
