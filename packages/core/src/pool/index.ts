@@ -102,5 +102,11 @@ export { PAYLOAD_TYPES } from "./items/payload";
 // The same arrangement for the pool settings this code knows.
 export { POOL_SETTINGS } from "./settings";
 
+export type { PoolSettingRefusal, PoolSettingsApi } from "./settings";
+export type { CompletionRefusal, WorkApi } from "./work";
+export type { MaintenanceApi } from "./maintenance";
+export type { StorageApi } from "./storage";
+export type { MirrorApi } from "./mirror";
+
 // A host reads a filter off its own request and hands core what this made of it.
 export { MAX_WORDS, tagFilter, wordsFilter } from "./views/filter";

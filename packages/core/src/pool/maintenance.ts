@@ -3,6 +3,12 @@ import type { PoolPorts } from "#types/api/ports";
 import type { ActionId, AssetId, Timestamp } from "#types/domain/ids";
 import type { ReclaimOutcome } from "#types/domain/storage";
 
+export interface MaintenanceApi {
+  sweepUnreferencedAssets(): Promise<readonly AssetId[]>;
+  /** Answers what it took; stopped, what it had taken by then. */
+  reclaimUnnamedBlobs(signal?: AbortSignal): Promise<ReclaimOutcome>;
+}
+
 /**
  * How many assets one run takes. The store holds a write lock for the length of
  * a transaction, so a large backlog is given up over several runs rather than

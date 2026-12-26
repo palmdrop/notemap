@@ -9,6 +9,11 @@ import type { Asset } from "#types/domain/asset";
 import type { AssetId, JobId, Timestamp } from "#types/domain/ids";
 import type { MirrorRecord, MirrorSubject } from "#types/domain/mirror";
 
+export interface MirrorApi {
+  /** What the mirror would write for this now, or nothing if it has gone. */
+  recordFor(subject: MirrorSubject): Promise<MirrorRecord | undefined>;
+}
+
 export async function enqueueMirrorWrite(
   ports: PoolPorts,
   tx: PoolTx,

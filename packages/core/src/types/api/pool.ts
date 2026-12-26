@@ -1,9 +1,13 @@
-import type { JsonValue } from "../json";
-import type { Page, Result, Slice } from "../result";
+import type { Result } from "../result";
 import type { CaptureEnvelope, CaptureOutcome } from "../domain/capture";
 import type { AssetsApi } from "#pool/assets/index";
 import type { DestinationsApi } from "#pool/destinations/index";
+import type { MaintenanceApi } from "#pool/maintenance";
+import type { MirrorApi } from "#pool/mirror";
 import type { RoutingApi } from "#pool/routing/index";
+import type { PoolSettingsApi } from "#pool/settings";
+import type { StorageApi } from "#pool/storage";
+import type { WorkApi } from "#pool/work";
 import type { TemplatesApi } from "#pool/templates/index";
 import type { CaptureRefusal, ItemsApi } from "#pool/items/index";
 import type {
@@ -12,105 +16,7 @@ import type {
   TagsApi,
   ViewsApi,
 } from "#pool/views/index";
-import type {
-  AssetId,
-  Duration,
-  LeaseId,
-  PoolIdentity,
-  PoolSettingName,
-  Timestamp,
-} from "../domain/ids";
-import type { MirrorRecord, MirrorSubject } from "../domain/mirror";
-import type { AbandonedPosition } from "../domain/position";
-import type { PoolSetting } from "../domain/pool-setting";
-import type {
-  MeasuredStorage,
-  ReclaimOutcome,
-  RecordedStorage,
-} from "../domain/storage";
-import type {
-  AbandonedWork,
-  ClaimRequest,
-  JobKind,
-  Lease,
-  WorkOutcome,
-} from "../domain/work";
-import type {
-  CompletionRefusal,
-  LeaseRefusal,
-  PoolSettingRefusal,
-} from "./refusal";
-
-export interface PoolSettingsApi {
-  /** Every known pool setting, with its effective value — unset reads as its default. */
-  list(): Promise<readonly PoolSetting[]>;
-  /** One at a time, so two callers changing two settings never clobber each other. */
-  change(
-    name: PoolSettingName,
-    value: JsonValue,
-  ): Promise<Result<PoolSetting, PoolSettingRefusal>>;
-}
-
-export interface WorkApi {
-  claim(request: ClaimRequest): Promise<readonly Lease[]>;
-  complete(
-    lease: LeaseId,
-    outcome: WorkOutcome,
-  ): Promise<Result<void, CompletionRefusal>>;
-  extend(lease: LeaseId, by: Duration): Promise<Result<Lease, LeaseRefusal>>;
-  /**
-   * Hands the job back as though never claimed. A delivery's lease is released
-   * only where nothing was asked for under it: a delivery nobody has tried
-   * leaves its item amendable, so releasing one that was read would let an
-   * edit change words already on their way.
-   */
-  release(lease: LeaseId): Promise<Result<void, LeaseRefusal>>;
-
-  /**
-   * How long until the next job of these kinds waiting on a time comes due — a
-   * fired template's window, a retry's backoff — so a host can wake for it
-   * rather than for its next poll. Nothing where none is waiting.
-   *
-   * `since` is when the host last claimed, read from the pool's clock: a job
-   * that came due after it is one that claim may have missed, and answers
-   * zero. One due by then is left out, as one the claim passed over.
-   */
-  dueIn(
-    kinds: readonly JobKind[],
-    since?: Timestamp,
-  ): Promise<Duration | undefined>;
-
-  /** Everything core has stopped retrying, of every kind, in one list. */
-  abandoned(
-    page: Page<AbandonedPosition>,
-  ): Promise<Slice<AbandonedWork, AbandonedPosition>>;
-}
-
-export interface MirrorApi {
-  /** What the mirror would write for this now, or nothing if it has gone. */
-  recordFor(subject: MirrorSubject): Promise<MirrorRecord | undefined>;
-}
-
-export interface MaintenanceApi {
-  sweepUnreferencedAssets(): Promise<readonly AssetId[]>;
-  /** Answers what it took; stopped, what it had taken by then. */
-  reclaimUnnamedBlobs(signal?: AbortSignal): Promise<ReclaimOutcome>;
-}
-
-/**
- * How much the pool has taken, split by what the answer costs: `recorded` is
- * two reads, `measure` is a walk of every blob and every mirror file. Neither
- * deletes anything, and neither remembers an answer — whether to hold one, and
- * how to say when it was taken, is the host's.
- */
-export interface StorageApi {
-  recorded(): Promise<RecordedStorage>;
-  /**
-   * Walks. Throws where the signal fires rather than answering what it had
-   * reached by then, since a measurement is read as the whole of something.
-   */
-  measure(signal?: AbortSignal): Promise<MeasuredStorage>;
-}
+import type { PoolIdentity } from "../domain/ids";
 
 export interface Pool {
   identity(): Promise<PoolIdentity>;

@@ -13,7 +13,7 @@ import { later } from "#utils/time";
 import { ok, refused } from "#utils/result";
 import type { PoolConfig } from "#types/api/config";
 import type { PoolPorts, PoolTx } from "#types/api/ports";
-import type { CompletionRefusal, LeaseRefusal } from "#types/api/refusal";
+import type { LeaseRefusal } from "#types/api/refusal";
 import type { FailureDetail } from "#types/domain/enrichment";
 import type {
   Duration,
@@ -33,6 +33,54 @@ import type {
 } from "#types/domain/work";
 import type { Page, Result, Slice } from "#types/result";
 import type { JsonObject } from "#types/json";
+
+export interface WorkApi {
+  claim(request: ClaimRequest): Promise<readonly Lease[]>;
+  complete(
+    lease: LeaseId,
+    outcome: WorkOutcome,
+  ): Promise<Result<void, CompletionRefusal>>;
+  extend(lease: LeaseId, by: Duration): Promise<Result<Lease, LeaseRefusal>>;
+  /**
+   * Hands the job back as though never claimed. A delivery's lease is released
+   * only where nothing was asked for under it: a delivery nobody has tried
+   * leaves its item amendable, so releasing one that was read would let an
+   * edit change words already on their way.
+   */
+  release(lease: LeaseId): Promise<Result<void, LeaseRefusal>>;
+
+  /**
+   * How long until the next job of these kinds waiting on a time comes due — a
+   * fired template's window, a retry's backoff — so a host can wake for it
+   * rather than for its next poll. Nothing where none is waiting.
+   *
+   * `since` is when the host last claimed, read from the pool's clock: a job
+   * that came due after it is one that claim may have missed, and answers
+   * zero. One due by then is left out, as one the claim passed over.
+   */
+  dueIn(
+    kinds: readonly JobKind[],
+    since?: Timestamp,
+  ): Promise<Duration | undefined>;
+
+  /** Everything core has stopped retrying, of every kind, in one list. */
+  abandoned(
+    page: Page<AbandonedPosition>,
+  ): Promise<Slice<AbandonedWork, AbandonedPosition>>;
+}
+
+/**
+ * `wrong-outcome` is a caller reporting something the job cannot have produced:
+ * a delivery's outcome for a mirror write. Refused rather than
+ * ignored, because the outcome that was dropped is the one the work was for.
+ */
+export type CompletionRefusal =
+  | LeaseRefusal
+  | {
+      readonly kind: "wrong-outcome";
+      readonly lease: LeaseId;
+      readonly work: JobKind;
+    };
 
 /** Mirror attempts have no ceiling, so the doubling needs one before it reaches Infinity. */
 const MAX_DOUBLINGS = 32;
