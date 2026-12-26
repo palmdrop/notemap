@@ -54,7 +54,7 @@ import {
   sessionRoute,
 } from "../session/routes";
 import { poolSettingsRoute, updatePoolSettingsRoute } from "../settings/routes";
-import { sourcesInUseRoute } from "../definitions/sources";
+import { sourcesInUseRoute } from "../sources/routes";
 import {
   measureStorageRoute,
   reclaimRoute,
@@ -78,7 +78,6 @@ import { unfurlRoute } from "../definitions/unfurl";
 
 export * from "../definitions/destinations";
 export * from "../definitions/routing";
-export * from "../definitions/sources";
 export * from "../definitions/storage";
 export * from "../definitions/templates";
 export * from "../definitions/tokens";

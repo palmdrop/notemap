@@ -55,12 +55,12 @@ import {
   previewRouteRoute,
   routeItemRoute,
   routingRecordsRoute,
-  sourcesInUseRoute,
   unretireDestinationRoute,
   updateDestinationRoute,
   unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import { sourcesInUseRoute } from "./routes/sources/routes";
 import {
   poolSettingsRoute,
   updatePoolSettingsRoute,
@@ -131,7 +131,7 @@ import {
   reclaimHandler,
   storageHandler,
 } from "./routes/storage";
-import { sourcesInUseHandler } from "./routes/sources";
+import { sourcesInUseHandler } from "./routes/sources/handlers";
 import {
   tagHandler,
   tagsInUseHandler,
