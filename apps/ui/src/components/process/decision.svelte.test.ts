@@ -78,7 +78,6 @@ function templated(decision: Decision): void {
   const taking = decision.take(RESEARCH);
   decision.resolve(taking, RESOLVED);
   decision.describe(VAULT, described(CREATE, APPEND));
-  decision.pin(taking);
   flushSync();
 }
 
@@ -166,8 +165,9 @@ test("a description for the destination held is what it can do", () => {
   const decision = deciding();
   decision.settle(VAULT);
 
-  expect(decision.describe(VAULT, described(CREATE, APPEND))).toBe(true);
+  decision.describe(VAULT, described(CREATE, APPEND));
 
+  expect(decision.held.placing).toBe(true);
   expect(decision.capabilities.map((one) => one.name)).toEqual([
     "create",
     "append",
@@ -187,6 +187,8 @@ test("a description lands with what a template resolved to there, as strings", (
     directory: "research/2026-09-04",
     count: "3",
   });
+  expect(decision.held.placing).toBe(false);
+  expect(decision.templated).toBe(true);
 });
 
 test("a description for a destination no longer held changes nothing", () => {
@@ -194,31 +196,10 @@ test("a description for a destination no longer held changes nothing", () => {
   decision.settle(VAULT);
   decision.settle(BOARD);
 
-  expect(decision.describe(VAULT, described(CREATE))).toBe(false);
+  decision.describe(VAULT, described(CREATE));
 
   expect(decision.held.chosen).toBe(BOARD);
   expect(decision.held.described).toBeUndefined();
-});
-
-test("pinning folds the form over what the template held resolved to", () => {
-  const decision = deciding();
-  templated(decision);
-
-  expect(decision.held.placing).toBe(false);
-  expect(decision.templated).toBe(true);
-});
-
-test("pinning a taking let go, or one with no destination, folds nothing", () => {
-  const decision = deciding();
-  const first = decision.take(RESEARCH);
-  decision.pin(first);
-  expect(decision.held.placing).toBe(true);
-
-  decision.release();
-  const second = decision.take(RESEARCH);
-  decision.resolve(second, RESOLVED);
-  decision.pin(first);
-  expect(decision.held.placing).toBe(true);
 });
 
 test("a refusal of the destination held lets it go and says why", () => {

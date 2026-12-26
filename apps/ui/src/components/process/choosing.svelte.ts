@@ -168,7 +168,7 @@ export class Choosing {
       return;
     }
     if (!decision.resolve(taking, answer)) return;
-    if (await this.#describe(answer.destination)) decision.pin(taking);
+    await this.#describe(answer.destination);
   }
 
   /**
@@ -194,12 +194,14 @@ export class Choosing {
     await this.#describe(id);
   }
 
-  /** Says whether the description landed on the destination still held. */
-  async #describe(id: string): Promise<boolean> {
+  async #describe(id: string): Promise<void> {
     const decision = this.#decision;
     try {
       const report = await client.destinations.describe(id);
-      if (report.kind === "described") return decision.describe(id, report);
+      if (report.kind === "described") {
+        decision.describe(id, report);
+        return;
+      }
 
       // Present and unavailable: it stays in the list saying why, rather than
       // disappearing or looking routable.
@@ -207,6 +209,5 @@ export class Choosing {
     } catch (error) {
       decision.refuse(id, saidBy(error));
     }
-    return false;
   }
 }

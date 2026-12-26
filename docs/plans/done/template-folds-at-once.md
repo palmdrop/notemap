@@ -1,9 +1,9 @@
 # A taken template folds in the step its description lands in
 
 **Date**: 2026-12-26
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/shell/routing.md`
-**Closed**:
+**Closed**: 2026-12-26
 
 ---
 
@@ -51,16 +51,17 @@ Verify: `pnpm --filter @notemap/ui test` is green, and is still green with a tem
 
 Depends on phase 1. The old tests would fail here, and that failure is why phase 1 comes first.
 
-- [ ] `Decision.describe` sets `placing` to false where it applies a held resolve. Delete `pin`.
+- [x] `Decision.describe` sets `placing` to false where it applies a held resolve. Delete `pin`.
       `Choosing.take` stops at `#describe`.
-- [ ] `decision.svelte.test.ts`: the "description lands with what a template resolved to" test also
+- [x] `decision.svelte.test.ts`: the "description lands with what a template resolved to" test also
       asserts the fold. The `pin` tests go. The `templated` helper loses its `pin`. Reverting the fold
       fails a unit test and a DOM test.
-- [ ] Decide whether `#describe` still returns a boolean with no caller reading it, and say which in
-      the PR.
-- [ ] The note on `pin` in `docs/plans/done/decision-transitions.md` stays as the record. This plan
+- [x] Decide whether `#describe` still returns a boolean with no caller reading it, and say which in
+      the PR. Neither does: `#describe` and `Decision.describe` return nothing, and the unit tests
+      read the held state instead.
+- [x] The note on `pin` in `docs/plans/done/decision-transitions.md` stays as the record. This plan
       supersedes it.
-- [ ] `pnpm check`. Commit.
+- [x] `pnpm check`. Commit.
 
 Verify: `pnpm check` is green. `rg -n '\bpin\(' apps/ui/src` finds nothing. Every
 `Process.*.test.ts` passes with the 100ms wait from phase 1 added.
