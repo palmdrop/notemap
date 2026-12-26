@@ -12,7 +12,6 @@ import {
   choose,
   commit,
   aPaper,
-  section,
   CARRIER,
 } from "./process.fixture";
 
@@ -134,6 +133,14 @@ const FILED = {
   folder: "require",
 };
 
+/** The only way a person reaches a taken template's form: change a place it fixed. */
+const unpin = async () => {
+  const [fixed] = await screen.findAllByRole("button", {
+    name: /for this route$/,
+  });
+  await fireEvent.click(fixed as HTMLElement);
+};
+
 const routeSent = async () => {
   await vi.waitFor(() => {
     expect(asked()).toContain("POST /v1/items/one/route");
@@ -159,10 +166,15 @@ test("a template placing the attachments alone draws attachments only taken, and
   expect(action.closest("[data-fact]")?.getAttribute("data-fact")).toBe(
     "action",
   );
-  const placed = [...section("check").querySelectorAll("[data-fact]")]
-    .filter((fact) => fact.getAttribute("data-fact") !== "template")
-    .map((fact) => fact.querySelector("dd")?.textContent?.trim());
-  expect(placed).toContain("library");
+  const folder = await screen.findByRole("button", {
+    name: "Change folder for this route",
+  });
+  expect(folder.querySelector("dd")?.firstChild?.textContent?.trim()).toBe(
+    "library",
+  );
+  expect(folder.textContent).toContain(
+    "set by library; change it for this route",
+  );
 
   await commit();
   expect(await routeSent()).toContainEqual({ template: LIBRARY.id });
@@ -186,7 +198,7 @@ test("a rewrite made before taking an attachments-only template is neither drawn
     target: { value: "rewritten" },
   });
   await choose("library");
-  await screen.findByRole("radio", { name: "Attachments only" });
+  await screen.findByText("attachments only");
 
   expect(screen.queryByLabelText("words")).toBeNull();
   expect(screen.queryByText("rewritten")).toBeNull();
@@ -209,6 +221,7 @@ test("attachments only keeps a create template's folder and its folder mode", as
 
   draw(aPaper());
   await choose("filed");
+  await unpin();
   await choose("Attachments only");
 
   const folder = (await screen.findByRole("combobox", {
@@ -238,6 +251,7 @@ test("everything gives a create template back as itself", async () => {
 
   draw(aPaper());
   await choose("filed");
+  await unpin();
   await choose("Attachments only");
   await screen.findByRole("combobox", { name: "folder" });
   await choose("Everything");
@@ -310,10 +324,15 @@ test("a template that placed the attachments alone still draws for a capture wit
   expect(action.closest("[data-fact]")?.getAttribute("data-fact")).toBe(
     "action",
   );
-  const placed = [...section("check").querySelectorAll("[data-fact]")]
-    .filter((fact) => fact.getAttribute("data-fact") !== "template")
-    .map((fact) => fact.querySelector("dd")?.textContent?.trim());
-  expect(placed).toContain("library");
+  const folder = await screen.findByRole("button", {
+    name: "Change folder for this route",
+  });
+  expect(folder.querySelector("dd")?.firstChild?.textContent?.trim()).toBe(
+    "library",
+  );
+  expect(folder.textContent).toContain(
+    "set by library; change it for this route",
+  );
 
   await commit();
   expect(await routeSent()).toContainEqual({ template: LIBRARY.id });

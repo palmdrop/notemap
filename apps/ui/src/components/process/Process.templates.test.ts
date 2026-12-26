@@ -796,7 +796,7 @@ test("a trigger tag typed in whose template asks takes the template, asking here
   await fireEvent.input(line, { target: { value: "route/research" } });
   await fireEvent.keyDown(line, { key: "Enter" });
 
-  expect(await screen.findByLabelText("filename")).toBeDefined();
+  expect(await screen.findByLabelText("name")).toBeDefined();
   expect(left()).toBeUndefined();
   expect(asked()).not.toContain("POST /v1/items/one/tag");
 });

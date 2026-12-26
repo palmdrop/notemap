@@ -1,7 +1,7 @@
 # A taken template folds in the step its description lands in
 
 **Date**: 2026-12-26
-**Status**: Todo
+**Status**: In progress
 **Spec**: `docs/specs/shell/routing.md`
 **Closed**:
 
@@ -38,11 +38,11 @@ rewrite.
 
 Depends on nothing beyond #182. Runs against the branch as it stands, with `pin` still in place.
 
-- [ ] Branch `agent/template-folds-at-once` from `agent/decision-transitions`
-- [ ] Rewrite the six tests as the table says. No other test changes.
-- [ ] Check each one against the page as it settles: with a 100ms wait added after the template is
+- [x] Branch `agent/template-folds-at-once` from `agent/decision-transitions`
+- [x] Rewrite the six tests as the table says. No other test changes.
+- [x] Check each one against the page as it settles: with a 100ms wait added after the template is
       taken they still pass, and with the wait removed they still pass.
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm --filter @notemap/ui test` is green, and is still green with a temporary
 `setTimeout(100)` wait added after each test takes its template (then removed).
