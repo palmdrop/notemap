@@ -8,7 +8,7 @@
   import { client } from "$lib/client/client";
   import { reachable } from "$lib/client/reachable.svelte";
   import { caretFollows } from "$lib/input/caret";
-  import { kindIcon } from "$lib/destinations/looks";
+  import { lookOf } from "$lib/destinations/looks";
   import { grown, widen } from "$lib/motion/motion";
   import { markPlace } from "$lib/routing/routing";
   import {
@@ -66,6 +66,7 @@
   let grew = $state(false);
 
   const destinations = client.destinations.all;
+  const kinds = client.destinations.allKinds;
   const nameOf = $derived(
     (destination: string) =>
       $destinations.find((one) => one.id === destination)?.name ??
@@ -250,7 +251,8 @@
 
   const iconOf = (row: PlaceRow) =>
     row.kind === "destination"
-      ? kindIcon($destinations.find((one) => one.id === row.id)?.kind)
+      ? lookOf($kinds, $destinations.find((one) => one.id === row.id)?.kind)
+          .icon
       : "check";
 
   /** Names the place line's room for the offer to hang from, one per row on the page. */

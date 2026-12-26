@@ -19,7 +19,7 @@
   import { byName } from "$lib/list/by-name";
   import { client } from "$lib/client/client";
   import { alarming, standingOf } from "$lib/destinations/destination-state";
-  import { kindIcon, kindName } from "$lib/destinations/looks";
+  import { lookOf } from "$lib/destinations/looks";
   import { reachable } from "$lib/client/reachable.svelte";
   import { timeOf } from "$lib/time/stamp";
 
@@ -209,10 +209,10 @@
           asking[each.id] === true || reaching[each.id] === true,
         )}
         <LinkRow
-          icon={kindIcon(each.kind)}
+          icon={lookOf(kinds, each.kind).icon}
           title={each.name}
           label={each.name}
-          line={kindName(each.kind)}
+          line={lookOf(kinds, each.kind).label}
           end={pool.yes || pool.at === undefined
             ? standing.word
             : `${standing.word}, as of ${timeOf(pool.at)}`}

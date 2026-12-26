@@ -19,6 +19,7 @@ import {
 import { discard } from "$lib/routing/quick";
 import { quick } from "$lib/routing/quicking.svelte";
 import { steady } from "$lib/list/steady";
+import { lookOf, type Look } from "$lib/destinations/looks";
 
 import type { Decision } from "./decision.svelte";
 
@@ -36,6 +37,7 @@ export class Choosing {
   readonly #advance: () => Promise<void>;
 
   readonly #destinations = observed(client.destinations.all);
+  readonly #kinds = observed(client.destinations.allKinds);
   readonly #templates = observed(client.templates.all);
   /** In the order the item opened with, for as long as it stays open. */
   readonly #steadyDestinations = steady<Destination>((one) => one.id);
@@ -137,9 +139,12 @@ export class Choosing {
     return all.length === 1 ? all[0]?.id : undefined;
   });
 
-  /** The kind of the destination an id names, for its icon. */
-  kindOf(id: string | undefined): string | undefined {
-    return this.destinations.find((each) => each.id === id)?.kind;
+  /** How the destination an id names is drawn, by its kind. */
+  lookOf(id: string | undefined): Look {
+    return lookOf(
+      this.#kinds.current,
+      this.destinations.find((each) => each.id === id)?.kind,
+    );
   }
 
   /** The typed line knows only names and ids; which band one came from is read here. */

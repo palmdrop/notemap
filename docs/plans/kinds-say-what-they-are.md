@@ -115,17 +115,17 @@ Depends on phase 1.
 
 Depends on phase 2.
 
-- [ ] `looks.ts` and `presence.ts` read `label`, `unit` and `form` from the cached kind that the
+- [x] 2026-12-26 `looks.ts` and `presence.ts` read `label`, `unit` and `form` from the cached kind that the
       destination names, with the fallback under Decisions. `KIND_NAMES`, `UNITS` and the
       `kindIcon` switch go, and a map from form to icon replaces them.
-- [ ] `presence.ts`: "N of M blocks" pluralises `unit`. For folder kinds the question stays "The
+- [x] 2026-12-26 `presence.ts`: "N of M blocks" pluralises `unit`. For folder kinds the question stays "The
       file X is still there", which reads the pointer as it does today.
-- [ ] `Accounts.svelte` takes the account group's label from the cached kinds.
-- [ ] UI tests that a made-up kind draws its own label, unit and form, and that a missing kind
+- [x] 2026-12-26 `Accounts.svelte` takes the account group's label from the cached kinds.
+- [x] 2026-12-26 UI tests that a made-up kind draws its own label, unit and form, and that a missing kind
       draws the fallback. Revert `looks.ts` and watch them fail, then restore it.
-- [ ] Check that `grep -rniE "\b(arena|karakeep|webdav|filesystem)\b" apps/ui/src` matches only
+- [x] 2026-12-26 Check that `grep -rniE "\b(arena|karakeep|webdav|filesystem)\b" apps/ui/src` matches only
       tests and fixtures.
-- [ ] `git commit`.
+- [x] 2026-12-26 `git commit`.
 
 **Verify**: `pnpm check` and `pnpm test:stack` are green. On a staged branch, the settings page,
 the quick sheet, the process view and the withdraw question read as they do on `main`. With the

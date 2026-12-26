@@ -10,7 +10,7 @@
   import AccountForm from "$components/settings/AccountForm.svelte";
   import Section from "$components/settings/Section.svelte";
   import { client } from "$lib/client/client";
-  import { kindName } from "$lib/destinations/looks";
+  import { lookOf } from "$lib/destinations/looks";
   import { reachable } from "$lib/client/reachable.svelte";
 
   import { newHref, openHref, settingsHref } from "./href";
@@ -18,6 +18,7 @@
   const pool = reachable();
 
   let kinds = $state<readonly AccountKind[]>([]);
+  const destinationKinds = client.destinations.allKinds;
   let held = $state<readonly Account[]>([]);
   /** The list, or an account's form: read off the address. */
   const opened = $derived(page.url.searchParams.get("open") ?? undefined);
@@ -54,6 +55,8 @@
 
   const read = () =>
     attempt(async () => {
+      // Only for the bands' labels, which fall back to the kind's name.
+      void client.destinations.kinds().catch(() => undefined);
       [kinds, held] = await Promise.all([
         client.accounts.kinds(),
         client.accounts.list(),
@@ -115,7 +118,7 @@
         {/if}
 
         {#each grouped as group (group.kind)}
-          <Band>{kindName(group.kind)}</Band>
+          <Band>{lookOf($destinationKinds, group.kind).label}</Band>
           {#each group.accounts as one (keyOf(one))}
             <LinkRow
               title={one.name}

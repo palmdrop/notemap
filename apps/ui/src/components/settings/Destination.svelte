@@ -18,7 +18,7 @@
   import { client } from "$lib/client/client";
   import { alarming, standingOf } from "$lib/destinations/destination-state";
   import { headed } from "$lib/frame/heading.svelte";
-  import { kindName } from "$lib/destinations/looks";
+  import { lookOf } from "$lib/destinations/looks";
   import { fieldsOf } from "$lib/destinations/schema-form";
   import { since } from "$lib/time/stamp";
   import { actionOf, labelFor, type Fact } from "$lib/routing/vocabulary";
@@ -130,7 +130,7 @@
       label: "Destinations",
       run: () => void goto(settingsHref("destinations")),
     },
-    under: kindName(one.kind),
+    under: lookOf(kind === undefined ? undefined : [kind], one.kind).label,
   }));
 </script>
 

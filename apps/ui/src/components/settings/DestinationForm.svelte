@@ -14,7 +14,7 @@
   import { client } from "$lib/client/client";
   import { headed } from "$lib/frame/heading.svelte";
   import { trailTo } from "./href";
-  import { kindName } from "$lib/destinations/looks";
+  import { lookOf } from "$lib/destinations/looks";
   import { isFamiliarRoot } from "$lib/destinations/roots";
   import FormBar from "./form/FormBar.svelte";
   import Guard from "./form/Guard.svelte";
@@ -212,7 +212,7 @@
         value={chosen}
         options={kinds.map((one) => ({
           value: one.name,
-          word: kindName(one.name),
+          word: one.label,
         }))}
         onchoose={(one) => {
           chosen = one;
@@ -222,7 +222,7 @@
     {:else}
       <!-- Changing it would make one destination two, and a record cannot tell
            which it meant. -->
-      <p class="m-0">{kindName(saving.kind)}</p>
+      <p class="m-0">{lookOf(kinds, saving.kind).label}</p>
       <p class="mt-1.5 mb-0 text-small text-muted">
         A kind can't change once made: a record couldn't tell which destination
         it meant.
@@ -231,7 +231,7 @@
   </div>
 
   {#if chosen !== undefined && fields.length > 0}
-    <Band>{kindName(chosen)}</Band>
+    <Band>{lookOf(kinds, chosen).label}</Band>
     {#each fields as field (field.name)}
       <SchemaField
         {field}

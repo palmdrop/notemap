@@ -115,6 +115,28 @@ test("lists accounts by kind, saying where each came from and whether a secret i
   );
 });
 
+test("heads each kind's accounts with the destination kind's label, and its name where none is held", async () => {
+  serving([anAccount(), anAccount({ kind: "arena", name: "mine" })], {
+    "GET /v1/destination-kinds": () =>
+      json(200, {
+        values: [
+          {
+            name: "webdav",
+            label: "a remote folder",
+            unit: "file",
+            form: "remote-folder",
+            settingsSchema: { type: "object" },
+          },
+        ],
+      }),
+  });
+
+  render(Accounts);
+
+  expect(await screen.findByText("a remote folder")).toBeDefined();
+  expect(screen.getByText("arena")).toBeDefined();
+});
+
 test("creates one from its kind's schema, the secret sent once and never shown", async () => {
   serving([]);
 

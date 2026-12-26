@@ -21,6 +21,9 @@ const VAULT = "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a77";
 
 const FILESYSTEM = {
   name: "filesystem",
+  label: "markdown folder",
+  unit: "file",
+  form: "folder",
   settingsSchema: {
     type: "object",
     required: ["root"],
@@ -115,6 +118,43 @@ test("lists what the pool holds, each saying where it stands", async () => {
     `GET /v1/destinations/${VAULT}/description`,
     `GET /v1/destinations/${VAULT}/probe`,
   ]);
+});
+
+test("draws each destination by what its kind says it is called and the form it takes", async () => {
+  serving(
+    [
+      aDestination(),
+      aDestination({ id: "b", name: "Board", kind: "kanban" }),
+      aDestination({ id: "c", name: "Lost", kind: "abacus" }),
+    ],
+    {
+      "GET /v1/destination-kinds": () =>
+        json(200, {
+          values: [
+            FILESYSTEM,
+            {
+              name: "kanban",
+              label: "a kanban board",
+              unit: "card",
+              form: "board",
+              settingsSchema: { type: "object" },
+            },
+          ],
+        }),
+    },
+  );
+
+  render(Destinations);
+  const row = (name: string) => screen.getByRole("link", { name });
+
+  await vi.waitFor(() =>
+    expect(row("Board").textContent).toContain("a kanban board"),
+  );
+  expect(row("Board").querySelector("[data-icon=grid]")).not.toBeNull();
+  expect(row("Vault").textContent).toContain("markdown folder");
+  expect(row("Vault").querySelector("[data-icon=folder]")).not.toBeNull();
+  expect(row("Lost").textContent).toContain("abacus");
+  expect(row("Lost").querySelector("[data-icon=file]")).not.toBeNull();
 });
 
 test("says what a destination can do without anyone asking it to", async () => {

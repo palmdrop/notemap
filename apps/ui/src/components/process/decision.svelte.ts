@@ -451,7 +451,7 @@ export class Decision {
 
   readonly line = $derived(this.fields.find((one) => one.name === LINE_FIELD));
 
-  /** Whether the typed line draws the place, which needs the destination to hold a filesystem. */
+  /** Whether the typed line draws the place, which needs the destination to hold folders. */
   readonly lined = $derived(
     this.#held.chosen !== undefined && this.settles && this.line !== undefined,
   );
