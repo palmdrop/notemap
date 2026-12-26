@@ -6,6 +6,7 @@ export * from "./client";
 export * from "./errors";
 export type { SessionState, Signed } from "./session/session";
 export * from "./types";
+export type { TokensApi } from "./tokens/tokens";
 export type { RoutingApi } from "./routing/routing";
 export type {
   ActionPosition,

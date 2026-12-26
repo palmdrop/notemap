@@ -7,12 +7,9 @@ import type {
   BatchAction,
   Item,
   ItemId,
-  MintTokenRequest,
-  MintedToken,
   Payload,
   Unfurl,
   SuppliedArguments,
-  Token,
 } from "#api/types";
 import type { Observable } from "rxjs";
 
@@ -40,6 +37,7 @@ import type { SourcesApi } from "./sources/sources";
 import type { StorageApi } from "./storage/storage";
 import type { ActionsApi } from "./actions/actions";
 import type { RoutingApi } from "./routing/routing";
+import type { TokensApi } from "./tokens/tokens";
 
 /**
  * Which end of a surface a reader starts from. Oldest first is why the queue is
@@ -101,21 +99,6 @@ export type CaptureInput = {
   /** By trigger tag among `tags`: values for what its template asks. */
   readonly arguments?: Readonly<Record<string, SuppliedArguments>>;
 };
-
-/**
- * The credentials handed to things that are not browsers. A session is required
- * to reach any of this: without that rule a leaked token would mint its own
- * replacement, and revoking the one you know about would leave the one you do
- * not.
- */
-export interface TokensApi {
-  /** Names, times and last use. No secret is ever listed. */
-  list(): Promise<readonly Token[]>;
-  /** The one answer carrying the token string, which is not stored anywhere. */
-  mint(request: MintTokenRequest): Promise<MintedToken>;
-  /** Takes effect on the next request. Revoking one already gone is not a failure. */
-  revoke(id: string): Promise<void>;
-}
 
 /**
  * The accounts the daemon reaches other systems with. A session is required,
