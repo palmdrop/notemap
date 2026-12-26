@@ -18,8 +18,7 @@ import { tick } from "svelte";
 import { anItem, json, read, routeOf } from "@notemap/client/testing";
 
 import { asked, client, pool, sent } from "$testing/pool";
-import { markInSheet } from "$testing/manual";
-import Framed from "$components/quick/Quick.fixture.svelte";
+import { markInPlace } from "$testing/manual";
 import { keyboard, online, viewport } from "$testing/dom";
 import { registering, said } from "$testing/highlights";
 import { arriving } from "$lib/list/arrival";
@@ -133,6 +132,14 @@ function stamps(expanded: boolean) {
 function stampOf(said: string) {
   const row = screen.getByText(said).closest("[data-row]") as HTMLElement;
   return within(row).getByRole("button", { name: /^\d{4}-\d{2}-\d{2}/ });
+}
+
+/** The row drawn for an item, found by the words it holds wherever else they are said. */
+function heldRow(said: string): HTMLElement {
+  return screen
+    .getAllByText(said)
+    .map((one) => one.closest("[data-row]"))
+    .find((one) => one !== null) as HTMLElement;
 }
 
 /** What the selected row offers: the keys' commands, there being no strip. */
@@ -365,13 +372,19 @@ test("a held row marked manual says so where it stands", async () => {
   await screen.findByText("one");
   await open(0);
   await run("manual");
-  await markInSheet();
+  const row = heldRow("one");
+  expect(within(row).getByLabelText("Where it went")).toBeDefined();
+  expect(quick.item).toBeUndefined();
+  await markInPlace();
 
-  const row = screen
-    .getAllByText("one")
-    .map((one) => one.closest("[data-row]"))
-    .find((one) => one !== null) as HTMLElement;
+  await vi.waitFor(() => {
+    expect(within(row).queryByLabelText("Where it went")).toBeNull();
+  });
   expect(await within(row).findByText("Manual")).toBeDefined();
+  expect(
+    await within(row).findByRole("button", { name: "Undo" }),
+  ).toBeDefined();
+  expect(within(row).queryByLabelText("Where it went")).toBeNull();
 });
 
 test("a held row marked to words of its own says them, then the note, and not Manual", async () => {
@@ -401,21 +414,77 @@ test("a held row marked to words of its own says them, then the note, and not Ma
   await screen.findByText("one");
   await open(0);
   await run("manual");
-  render(Framed);
-  const line = await screen.findByLabelText("Where it went");
-  await fireEvent.input(line, { target: { value: "Apple Notes" } });
-  await fireEvent.keyDown(line, { key: "Tab" });
-  const note = screen.getByLabelText("Note");
-  await fireEvent.input(note, { target: { value: "the long one" } });
-  await fireEvent.keyDown(note, { key: "Enter" });
+  await markInPlace("Apple Notes", "the long one");
 
-  const row = screen
-    .getAllByText("one")
-    .map((one) => one.closest("[data-row]"))
-    .find((one) => one !== null) as HTMLElement;
+  const row = heldRow("one");
+  await vi.waitFor(() => {
+    expect(within(row).queryByLabelText("Where it went")).toBeNull();
+  });
   expect(await within(row).findByText("Apple Notes")).toBeDefined();
-  expect(within(row).getByText("the long one")).toBeDefined();
+  expect(await within(row).findByText("the long one")).toBeDefined();
   expect(within(row).queryByText("Manual")).toBeNull();
+  expect(
+    await within(row).findByRole("button", { name: "Undo" }),
+  ).toBeDefined();
+});
+
+test("when wide, esc in Manual's fields closes them and the row stays selected, and a second esc lets it go", async () => {
+  pool(queued("one", "two"));
+  const { container } = render(Listed);
+  await screen.findByText("one");
+  await open(0);
+  await run("manual");
+
+  const line = within(heldRow("one")).getByLabelText("Where it went");
+  await vi.waitFor(() => expect(document.activeElement).toBe(line));
+  await fireEvent.keyDown(line, { key: "Escape" });
+  expect(screen.queryByLabelText("Where it went")).toBeNull();
+  expect(
+    heldRow("one").parentElement?.querySelector("[data-selected]"),
+  ).not.toBeNull();
+  expect(asked()).not.toContain("POST /v1/items/one/mark-processed");
+
+  await fireEvent.keyDown(window, { key: "Escape" });
+  expect(container.querySelector("[data-selected]")).toBeNull();
+});
+
+test("when wide, Manual's fields close as the row loses the selection", async () => {
+  pool(queued("one", "two"));
+  render(Listed);
+  await screen.findByText("one");
+  await open(0);
+  await run("manual");
+  expect(within(heldRow("one")).getByLabelText("Where it went")).toBeDefined();
+
+  await fireEvent.click(stampOf("two"));
+  expect(screen.queryByLabelText("Where it went")).toBeNull();
+});
+
+test("on a phone, m opens the Manual sheet and nothing in the row", async () => {
+  viewport(390);
+  pool(queued("one"));
+  render(Listed);
+  await screen.findByText("one");
+  await open(0);
+  await run("manual");
+
+  expect(quick.item).toBe("one");
+  expect(quick.mode.kind).toBe("manual");
+  expect(within(heldRow("one")).queryByLabelText("Where it went")).toBeNull();
+});
+
+test("when wide, m on the selected index line opens Manual's fields in its whole row", async () => {
+  pool(queued("one", "two"));
+  rememberView("index");
+  render(Listed);
+  await screen.findByText("one");
+  await fireEvent.keyDown(window, { key: "Escape" });
+  await fireEvent.keyDown(window, { key: "j" });
+
+  await fireEvent.keyDown(window, { key: "m" });
+
+  expect(within(heldRow("one")).getByLabelText("Where it went")).toBeDefined();
+  expect(quick.item).toBeUndefined();
 });
 
 test("walking off a held row leaves it behind", async () => {

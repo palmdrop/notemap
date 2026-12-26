@@ -52,6 +52,7 @@ export type DrawnRow = {
   reveal(): void;
   edit(): void;
   tag(): void;
+  manual(): void;
   isEditing(): boolean;
 };
 
@@ -310,6 +311,11 @@ export function listing(of: {
           onprocess: () => process(current.id),
           onedit: () => drawn[current.id]?.edit(),
           tag: () => drawn[current.id]?.tag(),
+          manual: () => {
+            const row = drawn[current.id];
+            if (row === undefined) quick.manual(current.id);
+            else row.manual();
+          },
         }),
   );
 

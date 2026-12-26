@@ -171,16 +171,16 @@ reveal test fail, then restore it.
 
 ### Phase 2: the row (depends on 1)
 
-- [ ] `Row.svelte` holds whether its Manual is open, draws the in-place fields after the tags where
+- [x] `Row.svelte` holds whether its Manual is open, draws the in-place fields after the tags where
       `Routing` would stand, and exports `manual()`. Wide opens in place, and a phone calls
       `quick.manual`. The choice lives in one helper shared with the item's own surface.
-- [ ] `DrawnRow` gains `manual()`. `commandsFor` takes the surface's way to open Manual through
+- [x] `DrawnRow` gains `manual()`. `commandsFor` takes the surface's way to open Manual through
       `Surroundings`, and `listing.svelte.ts` passes `drawn[current.id]?.manual()`.
-- [ ] The hover Manual icon opens in place and selects the row (question 1). The swipe shelf keeps
+- [x] The hover Manual icon opens in place and selects the row (question 1). The swipe shelf keeps
       `quick.manual`.
-- [ ] The fields close when the row loses the selection, as `editing` does. The hover icons are not
+- [x] The fields close when the row loses the selection, as `editing` does. The hover icons are not
       offered while they are open.
-- [ ] Tests (`List.test.ts`, `Queue.test.ts`): `m` on the selected row when wide opens the fields
+- [x] Tests (`List.test.ts`, `Queue.test.ts`): `m` on the selected row when wide opens the fields
       in the row and no dialog. Marking leaves the held row reading the place and the note, with
       Undo. `esc` closes them and the row stays selected, and a second `esc` deselects. The hover
       Manual on an unselected row selects it and opens in place. On a phone `m` and the shelf open
@@ -188,7 +188,7 @@ reveal test fail, then restore it.
       sheet through `markInSheet` after a wide `m` (`List.test.ts` "a held row marked manual…",
       "…words of its own…", `Queue.test.ts` "manual says so…", "when wide a hovered row offers
       Manual…") move to the in-place fields. `testing/manual.ts` gains the in-place counterpart.
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm check`. `agent stage agent/manual-in-place`, then at 900px and at 1440px mark a queue
 row by hand, to a destination and to words of its own, with and without a note. Check that the offer
