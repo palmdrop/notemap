@@ -59,7 +59,7 @@ import {
   measureStorageRoute,
   reclaimRoute,
   storageRoute,
-} from "../definitions/storage";
+} from "../storage/routes";
 import { tagRoute, tagsInUseRoute, untagRoute } from "../tags/routes";
 import {
   createTemplateRoute,
@@ -78,7 +78,6 @@ import { unfurlRoute } from "../definitions/unfurl";
 
 export * from "../definitions/destinations";
 export * from "../definitions/routing";
-export * from "../definitions/storage";
 export * from "../definitions/templates";
 export * from "../definitions/tokens";
 export * from "../definitions/unfurl";

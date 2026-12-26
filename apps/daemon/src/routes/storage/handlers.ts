@@ -1,10 +1,6 @@
-import type { Storage } from "../storage";
-import type {
-  measureStorageRoute,
-  reclaimRoute,
-  storageRoute,
-} from "./shared/routes";
-import type { Answer } from "./shared/sending";
+import type { Storage } from "../../storage";
+import type { measureStorageRoute, reclaimRoute, storageRoute } from "./routes";
+import type { Answer } from "../shared/sending";
 
 export function storageHandler(storage: Storage): Answer<typeof storageRoute> {
   return async (_, { send }) => send(200, await storage.read());

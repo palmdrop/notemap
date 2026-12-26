@@ -48,9 +48,6 @@ import {
   revokeTokenRoute,
   tokensRoute,
   markProcessedRoute,
-  storageRoute,
-  measureStorageRoute,
-  reclaimRoute,
   retireDestinationRoute,
   previewRouteRoute,
   routeItemRoute,
@@ -60,6 +57,11 @@ import {
   unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import {
+  storageRoute,
+  measureStorageRoute,
+  reclaimRoute,
+} from "./routes/storage/routes";
 import { sourcesInUseRoute } from "./routes/sources/routes";
 import {
   poolSettingsRoute,
@@ -130,7 +132,7 @@ import {
   measureStorageHandler,
   reclaimHandler,
   storageHandler,
-} from "./routes/storage";
+} from "./routes/storage/handlers";
 import { sourcesInUseHandler } from "./routes/sources/handlers";
 import {
   tagHandler,

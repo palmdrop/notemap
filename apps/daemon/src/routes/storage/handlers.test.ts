@@ -6,11 +6,11 @@ import { join } from "node:path";
 import type { Hono } from "hono";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createAuth } from "../auth";
-import { createSqliteAuthStore } from "../auth/store";
-import type { AuthStore } from "../auth/store/types";
-import { systemClock } from "../ports";
-import type { StorageReport } from "../storage";
+import { createAuth } from "../../auth";
+import { createSqliteAuthStore } from "../../auth/store";
+import type { AuthStore } from "../../auth/store/types";
+import { systemClock } from "../../ports";
+import type { StorageReport } from "../../storage";
 import {
   daemon,
   envelope,
@@ -18,9 +18,9 @@ import {
   put,
   send,
   type Daemon,
-} from "../testing/fixture";
-import { CHEAP_HASHING } from "../testing/hashing";
-import type { AppEnv } from "../types";
+} from "../../testing/fixture";
+import { CHEAP_HASHING } from "../../testing/hashing";
+import type { AppEnv } from "../../types";
 
 const open: Daemon[] = [];
 const stores: { store: AuthStore; directory: string }[] = [];

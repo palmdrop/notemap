@@ -1,6 +1,6 @@
 import { createRoute } from "@hono/zod-openapi";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { reclaimedSchema, storageSchema } from "../../schemas/storage";
+import { reclaimedSchema, storageSchema } from "./schemas";
 import { SIGNED_IN } from "../shared/security";
 import { notJson } from "../shared/responses";
 
