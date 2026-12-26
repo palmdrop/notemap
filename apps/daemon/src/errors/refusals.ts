@@ -486,8 +486,13 @@ export function accountStatus(refusal: AccountRefusal): number {
   return ACCOUNT_STATUS[refusal.kind];
 }
 
-export function daemonStatus(refusal: DaemonRefusal): number {
-  return DAEMON_STATUS[refusal.kind];
+export type DaemonStatus<R extends DaemonRefusal> =
+  (typeof DAEMON_STATUS)[R["kind"]];
+
+export function daemonStatus<R extends DaemonRefusal>(
+  refusal: R,
+): DaemonStatus<R> {
+  return DAEMON_STATUS[refusal.kind as R["kind"]];
 }
 
 export function errorBody(

@@ -5681,6 +5681,9 @@ export interface components {
                 name: string;
                 by: {
                     /** @enum {string} */
+                    kind: "notemap";
+                } | {
+                    /** @enum {string} */
                     kind: "person";
                 } | {
                     /** @enum {string} */

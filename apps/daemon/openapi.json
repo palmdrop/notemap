@@ -433,6 +433,20 @@
                         "kind": {
                           "type": "string",
                           "enum": [
+                            "notemap"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
                             "person"
                           ]
                         }

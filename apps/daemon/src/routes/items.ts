@@ -1,23 +1,22 @@
-import type { Context } from "hono";
-
 import type { ItemId, Pool } from "@notemap/core";
 
 import { MAX_ITEMS_READ } from "../constants";
-import { json, refuse } from "../utils/responses";
+import type { itemRoute, itemsRoute } from "./definitions";
+import type { Answer } from "./sending";
 
-export function itemHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function itemHandler(pool: Pool): Answer<typeof itemRoute> {
+  return async (context, { send, refuse }) => {
     const id = context.req.param("id") ?? "";
     const item = await pool.items.get(id as ItemId);
 
     return item === undefined
       ? refuse({ kind: "no-such-item", item: id })
-      : json(item, 200);
+      : send(200, item);
   };
 }
 
-export function itemsHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function itemsHandler(pool: Pool): Answer<typeof itemsRoute> {
+  return async (context, { send, refuse }) => {
     const ids = new Set(new URL(context.req.url).searchParams.getAll("id"));
     if (ids.size === 0) return refuse({ kind: "id-required" });
     if (ids.size > MAX_ITEMS_READ) {
@@ -29,6 +28,6 @@ export function itemsHandler(pool: Pool) {
     }
 
     const values = await pool.items.many([...ids] as ItemId[]);
-    return json({ values }, 200);
+    return send(200, { values });
   };
 }

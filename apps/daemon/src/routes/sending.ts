@@ -1,0 +1,95 @@
+import type { Context } from "hono";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
+import type { z } from "zod";
+
+import { JSON_TYPE, type JSON_MEDIA_TYPE } from "../constants";
+import { daemonStatus, errorBody, type DaemonStatus } from "../errors/refusals";
+import type { AppEnv, DaemonRefusal } from "../types";
+
+type Declared = { readonly responses: object };
+
+type Responses<R extends Declared> = R["responses"];
+
+type JsonSchema<Response> = Response extends {
+  readonly content: {
+    readonly [K in typeof JSON_MEDIA_TYPE]: { readonly schema: infer Schema };
+  };
+}
+  ? Schema extends z.ZodType
+    ? Schema
+    : never
+  : never;
+
+/** The statuses a route declares a JSON body for. */
+export type JsonStatus<R extends Declared> = {
+  [S in keyof Responses<R>]: JsonSchema<Responses<R>[S]> extends never
+    ? never
+    : S;
+}[keyof Responses<R>] &
+  number;
+
+/**
+ * Readonly all the way down, so what core holds as readonly arrays is
+ * accepted where the schema's output says a mutable one.
+ */
+export type Frozen<T> = T extends readonly (infer Each)[]
+  ? readonly Frozen<Each>[]
+  : T extends object
+    ? { readonly [K in keyof T]: Frozen<T[K]> }
+    : T;
+
+/** What a route may send with `status`: its schema's output, frozen. */
+export type BodyOf<R extends Declared, S extends JsonStatus<R>> = Frozen<
+  z.output<JsonSchema<Responses<R>[S]>>
+>;
+
+type RefusalAt<S extends number> = DaemonRefusal extends infer Each
+  ? Each extends DaemonRefusal
+    ? DaemonStatus<Each> extends S
+      ? Each
+      : never
+    : never
+  : never;
+
+export type Sending<R extends Declared> = {
+  readonly send: <S extends JsonStatus<R>>(
+    status: S,
+    body: BodyOf<R, S>,
+    headers?: Record<string, string>,
+  ) => Response;
+  /** A refusal the daemon raises itself, at the status its table gives the kind. */
+  readonly refuse: (
+    refusal: RefusalAt<JsonStatus<R>>,
+    headers?: Record<string, string>,
+  ) => Response;
+};
+
+/** What `serve` binds last on a route: given the route's own sender. */
+export type Answer<R extends Declared> = (
+  context: Context<AppEnv>,
+  sending: Sending<R>,
+) => Response | Promise<Response>;
+
+/**
+ * Built on the context rather than a fresh Response, so a header staged on it,
+ * a session cookie, goes out with the body.
+ */
+export function sending<R extends Declared>(
+  context: Context<AppEnv>,
+): Sending<R> {
+  const send = (
+    status: number,
+    body: unknown,
+    headers: Record<string, string> = {},
+  ): Response =>
+    context.body(JSON.stringify(body), status as ContentfulStatusCode, {
+      "content-type": JSON_TYPE,
+      ...headers,
+    });
+
+  return {
+    send,
+    refuse: (refusal, headers) =>
+      send(daemonStatus(refusal), errorBody(refusal), headers),
+  };
+}

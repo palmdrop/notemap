@@ -185,7 +185,7 @@ describe("tags from the log", () => {
     } as Action;
   }
 
-  it("ignores a tag it says notemap added, notemap tagging nothing", () => {
+  it("holds a tag it says notemap added as the pool does", () => {
     const state = holding(ONE, TWO, THREE);
 
     const after = caughtUp(
@@ -194,10 +194,12 @@ describe("tags from the log", () => {
       new Set(),
     );
 
-    expect(after.items.get("two")?.tags?.map((tag) => tag.name)).toEqual([
-      "project/a",
-    ]);
-    expect(after.filtered.queue?.ids).toEqual(["one", "three"]);
+    expect(after.items.get("two")?.tags?.at(-1)).toEqual({
+      name: "kind/quote",
+      by: { kind: "notemap" },
+      addedAt: AT,
+    });
+    expect(after.filtered.queue?.ids).toEqual(["one", "two", "three"]);
   });
 
   it("does not undo a change to the same tag this client has still to send", () => {
