@@ -554,8 +554,11 @@ whether what the record points at is still there, and a dialog, `Withdraw this r
 came back, **never more than whether**: `The file a-thought.md is still there. Withdraw anyway?`,
 `3 of 5 blocks are still there. Withdraw anyway?`, `The bookmark is still there. Withdraw anyway?`,
 `The file a-thought.md is not there any more. Withdraw?`, and a plain `Withdraw?` wherever the
-destination could not say. A file still there may have been emptied or rewritten since, so the
-question never says the note is. Its answers are **Keep** and **Withdraw**, in red; Withdraw may be
+destination could not say. The thing is named in its kind's **unit**, and counted in it where a
+delivery left more than one. A kind whose form is a folder names the file by the last part of
+the record's pointer instead, and is never counted. A kind the shell has not read is a `thing`. A
+file still there may have been emptied or rewritten since, so the question never says the note
+is. Its answers are **Keep** and **Withdraw**, in red; Withdraw may be
 pressed before the answer comes, the asking mark standing meanwhile.
 
 **Reinstate is offered only where the withdrawal was made**, in the bar of the page it was made on,

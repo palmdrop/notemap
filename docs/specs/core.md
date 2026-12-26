@@ -658,6 +658,21 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   ([ADR 8](../adr/0008-adapters-are-in-process-and-wired-by-the-host.md)): the destination is
   handed to the adapter with the delivery, and there is no per-destination instance to build,
   cache or invalidate. An edit takes effect on the next call.
+- **A kind says how a person knows it**, so a shell names no kind. Beside its name and its settings
+  schema, every kind declares a **label**, what a person knows it by; a **unit**, what one delivery
+  leaves there, singular and in lower case; and a **form**, one of `folder`, `remote-folder`,
+  `board` and `bookmarks`
+  ([ADR 86](../adr/0086-a-kind-says-which-form-it-takes-from-a-closed-list.md)). Core holds the
+  list of forms and exports it as `DESTINATION_FORMS`. It is closed, so a shell can draw every
+  form, and it names a shape rather than a look: which icon a form gets is the shell's to say. A new kind takes
+  a form already on the list, or adds one to core and to every shell's map in the same change.
+
+  | Kind | Label | Unit | Form |
+  | --- | --- | --- | --- |
+  | `filesystem` | markdown folder | file | `folder` |
+  | `webdav` | webdav | file | `remote-folder` |
+  | `arena` | are.na | block | `board` |
+  | `karakeep` | karakeep | bookmark | `bookmarks` |
 - **Name and settings change together or not at all** — one `edit`, one transaction, one entry per
   half that actually differs. Two operations would leave a shell that sends both with an edit
   half-applied, and a save that changed nothing appending that it had.

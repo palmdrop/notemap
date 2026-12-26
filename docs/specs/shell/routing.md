@@ -15,7 +15,11 @@ Part of [the web shell](../shell.md), which holds what every surface shares.
 ([ADR 72](../../adr/0072-processing-is-a-quick-sheet-and-a-route-in-steps.md)), titled `route`, a
 dialog in the middle when wide. It names the item by its first words, then lists the templates whose
 destination is still offered, each a row with an icon for what it files into (a note for one that
-appends, a folder, a cloud, a board), its name, and where it files — `todo.md in Vault`. **A
+appends, else the icon of its destination kind's form), its name, and where it files — `todo.md in
+Vault`. **A destination is drawn by what its kind says**, read from the kinds the client caches, so
+the sheet draws each one's icon with the daemon stopped. Each form has an icon of its own: a folder
+for `folder`, a cloud for `remote-folder`, a grid for `board`, a link for `bookmarks`. A kind the
+client has not read is drawn as a file. **A
 template that asks nothing routes on its Route.** One that asks
 ([ADR 63](../../adr/0063-a-template-may-ask-for-an-argument-each-time-it-is-applied.md)) opens in
 place and asks it: the destination's answers as rows, which move on as they are tapped, the last of

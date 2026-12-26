@@ -1,9 +1,9 @@
 # Kinds say what they are
 
 **Date**: 2026-12-26
-**Status**: Todo
-**Spec**: `docs/specs/core.md`, `docs/specs/http-v1.md`, `docs/specs/client.md`, `docs/specs/shell/settings.md`, `docs/specs/shell/routing.md`
-**Closed**:
+**Status**: Done
+**Spec**: `docs/specs/core.md`, `docs/specs/http-v1.md`, `docs/specs/client.md`, `docs/specs/shell/settings.md`, `docs/specs/shell/routing.md`, `docs/specs/shell/row.md`
+**Closed**: 2026-12-26
 
 ---
 
@@ -133,12 +133,13 @@ daemon stopped, the quick sheet still draws each destination's icon.
 
 ### Phase 4 — specs
 
-- [ ] `docs/specs/core.md`: what a destination kind declares.
-- [ ] `docs/specs/http-v1.md`: the fields on `/v1/destination-kinds`.
-- [ ] `docs/specs/client.md`: the client caches the kinds.
-- [ ] `docs/specs/shell/settings.md` and `docs/specs/shell/routing.md`: names, icons and the
-      withdraw question come from the kind.
-- [ ] `git commit`.
+- [x] 2026-12-26 `docs/specs/core.md`: what a destination kind declares.
+- [x] 2026-12-26 `docs/specs/http-v1.md`: the fields on `/v1/destination-kinds`.
+- [x] 2026-12-26 `docs/specs/client.md`: the client caches the kinds.
+- [x] 2026-12-26 `docs/specs/shell/settings.md` and `docs/specs/shell/routing.md`: names, icons and the
+      withdraw question come from the kind. The withdraw question is specified in
+      `docs/specs/shell/row.md`, which is updated with them.
+- [x] 2026-12-26 `git commit`.
 
 ---
 

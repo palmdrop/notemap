@@ -84,5 +84,6 @@ form.
 
 ## More information
 
-The plan was `docs/plans/kinds-say-what-they-are.md`. Revisit if kinds start arriving from
-outside this repository, where a change to core would no longer come with the kind.
+The plan was [kinds say what they are](../plans/done/kinds-say-what-they-are.md). Revisit if
+kinds start arriving from outside this repository, where a change to core would no longer come with
+the kind.
