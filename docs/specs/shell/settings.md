@@ -88,7 +88,8 @@ of theirs.
 
 **A kind's label and icon come from the kind** ([core.md](../core.md)), as the client last cached
 them, so they are drawn offline. The shell names no kind: each form has its icon, and a kind the
-client has not read is drawn by its name with a file's icon.
+client has not read is drawn by its name with a file's icon, as is a form this shell does not draw.
+The fields a form is built from are the daemon's, asked as the page opens, and never the cache's.
 
 A destination's page draws `actions`, what its kind can do in the one vocabulary, then each setting
 it holds (no id among them), then `templates`, a link to each template that files there. Its band, **disable or

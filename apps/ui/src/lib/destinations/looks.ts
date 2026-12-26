@@ -35,7 +35,13 @@ export function lookOf(
   if (kind === undefined) {
     return { label: name ?? "", unit: "thing", icon: "file", byPath: false };
   }
-  return { label: kind.label, unit: kind.unit, ...FORMS[kind.form] };
+  // A cache outlives versions, and may hold a form a newer daemon wrote.
+  const form = FORMS[kind.form] as (typeof FORMS)[Form] | undefined;
+  return {
+    label: kind.label,
+    unit: kind.unit,
+    ...(form ?? { icon: "file", byPath: false }),
+  };
 }
 
 /** A template's icon: a note it appends to, or where it files. */

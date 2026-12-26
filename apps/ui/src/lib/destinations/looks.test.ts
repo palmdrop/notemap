@@ -43,6 +43,16 @@ describe("how a kind is drawn", () => {
     });
   });
 
+  it("draws a form this shell does not know with the generic icon, by its own label and unit", () => {
+    const later = { ...KANBAN, form: "timeline" } as unknown as DestinationKind;
+    expect(lookOf([later], "kanban")).toEqual({
+      label: "a kanban board",
+      unit: "card",
+      icon: "file",
+      byPath: false,
+    });
+  });
+
   it("draws the same fallback before any kind is cached", () => {
     expect(lookOf(undefined, "kanban")).toEqual({
       label: "kanban",
