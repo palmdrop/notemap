@@ -3,18 +3,18 @@ import {
   accountsRoute,
   putAccountRoute,
   removeAccountRoute,
-} from "./accounts";
-import { actionsRoute } from "./actions";
-import { archiveRoute, unarchiveRoute } from "./archive";
+} from "../definitions/accounts";
+import { actionsRoute } from "../definitions/actions";
+import { archiveRoute, unarchiveRoute } from "../definitions/archive";
 import {
   assetContentRoute,
   assetLimitsRoute,
   assetRoute,
   assetUploadRoute,
-} from "./assets";
-import { batchRoute, cancelManyRoute } from "./batch";
-import { captureRoute } from "./captures";
-import { countsRoute } from "./counts";
+} from "../definitions/assets";
+import { batchRoute, cancelManyRoute } from "../definitions/batch";
+import { captureRoute } from "../definitions/captures";
+import { countsRoute } from "../definitions/counts";
 import {
   createDestinationRoute,
   deleteDestinationRoute,
@@ -28,12 +28,12 @@ import {
   retireDestinationRoute,
   unretireDestinationRoute,
   updateDestinationRoute,
-} from "./destinations";
-import { editRoute } from "./edit";
-import { feedRoute } from "./feed";
-import { healthRoute } from "./health";
-import { itemRoute, itemsRoute } from "./items";
-import { archivedRoute, queueRoute } from "./queue";
+} from "../definitions/destinations";
+import { editRoute } from "../definitions/edit";
+import { feedRoute } from "../definitions/feed";
+import { healthRoute } from "../definitions/health";
+import { itemRoute, itemsRoute } from "../definitions/items";
+import { archivedRoute, queueRoute } from "../definitions/queue";
 import {
   cancelDeliveryRoute,
   deliveryPresenceRoute,
@@ -46,17 +46,24 @@ import {
   routingOutputRoute,
   routingRecordsRoute,
   withdrawDeliveryRoute,
-} from "./routing";
+} from "../definitions/routing";
 import {
   endAllSessionsRoute,
   loginRoute,
   logoutRoute,
   sessionRoute,
-} from "./session";
-import { poolSettingsRoute, updatePoolSettingsRoute } from "./settings";
-import { sourcesInUseRoute } from "./sources";
-import { measureStorageRoute, reclaimRoute, storageRoute } from "./storage";
-import { tagRoute, tagsInUseRoute, untagRoute } from "./tags";
+} from "../definitions/session";
+import {
+  poolSettingsRoute,
+  updatePoolSettingsRoute,
+} from "../definitions/settings";
+import { sourcesInUseRoute } from "../definitions/sources";
+import {
+  measureStorageRoute,
+  reclaimRoute,
+  storageRoute,
+} from "../definitions/storage";
+import { tagRoute, tagsInUseRoute, untagRoute } from "../definitions/tags";
 import {
   createTemplateRoute,
   deleteTemplateRoute,
@@ -64,32 +71,36 @@ import {
   templateReportRoute,
   templatesRoute,
   updateTemplateRoute,
-} from "./templates";
-import { mintTokenRoute, revokeTokenRoute, tokensRoute } from "./tokens";
-import { unfurlRoute } from "./unfurl";
+} from "../definitions/templates";
+import {
+  mintTokenRoute,
+  revokeTokenRoute,
+  tokensRoute,
+} from "../definitions/tokens";
+import { unfurlRoute } from "../definitions/unfurl";
 
-export * from "./accounts";
-export * from "./actions";
-export * from "./archive";
-export * from "./assets";
-export * from "./batch";
-export * from "./captures";
-export * from "./counts";
-export * from "./destinations";
-export * from "./edit";
-export * from "./feed";
-export * from "./health";
-export * from "./items";
-export * from "./queue";
-export * from "./routing";
-export * from "./session";
-export * from "./settings";
-export * from "./sources";
-export * from "./storage";
-export * from "./tags";
-export * from "./templates";
-export * from "./tokens";
-export * from "./unfurl";
+export * from "../definitions/accounts";
+export * from "../definitions/actions";
+export * from "../definitions/archive";
+export * from "../definitions/assets";
+export * from "../definitions/batch";
+export * from "../definitions/captures";
+export * from "../definitions/counts";
+export * from "../definitions/destinations";
+export * from "../definitions/edit";
+export * from "../definitions/feed";
+export * from "../definitions/health";
+export * from "../definitions/items";
+export * from "../definitions/queue";
+export * from "../definitions/routing";
+export * from "../definitions/session";
+export * from "../definitions/settings";
+export * from "../definitions/sources";
+export * from "../definitions/storage";
+export * from "../definitions/tags";
+export * from "../definitions/templates";
+export * from "../definitions/tokens";
+export * from "../definitions/unfurl";
 
 export const ROUTES = [
   healthRoute,

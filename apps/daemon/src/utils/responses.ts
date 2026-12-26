@@ -1,5 +1,5 @@
 import { JSON_TYPE } from "../constants";
-import { daemonStatus, errorBody } from "../errors/refusals";
+import { daemonStatus, errorBody } from "../routes/shared/statuses";
 import type { DaemonRefusal } from "../types";
 
 export function json(

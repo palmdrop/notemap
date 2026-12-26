@@ -2,10 +2,10 @@ import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { z } from "zod";
 
-import { JSON_TYPE, type JSON_MEDIA_TYPE } from "../constants";
-import { daemonStatus, errorBody, type DaemonStatus } from "../errors/refusals";
-import type { AppEnv, DaemonRefusal } from "../types";
-import { json } from "../utils/responses";
+import { JSON_TYPE, type JSON_MEDIA_TYPE } from "../../constants";
+import { daemonStatus, errorBody, type DaemonStatus } from "./statuses";
+import type { AppEnv, DaemonRefusal } from "../../types";
+import { json } from "../../utils/responses";
 
 type Declared = { readonly responses: object };
 

@@ -1,10 +1,10 @@
 import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import { JSON_MEDIA_TYPE, MAX_ITEMS_READ } from "../../constants";
-import { ITEMS_READ_STATUS, SUBJECT_STATUS } from "../../errors/refusals";
-import { itemSchema, itemsSchema } from "../../schemas/item";
-import { errorResponse } from "./shared";
-import { SIGNED_IN } from "./security";
+import { ITEMS_READ_STATUS, SUBJECT_STATUS } from "../shared/statuses";
+import { itemSchema, itemsSchema } from "../shared/schemas/item";
+import { errorResponse } from "../shared/responses";
+import { SIGNED_IN } from "../shared/security";
 
 export const itemsRoute = createRoute({
   method: "get",

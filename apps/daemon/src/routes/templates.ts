@@ -13,7 +13,7 @@ import {
   errorBody,
   templateResolveStatus,
   templateStatus,
-} from "../errors/refusals";
+} from "./shared/statuses";
 import {
   createTemplateRequestSchema,
   toAsked,
@@ -28,8 +28,8 @@ import type {
   templateReportRoute,
   templatesRoute,
   updateTemplateRoute,
-} from "./definitions";
-import type { Answer } from "./sending";
+} from "./shared/routes";
+import type { Answer } from "./shared/sending";
 
 /** What a template is on the wire, which is what it is in the pool. */
 function declared(template: RoutingTemplate) {

@@ -1,12 +1,12 @@
 import { createRoute } from "@hono/zod-openapi";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { BODY_STATUS, POOL_SETTING_STATUS } from "../../errors/refusals";
+import { BODY_STATUS, POOL_SETTING_STATUS } from "../shared/statuses";
 import {
   poolSettingsSchema,
   updatePoolSettingsRequestSchema,
 } from "../../schemas/settings";
-import { errorResponse } from "./shared";
-import { SIGNED_IN } from "./security";
+import { errorResponse } from "../shared/responses";
+import { SIGNED_IN } from "../shared/security";
 
 export const poolSettingsRoute = createRoute({
   method: "get",

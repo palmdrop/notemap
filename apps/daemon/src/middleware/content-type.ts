@@ -1,7 +1,7 @@
 import type { MiddlewareHandler } from "hono";
 
 import { JSON_MEDIA_TYPE } from "../constants";
-import { assetUploadRoute } from "../routes/definitions";
+import { assetUploadRoute } from "../routes/shared/routes";
 import { refuse } from "../utils/responses";
 
 const CARRY_BODIES = new Set(["POST", "PUT", "PATCH"]);

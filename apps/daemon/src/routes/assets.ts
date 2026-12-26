@@ -13,15 +13,15 @@ import {
 import { dispositionFor } from "../assets/disposition";
 import { claimedDigest } from "../assets/repr-digest";
 import { guarded, type UploadLimits } from "../assets/upload";
-import { assetStatus, assetStoreStatus, errorBody } from "../errors/refusals";
+import { assetStatus, assetStoreStatus, errorBody } from "./shared/statuses";
 import { RefusedUpload } from "../errors/refused-upload";
 import type {
   assetContentRoute,
   assetLimitsRoute,
   assetRoute,
   assetUploadRoute,
-} from "./definitions";
-import type { Answer } from "./sending";
+} from "./shared/routes";
+import type { Answer } from "./shared/sending";
 import { webStream } from "../utils/stream";
 
 export type { UploadLimits };

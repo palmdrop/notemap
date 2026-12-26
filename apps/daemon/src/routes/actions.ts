@@ -8,8 +8,8 @@ import {
 
 import { pageUrl } from "../utils/positions";
 import { readPageQuery } from "../utils/query";
-import type { actionsRoute } from "./definitions";
-import type { Answer } from "./sending";
+import type { actionsRoute } from "./shared/routes";
+import type { Answer } from "./shared/sending";
 
 export function actionsHandler(pool: Pool): Answer<typeof actionsRoute> {
   return async (context, { send, refuse }) => {

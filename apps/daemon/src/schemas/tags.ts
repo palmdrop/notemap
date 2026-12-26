@@ -1,7 +1,7 @@
 import "@hono/zod-openapi";
 import { z } from "zod";
 
-import { suppliedArgumentsSchema } from "./routing";
+import { suppliedArgumentsSchema } from "../routes/shared/schemas/supplied-arguments";
 
 export const tagRequestSchema = z
   .strictObject({

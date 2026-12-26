@@ -23,9 +23,9 @@ import type {
   UntaggingRefusal,
 } from "@notemap/core";
 
-import type { AccountRefusal } from "../accounts";
-import type { UnfurlRefusal } from "../unfurl";
-import type { DaemonRefusal, ErrorBody } from "../types";
+import type { AccountRefusal } from "../../accounts";
+import type { UnfurlRefusal } from "../../unfurl";
+import type { DaemonRefusal, ErrorBody } from "../../types";
 
 export type StatusMap = Readonly<Record<string, number>>;
 

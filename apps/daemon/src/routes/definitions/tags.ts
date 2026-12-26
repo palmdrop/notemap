@@ -1,10 +1,15 @@
 import { createRoute } from "@hono/zod-openapi";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { BODY_STATUS, TAG_STATUS, UNTAG_STATUS } from "../../errors/refusals";
-import { itemSchema } from "../../schemas/item";
+import { BODY_STATUS, TAG_STATUS, UNTAG_STATUS } from "../shared/statuses";
+import { itemSchema } from "../shared/schemas/item";
 import { tagRequestSchema, tagsInUseSchema } from "../../schemas/tags";
-import { badPickKey, errorResponse, itemId, pickQuery } from "./shared";
-import { SIGNED_IN } from "./security";
+import {
+  badPickKey,
+  errorResponse,
+  itemId,
+  pickQuery,
+} from "../shared/responses";
+import { SIGNED_IN } from "../shared/security";
 
 export const tagsInUseRoute = createRoute({
   method: "get",

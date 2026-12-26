@@ -1,10 +1,10 @@
 import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { KIND_FILTER_STATUS, PARAMETER_STATUS } from "../../errors/refusals";
+import { KIND_FILTER_STATUS, PARAMETER_STATUS } from "../shared/statuses";
 import { actionSliceSchema } from "../../schemas/action";
-import { errorResponse, pageQuery } from "./shared";
-import { SIGNED_IN } from "./security";
+import { errorResponse, pageQuery } from "../shared/responses";
+import { SIGNED_IN } from "../shared/security";
 
 const actionsQuery = pageQuery.extend({
   item: z

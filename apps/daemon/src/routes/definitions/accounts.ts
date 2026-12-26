@@ -1,11 +1,7 @@
 import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import {
-  ACCOUNT_STATUS,
-  AUTH_STATUS,
-  BODY_STATUS,
-} from "../../errors/refusals";
+import { ACCOUNT_STATUS, AUTH_STATUS, BODY_STATUS } from "../shared/statuses";
 import {
   accountKindsSchema,
   accountSchema,
@@ -13,8 +9,8 @@ import {
   putAccountRequestSchema,
   removedAccountSchema,
 } from "../../schemas/account";
-import { errorResponse } from "./shared";
-import { SESSION } from "./security";
+import { errorResponse } from "../shared/responses";
+import { SESSION } from "../shared/security";
 
 const accountAddress = z.object({
   kind: z.string().openapi({ param: { name: "kind", in: "path" } }),

@@ -1,8 +1,8 @@
 import type { MiddlewareHandler } from "hono";
 import type { z } from "zod";
 
-import { JSON_MEDIA_TYPE } from "../constants";
-import type { AppEnv } from "../types";
+import { JSON_MEDIA_TYPE } from "../../constants";
+import type { AppEnv } from "../../types";
 
 type Declared = {
   readonly method: string;

@@ -1,26 +1,9 @@
 import "@hono/zod-openapi";
 import { z } from "zod";
 
-import { jsonObject } from "./json";
-
-export const manualPlaceSchema = z
-  .union([
-    z.strictObject({
-      destination: z.string().min(1).openapi({
-        description:
-          "A destination the item went to, carried there by hand. It counts as gone there for the destination filter.",
-        example: "vault",
-      }),
-    }),
-    z.strictObject({
-      words: z.string().regex(/\S/).openapi({
-        description:
-          "Where it went, in the person's own words; not only spaces.",
-        example: "Apple Notes",
-      }),
-    }),
-  ])
-  .openapi("ManualPlace");
+import { jsonObject } from "../routes/shared/schemas/json";
+import { manualPlaceSchema } from "../routes/shared/schemas/manual-place";
+import { suppliedArgumentsSchema } from "../routes/shared/schemas/supplied-arguments";
 
 export const markProcessedRequestSchema = z
   .strictObject({
@@ -150,15 +133,6 @@ const routeContent = jsonObject.optional().openapi({
     "What this delivery says, in place of the item's own payload content. Must satisfy the item's payload type's `contentSchema`. Absent means the item's own words; the item is never changed either way.",
   example: { text: "a thought, tidied" },
 });
-
-/** Values for a template's asked arguments, by field. Taken literally, never expanded. */
-export const suppliedArgumentsSchema = z
-  .record(z.string(), z.string())
-  .openapi("SuppliedArguments", {
-    description:
-      "Values for the template's asked arguments, by field name. Taken literally rather than expanded; a blank one falls back to the default. A field the template does not ask for is refused.",
-    example: { heading: "Next" },
-  });
 
 /**
  * One route, two bodies, because it is one decision either way: a destination

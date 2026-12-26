@@ -1,7 +1,7 @@
 import type { Pool } from "@notemap/core";
 
-import type { sourcesInUseRoute } from "./definitions";
-import type { Answer } from "./sending";
+import type { sourcesInUseRoute } from "./shared/routes";
+import type { Answer } from "./shared/sending";
 
 export function sourcesInUseHandler(
   pool: Pool,

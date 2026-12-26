@@ -6,10 +6,10 @@ import {
   ASSET_STORE_STATUS,
   BODY_STATUS,
   UPLOAD_STATUS,
-} from "../../errors/refusals";
-import { assetSchema } from "../../schemas/item";
-import { errorResponse } from "./shared";
-import { SIGNED_IN } from "./security";
+} from "../shared/statuses";
+import { assetSchema } from "../shared/schemas/item";
+import { errorResponse } from "../shared/responses";
+import { SIGNED_IN } from "../shared/security";
 
 const assetId = z.object({
   id: z.string().openapi({ param: { name: "id", in: "path" } }),

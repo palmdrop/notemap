@@ -1,11 +1,11 @@
 import type { Hono, MiddlewareHandler } from "hono";
 
-import type { CookieOptions } from "../auth/sessions/config";
-import type { Auth } from "../auth/types";
-import { identify, requireSession } from "../middleware/authenticate";
-import type { AppEnv } from "../types";
-import { honoPath, ROUTES } from "./definitions";
-import { doorOf } from "./definitions/security";
+import type { CookieOptions } from "../../auth/sessions/config";
+import type { Auth } from "../../auth/types";
+import { identify, requireSession } from "../../middleware/authenticate";
+import type { AppEnv } from "../../types";
+import { honoPath, ROUTES } from "./routes";
+import { doorOf } from "./security";
 import { checking } from "./checking";
 import { sending, type Answer } from "./sending";
 

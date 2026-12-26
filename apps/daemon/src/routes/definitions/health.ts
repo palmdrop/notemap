@@ -1,7 +1,7 @@
 import { createRoute } from "@hono/zod-openapi";
 import { JSON_MEDIA_TYPE } from "../../constants";
 import { healthSchema } from "../../schemas/health";
-import { OPEN } from "./security";
+import { OPEN } from "../shared/security";
 
 export const healthRoute = createRoute({
   method: "get",

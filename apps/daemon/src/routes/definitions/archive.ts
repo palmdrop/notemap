@@ -1,13 +1,13 @@
 import { createRoute } from "@hono/zod-openapi";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { ARCHIVE_STATUS, BODY_STATUS } from "../../errors/refusals";
+import { ARCHIVE_STATUS, BODY_STATUS } from "../shared/statuses";
 import {
   archiveRequestSchema,
   unarchiveRequestSchema,
 } from "../../schemas/archive";
-import { itemSchema } from "../../schemas/item";
-import { errorResponse, itemId } from "./shared";
-import { SIGNED_IN } from "./security";
+import { itemSchema } from "../shared/schemas/item";
+import { errorResponse, itemId } from "../shared/responses";
+import { SIGNED_IN } from "../shared/security";
 
 export const archiveRoute = createRoute({
   method: "post",

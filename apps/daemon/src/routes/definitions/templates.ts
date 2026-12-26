@@ -6,7 +6,7 @@ import {
   ROUTING_STATUS,
   TEMPLATE_RESOLVE_STATUS,
   TEMPLATE_STATUS,
-} from "../../errors/refusals";
+} from "../shared/statuses";
 import {
   createTemplateRequestSchema,
   resolvedTemplateSchema,
@@ -15,8 +15,13 @@ import {
   templatesSchema,
   updateTemplateRequestSchema,
 } from "../../schemas/template";
-import { badPickKey, errorResponse, itemId, pickQuery } from "./shared";
-import { SIGNED_IN } from "./security";
+import {
+  badPickKey,
+  errorResponse,
+  itemId,
+  pickQuery,
+} from "../shared/responses";
+import { SIGNED_IN } from "../shared/security";
 
 const templateId = z.object({
   id: z.string().openapi({ param: { name: "id", in: "path" } }),

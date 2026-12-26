@@ -6,14 +6,14 @@ import type { Clock, Timestamp } from "@notemap/core";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createAuth } from "../auth";
-import { createSqliteAuthStore } from "../auth/store";
-import type { AuthStore } from "../auth/store/types";
-import { daemon, type Daemon } from "../testing/fixture";
-import { CHEAP_HASHING } from "../testing/hashing";
-import type { AppEnv } from "../types";
-import { healthRoute, ROUTES } from "./definitions";
-import { doorOf, SESSION, SIGNED_IN } from "./definitions/security";
+import { createAuth } from "../../auth";
+import { createSqliteAuthStore } from "../../auth/store";
+import type { AuthStore } from "../../auth/store/types";
+import { daemon, type Daemon } from "../../testing/fixture";
+import { CHEAP_HASHING } from "../../testing/hashing";
+import type { AppEnv } from "../../types";
+import { healthRoute, ROUTES } from "./routes";
+import { doorOf, SESSION, SIGNED_IN } from "./security";
 import { openPaths, serving } from "./serve";
 
 const NAME = "anton";

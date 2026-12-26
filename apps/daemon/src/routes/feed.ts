@@ -7,8 +7,8 @@ import {
   readFeedKey,
   readPageQuery,
 } from "../utils/query";
-import type { feedRoute } from "./definitions";
-import type { Answer } from "./sending";
+import type { feedRoute } from "./shared/routes";
+import type { Answer } from "./shared/sending";
 
 export function feedHandler(pool: Pool): Answer<typeof feedRoute> {
   return async (context, { send, refuse }) => {

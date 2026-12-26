@@ -8,16 +8,16 @@ import {
   SOURCE_FILTER_STATUS,
   TAG_FILTER_STATUS,
   WORDS_FILTER_STATUS,
-} from "../../errors/refusals";
-import { itemSliceSchema } from "../../schemas/item";
+} from "../shared/statuses";
+import { itemSliceSchema } from "../shared/schemas/item";
 import {
   errorResponse,
   pageQuery,
   sourceFilterQuery,
   tagFilterQuery,
   wordsFilterQuery,
-} from "./shared";
-import { SIGNED_IN } from "./security";
+} from "../shared/responses";
+import { SIGNED_IN } from "../shared/security";
 
 const feedFilterQuery = z.object({
   by: z

@@ -1,11 +1,11 @@
 import type { Pool } from "@notemap/core";
 
 import { toSchemaIssues } from "../errors/envelope-issues";
-import { captureStatus, errorBody } from "../errors/refusals";
-import { captureEnvelopeSchema, toEnvelope } from "../schemas/envelope";
+import { captureStatus, errorBody } from "./shared/statuses";
+import { captureEnvelopeSchema, toEnvelope } from "./shared/schemas/envelope";
 import { readText } from "../utils/body";
-import type { captureRoute } from "./definitions";
-import type { Answer } from "./sending";
+import type { captureRoute } from "./shared/routes";
+import type { Answer } from "./shared/sending";
 
 export function captureHandler(pool: Pool): Answer<typeof captureRoute> {
   return async (context, { send, refuse }) => {

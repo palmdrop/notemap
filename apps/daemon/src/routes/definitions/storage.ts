@@ -1,8 +1,8 @@
 import { createRoute } from "@hono/zod-openapi";
 import { JSON_MEDIA_TYPE } from "../../constants";
 import { reclaimedSchema, storageSchema } from "../../schemas/storage";
-import { SIGNED_IN } from "./security";
-import { notJson } from "./shared";
+import { SIGNED_IN } from "../shared/security";
+import { notJson } from "../shared/responses";
 
 export const storageRoute = createRoute({
   method: "get",

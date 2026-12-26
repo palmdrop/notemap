@@ -7,8 +7,8 @@ import { docsPage } from "./docs/page";
 import { requireJsonBody } from "./middleware/content-type";
 import { methodsFor, notFound } from "./middleware/not-found";
 import { openApiDocument } from "./openapi";
-import { ResponseMismatch } from "./routes/checking";
-import { openPaths, serving } from "./routes/serve";
+import { ResponseMismatch } from "./routes/shared/checking";
+import { openPaths, serving } from "./routes/shared/serve";
 import { actionsHandler } from "./routes/actions";
 import {
   assetContentHandler,
@@ -91,7 +91,7 @@ import {
   updatePoolSettingsRoute,
   unfurlRoute,
   ROUTES,
-} from "./routes/definitions";
+} from "./routes/shared/routes";
 import {
   createDestinationHandler,
   deleteDestinationHandler,

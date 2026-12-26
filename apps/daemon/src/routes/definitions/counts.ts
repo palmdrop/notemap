@@ -1,10 +1,10 @@
 import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { SINCE_STATUS } from "../../errors/refusals";
+import { SINCE_STATUS } from "../shared/statuses";
 import { countsSchema } from "../../schemas/counts";
-import { errorResponse } from "./shared";
-import { SIGNED_IN } from "./security";
+import { errorResponse } from "../shared/responses";
+import { SIGNED_IN } from "../shared/security";
 
 export const countsRoute = createRoute({
   method: "get",

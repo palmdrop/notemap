@@ -1,7 +1,7 @@
 import "@hono/zod-openapi";
 import { z } from "zod";
 
-import { jsonObject } from "./json";
+import { jsonObject } from "../routes/shared/schemas/json";
 
 export const accountSchema = z
   .object({

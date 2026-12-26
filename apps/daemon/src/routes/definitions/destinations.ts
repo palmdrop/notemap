@@ -8,7 +8,7 @@ import {
   DESTINATION_STATUS,
   GIVEN_STATUS,
   RETIRE_STATUS,
-} from "../../errors/refusals";
+} from "../shared/statuses";
 import {
   createDestinationRequestSchema,
   destinationCandidatesSchema,
@@ -21,8 +21,13 @@ import {
   destinationsSchema,
   updateDestinationRequestSchema,
 } from "../../schemas/destination";
-import { badPickKey, errorResponse, notJson, pickQuery } from "./shared";
-import { SIGNED_IN } from "./security";
+import {
+  badPickKey,
+  errorResponse,
+  notJson,
+  pickQuery,
+} from "../shared/responses";
+import { SIGNED_IN } from "../shared/security";
 
 const destinationId = z.object({
   id: z.string().openapi({ param: { name: "id", in: "path" } }),

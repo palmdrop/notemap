@@ -1,9 +1,9 @@
 import type { Pool } from "@notemap/core";
 
-import { errorBody, unfurlStatus } from "../errors/refusals";
+import { errorBody, unfurlStatus } from "./shared/statuses";
 import type { Unfurler } from "../unfurl";
-import type { unfurlRoute } from "./definitions";
-import type { Answer } from "./sending";
+import type { unfurlRoute } from "./shared/routes";
+import type { Answer } from "./shared/sending";
 
 const SETTING = "unfurl";
 

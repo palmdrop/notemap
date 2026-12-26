@@ -8,8 +8,8 @@ import type {
   loginRoute,
   logoutRoute,
   sessionRoute,
-} from "./definitions";
-import type { Answer } from "./sending";
+} from "./shared/routes";
+import type { Answer } from "./shared/sending";
 import type { Throttle } from "../auth/throttle";
 
 export function loginHandler(

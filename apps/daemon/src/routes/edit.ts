@@ -1,11 +1,11 @@
 import type { ItemId, Pool } from "@notemap/core";
 
-import { editStatus, errorBody } from "../errors/refusals";
-import { toEditEnvelope } from "../schemas/envelope";
-import { editEnvelopeSchema } from "../schemas/item";
+import { editStatus, errorBody } from "./shared/statuses";
+import { toEditEnvelope } from "./shared/schemas/envelope";
+import { editEnvelopeSchema } from "./shared/schemas/item";
 import { readBody } from "../utils/body";
-import type { editRoute } from "./definitions";
-import type { Answer } from "./sending";
+import type { editRoute } from "./shared/routes";
+import type { Answer } from "./shared/sending";
 
 export function editHandler(pool: Pool): Answer<typeof editRoute> {
   return async (context, { send, refuse }) => {

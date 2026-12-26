@@ -1,8 +1,8 @@
 import type { Pool } from "@notemap/core";
 
 import type { Auth } from "../auth/types";
-import type { healthRoute } from "./definitions";
-import type { Answer } from "./sending";
+import type { healthRoute } from "./shared/routes";
+import type { Answer } from "./shared/sending";
 import { VERSION } from "../version";
 
 /**

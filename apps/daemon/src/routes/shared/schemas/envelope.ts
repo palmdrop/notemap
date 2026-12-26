@@ -10,7 +10,7 @@ import type {
 } from "@notemap/core";
 
 import { editEnvelopeSchema, payloadSchema, toPayload } from "./item";
-import { suppliedArgumentsSchema } from "./routing";
+import { suppliedArgumentsSchema } from "./supplied-arguments";
 import { instant, toTimestamp } from "./timestamp";
 
 /**

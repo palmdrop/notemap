@@ -1,14 +1,14 @@
 import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { AUTH_STATUS, BODY_STATUS } from "../../errors/refusals";
+import { AUTH_STATUS, BODY_STATUS } from "../shared/statuses";
 import {
   mintTokenRequestSchema,
   mintedTokenSchema,
   tokensSchema,
 } from "../../schemas/token";
-import { errorResponse } from "./shared";
-import { SESSION } from "./security";
+import { errorResponse } from "../shared/responses";
+import { SESSION } from "../shared/security";
 
 const tokenId = z.object({
   id: z.string().openapi({ param: { name: "id", in: "path" } }),

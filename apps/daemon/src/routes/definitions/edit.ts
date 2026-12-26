@@ -1,9 +1,9 @@
 import { createRoute } from "@hono/zod-openapi";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { BODY_STATUS, EDIT_STATUS } from "../../errors/refusals";
-import { editEnvelopeSchema, editOutcomeSchema } from "../../schemas/item";
-import { errorResponse, itemId } from "./shared";
-import { SIGNED_IN } from "./security";
+import { BODY_STATUS, EDIT_STATUS } from "../shared/statuses";
+import { editEnvelopeSchema, editOutcomeSchema } from "../shared/schemas/item";
+import { errorResponse, itemId } from "../shared/responses";
+import { SIGNED_IN } from "../shared/security";
 
 export const editRoute = createRoute({
   method: "post",

@@ -1,9 +1,9 @@
 import { createRoute } from "@hono/zod-openapi";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { UNFURL_STATUS } from "../../errors/refusals";
+import { UNFURL_STATUS } from "../shared/statuses";
 import { unfurlQuery, unfurlSchema } from "../../schemas/unfurl";
-import { errorResponse } from "./shared";
-import { SIGNED_IN } from "./security";
+import { errorResponse } from "../shared/responses";
+import { SIGNED_IN } from "../shared/security";
 
 export const unfurlRoute = createRoute({
   method: "get",

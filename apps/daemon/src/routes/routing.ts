@@ -25,7 +25,7 @@ import {
   routingStatus,
   templateResolveStatus,
   templateRoutingStatus,
-} from "../errors/refusals";
+} from "./shared/statuses";
 import {
   markProcessedRequestSchema,
   routeRequestSchema,
@@ -47,8 +47,8 @@ import type {
   routingOutputRoute,
   routingRecordsRoute,
   withdrawDeliveryRoute,
-} from "./definitions";
-import type { Answer } from "./sending";
+} from "./shared/routes";
+import type { Answer } from "./shared/sending";
 import { webStream } from "../utils/stream";
 
 /** An output has no filename of its own, and an unknown media type gets no extension rather than a guessed one. */

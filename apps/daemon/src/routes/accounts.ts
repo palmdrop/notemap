@@ -1,7 +1,7 @@
 import type { Pool } from "@notemap/core";
 
 import type { Accounts, KnownAccount } from "../accounts";
-import { accountStatus, errorBody } from "../errors/refusals";
+import { accountStatus, errorBody } from "./shared/statuses";
 import { putAccountRequestSchema } from "../schemas/account";
 import { readBody } from "../utils/body";
 import type {
@@ -9,8 +9,8 @@ import type {
   accountsRoute,
   putAccountRoute,
   removeAccountRoute,
-} from "./definitions";
-import type { Answer } from "./sending";
+} from "./shared/routes";
+import type { Answer } from "./shared/sending";
 
 export function accountKindsHandler(
   accounts: Accounts,

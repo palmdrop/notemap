@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { Auth } from "../auth/types";
-import { captureMany, daemon, type Daemon } from "../testing/fixture";
-import type { AppEnv } from "../types";
+import type { Auth } from "../../auth/types";
+import { captureMany, daemon, type Daemon } from "../../testing/fixture";
+import type { AppEnv } from "../../types";
 import { ResponseMismatch, undeclared } from "./checking";
-import { healthRoute } from "./definitions";
+import { healthRoute } from "./routes";
 import type { Answer } from "./sending";
 import { serving } from "./serve";
 

@@ -1,10 +1,13 @@
 import type { JsonValue, Pool, PoolSettingName } from "@notemap/core";
 
-import { errorBody, poolSettingStatus } from "../errors/refusals";
+import { errorBody, poolSettingStatus } from "./shared/statuses";
 import { updatePoolSettingsRequestSchema } from "../schemas/settings";
 import { readBody } from "../utils/body";
-import type { poolSettingsRoute, updatePoolSettingsRoute } from "./definitions";
-import type { Answer } from "./sending";
+import type {
+  poolSettingsRoute,
+  updatePoolSettingsRoute,
+} from "./shared/routes";
+import type { Answer } from "./shared/sending";
 
 /** A read of pool state: it answers at once and cannot fail. */
 export function poolSettingsHandler(

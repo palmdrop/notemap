@@ -1,6 +1,6 @@
 import type { Position } from "@notemap/core";
 
-import { instant, toTimestamp } from "../schemas/timestamp";
+import { instant, toTimestamp } from "../routes/shared/schemas/timestamp";
 
 /**
  * `<at>,<id>`, or a bare `<at>` as a coarse entry point. Split on the first

@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { DESTINATION_FORMS } from "@notemap/core";
 
-import { jsonObject } from "./json";
+import { jsonObject } from "../routes/shared/schemas/json";
 import { capabilitySchema } from "./routing";
 
 export const destinationSchema = z

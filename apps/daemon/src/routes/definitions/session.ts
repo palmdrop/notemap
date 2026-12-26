@@ -1,9 +1,9 @@
 import { createRoute } from "@hono/zod-openapi";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { AUTH_STATUS, BODY_STATUS } from "../../errors/refusals";
+import { AUTH_STATUS, BODY_STATUS } from "../shared/statuses";
 import { loginRequestSchema, sessionSchema } from "../../schemas/session";
-import { errorResponse } from "./shared";
-import { OPEN, SESSION } from "./security";
+import { errorResponse } from "../shared/responses";
+import { OPEN, SESSION } from "../shared/security";
 
 export const loginRoute = createRoute({
   method: "post",

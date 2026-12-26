@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { JSON_MEDIA_TYPE, MAX_LIMIT } from "../../constants";
-import { BODY_STATUS, KEY_STATUS, codesFor } from "../../errors/refusals";
-import type { StatusMap } from "../../errors/refusals";
-import { errorSchema } from "../../schemas/error";
+import { BODY_STATUS, KEY_STATUS, codesFor } from "./statuses";
+import type { StatusMap } from "./statuses";
+import { errorSchema } from "./schemas/error";
 
 export function errorResponse(
   description: string,

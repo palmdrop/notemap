@@ -1,7 +1,7 @@
 import { ASKABLE_GIVEN_FIELD } from "@notemap/core";
 import type { JsonSchema } from "@notemap/core";
 
-import type { RefusalOf } from "../types";
+import type { RefusalOf } from "../../types";
 
 const GIVEN = /^given\[(.+)\]$/;
 

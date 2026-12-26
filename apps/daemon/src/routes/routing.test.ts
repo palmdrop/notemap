@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { Destination } from "@notemap/core";
-import { captureEnvelopeSchema, toEnvelope } from "../schemas/envelope";
+import { captureEnvelopeSchema, toEnvelope } from "./shared/schemas/envelope";
 
 import {
   captureMany,

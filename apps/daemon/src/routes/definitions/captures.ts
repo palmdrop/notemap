@@ -1,11 +1,11 @@
 import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { BODY_STATUS, CAPTURE_STATUS } from "../../errors/refusals";
-import { captureEnvelopeSchema } from "../../schemas/envelope";
-import { captureOutcomeSchema } from "../../schemas/item";
-import { errorResponse } from "./shared";
-import { SIGNED_IN } from "./security";
+import { BODY_STATUS, CAPTURE_STATUS } from "../shared/statuses";
+import { captureEnvelopeSchema } from "../shared/schemas/envelope";
+import { captureOutcomeSchema } from "../shared/schemas/item";
+import { errorResponse } from "../shared/responses";
+import { SIGNED_IN } from "../shared/security";
 
 export const captureRoute = createRoute({
   method: "post",

@@ -1,7 +1,7 @@
 import { createRoute } from "@hono/zod-openapi";
 import { JSON_MEDIA_TYPE } from "../../constants";
 import { sourcesInUseSchema } from "../../schemas/sources";
-import { SIGNED_IN } from "./security";
+import { SIGNED_IN } from "../shared/security";
 
 export const sourcesInUseRoute = createRoute({
   method: "get",
