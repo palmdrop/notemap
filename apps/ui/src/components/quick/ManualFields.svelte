@@ -52,7 +52,8 @@
   let taken = $state<{ readonly place?: ManualPlace } | undefined>(undefined);
   let draft = $state("");
   let note = $state("");
-  let at = $state<number | undefined>(undefined);
+  /** The row walked to, by what it is: rows arriving late move it, never off it. */
+  let walked = $state<string | undefined>(undefined);
   let line = $state<HTMLInputElement | null>(null);
   let noting = $state<HTMLInputElement | null>(null);
 
@@ -68,10 +69,22 @@
 
   const rows = $derived(placeRows($destinations, words, draft));
 
+  const keyOf = (row: PlaceRow): string =>
+    row.kind === "destination" ? `d:${row.id}` : `w:${row.label}`;
+
   $effect(() => {
-    // A line with nothing typed marks nothing, so a reflex ⏎ is by hand.
-    void rows;
-    at = draft.trim() === "" ? undefined : 0;
+    void draft;
+    walked = undefined;
+  });
+
+  // A line with nothing typed marks nothing, so a reflex ⏎ is by hand.
+  const at = $derived.by(() => {
+    const found =
+      walked === undefined
+        ? -1
+        : rows.findIndex((row) => keyOf(row) === walked);
+    if (found !== -1) return found;
+    return draft.trim() === "" ? undefined : 0;
   });
 
   const active = $derived(
@@ -102,12 +115,14 @@
 
   function walk(step: 1 | -1): void {
     if (rows.length === 0) return;
-    at =
+    const next =
       at === undefined
         ? step === 1
           ? 0
           : rows.length - 1
         : (at + step + rows.length) % rows.length;
+    const row = rows[next];
+    if (row !== undefined) walked = keyOf(row);
   }
 
   function onlinekey(event: KeyboardEvent): void {
@@ -207,12 +222,12 @@
     aria-label="Places to say"
     class="divide-y divide-rule border-t border-rule"
   >
-    {#each rows as row, index (row.kind === "destination" ? `d:${row.id}` : `w:${row.label}`)}
+    {#each rows as row, index (keyOf(row))}
       {@const on = at === index}
       <Walked
         id={on ? `${id}-place-${index}` : undefined}
         {on}
-        onhover={() => (at = index)}
+        onhover={() => (walked = keyOf(row))}
         ontake={() => take(row)}
       >
         <span

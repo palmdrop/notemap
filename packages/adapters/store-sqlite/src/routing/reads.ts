@@ -1,4 +1,9 @@
-import type { PoolReads, RoutingRecordId, ItemId } from "@notemap/core";
+import type {
+  BatchId,
+  ItemId,
+  PoolReads,
+  RoutingRecordId,
+} from "@notemap/core";
 
 import type { RoutingRecordRow } from "#schema/rows";
 import type { Statements } from "#sql/statements";
@@ -8,7 +13,7 @@ import { ROUTING_COLUMNS } from "./sql";
 
 export function routingReads(
   db: Statements,
-): Pick<PoolReads, "routingRecords" | "routingRecord"> {
+): Pick<PoolReads, "routingRecords" | "routingRecord" | "markByBatch"> {
   return {
     routingRecords: async (item: ItemId) =>
       db
@@ -18,6 +23,17 @@ export function routingReads(
         )
         .all(item)
         .map(toRoutingRecord),
+
+    markByBatch: async (item: ItemId, batch: BatchId) => {
+      const row = db
+        .query<RoutingRecordRow, [string, string]>(
+          `SELECT ${ROUTING_COLUMNS} FROM routing_records
+           WHERE item_id = ? AND target_kind = 'user' AND batch = ?
+           ORDER BY at, id LIMIT 1`,
+        )
+        .get(item, batch);
+      return row === undefined ? undefined : toRoutingRecord(row);
+    },
 
     routingRecord: async (id: RoutingRecordId) => {
       const row = db

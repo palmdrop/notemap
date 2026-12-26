@@ -442,9 +442,10 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   fired, or, sent again with the tag already carried, the pending record whose `applied` carries
   this batch. A reservation an earlier tag made is not the batch's, and that item is skipped. One
   already delivered is skipped too.
-- **`marked` is the Manual mark this batch made on the item.** An item that already holds a Manual
-  mark is skipped, since an item is marked once, and that is what a batch sent again finds: its
-  marks answer `skipped` the second time, as a delivered reservation does.
+- **`marked` is the Manual mark this batch made on the item**: the one it made now, or, sent again,
+  the one whose record carries this batch. A batch never marks an item twice: one that another
+  Manual mark already holds is skipped. The check and the mark are one transaction. A single
+  `markProcessed` is not refused for an item already marked, as the shells never offer it.
 - **How many ids a batch carries is the host's to limit**, as is cancelling a batch's
   reservations, which is `cancelDelivery` once per record.
 
@@ -501,7 +502,8 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   destination counts for it wherever a record naming it would: the destination filter, the
   item's routing summary (`{ kind: "user", destination }`), the destination's frecency, and the
   refusal to delete it. It is not one of the destination's remembered places, which are only what
-  a capability's arguments held.
+  a capability's arguments held. The mark's `routed` entry carries `target: user` with the place
+  and the note, so the log keeps what a mark said when it was made.
 - **`markWords`** answers the words earlier marks gave, each with its uses and the last of them,
   by frecency unless asked by name. Words are kept as typed, so two spellings are two entries.
 - **A mark is amended**, `amendMark(record, mark)`: its place and note are replaced, and
@@ -1437,9 +1439,9 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   always an explicit decision. A signature that cannot express an attribution the model forbids is
   worth more than one that is uniform, and with no user in core an anonymous person is the whole of
   what a host could supply anyway.
-- **An entry may name the batch it was part of**. `tag`, `archive` and `markProcessed` take an
+- **An entry may name the batch it was part of**. `tag` and `archive` take an
   optional batch id, as do `untag` and `unarchive`. Every entry they write carries it as `batch`:
-  `tagged`, `template-fired`, `untagged`, `archived` and `unarchived`; and `markProcessed`'s
+  `tagged`, `template-fired`, `untagged`, `archived` and `unarchived`; and a batch's Manual mark's
   `routed`. Whoever made the batch made
   the id. Core does not check that the batch exists
   ([ADR 67](../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md)). `batch` passes its id

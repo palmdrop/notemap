@@ -17,7 +17,7 @@ const RECORD = {
   state: "delivered" as const,
 };
 
-function serving() {
+function serving(words: Promise<void> = Promise.resolve()) {
   const sent: { route: string; body: unknown }[] = [];
   pool(async (request) => {
     const route = routeOf(request);
@@ -30,6 +30,7 @@ function serving() {
       });
     }
     if (route === "GET /v1/marks/words") {
+      await words;
       return json(200, {
         truncated: false,
         places: [{ value: "obsidian", uses: 2, lastAt: RECORD.at }],
@@ -48,8 +49,8 @@ function serving() {
   return sent;
 }
 
-async function opened(record?: RoutingRecord) {
-  const sent = serving();
+async function opened(record?: RoutingRecord, words?: Promise<void>) {
+  const sent = serving(words);
   await client.destinations.load();
   const onclose = vi.fn();
   render(Quick, {
@@ -159,4 +160,22 @@ test("given a record, says what it says now and saves it as an amend", async () 
     route: "POST /v1/routing/r1/amend",
     body: { place: { words: "obsidian" }, note: "margins" },
   });
+});
+
+test("earlier words arriving late leave the walked mark where it was", async () => {
+  let answer = () => {};
+  const late = new Promise<void>((done) => (answer = done));
+  const { sent, line } = await opened(undefined, late);
+
+  await fireEvent.input(line, { target: { value: "o" } });
+  await fireEvent.keyDown(line, { key: "ArrowDown" });
+  const walked = screen.getByRole("option", { selected: true }).textContent;
+  answer();
+  await screen.findByText("obsidian");
+  expect(screen.getByRole("option", { selected: true }).textContent).toBe(
+    walked,
+  );
+  await fireEvent.keyDown(line, { key: "Enter", ctrlKey: true });
+
+  expect(await marked(sent)).toEqual({ place: { words: "o" } });
 });

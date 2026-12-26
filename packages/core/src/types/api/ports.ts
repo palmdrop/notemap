@@ -18,6 +18,7 @@ import type {
 import type { Artifact } from "../domain/enrichment";
 import type {
   AssetId,
+  BatchId,
   BlobHash,
   DestinationId,
   ItemId,
@@ -316,6 +317,8 @@ export interface PoolReads {
 
   routingRecords(item: ItemId): Promise<readonly RoutingRecord[]>;
   routingRecord(id: RoutingRecordId): Promise<RoutingRecord | undefined>;
+  /** The Manual mark a batch made on the item, where it made one. */
+  markByBatch(item: ItemId, batch: BatchId): Promise<RoutingRecord | undefined>;
   /**
    * What one field of one capability has held on this destination, with how
    * often and when last. Every standing record counts, delivered or pending.
@@ -411,7 +414,8 @@ export interface PoolTx extends PoolReads {
     sourceWord: Payload | undefined,
   ): Promise<Item>;
 
-  insertRoutingRecord(record: RoutingRecord): Promise<void>;
+  /** `batch` is the one a Manual mark was made in; a template's reservation keeps its own on `applied`. */
+  insertRoutingRecord(record: RoutingRecord, batch?: BatchId): Promise<void>;
 
   /** Throws on a record that is not there: resolving one that has gone is a lost write. */
   resolveRoutingRecord(

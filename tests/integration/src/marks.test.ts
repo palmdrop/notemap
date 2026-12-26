@@ -278,7 +278,7 @@ describe("amending a Manual mark", () => {
 });
 
 describe("a batch marking Manual", () => {
-  it("marks every item once, and sent again skips what it marked", async () => {
+  it("marks every item once, and sent again answers the marks it made", async () => {
     const { pool } = await pooled();
     const one = await capture(pool, "item-1");
     const two = await capture(pool, "item-2");
@@ -293,7 +293,12 @@ describe("a batch marking Manual", () => {
     const again = await pool.items.batch(batch, [one, two], action);
 
     expect(first.map((each) => each.outcome)).toEqual(["marked", "marked"]);
-    expect(again.map((each) => each.outcome)).toEqual(["skipped", "skipped"]);
+    expect(again).toEqual(
+      first.map((each) => ({
+        ...each,
+        item: expect.objectContaining({ id: each.id }),
+      })),
+    );
     for (const item of [one, two]) {
       const records = await pool.routing.recordsFor(item);
       expect(records.map((record) => record.target)).toEqual([
@@ -304,8 +309,12 @@ describe("a batch marking Manual", () => {
     expect(await pool.routing.markProcessed(three)).toMatchObject({
       kind: "ok",
     });
-    const later = await pool.items.batch("batch-2" as BatchId, [three], action);
-    expect(later.map((each) => each.outcome)).toEqual(["skipped"]);
+    const later = await pool.items.batch(
+      "batch-2" as BatchId,
+      [one, three],
+      action,
+    );
+    expect(later.map((each) => each.outcome)).toEqual(["skipped", "skipped"]);
     expect(await pool.routing.recordsFor(three)).toHaveLength(1);
 
     const logged = await pool.actions.read(

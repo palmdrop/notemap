@@ -16,7 +16,7 @@ import type {
   TagName,
 } from "#types/domain/ids";
 import type { Item } from "#types/domain/item";
-import type { ManualMark, RoutingRecord } from "#types/domain/routing";
+import type { ManualMark } from "#types/domain/routing";
 import { TRIGGER_TAG_NAMESPACE } from "#types/domain/template";
 import type { SuppliedArguments } from "#types/domain/template";
 import type { Result } from "#types/result";
@@ -47,9 +47,7 @@ export type BatchSteps = {
     id: ItemId,
     mark: ManualMark,
     batch: BatchId,
-  ) => Promise<Result<RoutingRecord, RoutingRefusal>>;
-  /** Whether the item already holds a Manual mark, which one item takes once. */
-  readonly byHand: (id: ItemId) => Promise<boolean>;
+  ) => Promise<Result<routing.BatchMark, RoutingRefusal>>;
   readonly item: (id: ItemId) => Promise<Item | undefined>;
   /** Whether the tag is one a template declares. */
   readonly triggers: (tag: TagName) => Promise<boolean>;
@@ -73,11 +71,7 @@ export function stepsOver(config: PoolConfig, ports: PoolPorts): BatchSteps {
     untag: (id, tag, batch) => tagging.untag(ports, id, tag, PERSON, batch),
     archive: (id, reason, batch) => archiving.archive(ports, id, reason, batch),
     unarchive: (id, batch) => archiving.unarchive(ports, id, batch),
-    mark: (id, mark, batch) => routing.markProcessed(ports, id, mark, batch),
-    byHand: async (id) =>
-      (await store.routingRecords(id)).some(
-        (record) => record.target.kind === "user",
-      ),
+    mark: (id, mark, batch) => routing.markInBatch(ports, id, mark, batch),
     item: (id) => store.item(id),
     triggers: async (tag) => {
       const name = tagging.normalised(tag);
@@ -156,18 +150,12 @@ async function tagged(
     : { id, outcome: "reserved", record, item };
 }
 
-/** An item marked already, by this batch sent before or otherwise, is skipped. */
 async function marked(
   steps: BatchSteps,
   id: ItemId,
   batch: BatchId,
   action: Extract<BatchAction, { kind: "mark" }>,
 ): Promise<BatchOutcome> {
-  if (await steps.byHand(id)) {
-    const item = await steps.item(id);
-    if (item !== undefined) return { id, outcome: "skipped", item };
-  }
-
   const { kind: _, ...mark } = action;
   const result = await steps.mark(id, mark, batch);
   if (result.kind === "refused") {
@@ -181,7 +169,9 @@ async function marked(
       refusal: { kind: "no-such-item", item: id },
     };
   }
-  return { id, outcome: "marked", record: result.value.id, item };
+  return "skipped" in result.value
+    ? { id, outcome: "skipped", item }
+    : { id, outcome: "marked", record: result.value.record.id, item };
 }
 
 async function untagged(

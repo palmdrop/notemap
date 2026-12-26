@@ -1,4 +1,5 @@
 import type {
+  BatchId,
   DeliveryLanding,
   RoutingRecord,
   RoutingRecordId,
@@ -33,11 +34,11 @@ export function routingWrites(writing: Writing): RoutingWrites {
       .get(record)?.item_id;
 
   return {
-    insertRoutingRecord: async (record: RoutingRecord) => {
+    insertRoutingRecord: async (record: RoutingRecord, batch?: BatchId) => {
       db.query<never, ReturnType<typeof routingRecordParams>>(
         `INSERT INTO routing_records (${ROUTING_COLUMNS})
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).run(...routingRecordParams(record));
+      ).run(...routingRecordParams(record, batch));
       touch(writing, record.item);
       reprocess(db, record.item);
     },

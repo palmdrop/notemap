@@ -94,12 +94,13 @@ describe("POST /v1/items/:id/mark-processed, saying where", () => {
     expect(response.status).toBe(409);
   });
 
-  it("refuses a place naming both, or empty words, as a body it cannot read", async () => {
+  it("refuses a place naming both, or empty or blank words, as a body it cannot read", async () => {
     const { app, vault, item } = await vaulted();
 
     for (const place of [
       { destination: vault.id, words: "obsidian" },
       { words: "" },
+      { words: "   " },
       {},
     ]) {
       const response = await send(app, `/v1/items/${item}/mark-processed`, {

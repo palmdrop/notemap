@@ -30,39 +30,74 @@ export function markProcessed(
   ports: PoolPorts,
   id: ItemId,
   mark: ManualMark = {},
+): Promise<Result<RoutingRecord, RoutingRefusal>> {
+  return ports.store.transaction((tx) => marking(ports, tx, id, mark));
+}
+
+/**
+ * A mark in a batch. Sent again, the batch answers the mark it made the first
+ * time; an item another mark already holds is skipped, so a batch never marks
+ * an item twice.
+ */
+export function markInBatch(
+  ports: PoolPorts,
+  id: ItemId,
+  mark: ManualMark,
+  batch: BatchId,
+): Promise<Result<BatchMark, RoutingRefusal>> {
+  return ports.store.transaction(async (tx) => {
+    const made = await tx.markByBatch(id, batch);
+    if (made !== undefined) return ok({ record: made });
+
+    const held = await tx.routingRecords(id);
+    if (held.some((record) => record.target.kind === "user")) {
+      return ok({ skipped: true });
+    }
+
+    const result = await marking(ports, tx, id, mark, batch);
+    return result.kind === "ok" ? ok({ record: result.value }) : result;
+  });
+}
+
+export type BatchMark =
+  { readonly record: RoutingRecord } | { readonly skipped: true };
+
+async function marking(
+  ports: PoolPorts,
+  tx: PoolTx,
+  id: ItemId,
+  mark: ManualMark,
   batch?: BatchId,
 ): Promise<Result<RoutingRecord, RoutingRefusal>> {
-  return ports.store.transaction(async (tx) => {
-    const item = await tx.item(id);
-    if (item === undefined) return refused({ kind: "no-such-item", item: id });
+  const item = await tx.item(id);
+  if (item === undefined) return refused({ kind: "no-such-item", item: id });
 
-    const named = await namedRefusal(tx, mark);
-    if (named !== undefined) return refused(named);
+  const named = await namedRefusal(tx, mark);
+  if (named !== undefined) return refused(named);
 
-    const at = ports.clock.now();
-    const target = userTarget(mark);
-    const record: RoutingRecord = {
-      id: ports.ids.next<RoutingRecordId>(),
-      item: id,
-      target,
-      state: "delivered",
-      at,
-    };
+  const at = ports.clock.now();
+  const target = userTarget(mark);
+  const record: RoutingRecord = {
+    id: ports.ids.next<RoutingRecordId>(),
+    item: id,
+    target,
+    state: "delivered",
+    at,
+  };
 
-    await tx.insertRoutingRecord(record);
-    await enqueueMirrorWrite(ports, tx, { kind: "item", item: id }, at);
-    await recordAction(ports, tx, {
-      kind: "routed",
-      subject: id,
-      ...(batch === undefined ? {} : { batch }),
-      // Nothing but a person routes, so there is no attribution to take.
-      by: { kind: "person" },
-      at,
-      detail: { record: record.id, target: target.kind, ...markDetail(target) },
-    });
-
-    return ok(record);
+  await tx.insertRoutingRecord(record, batch);
+  await enqueueMirrorWrite(ports, tx, { kind: "item", item: id }, at);
+  await recordAction(ports, tx, {
+    kind: "routed",
+    subject: id,
+    ...(batch === undefined ? {} : { batch }),
+    // Nothing but a person routes, so there is no attribution to take.
+    by: { kind: "person" },
+    at,
+    detail: { record: record.id, target: target.kind, ...markDetail(target) },
   });
+
+  return ok(record);
 }
 
 export function amendMark(

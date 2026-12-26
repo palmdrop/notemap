@@ -445,7 +445,6 @@ export interface RoutingApi {
   markProcessed(
     item: ItemId,
     mark?: ManualMark,
-    batch?: BatchId,
   ): Promise<Result<RoutingRecord, RoutingRefusal>>;
   /**
    * Says again where a Manual mark went, and its note: the mark is replaced

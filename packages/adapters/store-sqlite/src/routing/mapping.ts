@@ -103,6 +103,7 @@ function toRoutingTarget(row: RoutingRecordRow): RoutingTarget {
 /** The bound parameters for inserting a routing record, in the order the statement declares. */
 export function routingRecordParams(
   record: RoutingRecord,
+  batch?: BatchId,
 ): [
   string,
   string,
@@ -154,7 +155,7 @@ export function routingRecordParams(
     record.applied === undefined ? null : record.applied.firedByTag ? 1 : 0,
     record.pointers === undefined ? null : JSON.stringify(record.pointers),
     record.withdrawnAt === undefined ? null : toMillis(record.withdrawnAt),
-    record.applied?.batch ?? null,
+    record.applied?.batch ?? batch ?? null,
     placeDestination,
     placeWords,
   ];

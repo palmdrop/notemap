@@ -26,6 +26,11 @@ test("leaves out a retired destination, and words that name a destination", () =
   ).toEqual(["d:Vault", "w:x"]);
 });
 
+test("reads words and a destination's name as the same where they fold alike", () => {
+  const ECLAIR = { id: "eclair", name: "Éclair", retired: false };
+  expect(labels(placeRows([ECLAIR], ["eclair"], ""))).toEqual(["d:Éclair"]);
+});
+
 test("marks a destination whose name was typed whole, rather than the same words", () => {
   const rows = placeRows([VAULT], [], "vault");
   expect(labels(rows)).toEqual(["d:Vault"]);

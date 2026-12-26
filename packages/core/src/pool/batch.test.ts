@@ -20,6 +20,7 @@ import type { Result } from "#types/result";
 import { ok, refused } from "#utils/result";
 
 import { runBatch, type BatchSteps } from "./batch";
+import type { BatchMark } from "./routing";
 
 const BATCH = "batch-1" as BatchId;
 const A = "item-a" as ItemId;
@@ -64,8 +65,7 @@ function steps(
     item: (id: ItemId) => Item | undefined;
     triggers: boolean;
     reservedBy: (id: ItemId) => RoutingRecordId | undefined;
-    mark: (id: ItemId) => Result<RoutingRecord, RoutingRefusal>;
-    byHand: (id: ItemId) => boolean;
+    mark: (id: ItemId) => Result<BatchMark, RoutingRefusal>;
   }>,
 ): { steps: BatchSteps; calls: Calls } {
   const calls: Calls = [];
@@ -90,7 +90,6 @@ function steps(
       triggers: asked("triggers", () => answers.triggers ?? false),
       reservedBy: asked("reservedBy", answers.reservedBy),
       mark: asked("mark", answers.mark),
-      byHand: asked("byHand", answers.byHand ?? (() => false)),
     },
   };
 }
@@ -415,7 +414,7 @@ describe("a batch marking Manual", () => {
 
   it("marks each item with the one mark and the batch, answering the record it made", async () => {
     const { steps: given, calls } = steps({
-      mark: (id) => ok(mark(id)),
+      mark: (id) => ok({ record: mark(id) }),
       item: (id) => item(id),
     });
 
@@ -436,16 +435,15 @@ describe("a batch marking Manual", () => {
     ]);
   });
 
-  it("skips an item already marked by hand, marking it no second time", async () => {
-    const { steps: given, calls } = steps({
-      byHand: () => true,
+  it("answers skipped where the pool says another mark holds the item", async () => {
+    const { steps: given } = steps({
+      mark: () => ok({ skipped: true }),
       item: (id) => item(id),
     });
 
     const answer = await runBatch(given, BATCH, [A], { kind: "mark" });
 
     expect(answer).toEqual([{ id: A, outcome: "skipped", item: item(A) }]);
-    expect(calls.map((call) => call.kind)).not.toContain("mark");
   });
 
   it("answers a refused mark with its refusal", async () => {

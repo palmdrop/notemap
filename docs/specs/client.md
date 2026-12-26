@@ -370,7 +370,8 @@ The feed may be read by when each item was **processed**, which the pool answers
   item says where it now sorts.
 - **The watcher reads the item again** for an action that can move its key: a capture, a
   revision, an archive or an unarchive, a template firing, a delivery failing or abandoned or
-  cancelled, and a delivery landing. Several of these say nothing about the instant the key took
+  cancelled, a delivery landing, and a Manual mark amended, which can change what the item's
+  routing summary names. Several of these say nothing about the instant the key took
   (a landing's `at` is when it landed, not when it was decided), so the item read is what moves the
   row, through `GET /v1/items?id=…` as an arrival's is. A revision, an archive and a delivery
   failing are read for this alone, so only while a feed page is read by when items were processed,
@@ -417,7 +418,7 @@ the pool's kinds has a predicate over one:
   again is not over. A failure that is over has the `work-abandoned` the pool writes beside it in the
   same change, and the second ending of one record changes nothing.
 - **The routing kinds**, those about a routing record: `routed`, `delivery-failed`,
-  `delivery-cancelled`, `delivery-withdrawn`, `delivery-reinstated`.
+  `delivery-cancelled`, `delivery-withdrawn`, `delivery-reinstated`, `mark-amended`.
 - **A failure's code and words**, read from an action's detail.
 - **Whether the pool will try again**, read from a `delivery-failed`'s own `retrying`. An entry
   written before the pool said so is read by its code: `unreachable` and `delivery-unprepared` are
@@ -526,7 +527,7 @@ a kind declared without an answer fails the build rather than throwing when some
 - `edit` — a change to an item's content ([editing](#editing-and-the-hand-over-seal));
 - `tag` / `untag` — classification;
 - `archive` / `unarchive` — queue state;
-- `batch` — one tag, untag, archive or unarchive for many items, as one request.
+- `batch` — one tag, untag, archive, unarchive or Manual mark for many items, as one request.
 
 **A batch is one operation about many items** ([ADR
 67](../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md)). `batch(items, action)` creates
@@ -536,7 +537,8 @@ id, so the log groups what every attempt wrote.
 - It drains after everything already queued for any of its items, and everything queued for them
   afterwards waits for it. An operation about one item is the case where that list has one entry.
 - It is drawn as each item's own operation would be: an archive takes every row off the queue, an
-  unarchive puts them back, and a tag is drawn on, or taken off, every item.
+  unarchive puts them back, and a tag is drawn on, or taken off, every item. A Manual mark is drawn
+  only once the pool answers, since the place it names can be refused.
 - **The pool answers each item on its own, and the client takes each answer.** Every guess is
   taken back and every item the pool returned is put in its place, so an item the pool refused is
   left as it was, and the operation has still landed. Only a batch refused whole is a refused

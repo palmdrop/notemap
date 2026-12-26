@@ -103,7 +103,8 @@ Marking calls the pool at once, and the status line says `manual` with `undo`
 saying why. While the pool is out of reach the sheet says so, and nothing can be marked.
 
 **Change**, on a mark's record page, opens the same sheet titled `change manual`, holding what the
-mark says, the caret in the note, and **Save** amends it: the status line says `manual changed`.
+mark says, the caret in the note where it said a place and on the line where it was by hand, and
+**Save** amends it: the status line says `manual changed`.
 
 ### The process surface
 

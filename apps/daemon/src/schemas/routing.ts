@@ -13,8 +13,9 @@ export const manualPlaceSchema = z
       }),
     }),
     z.strictObject({
-      words: z.string().min(1).openapi({
-        description: "Where it went, in the person's own words.",
+      words: z.string().regex(/\S/).openapi({
+        description:
+          "Where it went, in the person's own words; not only spaces.",
         example: "Apple Notes",
       }),
     }),

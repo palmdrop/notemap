@@ -1,5 +1,5 @@
 import type { ManualMark, ManualPlace } from "@notemap/client";
-import { match, search } from "@notemap/text";
+import { fold, match, search } from "@notemap/text";
 
 import type { Takeable } from "./processing";
 
@@ -17,8 +17,7 @@ export type PlaceRow =
       readonly fresh?: true;
     };
 
-const same = (a: string, b: string): boolean =>
-  a.toLowerCase() === b.toLowerCase();
+const same = (a: string, b: string): boolean => fold(a) === fold(b);
 
 /**
  * The destinations first, then the words earlier marks used, both narrowed by

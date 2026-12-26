@@ -42,7 +42,7 @@ const markAction = z
   })
   .openapi("BatchMarkAction", {
     description:
-      "Marks each item Manual, every mark saying the same place and note, as `mark-processed` would. An item already holding a Manual mark is skipped, which is also what a batch sent again finds.",
+      "Marks each item Manual, every mark saying the same place and note, as `mark-processed` would. Sent again, a batch answers the marks it made the first time; an item another Manual mark already holds is skipped.",
   });
 
 export const batchRequestSchema = z
@@ -100,7 +100,7 @@ const batchOutcomeSchema = z
       id: z.string(),
       outcome: z.literal("skipped").openapi({
         description:
-          "Nothing changed: the item was already as asked, the template had already filed it, or it already held a Manual mark.",
+          "Nothing changed: the item was already as asked, the template had already filed it, or another Manual mark already held it.",
       }),
       item: itemSchema,
     }),
