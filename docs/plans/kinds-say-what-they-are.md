@@ -97,17 +97,17 @@ These are settled. Do not reopen them while implementing.
 
 Depends on phase 1.
 
-- [ ] Add the store methods to `ClientStore` and to all three adapters, and cover them in
+- [x] 2026-12-26 Add the store methods to `ClientStore` and to all three adapters, and cover them in
       `store-contract.test.ts`.
-- [ ] Bump the IndexedDB version, with an upgrade test: a database at the old version, holding
+- [x] 2026-12-26 Bump the IndexedDB version, with an upgrade test: a database at the old version, holding
       items, an outbox and destinations, opens at the new one with everything kept and an empty
       `destinationKinds` store.
-- [ ] Client state holds the kinds, hydrated, persisted, dropped on an identity change and
+- [x] 2026-12-26 Client state holds the kinds, hydrated, persisted, dropped on an identity change and
       refreshed with destinations. `client.destinations.kinds()` answers from the cache, and
       reads through when the cache is empty.
-- [ ] Tests: kinds survive a restart offline, and an identity change drops them. Revert the
+- [x] 2026-12-26 Tests: kinds survive a restart offline, and an identity change drops them. Revert the
       persisting and watch the restart test fail, then restore it.
-- [ ] `git commit`.
+- [x] 2026-12-26 `git commit`.
 
 **Verify**: `pnpm check` is green, and `pnpm test:stack` is green.
 

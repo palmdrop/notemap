@@ -1,6 +1,7 @@
 import type {
   AssetId,
   Destination,
+  DestinationKind,
   RoutingTemplate,
   Item,
   ItemId,
@@ -45,26 +46,39 @@ export async function hydrate(
     }
   }
 
-  const [outbox, items, tags, destinations, templates, poolSettings, pool] =
-    await Promise.all([
-      read<readonly PendingOperation[]>("outbox", [], () => store.readOutbox()),
-      read<readonly Item[]>("items", [], () => store.readItems()),
-      read<readonly TagUse[]>("tags", [], () => store.readTags()),
-      read<readonly Destination[]>("destinations", [], () =>
-        store.readDestinations(),
-      ),
-      read<readonly RoutingTemplate[]>("templates", [], () =>
-        store.readTemplates(),
-      ),
-      // Absent is "not yet read"; the fallback on a store that cannot be read
-      // is the same fact a cold client answers, not a guessed default.
-      read<readonly PoolSetting[] | undefined>("pool settings", undefined, () =>
-        store.readPoolSettings(),
-      ),
-      read<PoolIdentity | undefined>("pool identity", undefined, () =>
-        store.readPoolIdentity(),
-      ),
-    ]);
+  const [
+    outbox,
+    items,
+    tags,
+    destinations,
+    templates,
+    poolSettings,
+    destinationKinds,
+    pool,
+  ] = await Promise.all([
+    read<readonly PendingOperation[]>("outbox", [], () => store.readOutbox()),
+    read<readonly Item[]>("items", [], () => store.readItems()),
+    read<readonly TagUse[]>("tags", [], () => store.readTags()),
+    read<readonly Destination[]>("destinations", [], () =>
+      store.readDestinations(),
+    ),
+    read<readonly RoutingTemplate[]>("templates", [], () =>
+      store.readTemplates(),
+    ),
+    // Absent is "not yet read"; the fallback on a store that cannot be read
+    // is the same fact a cold client answers, not a guessed default.
+    read<readonly PoolSetting[] | undefined>("pool settings", undefined, () =>
+      store.readPoolSettings(),
+    ),
+    read<readonly DestinationKind[] | undefined>(
+      "destination kinds",
+      undefined,
+      () => store.readDestinationKinds(),
+    ),
+    read<PoolIdentity | undefined>("pool identity", undefined, () =>
+      store.readPoolIdentity(),
+    ),
+  ]);
 
   const hydrated: ClientState = {
     ...emptyState(),
@@ -82,6 +96,7 @@ export async function hydrate(
     destinations,
     templates,
     ...(poolSettings === undefined ? {} : { poolSettings }),
+    ...(destinationKinds === undefined ? {} : { destinationKinds }),
     ...(pool === undefined ? {} : { pool }),
   };
 

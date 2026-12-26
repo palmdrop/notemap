@@ -8,6 +8,7 @@ import { replaceFile } from "@notemap/fs";
 import type {
   AssetId,
   Destination,
+  DestinationKind,
   Item,
   ItemId,
   PoolIdentity,
@@ -29,7 +30,13 @@ export type FilesystemStoreOptions = {
 };
 
 type Collection =
-  "items" | "tags" | "destinations" | "templates" | "pool-settings" | "pool";
+  | "items"
+  | "tags"
+  | "destinations"
+  | "destination-kinds"
+  | "templates"
+  | "pool-settings"
+  | "pool";
 
 type BlobRecord = { readonly name: string; readonly type: string };
 
@@ -273,6 +280,16 @@ export function createFilesystemStore(
             rm(collectionPath("pool-settings"), { force: true }),
           )
         : write("pool-settings", settings),
+
+    readDestinationKinds: () =>
+      read<readonly DestinationKind[]>("destination-kinds"),
+
+    writeDestinationKinds: (kinds) =>
+      kinds === undefined
+        ? serialised("destination-kinds", () =>
+            rm(collectionPath("destination-kinds"), { force: true }),
+          )
+        : write("destination-kinds", kinds),
 
     readPoolIdentity: () => read<PoolIdentity>("pool"),
 

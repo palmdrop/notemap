@@ -28,7 +28,9 @@
   const destinations = client.destinations.all;
   const pool = reachable();
 
-  let kinds = $state<readonly DestinationKind[]>([]);
+  const allKinds = client.destinations.allKinds;
+  let asked = $state<readonly DestinationKind[]>();
+  const kinds = $derived<readonly DestinationKind[]>($allKinds ?? asked ?? []);
   /** The list, one destination on its own page, or a form: read off the address. */
   const opened = $derived(page.url.searchParams.get("open") ?? undefined);
   const editing = $derived(page.url.searchParams.has("edit"));
@@ -55,17 +57,17 @@
 
   async function read() {
     try {
-      [kinds] = [await client.destinations.kinds()];
       await client.destinations.load();
+      asked = await client.destinations.kinds();
     } catch (error) {
       said = saidBy(error);
     }
   }
 
-  // A page opened while the daemon was down has no kinds and so no form to add
-  // one with; coming back is the only moment anything will ask again.
+  // A page opened while the daemon was down reads nothing; coming back is the
+  // only moment anything will ask again.
   $effect(() => {
-    if (pool.yes && kinds.length === 0) void read();
+    if (pool.yes && asked === undefined) void read();
   });
 
   async function check(one: Destination) {

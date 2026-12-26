@@ -2,6 +2,7 @@ import type {
   AssetId,
   Destination,
   DestinationId,
+  DestinationKind,
   Item,
   ItemId,
   PoolIdentity,
@@ -33,6 +34,8 @@ export type ClientState = {
   readonly templates: readonly RoutingTemplate[];
   /** Absent until read from the pool, never filled with a default. */
   readonly poolSettings?: readonly PoolSetting[];
+  /** The same: absent until the daemon has said which kinds it has. */
+  readonly destinationKinds?: readonly DestinationKind[];
   /** What completion offers, by frecency, as the pool last read it. */
   readonly tags: readonly TagUse[];
   /**
@@ -113,7 +116,11 @@ export function rebuilt(state: ClientState, pool: PoolIdentity): ClientState {
  * it drains when someone signs in again.
  */
 export function forgotten(state: ClientState): ClientState {
-  const { poolSettings: _poolSettings, ...rest } = state;
+  const {
+    poolSettings: _poolSettings,
+    destinationKinds: _destinationKinds,
+    ...rest
+  } = state;
   return {
     ...rest,
     items: new Map(),

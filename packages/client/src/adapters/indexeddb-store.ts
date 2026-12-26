@@ -3,6 +3,7 @@ import { openDB, type DBSchema, type IDBPDatabase, type StoreNames } from "idb";
 import type {
   AssetId,
   Destination,
+  DestinationKind,
   Item,
   ItemId,
   PoolIdentity,
@@ -24,7 +25,7 @@ const DATABASE = "notemap";
  * upgrade makes only what is missing, so a browser holding version 1 gains
  * `templates` and keeps everything it had.
  */
-const VERSION = 4;
+const VERSION = 5;
 
 /** The one key of every store holding a single whole value rather than rows. */
 const HELD = "held";
@@ -51,6 +52,7 @@ interface Notemap extends DBSchema {
   destinations: { key: typeof HELD; value: readonly Destination[] };
   templates: { key: typeof HELD; value: readonly RoutingTemplate[] };
   poolSettings: { key: typeof HELD; value: readonly PoolSetting[] };
+  destinationKinds: { key: typeof HELD; value: readonly DestinationKind[] };
   pool: { key: typeof HELD; value: PoolIdentity };
 }
 
@@ -88,6 +90,7 @@ export function createIndexedDbStore(
         make("destinations");
         make("templates");
         make("poolSettings");
+        make("destinationKinds");
         make("pool");
       },
 
@@ -106,7 +109,13 @@ export function createIndexedDbStore(
   }
 
   async function held<
-    S extends "tags" | "destinations" | "templates" | "poolSettings" | "pool",
+    S extends
+      | "tags"
+      | "destinations"
+      | "templates"
+      | "poolSettings"
+      | "destinationKinds"
+      | "pool",
   >(store: S): Promise<Notemap[S]["value"] | undefined> {
     return (await open()).get(store, HELD);
   }
@@ -193,6 +202,16 @@ export function createIndexedDbStore(
         await (await open()).delete("poolSettings", HELD);
       } else {
         await (await open()).put("poolSettings", settings, HELD);
+      }
+    },
+
+    readDestinationKinds: () => held("destinationKinds"),
+
+    async writeDestinationKinds(kinds) {
+      if (kinds === undefined) {
+        await (await open()).delete("destinationKinds", HELD);
+      } else {
+        await (await open()).put("destinationKinds", kinds, HELD);
       }
     },
 

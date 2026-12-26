@@ -1,6 +1,7 @@
 import type {
   AssetId,
   Destination,
+  DestinationKind,
   Item,
   ItemId,
   PoolIdentity,
@@ -54,6 +55,11 @@ export interface ClientStore {
   /** Absent clears it back to "not yet read" — what a dropped cache is written as. */
   writePoolSettings(
     settings: readonly PoolSetting[] | undefined,
+  ): Promise<void>;
+  /** Absent is "not yet read", on the same terms as the pool settings. */
+  readDestinationKinds(): Promise<readonly DestinationKind[] | undefined>;
+  writeDestinationKinds(
+    kinds: readonly DestinationKind[] | undefined,
   ): Promise<void>;
 
   /** Which pool everything above describes, absent until one has answered. */

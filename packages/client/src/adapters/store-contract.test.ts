@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
 
-import type { Destination, Item, PoolSetting, TagUse } from "#api/types";
+import type {
+  Destination,
+  DestinationKind,
+  Item,
+  PoolSetting,
+  TagUse,
+} from "#api/types";
 import type { PendingOperation } from "#outbox/operations";
 import type { ClientStore } from "#ports/store";
 
@@ -34,6 +40,16 @@ export function aDestination(id: string): Destination {
     kind: "fs",
     settings: {},
     retired: false,
+  };
+}
+
+export function aDestinationKind(name: string): DestinationKind {
+  return {
+    name,
+    label: name,
+    unit: "file",
+    form: "folder",
+    settingsSchema: { type: "object" },
   };
 }
 
@@ -151,6 +167,35 @@ export function storeContract(open: () => Promise<ClientStore>): void {
     const store = await open();
 
     expect(await store.readPoolSettings()).toBeUndefined();
+  });
+
+  it("replaces the whole list of destination kinds rather than merging it", async () => {
+    const store = await open();
+
+    await store.writeDestinationKinds([
+      aDestinationKind("one"),
+      aDestinationKind("two"),
+    ]);
+    await store.writeDestinationKinds([aDestinationKind("three")]);
+
+    expect(await store.readDestinationKinds()).toEqual([
+      aDestinationKind("three"),
+    ]);
+  });
+
+  it("answers undefined for destination kinds never written, not an empty list", async () => {
+    const store = await open();
+
+    expect(await store.readDestinationKinds()).toBeUndefined();
+  });
+
+  it("clears the destination kinds back to not yet read", async () => {
+    const store = await open();
+
+    await store.writeDestinationKinds([aDestinationKind("one")]);
+    await store.writeDestinationKinds(undefined);
+
+    expect(await store.readDestinationKinds()).toBeUndefined();
   });
 
   it("reads back the pool identity it was given", async () => {

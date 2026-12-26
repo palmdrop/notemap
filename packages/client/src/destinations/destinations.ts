@@ -26,9 +26,21 @@ export interface DestinationsApi {
    */
   readonly held: readonly Destination[];
 
-  /** Fills the cache `all` answers from, and answers the same list. */
+  /**
+   * The kinds as last read, for a screen to draw a destination by while the
+   * pool is unreachable. Absent until the daemon has answered once.
+   */
+  readonly allKinds: Observable<readonly DestinationKind[] | undefined>;
+
+  /**
+   * Fills the cache `all` answers from, and answers the same list. Refreshes
+   * the kinds `allKinds` answers from too, where the daemon answers them.
+   */
   load(): Promise<readonly Destination[]>;
-  /** Every kind the daemon has an adapter for, with the schema a form is built from. */
+  /**
+   * Every kind the daemon has an adapter for, with the schema a form is built
+   * from. Answered from the cache, and read from the daemon where it is empty.
+   */
   kinds(): Promise<readonly DestinationKind[]>;
   /** What one can do, asked now. Answered from a declared shape, so it reaches nothing. */
   describe(id: DestinationId): Promise<DestinationDescription>;
@@ -85,6 +97,9 @@ export type DestinationsDeps = {
   /** The same cache, read now rather than subscribed to. */
   readonly held: () => readonly Destination[];
   readonly cached: (destinations: readonly Destination[]) => Promise<void>;
+  readonly allKinds: Observable<readonly DestinationKind[] | undefined>;
+  readonly heldKinds: () => readonly DestinationKind[] | undefined;
+  readonly cachedKinds: (kinds: readonly DestinationKind[]) => Promise<void>;
   /** Replaces or drops one, so a mutation does not cost a second read. */
   readonly settled: (id: DestinationId, held?: Destination) => Promise<void>;
 };
@@ -93,22 +108,39 @@ export type DestinationsDeps = {
 export function createDestinations(deps: DestinationsDeps): DestinationsApi {
   const { api } = deps;
 
+  let readingKinds: Promise<readonly DestinationKind[]> | undefined;
+
+  function readKinds(): Promise<readonly DestinationKind[]> {
+    readingKinds ??= (async () => {
+      const answer = await answered(api.GET("/v1/destination-kinds"));
+      await deps.cachedKinds(answer.values);
+      return answer.values;
+    })().finally(() => {
+      readingKinds = undefined;
+    });
+    return readingKinds;
+  }
+
   return {
     all: deps.all,
+    allKinds: deps.allKinds,
 
     get held() {
       return deps.held();
     },
 
     async load(): Promise<readonly Destination[]> {
+      // Not waited for: a kinds read that fails keeps the kinds last read, and
+      // costs nobody the destinations, which are what this answers.
+      void readKinds().catch(() => undefined);
       const answer = await answered(api.GET("/v1/destinations"));
       await deps.cached(answer.values);
       return answer.values;
     },
 
-    async kinds(): Promise<readonly DestinationKind[]> {
-      const answer = await answered(api.GET("/v1/destination-kinds"));
-      return answer.values;
+    kinds(): Promise<readonly DestinationKind[]> {
+      const held = deps.heldKinds();
+      return held === undefined ? readKinds() : Promise.resolve(held);
     },
 
     describe(id: DestinationId): Promise<DestinationDescription> {
