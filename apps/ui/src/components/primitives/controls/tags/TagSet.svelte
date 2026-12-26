@@ -306,6 +306,14 @@
           ? 0
           : rows.length - 1
         : (at + step + rows.length) % rows.length;
+    reveal(at);
+  }
+
+  function reveal(index: number): void {
+    const walked = `${id}-tag-${String(index)}`;
+    void tick().then(() =>
+      document.getElementById(walked)?.scrollIntoView({ block: "nearest" }),
+    );
   }
 
   function onkeydown(event: KeyboardEvent): void {
@@ -347,6 +355,7 @@
       turn = next;
       draft = next.stops[next.at]?.line ?? draft;
       at = next.at;
+      reveal(next.at);
       return;
     }
 
@@ -487,9 +496,12 @@
        what it is placed against, so callers make that container relative. -->
     <div
       class={field ? "basis-full" : "offer z-30"}
+      data-hangs={field ? undefined : ""}
       style="position-anchor: {anchor}"
       in:hung|global
       out:unhung|global
+      onoutrostart={(event) =>
+        event.currentTarget.removeAttribute("data-hangs")}
     >
       <div
         bind:this={panel}

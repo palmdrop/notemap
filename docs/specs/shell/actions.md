@@ -195,8 +195,9 @@ every other row's is not, even where the day's heading makes every time bold out
 index line** is tinted and outlined the same way, with no check, and is marked by a hold, by a
 click with `mod` or `shift` held and by the keys.
 
-**Every row is at least `--spacing-row` tall**, its time and its circle, so the circle showing on
-hover moves nothing. **Every row keeps its tag line's height when wide**, tags or none, so the
+**Every row is at least `--spacing-row` tall**, a time of one line and its circle. **When wide a
+row holds its circle's room whether or not it is drawn**, so the circle showing on hover moves
+nothing, a row whose stamp says its day over its time included. **Every row keeps its tag line's height when wide**, tags or none, so the
 `+ tag` a hovered row offers moves nothing. **On a phone a row with no tags draws no tag line**
 until it is selected and draws its `+`: nothing hovers there. **The view, rows or index, is one
 choice** for the queue and the feed.

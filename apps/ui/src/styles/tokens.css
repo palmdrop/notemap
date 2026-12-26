@@ -102,8 +102,7 @@
   --spacing-stuck: calc(var(--spacing-bar) - 1px);
   /* The least a target is on a phone. */
   --spacing-target: 2.75rem;
-  /* A row's least height: its time and the circle that selects it, so the
-     circle showing never moves the rows below. */
+  /* A row's least height: a time of one line and the circle that selects it. */
   --spacing-row: 5.25rem;
   --spacing-icon: 1.625rem;
   --spacing-fab: 4rem;

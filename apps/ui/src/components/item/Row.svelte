@@ -488,12 +488,17 @@
             class="size-6 {marked ? 'text-ink' : 'text-rule'}"
           />
         </span>
-      {:else if hovered && width.wide && surface !== "item" && onselect !== undefined}
+      {:else if width.wide && surface !== "item" && onselect !== undefined}
+        <!-- Held while it is not drawn: a stamp of two lines and the circle
+             are taller than a row's least height. -->
         <button
           type="button"
           title="Select (space)"
           aria-label="Select"
-          class="mt-2 block"
+          aria-hidden={!hovered || undefined}
+          tabindex={hovered ? undefined : -1}
+          disabled={!hovered}
+          class="mt-2 block {hovered ? '' : 'invisible'}"
           onclick={(event) => {
             event.stopPropagation();
             onselect?.(ALONE);

@@ -394,6 +394,31 @@ describe("following", () => {
     expect(animate).not.toHaveBeenCalled();
   });
 
+  test("a box holding something that hangs past its edge takes a change at once, letting go of a growth under way", () => {
+    const { node, content, animate, resize, midway } = box();
+    following(node);
+    resize({ height: 240 });
+    midway(170);
+    const growing = { id: "growing", cancel: vi.fn() };
+    const fading = { id: "", cancel: vi.fn() };
+    Object.assign(node, { getAnimations: () => [growing, fading] });
+    animate.mockClear();
+
+    const hung = document.createElement("div");
+    hung.dataset["hangs"] = "";
+    content.append(hung);
+    resize({ height: 100 });
+
+    expect(animate).not.toHaveBeenCalled();
+    expect(growing.cancel).toHaveBeenCalledOnce();
+    expect(fading.cancel).not.toHaveBeenCalled();
+
+    hung.remove();
+    Object.assign(node, { getAnimations: () => [] });
+    resize({ height: 240 });
+    expect(froms(animate)).toEqual([["100px", "240px"]]);
+  });
+
   test("a box inside that starts growing in the same change is the one that grows", () => {
     const outer = box();
     const inner = box(outer.content);

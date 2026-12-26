@@ -2487,6 +2487,23 @@ test("when wide the circle on a row marks that row alone, not the one selected",
   expect(await screen.findByText("1 selected")).toBeDefined();
 });
 
+test("when wide a row holds its circle's room before the pointer reaches it, and offers it only under the pointer", async () => {
+  pool(queued("one"));
+  render(Listed);
+  const row = (await screen.findByText("one")).closest(
+    "[data-row]",
+  ) as HTMLElement;
+
+  const held = within(row).getByTitle("Select (space)");
+  expect(held.classList).toContain("invisible");
+  expect(within(row).queryByRole("button", { name: "Select" })).toBeNull();
+
+  await fireEvent.pointerEnter(row);
+  const offered = await within(row).findByRole("button", { name: "Select" });
+  expect(offered).toBe(held);
+  expect(offered.classList).not.toContain("invisible");
+});
+
 test("when wide a click selects a row, and a click on the selected row opens its item", async () => {
   pool(queued("one", "two"));
   render(Listed);
