@@ -97,12 +97,6 @@ export const DESTINATION_DELETION_STATUS = {
   "destination-in-use": 409,
 } as const satisfies Record<DestinationDeletionRefusal["kind"], number>;
 
-/** `404` is the name itself; `422` is what it was asked to hold. */
-export const POOL_SETTING_STATUS = {
-  "unknown-pool-setting": 404,
-  "pool-setting-invalid": 422,
-} as const satisfies Record<PoolSettingRefusal["kind"], number>;
-
 /**
  * Asking what a link points at. `422` is a request that is wrong on its face —
  * an address that is not `http` or `https`, or one the guard will not fetch;
@@ -379,12 +373,6 @@ export function templateStatus<R extends RoutingTemplateRefusal>(
   refusal: R,
 ): (typeof TEMPLATE_STATUS)[R["kind"]] {
   return statusIn(TEMPLATE_STATUS, refusal);
-}
-
-export function poolSettingStatus<R extends PoolSettingRefusal>(
-  refusal: R,
-): (typeof POOL_SETTING_STATUS)[R["kind"]] {
-  return statusIn(POOL_SETTING_STATUS, refusal);
 }
 
 export function templateRoutingStatus<R extends TemplateRoutingRefusal>(

@@ -48,7 +48,6 @@ import {
   revokeTokenRoute,
   tokensRoute,
   markProcessedRoute,
-  poolSettingsRoute,
   storageRoute,
   measureStorageRoute,
   reclaimRoute,
@@ -59,10 +58,13 @@ import {
   sourcesInUseRoute,
   unretireDestinationRoute,
   updateDestinationRoute,
-  updatePoolSettingsRoute,
   unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import {
+  poolSettingsRoute,
+  updatePoolSettingsRoute,
+} from "./routes/settings/routes";
 import {
   endAllSessionsRoute,
   loginRoute,
@@ -120,7 +122,7 @@ import { itemViewHandler } from "./routes/queue/handlers";
 import {
   poolSettingsHandler,
   updatePoolSettingsHandler,
-} from "./routes/settings";
+} from "./routes/settings/handlers";
 import { unfurlHandler } from "./routes/unfurl";
 import type { Unfurler } from "./unfurl";
 import { countsHandler } from "./routes/counts/handlers";

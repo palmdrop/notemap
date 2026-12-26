@@ -1,10 +1,8 @@
 import { createRoute } from "@hono/zod-openapi";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { BODY_STATUS, POOL_SETTING_STATUS } from "../shared/statuses";
-import {
-  poolSettingsSchema,
-  updatePoolSettingsRequestSchema,
-} from "../../schemas/settings";
+import { BODY_STATUS } from "../shared/statuses";
+import { POOL_SETTING_STATUS } from "./statuses";
+import { poolSettingsSchema, updatePoolSettingsRequestSchema } from "./schemas";
 import { errorResponse } from "../shared/responses";
 import { SIGNED_IN } from "../shared/security";
 

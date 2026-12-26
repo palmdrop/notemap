@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { PoolConfig, PoolSettingName } from "@notemap/core";
 
-import { CONFIG, daemon, type Daemon } from "../testing/fixture";
+import { CONFIG, daemon, type Daemon } from "../../testing/fixture";
 
 /** A second pool setting nothing ships, so a `PATCH` naming one can prove the other is untouched. */
 const TWO_SETTINGS: PoolConfig = {
