@@ -31,16 +31,11 @@ import type {
   PoolSetting,
   Unfurl,
   RememberedRequest,
-  ResolvedRoutingTemplate,
   RouteRequest,
   RoutingPreview,
   Presence,
   RoutedRecord,
   RoutingRecord,
-  RoutingTemplate,
-  RoutingTemplateId,
-  RoutingTemplateReport,
-  CreateRoutingTemplateRequest,
   Reclaimed,
   SourceUse,
   Storage,
@@ -48,7 +43,6 @@ import type {
   TagUse,
   Token,
   UpdateDestinationRequest,
-  UpdateRoutingTemplateRequest,
 } from "#api/types";
 import type { Observable } from "rxjs";
 
@@ -68,6 +62,7 @@ import type {
 import type { Reach } from "./pool/reachability";
 import type { ClientStore } from "#ports/store";
 import type { Transport } from "#ports/transport";
+import type { TemplatesApi } from "./templates/templates";
 
 /**
  * Which end of a surface a reader starts from. Oldest first is why the queue is
@@ -129,42 +124,6 @@ export type CaptureInput = {
   /** By trigger tag among `tags`: values for what its template asks. */
   readonly arguments?: Readonly<Record<string, SuppliedArguments>>;
 };
-
-/**
- * The outbox's second exception, on routing's terms: whether a root exists, and
- * whether settings satisfy the kind registry the daemon is actually running,
- * are questions only the daemon can answer. A shell disables these rather than
- * queuing them, and reads the cached list meanwhile.
- */
-export interface TemplatesApi {
-  /** What was last read, for a screen to render while the pool is unreachable. */
-  readonly all: Observable<readonly RoutingTemplate[]>;
-  /** The same cache, read now: a composer naming one is a question with an answer. */
-  readonly held: readonly RoutingTemplate[];
-
-  /** Fills the cache `all` answers from, and answers the same list. */
-  load(): Promise<readonly RoutingTemplate[]>;
-  /**
-   * Whether its destination can still support it, asked now and kept by
-   * nothing: a folder that was there a minute ago is not a fact about now.
-   */
-  report(id: RoutingTemplateId): Promise<RoutingTemplateReport>;
-  /**
-   * What it would route this item as, expanded, reserving nothing. What a
-   * composer draws before the commit.
-   */
-  resolve(
-    item: ItemId,
-    template: RoutingTemplateId,
-  ): Promise<ResolvedRoutingTemplate>;
-
-  create(request: CreateRoutingTemplateRequest): Promise<RoutingTemplate>;
-  update(
-    id: RoutingTemplateId,
-    changes: UpdateRoutingTemplateRequest,
-  ): Promise<RoutingTemplate>;
-  delete(id: RoutingTemplateId): Promise<void>;
-}
 
 export interface DestinationsApi {
   /** What was last read, for a screen to render while the pool is unreachable. */

@@ -6,6 +6,7 @@ export * from "./client";
 export * from "./errors";
 export type { SessionState, Signed } from "./session/session";
 export * from "./types";
+export type { TemplatesApi } from "./templates/templates";
 
 export * from "./adapters/fetch-transport";
 export * from "./adapters/memory-store";
