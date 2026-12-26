@@ -5,7 +5,7 @@ import type { TagName } from "#types/domain/ids";
 import type { TagFilter, WordsFilter } from "#types/domain/filter";
 import type { TagFilterRefusal, WordsFilterRefusal } from "#types/api/refusal";
 import type { Result } from "#types/result";
-import { normalised } from "./tags";
+import { normalised } from "./items/tags";
 
 /** Trimmed as tagging trims, so a filter matches what tagging wrote. */
 export function tagFilter(

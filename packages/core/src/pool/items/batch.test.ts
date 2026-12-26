@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Tagged } from "#types/api/pool";
-import type {
-  ArchiveRefusal,
-  RoutingRefusal,
-  TagRefusal,
-} from "#types/api/refusal";
+import type { RoutingRefusal } from "#types/api/refusal";
 import type {
   BatchId,
   ItemId,
@@ -19,8 +14,10 @@ import type { RoutingRecord } from "#types/domain/routing";
 import type { Result } from "#types/result";
 import { ok, refused } from "#utils/result";
 
+import type { ArchiveRefusal } from "./archive";
 import { runBatch, type BatchSteps } from "./batch";
-import type { BatchMark } from "./routing";
+import type { Tagged, TagRefusal } from "./tags";
+import type { BatchMark } from "../routing";
 
 const BATCH = "batch-1" as BatchId;
 const A = "item-a" as ItemId;

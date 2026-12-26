@@ -1,7 +1,7 @@
 import { dequal } from "dequal";
 
-import { recordAction } from "./actions";
-import { enqueueMirrorWrite } from "./mirror";
+import { recordAction } from "../actions";
+import { enqueueMirrorWrite } from "../mirror";
 import { headOf, lineSourceOf } from "./lines";
 import {
   canonicalPayload,
@@ -10,14 +10,18 @@ import {
   samePayload,
 } from "./payload";
 import { normalised, triggersAmong } from "./tags";
-import { fire, firingFor } from "./templates/fire";
+import { fire, firingFor } from "../templates/fire";
 import { ok, refused } from "#utils/result";
 import type { PoolConfig } from "#types/api/config";
 import type { PoolPorts, PoolTx } from "#types/api/ports";
-import type { CaptureRefusal } from "#types/api/refusal";
 import type { Agent } from "#types/domain/agent";
 import type { CaptureEnvelope, CaptureOutcome } from "#types/domain/capture";
-import type { ItemId, TagName } from "#types/domain/ids";
+import type {
+  AssetId,
+  ItemId,
+  PayloadTypeName,
+  TagName,
+} from "#types/domain/ids";
 import type { Item, ItemRecord, Tag } from "#types/domain/item";
 import { TRIGGER_TAG_NAMESPACE } from "#types/domain/template";
 import type {
@@ -25,7 +29,22 @@ import type {
   SuppliedArguments,
 } from "#types/domain/template";
 import type { RoutingRecord } from "#types/domain/routing";
+import type { SchemaIssue } from "#types/json";
 import type { Result } from "#types/result";
+
+export type CaptureRefusal =
+  | { readonly kind: "unknown-payload-type"; readonly type: PayloadTypeName }
+  | {
+      readonly kind: "payload-invalid";
+      readonly issues: readonly SchemaIssue[];
+    }
+  | { readonly kind: "unknown-asset"; readonly asset: AssetId }
+  | { readonly kind: "capture-id-conflict"; readonly existing: ItemId }
+  | { readonly kind: "source-item-changed"; readonly existing: ItemId }
+  /** Upstream and somebody else have both changed the head, which a continuation answers. */
+  | { readonly kind: "source-item-diverged"; readonly existing: ItemId }
+  /** What it names is not the head, edited by somebody else, of a line from this source. */
+  | { readonly kind: "continues-not-head"; readonly continues: ItemId };
 
 type CaptureResult = Result<CaptureOutcome, CaptureRefusal>;
 

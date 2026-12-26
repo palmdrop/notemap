@@ -1,4 +1,4 @@
-import { checkPayload } from "../payload";
+import { checkPayload } from "../items/payload";
 import { Unusable, usability } from "../destinations/usability";
 import { ok, refused } from "#utils/result";
 import type { PoolConfig } from "#types/api/config";

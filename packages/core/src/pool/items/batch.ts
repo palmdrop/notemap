@@ -1,14 +1,11 @@
 import * as archiving from "./archive";
-import * as routing from "./routing";
+import * as routing from "../routing";
 import * as tagging from "./tags";
+import type { ArchiveRefusal } from "./archive";
+import type { Tagged, TagRefusal } from "./tags";
 import type { PoolConfig } from "#types/api/config";
-import type { BatchAction, BatchOutcome, Tagged } from "#types/api/pool";
 import type { PoolPorts } from "#types/api/ports";
-import type {
-  ArchiveRefusal,
-  RoutingRefusal,
-  TagRefusal,
-} from "#types/api/refusal";
+import type { RoutingRefusal } from "#types/api/refusal";
 import type {
   BatchId,
   ItemId,
@@ -20,6 +17,49 @@ import type { ManualMark } from "#types/domain/routing";
 import { TRIGGER_TAG_NAMESPACE } from "#types/domain/template";
 import type { SuppliedArguments } from "#types/domain/template";
 import type { Result } from "#types/result";
+
+export type BatchAction =
+  | {
+      readonly kind: "tag";
+      readonly tag: TagName;
+      readonly arguments?: SuppliedArguments;
+    }
+  | { readonly kind: "untag"; readonly tag: TagName }
+  | { readonly kind: "archive"; readonly reason?: string }
+  | { readonly kind: "unarchive" }
+  /** One Manual mark on every item, each saying the same. */
+  | ({ readonly kind: "mark" } & ManualMark);
+
+/**
+ * `reserved` is the record the batch's trigger tag holds pending on the item,
+ * which is what calling the batch off cancels. `skipped` is an item already as
+ * asked, or one a trigger tag landed on without reserving anything.
+ */
+export type BatchOutcome =
+  | {
+      readonly id: ItemId;
+      readonly outcome: "reserved";
+      readonly record: RoutingRecordId;
+      readonly item: Item;
+    }
+  /** The mark made on the item, which is what Undo cancels. */
+  | {
+      readonly id: ItemId;
+      readonly outcome: "manual";
+      readonly record: RoutingRecordId;
+      readonly item: Item;
+    }
+  | {
+      readonly id: ItemId;
+      readonly outcome:
+        "tagged" | "untagged" | "archived" | "unarchived" | "skipped";
+      readonly item: Item;
+    }
+  | {
+      readonly id: ItemId;
+      readonly outcome: "refused";
+      readonly refusal: TagRefusal | ArchiveRefusal | RoutingRefusal;
+    };
 
 /** The per-item calls a batch is made of. */
 export type BatchSteps = {

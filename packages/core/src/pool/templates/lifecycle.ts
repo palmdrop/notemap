@@ -1,6 +1,6 @@
 import { recordAction } from "../actions";
 import { enqueueMirrorRemove, enqueueMirrorWrite } from "../mirror";
-import { normalised } from "../tags";
+import { normalised } from "../items/tags";
 import { FOLDER_ARGUMENT } from "../destinations/vocabulary";
 import { checkPatterns } from "./patterns";
 import { sameJson } from "#utils/json";

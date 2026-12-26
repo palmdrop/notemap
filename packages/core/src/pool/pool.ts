@@ -3,13 +3,11 @@ import type { Pool } from "#types/api/pool";
 import type { PoolPorts } from "#types/api/ports";
 import type { OrderedPage, PageRequest, ReadOrder } from "#types/result";
 
-import * as archive from "./archive";
 import * as assets from "./assets";
-import { runBatch, stepsOver } from "./batch";
 import * as destinations from "./destinations";
 import * as templates from "./templates";
-import { capture } from "./capture";
-import { edit } from "./edit";
+import { capture } from "./items/capture";
+import { itemsApi } from "./items";
 import * as maintenance from "./maintenance";
 import * as mirror from "./mirror";
 import { observed } from "./observe";
@@ -17,7 +15,6 @@ import * as routing from "./routing";
 import * as settings from "./settings";
 import * as storage from "./storage";
 import { ranking } from "./ranking";
-import * as tags from "./tags";
 import * as work from "./work";
 
 function ordered<P>(page: PageRequest<P>, fallback: ReadOrder): OrderedPage<P> {
@@ -33,18 +30,7 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
 
     capture: (envelope, signal) => capture(config, ports, envelope, signal),
 
-    items: {
-      get: (id) => store.item(id),
-      many: (ids) => store.items(ids),
-      edit: (id, envelope, by) => edit(config, ports, id, envelope, by),
-      tag: (id, name, by, options) =>
-        tags.tag(config, ports, id, name, by, options),
-      untag: (id, name, by, batch) => tags.untag(ports, id, name, by, batch),
-      archive: (id, reason, batch) => archive.archive(ports, id, reason, batch),
-      unarchive: (id, batch) => archive.unarchive(ports, id, batch),
-      batch: (batch, items, action) =>
-        runBatch(stepsOver(config, ports), batch, items, action),
-    },
+    items: itemsApi(config, ports),
 
     views: {
       feed: (page, filter) =>

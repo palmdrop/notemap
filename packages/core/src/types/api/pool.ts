@@ -8,18 +8,13 @@ import type {
   Slice,
 } from "../result";
 import type { Action, ActionQuery } from "../domain/action-log";
-import type { Agent, TagAgent } from "../domain/agent";
 import type {
   Asset,
   AssetMeta,
   AssetOutcome,
   BlobIntegrity,
 } from "../domain/asset";
-import type {
-  CaptureEnvelope,
-  CaptureOutcome,
-  EditEnvelope,
-} from "../domain/capture";
+import type { CaptureEnvelope, CaptureOutcome } from "../domain/capture";
 import type {
   CandidatesReport,
   CandidatesRequest,
@@ -40,9 +35,9 @@ import type {
 } from "../domain/template";
 import type { ResolvedTemplate } from "#pool/templates/apply";
 import type { RoutingTemplateReport } from "#pool/templates/report";
+import type { CaptureRefusal, ItemsApi } from "#pool/items/index";
 import type {
   AssetId,
-  BatchId,
   DestinationId,
   RoutingTemplateId,
   Duration,
@@ -51,10 +46,9 @@ import type {
   PoolIdentity,
   PoolSettingName,
   RoutingRecordId,
-  TagName,
   Timestamp,
 } from "../domain/ids";
-import type { Counts, EditOutcome, Item, TagUse } from "../domain/item";
+import type { Counts, Item, TagUse } from "../domain/item";
 import type { FeedFilter, SurfaceFilter } from "../domain/filter";
 import type { MirrorRecord, MirrorSubject } from "../domain/mirror";
 import type { AbandonedPosition } from "../domain/position";
@@ -86,10 +80,8 @@ import type {
 } from "../domain/work";
 import type {
   AmendMarkRefusal,
-  ArchiveRefusal,
   AssetRefusal,
   AssetStoreRefusal,
-  CaptureRefusal,
   CancelRefusal,
   LocateRefusal,
   ReinstateRefusal,
@@ -105,62 +97,13 @@ import type {
   TemplateDeletionRefusal,
   TemplateResolveRefusal,
   TemplateRoutingRefusal,
-  EditRefusal,
   LeaseRefusal,
   OutputRefusal,
   PoolSettingRefusal,
   PreviewRefusal,
   RetireRefusal,
   RoutingRefusal,
-  TagRefusal,
-  TaggingRefusal,
-  UntaggingRefusal,
 } from "./refusal";
-
-export interface ItemsApi {
-  get(id: ItemId): Promise<Item | undefined>;
-  /** In the order asked, each once, leaving out an id the pool does not hold. */
-  many(ids: readonly ItemId[]): Promise<readonly Item[]>;
-  edit(
-    id: ItemId,
-    envelope: EditEnvelope,
-    by: Agent,
-  ): Promise<Result<EditOutcome, EditRefusal>>;
-  /**
-   * The signal is the caller's, for the same reason a capture's is: a trigger
-   * tag asks the template's destination what it can do before anything is
-   * written, and that is the one thing here that reaches off this machine.
-   */
-  tag(
-    id: ItemId,
-    tag: TagName,
-    by: TagAgent,
-    options?: Tagging,
-  ): Promise<Result<Tagged, TaggingRefusal>>;
-  untag(
-    id: ItemId,
-    tag: TagName,
-    by: TagAgent,
-    batch?: BatchId,
-  ): Promise<Result<Tagged, UntaggingRefusal>>;
-  archive(
-    id: ItemId,
-    reason?: string,
-    batch?: BatchId,
-  ): Promise<Result<Item, ArchiveRefusal>>;
-  unarchive(id: ItemId, batch?: BatchId): Promise<Result<Item, ArchiveRefusal>>;
-  /**
-   * One thing done to many items, each in turn and each on its own: an item
-   * lands or is refused without the others, and a batch that stops halfway has
-   * done half. An id named twice is acted on once. Sent again, the batch
-   * answers what landed as it stands.
-   */
-  batch(
-    batch: BatchId,
-    items: readonly ItemId[],
-    action: BatchAction,
-  ): Promise<readonly BatchOutcome[]>;
-}
 
 export interface ViewsApi {
   feed(page: FeedPageRequest, filter?: FeedFilter): Promise<Slice<Item>>;
@@ -330,67 +273,6 @@ export type TemplateRouting = {
   readonly content?: JsonObject;
   /** Values for the template's asked arguments. */
   readonly arguments?: SuppliedArguments;
-};
-
-/**
- * What a tag or an untag did. `changed` is false where it was absorbed: the
- * item already carried the tag, or did not. `fired` is the reservation a
- * trigger tag made, where it made one.
- */
-export type Tagged = {
-  readonly item: Item;
-  readonly changed: boolean;
-  readonly fired?: RoutingRecordId;
-};
-
-export type BatchAction =
-  | {
-      readonly kind: "tag";
-      readonly tag: TagName;
-      readonly arguments?: SuppliedArguments;
-    }
-  | { readonly kind: "untag"; readonly tag: TagName }
-  | { readonly kind: "archive"; readonly reason?: string }
-  | { readonly kind: "unarchive" }
-  /** One Manual mark on every item, each saying the same. */
-  | ({ readonly kind: "mark" } & ManualMark);
-
-/**
- * `reserved` is the record the batch's trigger tag holds pending on the item,
- * which is what calling the batch off cancels. `skipped` is an item already as
- * asked, or one a trigger tag landed on without reserving anything.
- */
-export type BatchOutcome =
-  | {
-      readonly id: ItemId;
-      readonly outcome: "reserved";
-      readonly record: RoutingRecordId;
-      readonly item: Item;
-    }
-  /** The mark made on the item, which is what Undo cancels. */
-  | {
-      readonly id: ItemId;
-      readonly outcome: "manual";
-      readonly record: RoutingRecordId;
-      readonly item: Item;
-    }
-  | {
-      readonly id: ItemId;
-      readonly outcome:
-        "tagged" | "untagged" | "archived" | "unarchived" | "skipped";
-      readonly item: Item;
-    }
-  | {
-      readonly id: ItemId;
-      readonly outcome: "refused";
-      readonly refusal: TagRefusal | ArchiveRefusal | RoutingRefusal;
-    };
-
-export type Tagging = {
-  readonly signal?: AbortSignal;
-  /** Values for the asked arguments of the template the tag fires. */
-  readonly arguments?: SuppliedArguments;
-  readonly batch?: BatchId;
 };
 
 export interface PoolSettingsApi {

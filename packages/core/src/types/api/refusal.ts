@@ -25,37 +25,6 @@ export type SubjectRefusal =
       readonly at: Timestamp;
     };
 
-export type CaptureRefusal =
-  | { readonly kind: "unknown-payload-type"; readonly type: PayloadTypeName }
-  | {
-      readonly kind: "payload-invalid";
-      readonly issues: readonly SchemaIssue[];
-    }
-  | { readonly kind: "unknown-asset"; readonly asset: AssetId }
-  | { readonly kind: "capture-id-conflict"; readonly existing: ItemId }
-  | { readonly kind: "source-item-changed"; readonly existing: ItemId }
-  /** Upstream and somebody else have both changed the head, which a continuation answers. */
-  | { readonly kind: "source-item-diverged"; readonly existing: ItemId }
-  /** What it names is not the head, edited by somebody else, of a line from this source. */
-  | { readonly kind: "continues-not-head"; readonly continues: ItemId };
-
-/**
- * Everything a capture's payload is refused for, less `unknown-payload-type`: the
- * type an edit carries is the item's own, and one that differs is a change.
- */
-export type EditRefusal =
-  | SubjectRefusal
-  | {
-      readonly kind: "payload-invalid";
-      readonly issues: readonly SchemaIssue[];
-    }
-  | { readonly kind: "payload-type-changed"; readonly from: PayloadTypeName }
-  | { readonly kind: "unknown-asset"; readonly asset: AssetId }
-  /** The envelope's identity already names an item that is not a revision of this one. */
-  | { readonly kind: "source-item-changed"; readonly existing: ItemId }
-  /** The item has been revised or continued since, and only the head of a line is revised. */
-  | { readonly kind: "not-head"; readonly head: ItemId };
-
 /** A filter naming a tag that trims to nothing, which no item could carry. */
 export type TagFilterRefusal = {
   readonly kind: "tag-invalid";
@@ -67,54 +36,6 @@ export type WordsFilterRefusal = {
   readonly kind: "words-too-long";
   readonly limit: number;
 };
-
-export type TagRefusal =
-  | SubjectRefusal
-  | { readonly kind: "tag-invalid"; readonly tag: string }
-  /**
-   * The tag is a trigger tag and its template could not route: nothing is
-   * written and the tag does not land. A tag that filed nothing would be spent
-   * — re-applying it is a no-op — and the person is the only one who can go and
-   * fix what the template says. A destination that merely could not be reached
-   * is not this: that is the delivery's business, and the reservation waits.
-   */
-  | {
-      readonly kind: "trigger-refused";
-      readonly tag: TagName;
-      readonly template: RoutingTemplateId;
-      readonly detail: string;
-    }
-  /**
-   * The tag filed this item and what it filed still stands, so it is not the
-   * person's to take off: putting it back would file a second copy rather than
-   * undo the first. Cancelling the record is the way back, and it gives the tag
-   * with it. Only `/untag` can raise this.
-   */
-  | {
-      readonly kind: "trigger-tag-held";
-      readonly tag: TagName;
-      readonly template: RoutingTemplateId;
-      readonly record: RoutingRecordId;
-    };
-
-export type TaggingRefusal = Exclude<
-  TagRefusal,
-  { readonly kind: "trigger-tag-held" }
->;
-
-export type UntaggingRefusal = Exclude<
-  TagRefusal,
-  { readonly kind: "trigger-refused" }
->;
-
-export type ArchiveRefusal =
-  | SubjectRefusal
-  | {
-      readonly kind: "already-archived";
-      readonly item: ItemId;
-      readonly at: Timestamp;
-    }
-  | { readonly kind: "not-archived"; readonly item: ItemId };
 
 /** Every way a destination can be refused before anything is attempted. */
 export type DestinationRefusal =

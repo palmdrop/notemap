@@ -1,5 +1,19 @@
 export * from "./pool";
 
+export type {
+  ArchiveRefusal,
+  BatchAction,
+  BatchOutcome,
+  CaptureRefusal,
+  EditRefusal,
+  ItemsApi,
+  Tagged,
+  Tagging,
+  TaggingRefusal,
+  TagRefusal,
+  UntaggingRefusal,
+} from "./items";
+
 // Core owns which code each failure is reported under, so a host driving
 // delivery work reports through these rather than inventing its own.
 export { asDeliveryWorkOutcome, DELIVERY_FAILURE } from "./routing/delivery";
@@ -36,7 +50,7 @@ export { Rejected } from "./destinations/probe";
 
 // What a capture may be. A host puts this on the pool config it builds, since
 // a second type is a code change everywhere one is read.
-export { PAYLOAD_TYPES } from "./payload";
+export { PAYLOAD_TYPES } from "./items/payload";
 
 // The same arrangement for the pool settings this code knows.
 export { POOL_SETTINGS } from "./settings";
