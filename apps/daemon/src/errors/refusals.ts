@@ -130,6 +130,8 @@ export const EDIT_STATUS = {
 export const ROUTING_STATUS = {
   "no-such-item": 404,
   "item-purged": 404,
+  "unknown-destination": 422,
+  "destination-retired": 409,
 } as const satisfies Record<RoutingRefusal["kind"], number>;
 
 /**

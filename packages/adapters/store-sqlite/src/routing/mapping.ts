@@ -60,9 +60,33 @@ function toOutput(row: RoutingRecordRow): { output?: StoredOutput } {
   };
 }
 
+type UserTarget = Extract<RoutingTarget, { kind: "user" }>;
+
+function toPlace(row: RoutingRecordRow): Pick<UserTarget, "place"> {
+  if (row.place_destination !== null) {
+    return { place: { destination: row.place_destination as DestinationId } };
+  }
+  return row.place_words === null ? {} : { place: { words: row.place_words } };
+}
+
+/** A Manual mark's place as its two columns, a destination's and the words'. */
+export function placeParams(
+  target: UserTarget,
+): [string | null, string | null] {
+  const place = target.place;
+  if (place === undefined) return [null, null];
+  return "destination" in place
+    ? [place.destination, null]
+    : [null, place.words];
+}
+
 function toRoutingTarget(row: RoutingRecordRow): RoutingTarget {
   if (row.target_kind === "user") {
-    return { kind: "user", ...(row.note === null ? {} : { note: row.note }) };
+    return {
+      kind: "user",
+      ...toPlace(row),
+      ...(row.note === null ? {} : { note: row.note }),
+    };
   }
 
   return {
@@ -100,9 +124,13 @@ export function routingRecordParams(
   string | null,
   number | null,
   string | null,
+  string | null,
+  string | null,
 ] {
   const target = record.target;
   const output = record.output;
+  const [placeDestination, placeWords] =
+    target.kind === "user" ? placeParams(target) : [null, null];
 
   return [
     record.id,
@@ -127,5 +155,7 @@ export function routingRecordParams(
     record.pointers === undefined ? null : JSON.stringify(record.pointers),
     record.withdrawnAt === undefined ? null : toMillis(record.withdrawnAt),
     record.applied?.batch ?? null,
+    placeDestination,
+    placeWords,
   ];
 }

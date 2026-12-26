@@ -28,7 +28,8 @@ export function destinationReads(db: Statements): DestinationReads {
               `SELECT ${DESTINATION_COLUMNS} FROM destinations
                ORDER BY (SELECT COALESCE(SUM(${decayed("r.at")}), 0)
                            FROM routing_records r
-                          WHERE r.destination = destinations.id
+                          WHERE (r.destination = destinations.id
+                                 OR r.place_destination = destinations.id)
                             AND ${COUNTS_AS_USE}) DESC,
                         notemap_fold(name), name, id`,
             )
@@ -44,12 +45,15 @@ export function destinationReads(db: Statements): DestinationReads {
       return row === undefined ? undefined : toDestination(row);
     },
 
-    /** A reservation counts as much as a delivered record: both name it. */
+    /** A reservation counts as much as a delivered record, and a Manual mark naming it as much as either. */
     destinationEverNamed: async (id: DestinationId) =>
       db
-        .query<{ one: number }, [string]>(
-          `SELECT 1 AS one FROM routing_records WHERE destination = ? LIMIT 1`,
+        .query<{ one: number }, [string, string]>(
+          `SELECT 1 AS one FROM routing_records WHERE destination = ?
+           UNION ALL
+           SELECT 1 AS one FROM routing_records WHERE place_destination = ?
+           LIMIT 1`,
         )
-        .get(id) !== undefined,
+        .get(id, id) !== undefined,
   };
 }

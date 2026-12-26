@@ -52,9 +52,10 @@ export function markProcessedHandler(pool: Pool) {
     if (!body.ok) return refuse(body.refusal);
 
     const id = context.req.param("id") ?? "";
+    const note = body.value.note;
     const result = await pool.routing.markProcessed(
       id as ItemId,
-      body.value.note,
+      note === undefined ? {} : { note },
     );
 
     return result.kind === "refused"

@@ -101,7 +101,9 @@ const ids = (values: readonly Item[]) => values.map((item) => item.id);
 /** An item routed and left in the queue's shadow, with the clock past the edit. */
 async function processed(opened: Harness): Promise<Item> {
   const item = await captured(opened.pool);
-  await opened.pool.routing.markProcessed(item.id, "pasted into the vault");
+  await opened.pool.routing.markProcessed(item.id, {
+    note: "pasted into the vault",
+  });
   opened.clock.set("2026-08-06T10:00:00.000Z");
   return item;
 }

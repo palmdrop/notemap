@@ -21,6 +21,7 @@ export const ACTION_KINDS = [
   "delivery-cancelled",
   "delivery-withdrawn",
   "delivery-reinstated",
+  "mark-amended",
   "destination-created",
   "destination-renamed",
   "destination-reconfigured",

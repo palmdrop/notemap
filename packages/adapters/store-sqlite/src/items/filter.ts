@@ -40,9 +40,10 @@ function routedTo(destinations: readonly DestinationId[]): Clauses {
       `EXISTS (SELECT 1 FROM routing_records AS sent
                WHERE sent.item_id = item.id
                  AND sent.${STANDS}
-                 AND sent.destination IN (${placeholders(destinations.length)}))`,
+                 AND (sent.destination IN (${placeholders(destinations.length)})
+                      OR sent.place_destination IN (${placeholders(destinations.length)})))`,
     ],
-    params: [...destinations],
+    params: [...destinations, ...destinations],
   };
 }
 

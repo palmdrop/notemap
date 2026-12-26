@@ -62,6 +62,7 @@ import type { PoolSetting } from "../domain/pool-setting";
 import type {
   AttemptableDelivery,
   DeliveryRequest,
+  ManualMark,
   OpenedOutput,
   Presence,
   PreviewReport,
@@ -84,6 +85,7 @@ import type {
   WorkOutcome,
 } from "../domain/work";
 import type {
+  AmendMarkRefusal,
   ArchiveRefusal,
   AssetRefusal,
   AssetStoreRefusal,
@@ -430,10 +432,19 @@ export interface RoutingApi {
   reinstate(
     record: RoutingRecordId,
   ): Promise<Result<RoutingRecord, ReinstateRefusal>>;
+  /** Nothing in the mark is a mark by hand. */
   markProcessed(
     item: ItemId,
-    note?: string,
+    mark?: ManualMark,
   ): Promise<Result<RoutingRecord, RoutingRefusal>>;
+  /**
+   * Says again where a Manual mark went, and its note: the mark is replaced
+   * whole, and the log keeps what it said before.
+   */
+  amendMark(
+    record: RoutingRecordId,
+    mark: ManualMark,
+  ): Promise<Result<RoutingRecord, AmendMarkRefusal>>;
   recordsFor(item: ItemId): Promise<readonly RoutingRecord[]>;
   /** A record carrying no output is refused rather than answered empty. */
   openOutput(

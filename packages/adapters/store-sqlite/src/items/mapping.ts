@@ -35,8 +35,16 @@ export function toRoutingSummary(
     const went: RoutedTo =
       row.target_kind === "destination"
         ? { kind: "destination", destination: row.destination as DestinationId }
-        : { kind: "user" };
-    const key = went.kind === "user" ? "user" : went.destination;
+        : row.place_destination === null
+          ? { kind: "user" }
+          : {
+              kind: "user",
+              destination: row.place_destination as DestinationId,
+            };
+    const key =
+      went.kind === "destination"
+        ? went.destination
+        : `user:${went.destination ?? ""}`;
     if (!to.has(key)) to.set(key, went);
   }
 

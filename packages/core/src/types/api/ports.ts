@@ -73,6 +73,7 @@ import type {
   RememberedAnswer,
   RememberedRequest,
   RoutingRecord,
+  RoutingTarget,
 } from "../domain/routing";
 import type { SourceUse } from "../domain/source";
 import type {
@@ -422,6 +423,12 @@ export interface PoolTx extends PoolReads {
    * a delivery abandoned after being cancelled asks for exactly that.
    */
   removeRoutingRecord(record: RoutingRecordId): Promise<void>;
+
+  /** Throws on a record that is not there, or one that is not a Manual mark. */
+  amendManualMark(
+    record: RoutingRecordId,
+    target: Extract<RoutingTarget, { kind: "user" }>,
+  ): Promise<void>;
 
   /** `undefined` reinstates it. Throws on a record that is not there. */
   setRoutingRecordWithdrawn(

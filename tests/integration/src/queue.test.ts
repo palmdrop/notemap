@@ -180,7 +180,7 @@ describe("marking an item processed", () => {
     const [first] = await three(p);
 
     const record = succeeded(
-      await p.routing.markProcessed(first, "pasted into the vault"),
+      await p.routing.markProcessed(first, { note: "pasted into the vault" }),
     );
 
     expect(record.item).toBe(first);
@@ -211,9 +211,9 @@ describe("marking an item processed", () => {
     const { pool: p } = opened;
     const [first] = await three(p);
 
-    await p.routing.markProcessed(first, "first");
+    await p.routing.markProcessed(first, { note: "first" });
     opened.clock.set("2026-08-06T10:00:00.000Z");
-    await p.routing.markProcessed(first, "second");
+    await p.routing.markProcessed(first, { note: "second" });
 
     expect(records(await p.routing.recordsFor(first))).toEqual([
       { kind: "user", note: "first" },
@@ -274,7 +274,9 @@ describe("what the mirror is owed", () => {
     await drain();
 
     const record = succeeded(
-      await harnessed.pool.routing.markProcessed(first, "into the vault"),
+      await harnessed.pool.routing.markProcessed(first, {
+        note: "into the vault",
+      }),
     );
     await drain();
 
@@ -313,7 +315,9 @@ describe("draining a queue end to end", () => {
     const [archived, processed, left] = await three(p);
 
     await p.items.archive(archived, "noise");
-    await p.routing.markProcessed(processed, "into the fiction-a vault");
+    await p.routing.markProcessed(processed, {
+      note: "into the fiction-a vault",
+    });
     await drainWith(harnessed)();
 
     expect(ids((await p.views.queue(ALL)).values)).toEqual([left]);

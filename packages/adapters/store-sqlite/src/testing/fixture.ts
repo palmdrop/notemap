@@ -24,6 +24,7 @@ import type {
   Job,
   JobId,
   JsonObject,
+  ManualPlace,
   MintableId,
   PayloadTypeName,
   Ranking,
@@ -320,13 +321,19 @@ export function captured(
 
 export function markedProcessed(
   item: ItemRecord,
-  overrides: { id?: string; at?: string; note?: string } = {},
+  overrides: {
+    id?: string;
+    at?: string;
+    note?: string;
+    place?: ManualPlace;
+  } = {},
 ): RoutingRecord {
   return {
     id: (overrides.id ?? `routing-${item.id}`) as RoutingRecordId,
     item: item.id,
     target: {
       kind: "user",
+      ...(overrides.place === undefined ? {} : { place: overrides.place }),
       ...(overrides.note === undefined ? {} : { note: overrides.note }),
     },
     state: "delivered",

@@ -417,6 +417,26 @@ export const MIGRATIONS: readonly string[] = [
   `
   UPDATE items SET words = ${WORDS};
   `,
+  // 41: where a Manual mark says it went, a destination or words of a
+  // person's own, and neither for a mark by hand. Its own column rather than
+  // \`destination\`, whose check holds it to a destination target. RESTRICT
+  // for the reason \`destination\` is: a destination a mark names keeps
+  // resolving, so it is retired rather than deleted.
+  `
+  ALTER TABLE routing_records
+    ADD COLUMN place_destination TEXT
+      REFERENCES destinations (id) ON DELETE RESTRICT
+      CHECK (place_destination IS NULL OR target_kind = 'user');
+
+  ALTER TABLE routing_records
+    ADD COLUMN place_words TEXT
+      CHECK (place_words IS NULL
+             OR (target_kind = 'user' AND place_destination IS NULL));
+
+  CREATE INDEX routing_records_place_destination
+    ON routing_records (place_destination)
+    WHERE place_destination IS NOT NULL;
+  `,
 ];
 
 export const LAST_MODIFIED_AT = "last_modified_at";

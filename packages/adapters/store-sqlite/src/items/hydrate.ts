@@ -51,7 +51,8 @@ export function hydrate(db: Statements, rows: readonly ItemRow[]): Item[] {
     .all(...ids);
   const routingRows = db
     .query<ItemRoutingRow, Bindable[]>(
-      `SELECT item_id, target_kind, destination, state, template_id FROM routing_records
+      `SELECT item_id, target_kind, destination, place_destination, state, template_id
+       FROM routing_records
        WHERE item_id IN (${slots}) AND ${STANDS} ORDER BY at, id`,
     )
     .all(...ids);

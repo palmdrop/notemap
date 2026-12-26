@@ -23,7 +23,8 @@ export type ArchiveState = {
 
 export type RoutedTo =
   | { readonly kind: "destination"; readonly destination: DestinationId }
-  | { readonly kind: "user" };
+  /** A Manual mark, and the destination it names where it names one. */
+  | { readonly kind: "user"; readonly destination?: DestinationId };
 
 /** As much of an item's routing as a surface reading a page of them can carry. */
 export type RoutingSummary = {

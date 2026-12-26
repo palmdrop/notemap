@@ -208,6 +208,46 @@ describe("opening a pool", () => {
     ]);
   });
 
+  it("takes one at 40 onward, keeping every Manual mark as a mark by hand", async () => {
+    const file = poolFile();
+    const raw = new DatabaseSync(file);
+    raw.exec("PRAGMA journal_mode = WAL");
+    raw.function("notemap_fold", (text) =>
+      fold(typeof text === "string" ? text : ""),
+    );
+    migrate(raw, MIGRATIONS.slice(0, 3), "pool", BASELINE);
+    raw.exec(
+      `INSERT INTO pool_identity (singleton, identity) VALUES (1, 'live')`,
+    );
+    raw.exec(
+      `INSERT INTO items (id, source_id, source_item_id, payload_type,
+         payload_content, payload_metadata, created_at, modified_at, processed)
+       VALUES ('noted', 'web', 'noted', 'note', '{}', '{}', 1, 1, 1),
+              ('bare', 'web', 'bare', 'note', '{}', '{}', 1, 1, 1)`,
+    );
+    raw.exec(
+      `INSERT INTO routing_records (id, item_id, target_kind, note, state, at)
+       VALUES ('with-note', 'noted', 'user', 'copied it out', 'delivered', 2),
+              ('by-hand', 'bare', 'user', NULL, 'delivered', 2)`,
+    );
+    raw.close();
+
+    const pool = createSqlitePoolStore({ file, synchronous: "off" });
+    const noted = await pool.routingRecords("noted" as ItemId);
+    const bare = await pool.routingRecords("bare" as ItemId);
+    await pool.close();
+
+    const after = new DatabaseSync(file, { readOnly: true });
+    const version = after.prepare("PRAGMA user_version").get();
+    after.close();
+
+    expect(version).toEqual({ user_version: 37 + MIGRATIONS.length });
+    expect(noted.map((record) => record.target)).toEqual([
+      { kind: "user", note: "copied it out" },
+    ]);
+    expect(bare.map((record) => record.target)).toEqual([{ kind: "user" }]);
+  });
+
   it("writes nothing to one already at the latest version, so its file is byte for byte what it was", async () => {
     const file = poolFile();
     const raw = new DatabaseSync(file);
