@@ -1,9 +1,9 @@
 # A row's circle moves nothing, its tag offer is never clipped, and the walk stays in view
 
 **Date**: 2026-12-26
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/shell/actions.md`, `docs/specs/shell.md`, `docs/specs/shell/tagging.md`
-**Closed**:
+**Closed**: 2026-12-26
 
 ---
 
@@ -84,25 +84,25 @@ Depends on decision 1.
 - [x] Test in `Row`'s or `List`'s tests: a dated row that is not hovered already holds the
   circle's room. It must fail with the fix reverted.
 - [x] `actions.md:198` says what holds the room, in words true for a two-line stamp.
-- [ ] Verify: `pnpm check`. Then stage the branch, rerun the hover probe on a short dated row, and
+- [x] Verify: `pnpm check`. Then stage the branch, rerun the hover probe on a short dated row, and
   confirm its height does not change on hover.
-- [ ] `git commit`: `fix(ui): a dated row holds its circle's room, so hovering moves nothing`.
+- [x] `git commit`: `fix(ui): a dated row holds its circle's room, so hovering moves nothing`.
 
 ### Phase 3: A row never clips its own offer
 
 Depends on decision 2. It does not depend on phase 2: the loop has other triggers.
 
-- [ ] An open tag offer marks itself in a way `following` can find without knowing what a tag
+- [x] An open tag offer marks itself in a way `following` can find without knowing what a tag
   offer is. `following` treats a box holding one as it treats a box with a growth already inside
   it, and lets it take its new height at once.
-- [ ] Test in `motion.test.ts`, alongside the existing `following` cases: a box holding an open
+- [x] Test in `motion.test.ts`, alongside the existing `following` cases: a box holding an open
   offer that changes height starts no growth. It must fail with the fix reverted.
-- [ ] `shell.md`'s growth paragraph names the exception.
-- [ ] Verify: `pnpm check`. Then stage the branch and rerun the offer probe: open the offer on a
+- [x] `shell.md`'s growth paragraph names the exception.
+- [x] Verify: `pnpm check`. Then stage the branch and rerun the offer probe: open the offer on a
   short row and move the pointer down out of it and back. The row keeps its hover while the
   pointer is on the offer. A hit test at the offer's bottom finds the offer on every step. No
   `growing` animation runs while the offer is open.
-- [ ] `git commit`: `fix(ui): a row with its tag offer open is never clipped`.
+- [x] `git commit`: `fix(ui): a row with its tag offer open is never clipped`.
 
 ---
 
