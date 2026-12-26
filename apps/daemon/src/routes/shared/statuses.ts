@@ -18,7 +18,6 @@ import type {
   RoutingRefusal,
   RoutingTemplateRefusal,
   TaggingRefusal,
-  TemplateResolveRefusal,
   TemplateRoutingRefusal,
   UntaggingRefusal,
 } from "@notemap/core";
@@ -98,22 +97,6 @@ export const DESTINATION_DELETION_STATUS = {
 } as const satisfies Record<DestinationDeletionRefusal["kind"], number>;
 
 /**
- * Saving a template. `404` is the id itself; `409` is a trigger tag another
- * template already claims, which is a conflict with what the pool holds; the
- * rest are `422`, the request having been understood and declined.
- */
-export const TEMPLATE_STATUS = {
-  "unknown-template": 404,
-  "unknown-destination": 422,
-  "trigger-tag-invalid": 422,
-  "trigger-tag-unreserved": 422,
-  "trigger-tag-taken": 409,
-  "unknown-pattern-field": 422,
-  "unknown-pattern-format": 422,
-  "asked-invalid": 422,
-} as const satisfies Record<RoutingTemplateRefusal["kind"], number>;
-
-/**
  * Routing from one: delivery's own table, plus the template that is not there
  * and the values given for what it asks.
  */
@@ -123,13 +106,6 @@ export const TEMPLATE_ROUTING_STATUS = {
   "argument-not-asked": 422,
   "argument-missing": 422,
 } as const satisfies Record<TemplateRoutingRefusal["kind"], number>;
-
-/** Resolving one, which a preview from a template does first. */
-export const TEMPLATE_RESOLVE_STATUS = {
-  "no-such-item": 404,
-  "unknown-template": 404,
-  "argument-not-asked": 422,
-} as const satisfies Record<TemplateResolveRefusal["kind"], number>;
 
 /** The two `409`s conflict with state the caller can already read — a record that has landed, and one somebody holds a lease on. */
 export const CANCEL_STATUS = {
@@ -354,22 +330,10 @@ export function destinationDeletionStatus<R extends DestinationDeletionRefusal>(
   return statusIn(DESTINATION_DELETION_STATUS, refusal);
 }
 
-export function templateStatus<R extends RoutingTemplateRefusal>(
-  refusal: R,
-): (typeof TEMPLATE_STATUS)[R["kind"]] {
-  return statusIn(TEMPLATE_STATUS, refusal);
-}
-
 export function templateRoutingStatus<R extends TemplateRoutingRefusal>(
   refusal: R,
 ): (typeof TEMPLATE_ROUTING_STATUS)[R["kind"]] {
   return statusIn(TEMPLATE_ROUTING_STATUS, refusal);
-}
-
-export function templateResolveStatus<R extends TemplateResolveRefusal>(
-  refusal: R,
-): (typeof TEMPLATE_RESOLVE_STATUS)[R["kind"]] {
-  return statusIn(TEMPLATE_RESOLVE_STATUS, refusal);
 }
 
 export type DaemonStatus<R extends DaemonRefusal> =

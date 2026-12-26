@@ -68,7 +68,7 @@ import {
   templateReportRoute,
   templatesRoute,
   updateTemplateRoute,
-} from "../definitions/templates";
+} from "../templates/routes";
 import {
   mintTokenRoute,
   revokeTokenRoute,
@@ -78,7 +78,6 @@ import { unfurlRoute } from "../unfurl/routes";
 
 export * from "../definitions/destinations";
 export * from "../definitions/routing";
-export * from "../definitions/templates";
 
 export const ROUTES = [
   healthRoute,

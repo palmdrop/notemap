@@ -1,12 +1,8 @@
 import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import {
-  BODY_STATUS,
-  ROUTING_STATUS,
-  TEMPLATE_RESOLVE_STATUS,
-  TEMPLATE_STATUS,
-} from "../shared/statuses";
+import { BODY_STATUS, ROUTING_STATUS } from "../shared/statuses";
+import { TEMPLATE_RESOLVE_STATUS, TEMPLATE_STATUS } from "./statuses";
 import {
   createTemplateRequestSchema,
   resolvedTemplateSchema,
@@ -14,7 +10,7 @@ import {
   templateSchema,
   templatesSchema,
   updateTemplateRequestSchema,
-} from "../../schemas/template";
+} from "./schemas";
 import {
   badPickKey,
   errorResponse,

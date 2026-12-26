@@ -11,10 +11,10 @@ import {
   REINSTATE_STATUS,
   ROUTING_STATUS,
   SUBJECT_STATUS,
-  TEMPLATE_RESOLVE_STATUS,
   TEMPLATE_ROUTING_STATUS,
   WITHDRAW_STATUS,
 } from "../shared/statuses";
+import { TEMPLATE_RESOLVE_STATUS } from "../templates/statuses";
 import {
   markProcessedRequestSchema,
   markWordsSchema,

@@ -38,12 +38,6 @@ import {
   destinationKindsRoute,
   destinationProbeRoute,
   destinationsRoute,
-  createTemplateRoute,
-  deleteTemplateRoute,
-  resolveTemplateRoute,
-  templateReportRoute,
-  templatesRoute,
-  updateTemplateRoute,
   markProcessedRoute,
   retireDestinationRoute,
   previewRouteRoute,
@@ -53,6 +47,14 @@ import {
   updateDestinationRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import {
+  createTemplateRoute,
+  deleteTemplateRoute,
+  resolveTemplateRoute,
+  templateReportRoute,
+  templatesRoute,
+  updateTemplateRoute,
+} from "./routes/templates/routes";
 import { unfurlRoute } from "./routes/unfurl/routes";
 import {
   mintTokenRoute,
@@ -118,7 +120,7 @@ import {
   templateReportHandler,
   templatesHandler,
   updateTemplateHandler,
-} from "./routes/templates";
+} from "./routes/templates/handlers";
 import { feedHandler } from "./routes/feed/handlers";
 import { healthHandler } from "./routes/health/handlers";
 import { itemHandler, itemsHandler } from "./routes/items/handlers";

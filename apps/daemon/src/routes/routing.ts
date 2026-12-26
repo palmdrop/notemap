@@ -23,9 +23,9 @@ import {
   reinstateStatus,
   withdrawStatus,
   routingStatus,
-  templateResolveStatus,
   templateRoutingStatus,
 } from "./shared/statuses";
+import { templateResolveStatus } from "./templates/statuses";
 import {
   markProcessedRequestSchema,
   routeRequestSchema,

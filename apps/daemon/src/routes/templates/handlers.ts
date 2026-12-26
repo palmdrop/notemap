@@ -9,18 +9,15 @@ import type {
   TagName,
 } from "@notemap/core";
 
-import {
-  errorBody,
-  templateResolveStatus,
-  templateStatus,
-} from "./shared/statuses";
+import { errorBody } from "../shared/statuses";
+import { templateResolveStatus, templateStatus } from "./statuses";
 import {
   createTemplateRequestSchema,
   toAsked,
   updateTemplateRequestSchema,
-} from "../schemas/template";
-import { readBody } from "../utils/body";
-import { readPickKey } from "../utils/query";
+} from "./schemas";
+import { readBody } from "../../utils/body";
+import { readPickKey } from "../../utils/query";
 import type {
   createTemplateRoute,
   deleteTemplateRoute,
@@ -28,8 +25,8 @@ import type {
   templateReportRoute,
   templatesRoute,
   updateTemplateRoute,
-} from "./shared/routes";
-import type { Answer } from "./shared/sending";
+} from "./routes";
+import type { Answer } from "../shared/sending";
 
 /** What a template is on the wire, which is what it is in the pool. */
 function declared(template: RoutingTemplate) {

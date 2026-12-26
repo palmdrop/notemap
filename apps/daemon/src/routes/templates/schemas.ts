@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import type { AskedArguments } from "@notemap/core";
 
-import { jsonObject } from "../routes/shared/schemas/json";
+import { jsonObject } from "../shared/schemas/json";
 
 /** The three a template may say. `establish` never leaves it: an adapter sees the other two. */
 const folderMode = z.enum(["create", "require", "establish"]);
