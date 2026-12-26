@@ -1,4 +1,6 @@
-export type Match = "prefix" | "within" | "scattered";
+import { fold, holds, termsOf } from "./fold";
+
+export type Match = "prefix" | "within" | "scattered" | "words";
 
 /** The letters typed, in the order typed, each somewhere after the one before. */
 function inOrder(held: string, wanted: string): boolean {
@@ -11,20 +13,22 @@ function inOrder(held: string, wanted: string): boolean {
   return true;
 }
 
+/** How a name answers what is typed, both folded as a search folds them. */
 export function match(name: string, typing: string): Match | undefined {
-  const wanted = typing.toLowerCase();
-  const held = name.toLowerCase();
+  const wanted = fold(typing);
+  const held = fold(name);
   if (held.startsWith(wanted)) return "prefix";
   if (held.includes(wanted)) return "within";
-  return inOrder(held, wanted) ? "scattered" : undefined;
+  if (inOrder(held, wanted)) return "scattered";
+  return holds(held, termsOf(typing)) ? "words" : undefined;
 }
 
-const BANDS: readonly Match[] = ["prefix", "within", "scattered"];
+const BANDS: readonly Match[] = ["prefix", "within", "scattered", "words"];
 
 /**
  * Every match, banded by how closely it answers — at the head of a name, then
- * whole inside one, then only letter by letter — and in the order given within
- * each band.
+ * whole inside one, then letter by letter, then only word by word in any
+ * order — and in the order given within each band.
  */
 export function search<T>(
   items: readonly T[],

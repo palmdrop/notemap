@@ -41,6 +41,24 @@ test.each([
   },
 );
 
+test("a near-equal tag is marked first, and the fresh name is still offered beneath it", () => {
+  expect(labels(tagRows(entries("to-watch"), [], "To watch"))).toEqual([
+    "to-watch",
+    "+ To watch",
+  ]);
+  expect(labels(tagRows(entries("café"), [], "cafe"))).toEqual([
+    "café",
+    "+ cafe",
+  ]);
+});
+
+test("a fresh name goes ahead of a tag that holds its words only out of order", () => {
+  expect(labels(tagRows(entries("to-watch"), [], "watch to"))).toEqual([
+    "+ watch to",
+    "to-watch",
+  ]);
+});
+
 test("an empty line rules the first trigger tag off from the rest, and only where there is a rest", () => {
   const fires = (name: string) =>
     name.startsWith("route/") ? "a template" : undefined;

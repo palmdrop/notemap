@@ -24,6 +24,33 @@ describe("how a name answers what is typed", () => {
     expect(match("project-ideas", "dip")).toBeUndefined();
   });
 
+  it("is in words where every typed word is in the name, in any order", () => {
+    expect(match("to-watch", "watch to")).toBe("words");
+    expect(match("Field recordings", "rec field")).toBe("words");
+  });
+
+  it("is not in words where any one typed word is missing", () => {
+    expect(match("to-watch", "watch later")).toBeUndefined();
+  });
+
+  it("reads a space, a dash and an underscore alike, on either side", () => {
+    expect(match("to-watch", "to watch")).toBe("prefix");
+    expect(match("to watch", "to-watch")).toBe("prefix");
+    expect(match("things_to-watch", "to watch")).toBe("within");
+    expect(match("re_route", "re-r")).toBe("prefix");
+  });
+
+  it("sets accents aside, on either side", () => {
+    expect(match("Café", "cafe")).toBe("prefix");
+    expect(match("cafe", "CAFÉ")).toBe("prefix");
+    expect(match("Crème brûlée", "brulee")).toBe("within");
+  });
+
+  it("keeps a slash and a dot as they are", () => {
+    expect(match("notes/to-read.md", "notes to")).toBe("words");
+    expect(match("notes/to-read.md", "notes/to read")).toBe("prefix");
+  });
+
   it("takes a letter typed twice only where the name has it twice", () => {
     expect(match("routing", "rr")).toBeUndefined();
     expect(match("route/router", "rr")).toBe("scattered");
@@ -68,6 +95,16 @@ describe("searching a list", () => {
     ]);
   });
 
+  it("puts what holds the words only out of order after every in-order match", () => {
+    const tags = ["watch-to", "to watch later", "to-watch", "top watchers"];
+    expect(search(tags, "to watch", each)).toEqual([
+      "to watch later",
+      "to-watch",
+      "top watchers",
+      "watch-to",
+    ]);
+  });
+
   it("drops what matches under no name", () => {
     expect(search(names, "zzz", each)).toEqual([]);
   });
@@ -100,5 +137,18 @@ describe("what begins with the line", () => {
 
   it("leaves out what is only scattered", () => {
     expect(heads(names, "rdg", each)).toEqual([]);
+  });
+
+  it("keeps a head that only folds to the line", () => {
+    expect(heads(["to-watch", "Café au lait"], "to w", each)).toEqual([
+      "to-watch",
+    ]);
+    expect(heads(["to-watch", "Café au lait"], "cafe", each)).toEqual([
+      "Café au lait",
+    ]);
+  });
+
+  it("leaves out what holds the words only out of order", () => {
+    expect(heads(["watch-to"], "to watch", each)).toEqual([]);
   });
 });

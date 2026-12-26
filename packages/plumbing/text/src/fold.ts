@@ -35,7 +35,9 @@ export function foldedLetters(text: string): string {
  * `-` and `_` one space.
  */
 export function fold(text: string): string {
-  return foldedLetters(text).replace(/[\s_-]+/gu, " ").trim();
+  return foldedLetters(text)
+    .replace(/[\s_-]+/gu, " ")
+    .trim();
 }
 
 /**

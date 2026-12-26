@@ -18,8 +18,9 @@ export const SHOWN = 8;
 
 /**
  * A row for what was typed goes after what begins with or holds it, and
- * ahead of what only holds its letters in order: the first row is the one
- * marked, and a name that merely shares letters is not taken in its place.
+ * ahead of what only holds its letters in order or its words out of order:
+ * the first row is the one marked, and a name that merely shares letters is
+ * not taken in its place.
  */
 function freshAmong(
   base: readonly Row[],

@@ -1,6 +1,6 @@
 import type { CandidateEntry } from "@notemap/client";
 
-import { heads, search } from "@notemap/text";
+import { fold, heads, search } from "@notemap/text";
 
 /**
  * A flat answer, narrowed and completed as it is typed into. The hierarchical
@@ -95,13 +95,13 @@ export function completed(
   }
 
   const shared = commonPrefix(headed.map((entry) => takenAs(entry, form)));
-  return shared.length > typing.length &&
-    shared.toLowerCase().startsWith(typing.toLowerCase())
-    ? shared
-    : undefined;
+  return continues(shared, typing) ? shared : undefined;
 }
 
-/** The longest head every one of them agrees on, compared without case. */
+/**
+ * The longest head every one of them agrees on, compared folded, as the first
+ * of them spells it.
+ */
 export function commonPrefix(values: readonly string[]): string {
   const [first = "", ...rest] = values;
 
@@ -109,14 +109,21 @@ export function commonPrefix(values: readonly string[]): string {
   for (const value of rest) {
     while (
       length > 0 &&
-      value.slice(0, length).toLowerCase() !==
-        first.slice(0, length).toLowerCase()
+      fold(value.slice(0, length)) !== fold(first.slice(0, length))
     ) {
       length -= 1;
     }
   }
 
   return first.slice(0, length);
+}
+
+/** Whether a completion adds to what was typed rather than changing any of it, compared folded. */
+export function continues(completion: string, typing: string): boolean {
+  return (
+    completion.length > typing.length &&
+    fold(completion.slice(0, typing.length)) === fold(typing)
+  );
 }
 
 /**

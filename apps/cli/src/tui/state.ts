@@ -90,7 +90,7 @@ export const clamped = (choice: number, count: number): number =>
  * the default where it is offered; on nothing where nothing is typed, so
  * `Enter` moves on, or leaves a field to its default; otherwise on the first
  * offer, where it starts with or holds what was typed. One that only holds its
- * letters is not taken in place of them.
+ * letters, or its words out of order, is not taken in place of them.
  */
 export function firstChoice(
   offeredNow: readonly string[],
@@ -104,7 +104,8 @@ export function firstChoice(
   if (at !== -1) return at;
   if (clean === "") return -1;
   const first = offeredNow[0];
-  return first === undefined || match(first, clean) === "scattered" ? -1 : 0;
+  const found = first === undefined ? undefined : match(first, clean);
+  return found === "prefix" || found === "within" ? 0 : -1;
 }
 
 const MORE_BEFORE = "‹ ";

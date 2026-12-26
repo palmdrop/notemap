@@ -66,7 +66,12 @@ describe("terms", () => {
   });
 
   it("split where a dash or an underscore is", () => {
-    expect(termsOf("re-route to_watch")).toEqual(["re", "route", "to", "watch"]);
+    expect(termsOf("re-route to_watch")).toEqual([
+      "re",
+      "route",
+      "to",
+      "watch",
+    ]);
   });
 });
 

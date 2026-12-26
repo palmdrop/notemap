@@ -147,11 +147,33 @@ describe("what completing leaves", () => {
 
     expect(completed(odd, "Sea")).toBeUndefined();
   });
+
+  it("completes a head typed with a space to the name as it is spelled", () => {
+    expect(completed([channel("to-watch", "to-watch")], "to w")).toBe(
+      "to-watch",
+    );
+    const both = [
+      channel("to-watch", "to-watch"),
+      channel("to-wash", "to-wash"),
+    ];
+    expect(completed(both, "To w")).toBe("to-wa");
+  });
+
+  it("leaves a separator typed at the end where what follows it is not one", () => {
+    const both = [channel("toxic", "toxic"), channel("toxin", "toxin")];
+    expect(completed(both, "to ")).toBeUndefined();
+  });
 });
 
 describe("the longest head a set agrees on", () => {
   it("ignores case in the comparison and keeps the first one's spelling", () => {
     expect(commonPrefix(["Reading", "reading-notes"])).toBe("Reading");
+  });
+
+  it("reads a space, a dash and an underscore alike, and accents aside", () => {
+    expect(commonPrefix(["to-watch", "to watching"])).toBe("to-watch");
+    expect(commonPrefix(["re_route", "re-routed"])).toBe("re_route");
+    expect(commonPrefix(["Café", "cafe au lait"])).toBe("Café");
   });
 
   it("is empty where they agree on nothing", () => {

@@ -67,18 +67,18 @@ crosses `/v1`.
 
 ### Phase 3: the picker's matcher (depends on 1)
 
-- [ ] `match` in `plumbing/text/src/matching.ts` compares both sides through `fold`, and gains the
+- [x] `match` in `plumbing/text/src/matching.ts` compares both sides through `fold`, and gains the
       fourth band, `words`, through `termsOf` and `holds`. The two matchers then share one fold
       instead of keeping two.
-- [ ] `search` ranks the four bands, and `heads` matches a folded head.
-- [ ] The completion in `ui/src/lib/destinations/candidate-list.ts` (`commonPrefix` and the check
+- [x] `search` ranks the four bands, and `heads` matches a folded head.
+- [x] The completion in `ui/src/lib/destinations/candidate-list.ts` (`commonPrefix` and the check
       after it) compares folded and completes to the entry's spelling.
-- [ ] `freshAmong` in `components/primitives/controls/tags/offer.ts` follows `match`, so the
+- [x] `freshAmong` in `components/primitives/controls/tags/offer.ts` follows `match`, so the
       fresh row stays after a near-equal tag. `known` stays a case-insensitive equality.
-- [ ] Tests: `matching.test.ts` for each band and its order; `offer` for `To watch` beside
+- [x] Tests: `matching.test.ts` for each band and its order; `offer` for `To watch` beside
       `to-watch`; `candidate-list.test.ts` and `path-line.test.ts` for a folded head and its
       completion; the CLI TUI's `suggest`.
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm check`. Reverting the matcher fails the band tests.
 
