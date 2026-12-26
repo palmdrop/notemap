@@ -83,3 +83,12 @@ export async function measure(
 function and(tally: Tally, bytes: number): Tally {
   return { count: tally.count + 1, bytes: tally.bytes + bytes };
 }
+
+// Stryker disable all: one-line delegates, left out as createPool is
+export function storageApi(config: PoolConfig, ports: PoolPorts): StorageApi {
+  return {
+    recorded: () => recorded(ports),
+    measure: (signal) => measure(config, ports, signal),
+  };
+}
+// Stryker restore all

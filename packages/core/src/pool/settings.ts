@@ -124,3 +124,15 @@ export function change(
     return ok<PoolSetting, PoolSettingRefusal>({ name, value: settled });
   });
 }
+
+// Stryker disable all: one-line delegates, left out as createPool is
+export function settingsApi(
+  config: PoolConfig,
+  ports: PoolPorts,
+): PoolSettingsApi {
+  return {
+    list: () => list(config, ports),
+    change: (name, value) => change(config, ports, name, value),
+  };
+}
+// Stryker restore all

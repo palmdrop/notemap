@@ -59,7 +59,7 @@ export async function enqueueMirrorRemove(
  * moment it writes. Absent means the subject has gone, and removing its files
  * is the other job's.
  */
-export async function recordFor(
+async function recordFor(
   ports: PoolPorts,
   subject: MirrorSubject,
 ): Promise<MirrorRecord | undefined> {
@@ -133,3 +133,9 @@ async function itemRecord(
 
   return projectMirrorRecord(item, assets, artifacts, routing);
 }
+
+// Stryker disable all: one-line delegates, left out as createPool is
+export function mirrorApi(ports: PoolPorts): MirrorApi {
+  return { recordFor: (subject) => recordFor(ports, subject) };
+}
+// Stryker restore all

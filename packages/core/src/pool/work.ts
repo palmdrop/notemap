@@ -91,7 +91,7 @@ const MAX_DOUBLINGS = 32;
  * cannot, because nothing downstream could tell the duplicate from a second
  * decision. So a claim that finds one ends it instead of handing it out.
  */
-export async function claim(
+async function claim(
   ports: PoolPorts,
   request: ClaimRequest,
 ): Promise<readonly Lease[]> {
@@ -125,7 +125,7 @@ export async function claim(
   return claimed;
 }
 
-export function extend(
+function extend(
   ports: PoolPorts,
   lease: LeaseId,
   by: Duration,
@@ -133,7 +133,7 @@ export function extend(
   return ports.work.extendLease(lease, later(ports.clock.now(), by));
 }
 
-export function release(
+function release(
   ports: PoolPorts,
   lease: LeaseId,
 ): Promise<Result<void, LeaseRefusal>> {
@@ -144,7 +144,7 @@ export function release(
  * Measured on the pool's own clock, so a host waiting on it never compares a
  * time the store judged against one it read itself.
  */
-export async function dueIn(
+async function dueIn(
   ports: PoolPorts,
   kinds: readonly JobKind[],
   since?: Timestamp,
@@ -156,14 +156,14 @@ export async function dueIn(
     : (Math.max(Date.parse(due) - Date.parse(now), 0) as Duration);
 }
 
-export function abandoned(
+function abandoned(
   ports: PoolPorts,
   page: Page<AbandonedPosition>,
 ): Promise<Slice<AbandonedWork, AbandonedPosition>> {
   return ports.work.abandonedWork(page);
 }
 
-export async function complete(
+async function complete(
   config: PoolConfig,
   ports: PoolPorts,
   lease: LeaseId,
@@ -420,3 +420,16 @@ function backoff(policy: RetryPolicy, attempt: number): Duration {
     policy.maxBackoff,
   ) as Duration;
 }
+
+// Stryker disable all: one-line delegates, left out as createPool is
+export function workApi(config: PoolConfig, ports: PoolPorts): WorkApi {
+  return {
+    claim: (request) => claim(ports, request),
+    complete: (lease, outcome) => complete(config, ports, lease, outcome),
+    extend: (lease, by) => extend(ports, lease, by),
+    release: (lease) => release(ports, lease),
+    abandoned: (page) => abandoned(ports, page),
+    dueIn: (kinds, since) => dueIn(ports, kinds, since),
+  };
+}
+// Stryker restore all
