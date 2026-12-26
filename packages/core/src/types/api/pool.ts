@@ -446,6 +446,8 @@ export interface RoutingApi {
     mark: ManualMark,
   ): Promise<Result<RoutingRecord, AmendMarkRefusal>>;
   recordsFor(item: ItemId): Promise<readonly RoutingRecord[]>;
+  /** The words earlier Manual marks said they went to, each once, as `remembered` answers places. */
+  markWords(by?: PickKey): Promise<RememberedAnswer>;
   /** A record carrying no output is refused rather than answered empty. */
   openOutput(
     record: RoutingRecordId,

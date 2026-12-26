@@ -74,7 +74,7 @@ describe("editing", () => {
     });
     await client.drain();
     await client.loadQueue();
-    await client.routing.markProcessed(captured.id, "pasted it");
+    await client.routing.markProcessed(captured.id, { note: "pasted it" });
 
     await client.edit(captured.id, client.saying(captured, "said again"), WEB);
     await client.drain();

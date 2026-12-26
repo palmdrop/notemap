@@ -39,7 +39,11 @@ const routingSummary = z
     to: z.array(
       z.union([
         z.object({ kind: z.literal("destination"), destination: z.string() }),
-        z.object({ kind: z.literal("user") }),
+        z.object({
+          kind: z.literal("user"),
+          /** The destination a Manual mark names, where it names one. */
+          destination: z.string().optional(),
+        }),
       ]),
     ),
     /** The templates whose records stand, distinct. */

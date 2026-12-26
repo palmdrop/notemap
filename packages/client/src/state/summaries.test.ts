@@ -36,6 +36,16 @@ function toVault(
   };
 }
 
+function markedTo(id: string, destination: string): RoutingRecord {
+  return {
+    id,
+    item: ITEM,
+    target: { kind: "user", place: { destination } },
+    state: "delivered",
+    at: "now",
+  };
+}
+
 const viaResearch = { template: "tpl-research", firedByTag: true };
 
 /**
@@ -66,6 +76,13 @@ describe("folding a routing decision matches summarising the records", () => {
       toVault("r2", "board", "pending"),
       toUser("r3", "delivered"),
     ],
+    "a Manual mark naming a destination, apart from a delivery there and a mark by hand":
+      [
+        toVault("r1", "vault", "delivered"),
+        markedTo("r2", "vault"),
+        markedTo("r3", "vault"),
+        toUser("r4", "delivered"),
+      ],
     "the same template twice, which names it once": [
       { ...toVault("r1", "vault", "delivered"), applied: viaResearch },
       { ...toVault("r2", "vault", "delivered"), applied: viaResearch },
@@ -80,6 +97,18 @@ describe("folding a routing decision matches summarising the records", () => {
       );
     });
   }
+
+  it("names the destination a Manual mark names, once", () => {
+    const records =
+      cases[
+        "a Manual mark naming a destination, apart from a delivery there and a mark by hand"
+      ] ?? [];
+    expect(summarise(records)?.to).toEqual([
+      { kind: "destination", destination: "vault" },
+      { kind: "user", destination: "vault" },
+      { kind: "user" },
+    ]);
+  });
 
   it("names the templates whose records stand, once each", () => {
     const records = cases["the same template twice, which names it once"] ?? [];

@@ -458,6 +458,7 @@ test("offers the order and the views in the filter, saying which are being read"
     "delivery-cancelled",
     "delivery-withdrawn",
     "delivery-reinstated",
+    "mark-amended",
   ]);
   await screen.findByText("routed");
 

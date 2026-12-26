@@ -63,3 +63,20 @@ describe("what an archive leaves to read", () => {
     ).toEqual(["one"]);
   });
 });
+
+describe("what a Manual mark amended elsewhere leaves to read", () => {
+  it("reads a held item again, since where its summary names may have changed", () => {
+    const empty = emptyState();
+    const state = { ...empty, items: cached(empty, [anItem("one")]) };
+    const amended = {
+      id: "a-0",
+      kind: "mark-amended",
+      subject: "one",
+      by: { kind: "person" },
+      at: "2026-08-17T10:40:00.000Z",
+      detail: { record: "r1", was: {} },
+    } as const;
+
+    expect(heard(state, [amended], new Set(), new Set()).read).toEqual(["one"]);
+  });
+});

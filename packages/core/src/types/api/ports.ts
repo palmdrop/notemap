@@ -324,6 +324,8 @@ export interface PoolReads {
     request: RememberedRequest,
     ranking: Ranking,
   ): Promise<RememberedAnswer>;
+  /** The words Manual marks have said they went to, on `remembered`'s terms. */
+  markWords(ranking: Ranking): Promise<RememberedAnswer>;
 
   /**
    * Every destination the pool holds, retired ones included, ordered as asked.
@@ -331,7 +333,7 @@ export interface PoolReads {
    */
   destinations(ranking: Ranking): Promise<readonly Destination[]>;
   destination(id: DestinationId): Promise<Destination | undefined>;
-  /** A reservation still to land counts as much as a delivered record: both name it. */
+  /** A reservation still to land counts as much as a delivered record, and a Manual mark naming it as either. */
   destinationEverNamed(id: DestinationId): Promise<boolean>;
 
   /** Only a setting someone has changed. Whole and unnarrowed, on `destinations()`'s terms. */

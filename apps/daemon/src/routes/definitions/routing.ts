@@ -2,6 +2,7 @@ import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import { JSON_MEDIA_TYPE } from "../../constants";
 import {
+  AMEND_MARK_STATUS,
   BODY_STATUS,
   CANCEL_STATUS,
   DELIVERY_STATUS,
@@ -16,6 +17,7 @@ import {
 } from "../../errors/refusals";
 import {
   markProcessedRequestSchema,
+  markWordsSchema,
   presenceSchema,
   previewSchema,
   routeRequestSchema,
@@ -23,7 +25,7 @@ import {
   routingRecordSchema,
   routingRecordsSchema,
 } from "../../schemas/routing";
-import { errorResponse, itemId } from "./shared";
+import { badPickKey, errorResponse, itemId, pickQuery } from "./shared";
 import { SIGNED_IN } from "./security";
 
 export const markProcessedRoute = createRoute({
@@ -32,7 +34,7 @@ export const markProcessedRoute = createRoute({
   security: SIGNED_IN,
   summary: "Mark an item processed by hand",
   description:
-    "The user carried the content onward themselves. This is routing whose destination is the user: it appends a routing record, takes the item out of the queue, and leaves it in the feed unarchived. Doing it twice appends two records and is not refused.",
+    "The user carried the content onward themselves. This is routing whose destination is the user: it appends a routing record, takes the item out of the queue, and leaves it in the feed unarchived. Doing it twice appends two records and is not refused.\n\nThe body says where it went, a destination or words of the person's own, and a note; with no body, or neither said, the mark is by hand. A destination named here counts as gone there for the destination filter and the routing summary, and can no longer be deleted, only retired. It is not one of the destination's remembered values, since no arguments were given.",
   request: {
     params: itemId,
     body: {
@@ -52,12 +54,85 @@ export const markProcessedRoute = createRoute({
       BODY_STATUS,
     ),
     404: errorResponse("No item has that id.", 404, ROUTING_STATUS),
+    409: errorResponse(
+      "The destination named is retired. Nothing was recorded.",
+      409,
+      ROUTING_STATUS,
+    ),
     413: errorResponse(
       "The body was larger than the daemon reads. Nothing was done.",
       413,
       BODY_STATUS,
     ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
+    422: errorResponse(
+      "No destination has the id named. Nothing was recorded.",
+      422,
+      ROUTING_STATUS,
+    ),
+  },
+});
+
+export const amendMarkRoute = createRoute({
+  method: "post",
+  path: "/v1/routing/{record}/amend",
+  security: SIGNED_IN,
+  summary: "Say again where a Manual mark went",
+  description:
+    "Replaces a Manual mark's place and note with the body's, whole: what the body leaves out, the mark no longer says. The action log's `mark-amended` entry carries what the mark said before under `was`. Only a Manual mark is amended; a delivery is withdrawn instead. A destination the mark already names is kept though it has been retired since; one newly named is refused if retired.",
+  request: {
+    params: z.object({
+      record: z.string().openapi({ param: { name: "record", in: "path" } }),
+    }),
+    body: {
+      required: true,
+      content: { [JSON_MEDIA_TYPE]: { schema: markProcessedRequestSchema } },
+    },
+  },
+  responses: {
+    200: {
+      description: "The record, saying what it says now.",
+      content: { [JSON_MEDIA_TYPE]: { schema: routingRecordSchema } },
+    },
+    400: errorResponse(
+      "The body could not be read as this request.",
+      400,
+      BODY_STATUS,
+    ),
+    404: errorResponse("No record has that id.", 404, AMEND_MARK_STATUS),
+    409: errorResponse(
+      "The record is a delivery rather than a Manual mark, or the destination newly named is retired.",
+      409,
+      AMEND_MARK_STATUS,
+    ),
+    413: errorResponse(
+      "The body was larger than the daemon reads. Nothing was done.",
+      413,
+      BODY_STATUS,
+    ),
+    415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
+    422: errorResponse(
+      "No destination has the id named.",
+      422,
+      AMEND_MARK_STATUS,
+    ),
+  },
+});
+
+export const markWordsRoute = createRoute({
+  method: "get",
+  path: "/v1/marks/words",
+  security: SIGNED_IN,
+  summary: "Read the words Manual marks have said they went to",
+  description:
+    "Each distinct set of words a standing Manual mark gave as its place, with how many marks gave it and when last, for a picker to suggest. Grouped as typed, so two spellings are two entries. A mark naming a destination is not here: the destinations are their own list. By frecency unless read by name, and capped on `/v1/destinations/{id}/remembered`'s terms.",
+  request: { query: pickQuery },
+  responses: {
+    200: {
+      description: "Every distinct set of words, capped.",
+      content: { [JSON_MEDIA_TYPE]: { schema: markWordsSchema } },
+    },
+    422: badPickKey,
   },
 });
 

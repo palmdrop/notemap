@@ -1015,7 +1015,7 @@ export interface paths {
                     by?: string;
                     /** @description Repeated; `unprocessed`, `routed`, `archived` or `revised`, and an item is read where it is any one of them. Anything else is refused with `422 bad-state`. */
                     state?: string[];
-                    /** @description Repeated once per destination id; an item is read where a routing record, pending included, names any one of them. An empty one is refused with `422 bad-destination`. */
+                    /** @description Repeated once per destination id; an item is read where a routing record, pending included, names any one of them, a Manual mark naming one among them. An empty one is refused with `422 bad-destination`. */
                     destination?: string[];
                 };
                 header?: never;
@@ -2288,6 +2288,8 @@ export interface paths {
         /**
          * Mark an item processed by hand
          * @description The user carried the content onward themselves. This is routing whose destination is the user: it appends a routing record, takes the item out of the queue, and leaves it in the feed unarchived. Doing it twice appends two records and is not refused.
+         *
+         *     The body says where it went, a destination or words of the person's own, and a note; with no body, or neither said, the mark is by hand. A destination named here counts as gone there for the destination filter and the routing summary, and can no longer be deleted, only retired. It is not one of the destination's remembered values, since no arguments were given.
          */
         post: {
             parameters: {
@@ -2300,7 +2302,7 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["MarkProcessedRequest"];
+                    "application/json": components["schemas"]["ManualMark"];
                 };
             };
             responses: {
@@ -2347,6 +2349,23 @@ export interface paths {
                         };
                     };
                 };
+                /** @description The destination named is retired. Nothing was recorded. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "destination-retired";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
                 /** @description The body was larger than the daemon reads. Nothing was done. */
                 413: {
                     headers: {
@@ -2381,8 +2400,231 @@ export interface paths {
                         };
                     };
                 };
+                /** @description No destination has the id named. Nothing was recorded. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "unknown-destination";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/routing/{record}/amend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say again where a Manual mark went
+         * @description Replaces a Manual mark's place and note with the body's, whole: what the body leaves out, the mark no longer says. The action log's `mark-amended` entry carries what the mark said before under `was`. Only a Manual mark is amended; a delivery is withdrawn instead. A destination the mark already names is kept though it has been retired since; one newly named is refused if retired.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    record: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ManualMark"];
+                };
+            };
+            responses: {
+                /** @description The record, saying what it says now. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoutingRecord"];
+                    };
+                };
+                /** @description The body could not be read as this request. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "malformed-json" | "malformed-envelope";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description No record has that id. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "no-such-record";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description The record is a delivery rather than a Manual mark, or the destination newly named is retired. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "not-a-mark" | "destination-retired";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description The body was larger than the daemon reads. Nothing was done. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "body-too-large";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description The body was not JSON. */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "unsupported-media-type";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description No destination has the id named. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "unknown-destination";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/marks/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the words Manual marks have said they went to
+         * @description Each distinct set of words a standing Manual mark gave as its place, with how many marks gave it and when last, for a picker to suggest. Grouped as typed, so two spellings are two entries. A mark naming a destination is not here: the destinations are their own list. By frecency unless read by name, and capped on `/v1/destinations/{id}/remembered`'s terms.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description `frecency` (default) or `name`. Frecency weighs every use by how long ago it was, halving every two weeks, and breaks a tie by name; `name` ignores case and accents. Anything else is refused with `422 bad-by`. */
+                    by?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Every distinct set of words, capped. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MarkWords"];
+                    };
+                };
+                /** @description The key was understood and refused. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "bad-by";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5489,6 +5731,7 @@ export interface components {
             } | {
                 /** @enum {string} */
                 kind: "user";
+                destination?: string;
             })[];
             templates: string[];
         };
@@ -5685,6 +5928,7 @@ export interface components {
             } | {
                 /** @enum {string} */
                 kind: "user";
+                place?: components["schemas"]["ManualPlace"];
                 note?: string;
             };
             /** @description The routing template this decision came from, whether its trigger tag applied it, and the batch whose tag did. Absent for a decision made by hand. */
@@ -5702,6 +5946,19 @@ export interface components {
             output?: components["schemas"]["DeliveryOutput"];
             /** @description When a person said this delivery no longer stands. The record stays, and counts for nothing the item's routing decides. */
             withdrawnAt?: string;
+        };
+        ManualPlace: {
+            /**
+             * @description A destination the item went to, carried there by hand. It counts as gone there for the destination filter.
+             * @example vault
+             */
+            destination: string;
+        } | {
+            /**
+             * @description Where it went, in the person's own words.
+             * @example Apple Notes
+             */
+            words: string;
         };
         DeliveryOutput: {
             /**
@@ -5721,12 +5978,21 @@ export interface components {
              */
             note?: string;
         };
-        MarkProcessedRequest: {
+        ManualMark: {
+            place?: components["schemas"]["ManualPlace"] & unknown;
             /**
-             * @description Where the user carried the content, in their own words.
-             * @example pasted into the fiction-a vault
+             * @description Anything else the person has to say about it.
+             * @example margins of p.12
              */
             note?: string;
+        };
+        MarkWords: {
+            places: {
+                value: string;
+                uses: number;
+                lastAt: string;
+            }[];
+            truncated: boolean;
         };
         RoutingRecords: {
             values: components["schemas"]["RoutingRecord"][];
@@ -6180,7 +6446,7 @@ export interface components {
         };
         Action: {
             /** @enum {string} */
-            kind: "captured" | "amended" | "revised" | "tagged" | "untagged" | "suggestion-added" | "suggestion-accepted" | "suggestion-rejected" | "artifact-added" | "artifact-corrected" | "archived" | "unarchived" | "delivery-held" | "routed" | "delivery-failed" | "delivery-cancelled" | "delivery-withdrawn" | "delivery-reinstated" | "destination-created" | "destination-renamed" | "destination-reconfigured" | "destination-retired" | "destination-unretired" | "destination-deleted" | "template-created" | "template-edited" | "template-deleted" | "template-fired" | "pool-setting-changed" | "enrichment-requested" | "work-failed" | "work-abandoned" | "assets-released" | "purged" | "actions-cleared";
+            kind: "captured" | "amended" | "revised" | "tagged" | "untagged" | "suggestion-added" | "suggestion-accepted" | "suggestion-rejected" | "artifact-added" | "artifact-corrected" | "archived" | "unarchived" | "delivery-held" | "routed" | "delivery-failed" | "delivery-cancelled" | "delivery-withdrawn" | "delivery-reinstated" | "mark-amended" | "destination-created" | "destination-renamed" | "destination-reconfigured" | "destination-retired" | "destination-unretired" | "destination-deleted" | "template-created" | "template-edited" | "template-deleted" | "template-fired" | "pool-setting-changed" | "enrichment-requested" | "work-failed" | "work-abandoned" | "assets-released" | "purged" | "actions-cleared";
             id: string;
             subject?: string;
             /** @description The batch the action was part of, as the client that made the batch named it. */

@@ -44,7 +44,7 @@ const feedFilterQuery = z.object({
     .openapi({
       param: { name: "destination", in: "query", style: "form", explode: true },
       description:
-        "Repeated once per destination id; an item is read where a routing record, pending included, names any one of them. An empty one is refused with `422 bad-destination`.",
+        "Repeated once per destination id; an item is read where a routing record, pending included, names any one of them, a Manual mark naming one among them. An empty one is refused with `422 bad-destination`.",
       example: ["0198f0c2-0000-7000-8000-000000000000"],
     }),
 });

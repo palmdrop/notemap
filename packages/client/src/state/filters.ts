@@ -137,9 +137,7 @@ function stateOf(item: Item, state: FilterState): boolean {
 }
 
 function routedTo(item: Item, destination: DestinationId): boolean {
-  return (item.routing?.to ?? []).some(
-    (to) => to.kind === "destination" && to.destination === destination,
-  );
+  return (item.routing?.to ?? []).some((to) => to.destination === destination);
 }
 
 /** Any one of `named`, or no condition at all where it names nothing. */

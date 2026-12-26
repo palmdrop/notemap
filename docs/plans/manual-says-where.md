@@ -84,13 +84,14 @@ migrated pool at the previous version keeps every manual mark, by hand.
 
 ### Phase 2: over `/v1` (depends on 1)
 
-- [ ] `mark-processed` takes the new body, and the route definition and its schema follow.
-- [ ] The read of earlier words.
-- [ ] Amend: core method, route, and its log entry (`mark-amended`) carrying what the mark said
+- [x] `mark-processed` takes the new body, and the route definition and its schema follow.
+- [x] The read of earlier words.
+- [x] Amend: core method, route, and its log entry (`mark-amended`) carrying what the mark said
       before. Only a Manual record (a `user` target) can be amended; a delivery is refused.
-- [ ] `@notemap/client`: `markProcessed` and `amend` through the outbox. An operation queued by
-      an older build, with no new fields, still sends as by hand.
-- [ ] Commit
+- [x] `@notemap/client`: `markProcessed` and `amend` through the outbox. An operation queued by
+      an older build, with no new fields, still sends as by hand. *Landed as direct calls, as every
+      routing call is: `markProcessed` was never an outbox operation, so no older build queued one.*
+- [x] Commit
 
 Verify: `pnpm check`, then `pnpm test:stack`.
 

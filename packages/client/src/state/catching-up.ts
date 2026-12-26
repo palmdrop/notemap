@@ -104,6 +104,7 @@ const REROUTING: ReadonlySet<string> = new Set([
   "delivery-held",
   "routed",
   "delivery-reinstated",
+  "mark-amended",
 ]);
 
 /**

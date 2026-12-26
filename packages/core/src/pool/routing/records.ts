@@ -11,10 +11,12 @@ import type { DestinationId, ItemId, RoutingRecordId } from "#types/domain/ids";
 import type { JsonObject } from "#types/json";
 import type {
   ManualMark,
+  RememberedAnswer,
   RoutingRecord,
   RoutingTarget,
 } from "#types/domain/routing";
-import type { Result } from "#types/result";
+import type { PickKey, Result } from "#types/result";
+import { ranking } from "../ranking";
 
 type UserTarget = Extract<RoutingTarget, { kind: "user" }>;
 
@@ -95,6 +97,13 @@ export function amendMark(
 
     return ok<RoutingRecord, AmendMarkRefusal>({ ...record, target });
   });
+}
+
+export function markWords(
+  ports: PoolPorts,
+  by?: PickKey,
+): Promise<RememberedAnswer> {
+  return ports.store.markWords(ranking(ports, by));
 }
 
 export function recordsFor(

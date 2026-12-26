@@ -226,3 +226,57 @@ describe("amending a Manual mark", () => {
     ).rejects.toThrow(/no routing record/);
   });
 });
+
+describe("the words Manual marks went to", () => {
+  it("answers each once, with how many marks said it, the used lately first", async () => {
+    const { pool: p } = pool();
+    const items = ["item-1", "item-2", "item-3", "item-4"].map((id) =>
+      capture({ id }),
+    );
+    for (const each of items) await appendCapture(p, each);
+    await p.transaction(async (tx) => {
+      await tx.insertRoutingRecord(
+        markedProcessed(items[0]!, {
+          place: { words: "obsidian" },
+          at: "2026-07-01T10:00:00.000Z",
+        }),
+      );
+      await tx.insertRoutingRecord(
+        markedProcessed(items[1]!, {
+          place: { words: "obsidian" },
+          at: "2026-07-02T10:00:00.000Z",
+        }),
+      );
+      await tx.insertRoutingRecord(
+        markedProcessed(items[2]!, {
+          place: { words: "Apple Notes" },
+          at: "2026-08-03T10:00:00.000Z",
+        }),
+      );
+      await tx.insertRoutingRecord(markedProcessed(items[3]!));
+    });
+
+    const lately = await p.markWords(frecencyAt("2026-08-04T10:00:00.000Z"));
+    const named = await p.markWords({ by: "name" });
+
+    expect(lately).toEqual({
+      truncated: false,
+      places: [
+        { value: "Apple Notes", uses: 1, lastAt: "2026-08-03T10:00:00.000Z" },
+        { value: "obsidian", uses: 2, lastAt: "2026-07-02T10:00:00.000Z" },
+      ],
+    });
+    expect(named.places.map((place) => place.value)).toEqual([
+      "Apple Notes",
+      "obsidian",
+    ]);
+  });
+
+  it("leaves out a mark naming a destination, and one by hand", async () => {
+    const { pool: p } = await marked();
+
+    expect(
+      (await p.markWords({ by: "name" })).places.map((place) => place.value),
+    ).toEqual(["obsidian"]);
+  });
+});

@@ -102,6 +102,7 @@ describe("the routing kinds", () => {
       "delivery-failed",
       "delivery-reinstated",
       "delivery-withdrawn",
+      "mark-amended",
       "routed",
     ]);
     for (const kind of ROUTING_KINDS) expect(isRouting(kind)).toBe(true);

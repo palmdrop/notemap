@@ -20,6 +20,8 @@ import type {
   DestinationKind,
   DestinationNamed,
   DestinationRemembered,
+  ManualMark,
+  MarkWords,
   Item,
   ItemId,
   MintTokenRequest,
@@ -363,7 +365,16 @@ export interface RoutingApi {
    * Not an outbox operation and not cached.
    */
   preview(item: ItemId, request: RouteRequest): Promise<RoutingPreview>;
-  markProcessed(item: ItemId, note?: string): Promise<RoutingRecord>;
+  /** A mark saying nothing is a mark by hand. */
+  markProcessed(item: ItemId, mark?: ManualMark): Promise<RoutingRecord>;
+  /** Replaces what a Manual mark says, whole; the log keeps what it said before. */
+  amend(
+    record: RoutingRecord["id"],
+    item: ItemId,
+    mark: ManualMark,
+  ): Promise<RoutingRecord>;
+  /** The words earlier marks went to, by frecency. Not cached: a picker reads it as it opens. */
+  markWords(): Promise<MarkWords>;
   recordsFor(item: ItemId): Promise<readonly RoutingRecord[]>;
   /**
    * Withdraws a decision whose delivery has not happened yet. Takes the item as

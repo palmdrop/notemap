@@ -25,7 +25,7 @@ test("says discard where the pool says archive", () => {
 /** A route in flight is on the status line, and its landing or cancellation is the row. */
 test("draws every kind but the two that open a route in flight", () => {
   const drawn = VIEW_NAMES.flatMap(kindsOfView);
-  expect(drawn).toHaveLength(33);
+  expect(drawn).toHaveLength(34);
   for (const kind of drawn) expect(drawable(kind)).toBe(true);
   expect(drawable("delivery-held")).toBe(false);
   expect(drawable("template-fired")).toBe(false);

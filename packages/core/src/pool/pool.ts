@@ -113,6 +113,7 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
       markProcessed: (item, mark) => routing.markProcessed(ports, item, mark),
       amendMark: (record, mark) => routing.amendMark(ports, record, mark),
       recordsFor: (item) => routing.recordsFor(ports, item),
+      markWords: (by) => routing.markWords(ports, by),
       openOutput: (record, signal) => routing.openOutput(ports, record, signal),
     },
 

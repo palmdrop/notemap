@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import type { Action } from "@notemap/client";
 
 import { arrivalOf, endingOf, firingOf, noticeOf } from "./action-log";
+import { amendedKey } from "../routing/routing";
 
 const reading = {
   nameOf: (id: string) => (id === "vault" ? "Vault" : "a destination"),
@@ -359,6 +360,31 @@ test("a reinstate says the tag went back", () => {
 
   expect(said?.what).toBe("routing reinstated");
   expect(said?.why).toBe("route/research put back");
+});
+
+test("an amend made elsewhere says where the mark went now, keyed by what it says", () => {
+  const amended = noticeOf(
+    anAction("mark-amended", {
+      record: "r1",
+      place: { destination: "vault" },
+      note: "margins",
+      was: { place: { words: "obsidian" } },
+    }),
+    reading,
+  );
+  const byHand = noticeOf(
+    anAction("mark-amended", { record: "r1", was: { note: "margins" } }),
+    reading,
+  );
+
+  expect(amended).toMatchObject({
+    what: "manual amended",
+    subject: "Vault",
+    why: "margins",
+    key: amendedKey("r1", { place: { destination: "vault" }, note: "margins" }),
+  });
+  expect(byHand?.subject).toBe("by hand");
+  expect(byHand?.key).not.toBe(amended?.key);
 });
 
 test("everything else the log holds stays in the log", () => {

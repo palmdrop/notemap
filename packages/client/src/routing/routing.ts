@@ -53,15 +53,31 @@ export function createRouting(deps: RoutingDeps): RoutingApi {
       return record;
     },
 
-    async markProcessed(item, note) {
+    async markProcessed(item, mark = {}) {
       const record = await answered(
         api.POST("/v1/items/{id}/mark-processed", {
           params: { path: { id: item } },
-          body: note === undefined ? {} : { note },
+          body: mark,
         }),
       );
       await deps.processed(item, record);
       return record;
+    },
+
+    /** What the item's summary names can change with it, so the item is read again. */
+    async amend(record, item, mark) {
+      const amended = await answered(
+        api.POST("/v1/routing/{record}/amend", {
+          params: { path: { record } },
+          body: mark,
+        }),
+      );
+      await deps.rerouted(item);
+      return amended;
+    },
+
+    markWords() {
+      return answered(api.GET("/v1/marks/words"));
     },
 
     recordsFor,

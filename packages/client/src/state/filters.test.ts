@@ -23,12 +23,20 @@ describe("a filter", () => {
   const MARKED = anItem("marked", {
     routing: { records: 1, pending: 0, to: [{ kind: "user" }], templates: [] },
   });
+  const CARRIED = anItem("carried", {
+    routing: {
+      records: 1,
+      pending: 0,
+      to: [{ kind: "user", destination: "vault" }],
+      templates: [],
+    },
+  });
   const ARCHIVED = anItem("archived", {
     archived: { archivedAt: "2026-08-17T11:00:00.000Z" },
   });
   const REVISED = anItem("revised", { revisedInto: ["later"] });
   const RELAYED = anItem("relayed", { source: "memos" });
-  const ALL = [ROUTED, MARKED, ARCHIVED, REVISED, RELAYED];
+  const ALL = [ROUTED, MARKED, CARRIED, ARCHIVED, REVISED, RELAYED];
 
   const through = (named: Parameters<typeof filterOf>[0]) =>
     ALL.filter((item) =>
@@ -121,7 +129,11 @@ describe("a filter", () => {
   });
 
   it("holds an item in any one of the states named", () => {
-    expect(through({ states: ["routed"] })).toEqual(["routed", "marked"]);
+    expect(through({ states: ["routed"] })).toEqual([
+      "routed",
+      "marked",
+      "carried",
+    ]);
     expect(through({ states: ["archived", "revised"] })).toEqual([
       "archived",
       "revised",
@@ -129,8 +141,8 @@ describe("a filter", () => {
     expect(through({ states: ["unprocessed"] })).toEqual(["relayed"]);
   });
 
-  it("reads a destination from the routing summary, and never a mark by hand", () => {
-    expect(through({ destinations: ["vault"] })).toEqual(["routed"]);
+  it("reads a destination from the routing summary, a Manual mark naming it included, and never a mark by hand", () => {
+    expect(through({ destinations: ["vault"] })).toEqual(["routed", "carried"]);
     expect(through({ destinations: ["elsewhere"] })).toEqual([]);
   });
 

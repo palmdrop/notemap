@@ -49,8 +49,50 @@ function rememberedSql(given: number): string {
     GROUP BY value`;
 }
 
-export function rememberedReads(db: Statements): Pick<PoolReads, "remembered"> {
+/** Grouped on the words as they were typed: two spellings are two answers. */
+const MARK_WORDS = `
+   SELECT r.place_words AS value,
+          COUNT(*) AS uses,
+          MAX(r.at) AS last_at
+     FROM routing_records r
+    WHERE r.place_words IS NOT NULL
+      AND ${COUNTS_AS_USE}
+    GROUP BY value`;
+
+function answered(rows: readonly RememberedRow[]): RememberedAnswer {
   return {
+    truncated: rows.length > REMEMBERED_LIMIT,
+    places: rows.slice(0, REMEMBERED_LIMIT).map((row) => ({
+      value: String(row.value),
+      uses: row.uses,
+      lastAt: toTimestamp(row.last_at),
+    })),
+  };
+}
+
+export function rememberedReads(
+  db: Statements,
+): Pick<PoolReads, "remembered" | "markWords"> {
+  return {
+    markWords: async (ranking: Ranking): Promise<RememberedAnswer> =>
+      answered(
+        ranking.by === "name"
+          ? db
+              .query<RememberedRow, [number]>(
+                `${MARK_WORDS}
+                  ORDER BY notemap_fold(value), value
+                  LIMIT ?`,
+              )
+              .all(REMEMBERED_LIMIT + 1)
+          : db
+              .query<RememberedRow, [number, number, number]>(
+                `${MARK_WORDS}
+                  ORDER BY SUM(${decayed("r.at")}) DESC, notemap_fold(value), value
+                  LIMIT ?`,
+              )
+              .all(...decay(ranking), REMEMBERED_LIMIT + 1),
+      ),
+
     remembered: async (
       request: RememberedRequest,
       ranking: Ranking,
@@ -81,14 +123,7 @@ export function rememberedReads(db: Statements): Pick<PoolReads, "remembered"> {
               )
               .all(...asked, ...decay(ranking), REMEMBERED_LIMIT + 1);
 
-      return {
-        truncated: rows.length > REMEMBERED_LIMIT,
-        places: rows.slice(0, REMEMBERED_LIMIT).map((row) => ({
-          value: String(row.value),
-          uses: row.uses,
-          lastAt: toTimestamp(row.last_at),
-        })),
-      };
+      return answered(rows);
     },
   };
 }

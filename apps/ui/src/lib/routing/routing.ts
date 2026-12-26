@@ -1,5 +1,6 @@
 import type {
   Capability,
+  ManualMark,
   RoutingRecord,
   RoutingSummary,
 } from "@notemap/client";
@@ -252,6 +253,20 @@ export function withdrawnKey(record: string): string {
 
 export function reinstatedKey(record: string): string {
   return `reinstated:${record}`;
+}
+
+/** One amend of a mark, keyed by what it says now, so the log's echo of it is not news. */
+export function amendedKey(record: string, mark: ManualMark): string {
+  return `amended:${record}:${JSON.stringify([mark.place ?? null, mark.note ?? null])}`;
+}
+
+/** Where a Manual mark says it went, or nothing for one by hand. */
+export function markPlace(
+  place: ManualMark["place"],
+  nameOf: (destination: string) => string,
+): string | undefined {
+  if (place === undefined) return undefined;
+  return "destination" in place ? nameOf(place.destination) : place.words;
 }
 
 /** An item discarded, which an `undo` would put back. */
