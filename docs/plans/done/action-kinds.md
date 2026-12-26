@@ -1,9 +1,9 @@
 # What a kind of action is, said once
 
 **Date**: 2026-12-26
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/shell.md`, `docs/specs/shell/log.md`, `docs/specs/client.md`
-**Closed**:
+**Closed**: 2026-12-26
 
 ---
 
@@ -70,18 +70,18 @@ Verify: `pnpm --filter @notemap/client test` green; the test names each set's me
 
 Depends on phase 1.
 
-- [ ] Table in `lib/log/kinds.ts`; `actions.ts`, `action-log.ts`, `views.ts`, `groups.ts` read it
-- [ ] `action-log.ts` closes and ends a route on the client's endings; `retried` reads the client's
+- [x] Table in `lib/log/kinds.ts`; `actions.ts`, `action-log.ts`, `views.ts`, `groups.ts` read it
+- [x] `action-log.ts` closes and ends a route on the client's endings; `retried` reads the client's
       predicate; `RETRIED` goes
-- [ ] `LogRow.svelte`, `Record.svelte`, `StatusLine.svelte`, `BatchEntry.svelte` and any other
+- [x] `LogRow.svelte`, `Record.svelte`, `StatusLine.svelte`, `BatchEntry.svelte` and any other
       site `rg -n '"(routed|delivery-[a-z]+|work-[a-z]+)"' apps/ui/src --glob '!*.test.ts'` finds
       ask the client or the table
-- [ ] Tests: the table covers every kind (by type); routing view equals the client's routing kinds;
+- [x] Tests: the table covers every kind (by type); routing view equals the client's routing kinds;
       a final failure followed by its abandon closes the firing and counts one failed ending, not
       two (`action-log.test.ts`, `batch-log.test.ts`); existing suites unchanged
-- [ ] `docs/specs/shell.md` and `docs/specs/shell/log.md` describe the endings as they now are, if
+- [x] `docs/specs/shell.md` and `docs/specs/shell/log.md` describe the endings as they now are, if
       their wording names `delivery-failed` as what ends a route
-- [ ] `pnpm check`; commit
+- [x] `pnpm check`; commit
 
 Verify: `pnpm check` green; the `rg` above finds only single-kind wording comparisons; the UI
 log, status line and batch suites pass with assertions unchanged.

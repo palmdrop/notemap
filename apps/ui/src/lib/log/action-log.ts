@@ -1,4 +1,9 @@
-import type { Action, ActionsSince } from "@notemap/client";
+import {
+  endsRoute,
+  hasRetriedCode,
+  type Action,
+  type ActionsSince,
+} from "@notemap/client";
 
 import type { Ending } from "../batch/batching";
 import type { Firing } from "../routing/firings.svelte";
@@ -10,31 +15,7 @@ import {
   withdrawnKey,
 } from "../routing/routing";
 import { MANUAL_UNDONE } from "../status/said";
-
-/**
- * The kinds worth saying to somebody who did not ask. Everything else the log
- * holds stays in the log, which is what it is for.
- */
-const SAID: ReadonlySet<string> = new Set([
-  "routed",
-  "delivery-cancelled",
-  "delivery-withdrawn",
-  "delivery-reinstated",
-  "delivery-failed",
-  "work-failed",
-  "work-abandoned",
-]);
-
-/**
- * Everything that ends a route in flight: it landed, failed for good, was given
- * up on, or was called off.
- */
-const ENDS: ReadonlySet<string> = new Set([
-  "routed",
-  "delivery-cancelled",
-  "delivery-failed",
-  "work-abandoned",
-]);
+import { saidAsNotice } from "./kinds";
 
 function stringAt(
   detail: Record<string, unknown>,
@@ -60,9 +41,6 @@ function failureIn(detail: Record<string, unknown>): {
     ...(said === undefined ? {} : { said }),
   };
 }
-
-/** The pool tries a destination it could not reach again; every other failure ends the route. */
-const RETRIED = "unreachable";
 
 /**
  * The status line's few words: what happened, then why in the destination's
@@ -117,7 +95,7 @@ function place(
 
 /** A delivery the pool will attempt again is still pending, and can still be called off. */
 function retried(kind: string, detail: Record<string, unknown>): boolean {
-  return kind === "delivery-failed" && failureIn(detail).code === RETRIED;
+  return kind === "delivery-failed" && hasRetriedCode(detail);
 }
 
 /** Whether the tag filed this, rather than a person taking the template themselves. */
@@ -143,8 +121,8 @@ export function endingOf(
   const detail = action.detail as Record<string, unknown>;
   const record = stringAt(detail, "record");
   if (record === undefined) return undefined;
-  if (!ENDS.has(action.kind) || retried(action.kind, detail)) {
-    return SAID.has(action.kind) ? { record } : undefined;
+  if (!endsRoute(action.kind)) {
+    return saidAsNotice(action.kind) ? { record } : undefined;
   }
   const ending: Ending =
     action.kind === "routed"
@@ -185,7 +163,7 @@ export function firingOf(
   if (record === undefined) return undefined;
   if (retried(action.kind, detail)) return { retrying: record };
 
-  if (ENDS.has(action.kind)) return { closed: record };
+  if (endsRoute(action.kind)) return { closed: record };
   if (action.subject === undefined) return undefined;
 
   const template = stringAt(detail, "template");
@@ -254,7 +232,7 @@ export function noticeOf(
     about: (item: string) => string;
   },
 ): Raised | undefined {
-  if (!SAID.has(action.kind)) return undefined;
+  if (!saidAsNotice(action.kind)) return undefined;
 
   const detail = action.detail as Record<string, unknown>;
   const record = stringAt(detail, "record");

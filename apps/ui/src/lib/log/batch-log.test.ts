@@ -32,6 +32,15 @@ const fired = (subject: string, record: string) => [
   entry("template-fired", subject, { record, template: "t1" }),
 ];
 
+/** A delivery turned down, and the pool giving up on it in the same change. */
+const given = (subject: string, record: string, at?: string) => {
+  const failure = { code: "rejected-by-destination" };
+  return [
+    entry("delivery-failed", subject, { record, failure }, at),
+    entry("work-abandoned", subject, { record, failure, work: "deliver" }, at),
+  ];
+};
+
 const named = {
   template: (id: string) => (id === "t1" ? "Research" : undefined),
   trigger: () => undefined,
@@ -45,12 +54,7 @@ test("counts a routing batch by how each reservation ended, as its notice does",
       ...fired("c", "r3"),
       entry("routed", "a", { record: "r1" }, "2026-11-12T10:01:00.000Z"),
       entry("routed", "b", { record: "r2" }, "2026-11-12T10:01:00.000Z"),
-      entry(
-        "delivery-failed",
-        "c",
-        { record: "r3", failure: { code: "rejected-by-destination" } },
-        "2026-11-12T10:01:00.000Z",
-      ),
+      ...given("c", "r3", "2026-11-12T10:01:00.000Z"),
     ],
     undefined,
     named,
@@ -147,10 +151,7 @@ test("never draws a middle dot between its counts", () => {
       ...fired("a", "r1"),
       ...fired("b", "r2"),
       entry("delivery-cancelled", "a", { record: "r1" }),
-      entry("delivery-failed", "b", {
-        record: "r2",
-        failure: { code: "rejected-by-destination" },
-      }),
+      ...given("b", "r2"),
     ],
     undefined,
     named,
@@ -189,6 +190,19 @@ test("counts an item the template had already filed as left as it was, not as ta
     what: "1 item routed",
     subject: "Research",
     why: "1 already filed",
+  });
+});
+
+test("counts a final failure and its abandon as one failed ending", () => {
+  const said = batchSaid(
+    [...fired("a", "r1"), ...fired("b", "r2"), ...given("b", "r2")],
+    undefined,
+    named,
+  );
+
+  expect(said).toMatchObject({
+    what: "0 items routed",
+    why: "1 pending, 1 failed",
   });
 });
 

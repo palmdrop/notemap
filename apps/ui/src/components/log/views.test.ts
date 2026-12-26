@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { ROUTING_KINDS } from "@notemap/client";
 
 import { kindsIn, toggled, viewsIn, VIEWS } from "./views";
 
@@ -38,4 +39,67 @@ test("reads the union of the views taken, and everything once none is", () => {
 test("lets go of a kind outside every view it holds once a view is taken", () => {
   const captures = named("captures");
   expect(toggled(["routed"], captures)).toEqual(captures.kinds);
+});
+
+test("reads routing as the kinds about a routing record", () => {
+  expect(named("routing").kinds).toEqual(ROUTING_KINDS);
+});
+
+/** The URL carries the kinds, so a link written before still reads as the view it was. */
+test("holds each view's kinds in the order the URL carries them", () => {
+  expect(VIEWS.map((view) => [view.name, view.kinds])).toEqual([
+    [
+      "routing",
+      [
+        "routed",
+        "delivery-failed",
+        "delivery-cancelled",
+        "delivery-withdrawn",
+        "delivery-reinstated",
+      ],
+    ],
+    [
+      "captures",
+      [
+        "captured",
+        "amended",
+        "revised",
+        "artifact-added",
+        "artifact-corrected",
+      ],
+    ],
+    [
+      "classification",
+      [
+        "tagged",
+        "untagged",
+        "suggestion-added",
+        "suggestion-accepted",
+        "suggestion-rejected",
+        "archived",
+        "unarchived",
+      ],
+    ],
+    [
+      "pool",
+      [
+        "destination-created",
+        "destination-renamed",
+        "destination-reconfigured",
+        "destination-retired",
+        "destination-unretired",
+        "destination-deleted",
+        "template-created",
+        "template-edited",
+        "template-deleted",
+        "pool-setting-changed",
+        "enrichment-requested",
+        "work-failed",
+        "work-abandoned",
+        "assets-released",
+        "purged",
+        "actions-cleared",
+      ],
+    ],
+  ]);
 });

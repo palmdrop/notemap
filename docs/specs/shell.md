@@ -411,8 +411,10 @@ has gone wrong. **More than one is counted** — `Routing 2 4s`, the soonest win
 and cancelled in the notices; a batch's routes are said and cancelled as one, `Routing 3 items by
 **Todo**`.
 
-**Everything that ends it takes it away**: the landing, a delivery turned down, one given up on,
-and a cancellation. A delivery the pool will try again has not ended: the record is still pending,
+**Everything that ends it takes it away**: the landing, a delivery given up on — at once where the
+destination turned it down, after its retries otherwise — and a cancellation. These are the
+client's route endings ([client.md](client.md#the-action-log)): a delivery given up on is closed by
+the `work-abandoned` the pool writes beside its last `delivery-failed`, in the same change. A delivery the pool will try again has not ended: the record is still pending,
 so the route stays in flight beside the `retrying` notice, and offers Cancel again, since between
 attempts the pool can call it off. A cancel the pool refuses says why, in the accent: `could not
 cancel: that delivery has already started; it cannot be called back`. After a catch-up too long to
@@ -477,8 +479,8 @@ decision reaches the person who made it without anybody opening `/log`.
 taken back, said briefly so one taken back on another device is not news nobody hears. A withdrawal
 or a reinstate made on this device's record page is said there, and the log's entry for it adds
 nothing. Everything else the log holds stays in the log, which is what it is for. The three failures
-and the log's accent set are the same set, deliberately, and are stated together so they cannot
-drift. `delivery-held` and `template-fired` are read too, but open a route in flight on the status
+and the log's accent set are the same set, the client's ([client.md](client.md#the-action-log)), so
+they cannot drift. `delivery-held` and `template-fired` are read too, but open a route in flight on the status
 line rather than saying anything, and the kinds that end a route close it
 ([above](#the-status-line)).
 

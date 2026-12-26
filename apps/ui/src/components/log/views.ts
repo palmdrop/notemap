@@ -1,89 +1,21 @@
 import type { ActionKind } from "@notemap/client";
 
-import { UNDRAWN } from "$lib/log/kinds";
+import { kindsOfView, VIEW_NAMES, type ViewName } from "$lib/log/kinds";
 
 export type View = {
-  readonly name: string;
+  readonly name: ViewName;
   readonly kinds: readonly ActionKind[];
 };
-
-/**
- * Every kind the log draws is in a view: the union of the sets must be the
- * whole of them, so a kind the pool grows fails here rather than falling out of
- * every reading but `everything`.
- */
-type Covering<T extends readonly View[]> =
-  Exclude<
-    ActionKind,
-    (typeof UNDRAWN)[number]
-  > extends T[number]["kinds"][number]
-    ? T
-    : never;
-
-function covering<const T extends readonly View[]>(views: Covering<T>): T {
-  return views;
-}
 
 /**
  * The readings a log is narrowed to. Each is a set of the pool's own kinds, and
  * the URL carries the kinds rather than the name, so a link somebody wrote by
  * hand reads the same way as one of these.
  */
-export const VIEWS: readonly View[] = covering([
-  {
-    name: "routing",
-    kinds: [
-      "routed",
-      "delivery-failed",
-      "delivery-cancelled",
-      "delivery-withdrawn",
-      "delivery-reinstated",
-    ],
-  },
-  {
-    name: "captures",
-    kinds: [
-      "captured",
-      "amended",
-      "revised",
-      "artifact-added",
-      "artifact-corrected",
-    ],
-  },
-  {
-    name: "classification",
-    kinds: [
-      "tagged",
-      "untagged",
-      "suggestion-added",
-      "suggestion-accepted",
-      "suggestion-rejected",
-      "archived",
-      "unarchived",
-    ],
-  },
-  {
-    name: "pool",
-    kinds: [
-      "destination-created",
-      "destination-renamed",
-      "destination-reconfigured",
-      "destination-retired",
-      "destination-unretired",
-      "destination-deleted",
-      "template-created",
-      "template-edited",
-      "template-deleted",
-      "pool-setting-changed",
-      "enrichment-requested",
-      "work-failed",
-      "work-abandoned",
-      "assets-released",
-      "purged",
-      "actions-cleared",
-    ],
-  },
-]);
+export const VIEWS: readonly View[] = VIEW_NAMES.map((name) => ({
+  name,
+  kinds: kindsOfView(name),
+}));
 
 export const KIND_PARAM = "kind";
 
