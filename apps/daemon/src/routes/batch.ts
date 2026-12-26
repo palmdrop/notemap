@@ -13,6 +13,7 @@ import type {
 
 import { MAX_BATCH } from "../constants";
 import { errorBody } from "../errors/refusals";
+import { manualMark } from "./routing";
 import { batchRequestSchema, cancelManyRequestSchema } from "../schemas/batch";
 import { readBody } from "../utils/body";
 import { json, refuse } from "../utils/responses";
@@ -63,6 +64,8 @@ function asAction(
       };
     case "unarchive":
       return { kind: "unarchive" };
+    case "mark":
+      return { kind: "mark", ...manualMark(action) };
   }
 }
 

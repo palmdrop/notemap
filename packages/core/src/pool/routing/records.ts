@@ -7,7 +7,12 @@ import type {
   NamedDestinationRefusal,
   RoutingRefusal,
 } from "#types/api/refusal";
-import type { DestinationId, ItemId, RoutingRecordId } from "#types/domain/ids";
+import type {
+  BatchId,
+  DestinationId,
+  ItemId,
+  RoutingRecordId,
+} from "#types/domain/ids";
 import type { JsonObject } from "#types/json";
 import type {
   ManualMark,
@@ -25,6 +30,7 @@ export function markProcessed(
   ports: PoolPorts,
   id: ItemId,
   mark: ManualMark = {},
+  batch?: BatchId,
 ): Promise<Result<RoutingRecord, RoutingRefusal>> {
   return ports.store.transaction(async (tx) => {
     const item = await tx.item(id);
@@ -48,6 +54,7 @@ export function markProcessed(
     await recordAction(ports, tx, {
       kind: "routed",
       subject: id,
+      ...(batch === undefined ? {} : { batch }),
       // Nothing but a person routes, so there is no attribution to take.
       by: { kind: "person" },
       at,

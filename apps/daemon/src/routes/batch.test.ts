@@ -276,3 +276,58 @@ describe("cancelling many deliveries", () => {
 function any() {
   return expect.any(String) as unknown;
 }
+
+describe("a batch marking Manual", () => {
+  async function vault(host: Daemon): Promise<string> {
+    const made = await send(host.app, "/v1/destinations", {
+      name: "Vault",
+      kind: "filesystem",
+      settings: { root: host.vaultRoot },
+    });
+    return ((await body(made)) as { id: string }).id;
+  }
+
+  it("marks every item with one place and note, answering each record", async () => {
+    const host = serving();
+    const destination = await vault(host);
+    const [one = "", two = ""] = await captureMany(host.app, 2);
+
+    const answer = await batch(host, [one, two], {
+      kind: "mark",
+      place: { destination },
+      note: "both",
+    });
+
+    expect(answer.values.map((each) => each.outcome)).toEqual([
+      "marked",
+      "marked",
+    ]);
+    const records = (await body(
+      await host.app.request(`/v1/items/${one}/routing`),
+    )) as { values: { id: string; target: unknown }[] };
+    expect(records.values).toEqual([
+      expect.objectContaining({
+        id: answer.values[0]?.record,
+        target: { kind: "user", place: { destination }, note: "both" },
+      }),
+    ]);
+  });
+
+  it("refuses each item where the place names no destination", async () => {
+    const host = serving();
+    const [one = ""] = await captureMany(host.app, 1);
+
+    const answer = await batch(host, [one], {
+      kind: "mark",
+      place: { destination: "nowhere" },
+    });
+
+    expect(answer.values).toEqual([
+      {
+        id: one,
+        outcome: "refused",
+        error: expect.objectContaining({ code: "unknown-destination" }),
+      },
+    ]);
+  });
+});

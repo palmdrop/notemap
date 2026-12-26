@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { MAX_BATCH } from "../constants";
 import { itemSchema } from "./item";
-import { suppliedArgumentsSchema } from "./routing";
+import { manualPlaceSchema, suppliedArgumentsSchema } from "./routing";
 
 const tagAction = z
   .strictObject({
@@ -34,6 +34,17 @@ const unarchiveAction = z
   .strictObject({ kind: z.literal("unarchive") })
   .openapi("BatchUnarchiveAction");
 
+const markAction = z
+  .strictObject({
+    kind: z.literal("mark"),
+    place: manualPlaceSchema.optional(),
+    note: z.string().min(1).optional(),
+  })
+  .openapi("BatchMarkAction", {
+    description:
+      "Marks each item Manual, every mark saying the same place and note, as `mark-processed` would. Sent again, a batch answers the marks it made the first time rather than marking twice.",
+  });
+
 export const batchRequestSchema = z
   .strictObject({
     batch: z.string().min(1).openapi({
@@ -51,6 +62,7 @@ export const batchRequestSchema = z
       untagAction,
       archiveAction,
       unarchiveAction,
+      markAction,
     ]),
   })
   .openapi("BatchRequest");
@@ -67,6 +79,15 @@ const batchOutcomeSchema = z
       record: z.string().openapi({
         description:
           "The reservation this batch's trigger tag made on the item, which cancelling calls off. Sent again, a batch answers the one it made the first time.",
+      }),
+      item: itemSchema,
+    }),
+    z.object({
+      id: z.string(),
+      outcome: z.literal("marked"),
+      record: z.string().openapi({
+        description:
+          "The Manual mark made on the item, which cancelling takes back.",
       }),
       item: itemSchema,
     }),

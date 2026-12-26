@@ -2753,6 +2753,33 @@
               "outcome": {
                 "type": "string",
                 "enum": [
+                  "marked"
+                ]
+              },
+              "record": {
+                "type": "string",
+                "description": "The Manual mark made on the item, which cancelling takes back."
+              },
+              "item": {
+                "$ref": "#/components/schemas/Item"
+              }
+            },
+            "required": [
+              "id",
+              "outcome",
+              "record",
+              "item"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
                   "tagged",
                   "untagged",
                   "archived",
@@ -2856,6 +2883,9 @@
               },
               {
                 "$ref": "#/components/schemas/BatchUnarchiveAction"
+              },
+              {
+                "$ref": "#/components/schemas/BatchMarkAction"
               }
             ],
             "discriminator": {
@@ -2864,7 +2894,8 @@
                 "tag": "#/components/schemas/BatchTagAction",
                 "untag": "#/components/schemas/BatchUntagAction",
                 "archive": "#/components/schemas/BatchArchiveAction",
-                "unarchive": "#/components/schemas/BatchUnarchiveAction"
+                "unarchive": "#/components/schemas/BatchUnarchiveAction",
+                "mark": "#/components/schemas/BatchMarkAction"
               }
             }
           }
@@ -2958,6 +2989,29 @@
           "kind"
         ],
         "additionalProperties": false
+      },
+      "BatchMarkAction": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mark"
+            ]
+          },
+          "place": {
+            "$ref": "#/components/schemas/ManualPlace"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false,
+        "description": "Marks each item Manual, every mark saying the same place and note, as `mark-processed` would. Sent again, a batch answers the marks it made the first time rather than marking twice."
       },
       "Presence": {
         "oneOf": [

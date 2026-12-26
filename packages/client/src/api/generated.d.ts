@@ -6362,6 +6362,13 @@ export interface components {
         } | {
             id: string;
             /** @enum {string} */
+            outcome: "marked";
+            /** @description The Manual mark made on the item, which cancelling takes back. */
+            record: string;
+            item: components["schemas"]["Item"];
+        } | {
+            id: string;
+            /** @enum {string} */
             outcome: "tagged" | "untagged" | "archived" | "unarchived";
             item: components["schemas"]["Item"];
         } | {
@@ -6388,7 +6395,7 @@ export interface components {
             batch: string;
             /** @description At most 500, and an id named twice is acted on once. */
             items: string[];
-            action: components["schemas"]["BatchTagAction"] | components["schemas"]["BatchUntagAction"] | components["schemas"]["BatchArchiveAction"] | components["schemas"]["BatchUnarchiveAction"];
+            action: components["schemas"]["BatchTagAction"] | components["schemas"]["BatchUntagAction"] | components["schemas"]["BatchArchiveAction"] | components["schemas"]["BatchUnarchiveAction"] | components["schemas"]["BatchMarkAction"];
         };
         /** @description Adds the tag to each item. A trigger tag applies its template to each. */
         BatchTagAction: {
@@ -6422,6 +6429,16 @@ export interface components {
              * @enum {string}
              */
             kind: "unarchive";
+        };
+        /** @description Marks each item Manual, every mark saying the same place and note, as `mark-processed` would. Sent again, a batch answers the marks it made the first time rather than marking twice. */
+        BatchMarkAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "mark";
+            place?: components["schemas"]["ManualPlace"];
+            note?: string;
         };
         Presence: {
             /** @enum {string} */

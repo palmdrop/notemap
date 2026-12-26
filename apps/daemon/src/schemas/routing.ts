@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { jsonObject } from "./json";
 
-const manualPlaceSchema = z
+export const manualPlaceSchema = z
   .union([
     z.strictObject({
       destination: z.string().min(1).openapi({

@@ -340,7 +340,9 @@ export type BatchAction =
     }
   | { readonly kind: "untag"; readonly tag: TagName }
   | { readonly kind: "archive"; readonly reason?: string }
-  | { readonly kind: "unarchive" };
+  | { readonly kind: "unarchive" }
+  /** One Manual mark on every item, each saying the same. */
+  | ({ readonly kind: "mark" } & ManualMark);
 
 /**
  * `reserved` is the record the batch's trigger tag holds pending on the item,
@@ -354,6 +356,13 @@ export type BatchOutcome =
       readonly record: RoutingRecordId;
       readonly item: Item;
     }
+  /** The mark made on the item, which is what Undo cancels. */
+  | {
+      readonly id: ItemId;
+      readonly outcome: "marked";
+      readonly record: RoutingRecordId;
+      readonly item: Item;
+    }
   | {
       readonly id: ItemId;
       readonly outcome:
@@ -363,7 +372,7 @@ export type BatchOutcome =
   | {
       readonly id: ItemId;
       readonly outcome: "refused";
-      readonly refusal: TagRefusal | ArchiveRefusal;
+      readonly refusal: TagRefusal | ArchiveRefusal | RoutingRefusal;
     };
 
 export type Tagging = {
@@ -436,6 +445,7 @@ export interface RoutingApi {
   markProcessed(
     item: ItemId,
     mark?: ManualMark,
+    batch?: BatchId,
   ): Promise<Result<RoutingRecord, RoutingRefusal>>;
   /**
    * Says again where a Manual mark went, and its note: the mark is replaced

@@ -259,3 +259,49 @@ describe("cancelling many", () => {
     expect(read(client.held("one"))?.id).toBe("one");
   });
 });
+
+describe("a batch of Manual marks", () => {
+  const markedNow = (id: string): BatchOutcome => ({
+    id,
+    outcome: "marked",
+    record: `mark-${id}`,
+    item: anItem(id, {
+      processedAt: "2026-08-17T11:00:00.000Z",
+      routing: {
+        records: 1,
+        pending: 0,
+        to: [{ kind: "user", destination: "vault" }],
+        templates: [],
+      },
+    }),
+  });
+
+  it("leaves the queue as it is until the pool answers, which can refuse the place", async () => {
+    const { client, transport } = await clientOver(pool(markedNow));
+    transport.unreachable(true);
+
+    await client.batch(["one", "two"], {
+      kind: "mark",
+      place: { destination: "vault" },
+    });
+
+    expect(queued(client)).toEqual(["one", "two", "three"]);
+  });
+
+  it("takes the marked rows off the queue once answered", async () => {
+    const { client } = await clientOver(pool(markedNow));
+
+    const id = await client.batch(["one", "two"], {
+      kind: "mark",
+      place: { destination: "vault" },
+      note: "both",
+    });
+    await client.drain();
+
+    expect(queued(client)).toEqual(["three"]);
+    expect(read(client.batches).get(id)?.outcomes).toMatchObject([
+      { id: "one", outcome: "marked", record: "mark-one" },
+      { id: "two", outcome: "marked", record: "mark-two" },
+    ]);
+  });
+});

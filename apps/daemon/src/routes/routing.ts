@@ -93,7 +93,7 @@ export function markWordsHandler(pool: Pool) {
   };
 }
 
-function manualMark(
+export function manualMark(
   body: z.infer<typeof markProcessedRequestSchema>,
 ): ManualMark {
   const { place, note } = body;

@@ -1,4 +1,5 @@
 import type {
+  BatchId,
   DestinationId,
   Item,
   ItemId,
@@ -48,7 +49,7 @@ function succeeded<T>(
 }
 
 async function capture(pool: Pool, id = "item-1"): Promise<ItemId> {
-  const result = await pool.capture(envelope({ id }));
+  const result = await pool.capture(envelope({ id, sourceItemId: id }));
   return (succeeded(result) as { item: Item }).item.id;
 }
 
@@ -273,5 +274,49 @@ describe("amending a Manual mark", () => {
       kind: "refused",
       refusal: { kind: "no-such-record", record: nothing },
     });
+  });
+});
+
+describe("a batch marking Manual", () => {
+  it("marks every item once, and sent again finds the marks it made", async () => {
+    const { pool } = await pooled();
+    const one = await capture(pool, "item-1");
+    const two = await capture(pool, "item-2");
+    const batch = "batch-1" as BatchId;
+    const action = {
+      kind: "mark",
+      place: { destination: VAULT },
+      note: "both",
+    } as const;
+
+    const first = await pool.items.batch(batch, [one, two], action);
+    const again = await pool.items.batch(batch, [one, two], action);
+
+    expect(first.map((each) => each.outcome)).toEqual(["marked", "marked"]);
+    expect(again).toEqual(
+      first.map((each) => ({
+        ...each,
+        item: expect.objectContaining({ id: each.id }),
+      })),
+    );
+    for (const item of [one, two]) {
+      const records = await pool.routing.recordsFor(item);
+      expect(records.map((record) => record.target)).toEqual([
+        { kind: "user", place: { destination: VAULT }, note: "both" },
+      ]);
+    }
+    const three = await capture(pool, "item-3");
+    expect(await pool.routing.markProcessed(three)).toMatchObject({
+      kind: "ok",
+    });
+    const later = await pool.items.batch("batch-2" as BatchId, [three], action);
+    expect(later.map((each) => each.outcome)).toEqual(["skipped"]);
+    expect(await pool.routing.recordsFor(three)).toHaveLength(1);
+
+    const logged = await pool.actions.read(
+      { batch, kinds: ["routed"] },
+      { limit: 10, order: "oldest-first" },
+    );
+    expect(logged.values).toHaveLength(2);
   });
 });
