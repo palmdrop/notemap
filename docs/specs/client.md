@@ -667,8 +667,10 @@ cold against an unreachable pool still draws each destination as its kind says, 
 dropped with the rest when the pool identity changes or the device signs out. Every
 `destinations.load()` reads them again beside the destinations, without waiting on them: a read of
 the kinds that fails keeps the kinds last read, and costs nobody the destinations.
-`destinations.kinds()` answers from the cache, and reads from the daemon where it is empty. One
-read is in flight at a time, so a load and a `kinds()` asked together share it.
+`destinations.kinds()` asks the daemon every time and writes what it answers to the cache: a
+kind's settings schema follows the accounts the daemon holds, so a form is built from the daemon's
+answer and never from the cache, and a read that fails is refused rather than answered from it.
+One read is in flight at a time, so a load and a `kinds()` asked together share it.
 
 **`client.unfurl(url)` reads what a link points at** ([ADR
 51](../adr/0051-an-unfurl-is-the-daemons-and-is-not-enrichment.md)), straight off `/v1`: outside the

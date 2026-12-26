@@ -388,7 +388,6 @@ export function createClient(config: ClientConfig): Client {
       cached: (destinations) =>
         after(() => state.update((current) => ({ ...current, destinations }))),
       allKinds: derived(state.changes, (current) => current.destinationKinds),
-      heldKinds: () => state.get().destinationKinds,
       cachedKinds: (destinationKinds) =>
         after(() =>
           state.update((current) => ({ ...current, destinationKinds })),

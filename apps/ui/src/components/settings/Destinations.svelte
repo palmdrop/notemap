@@ -28,9 +28,10 @@
   const destinations = client.destinations.all;
   const pool = reachable();
 
+  /** The daemon's answer, which a form is built from: a schema follows the accounts it holds. */
+  let kinds = $state<readonly DestinationKind[]>([]);
+  /** What a row is drawn by, offline included. */
   const allKinds = client.destinations.allKinds;
-  let asked = $state<readonly DestinationKind[]>();
-  const kinds = $derived<readonly DestinationKind[]>($allKinds ?? asked ?? []);
   /** The list, one destination on its own page, or a form: read off the address. */
   const opened = $derived(page.url.searchParams.get("open") ?? undefined);
   const editing = $derived(page.url.searchParams.has("edit"));
@@ -57,17 +58,19 @@
 
   async function read() {
     try {
-      await client.destinations.load();
-      asked = await client.destinations.kinds();
+      [kinds] = await Promise.all([
+        client.destinations.kinds(),
+        client.destinations.load(),
+      ]);
     } catch (error) {
       said = saidBy(error);
     }
   }
 
-  // A page opened while the daemon was down reads nothing; coming back is the
-  // only moment anything will ask again.
+  // A page opened while the daemon was down has no kinds and so no form to add
+  // one with; coming back is the only moment anything will ask again.
   $effect(() => {
-    if (pool.yes && asked === undefined) void read();
+    if (pool.yes && kinds.length === 0) void read();
   });
 
   async function check(one: Destination) {
@@ -209,10 +212,10 @@
           asking[each.id] === true || reaching[each.id] === true,
         )}
         <LinkRow
-          icon={lookOf(kinds, each.kind).icon}
+          icon={lookOf($allKinds ?? kinds, each.kind).icon}
           title={each.name}
           label={each.name}
-          line={lookOf(kinds, each.kind).label}
+          line={lookOf($allKinds ?? kinds, each.kind).label}
           end={pool.yes || pool.at === undefined
             ? standing.word
             : `${standing.word}, as of ${timeOf(pool.at)}`}

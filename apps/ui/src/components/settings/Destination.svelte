@@ -58,6 +58,7 @@
   } = $props();
 
   const templates = client.templates.all;
+  const kinds = client.destinations.allKinds;
 
   const disabled = $derived(one.retired === true);
   const standing = $derived(
@@ -130,7 +131,7 @@
       label: "Destinations",
       run: () => void goto(settingsHref("destinations")),
     },
-    under: lookOf(kind === undefined ? undefined : [kind], one.kind).label,
+    under: lookOf($kinds, one.kind).label,
   }));
 </script>
 

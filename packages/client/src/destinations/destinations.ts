@@ -39,7 +39,8 @@ export interface DestinationsApi {
   load(): Promise<readonly Destination[]>;
   /**
    * Every kind the daemon has an adapter for, with the schema a form is built
-   * from. Answered from the cache, and read from the daemon where it is empty.
+   * from. Asked of the daemon every time, since a kind's settings schema
+   * follows the accounts it holds, and written to the cache `allKinds` answers.
    */
   kinds(): Promise<readonly DestinationKind[]>;
   /** What one can do, asked now. Answered from a declared shape, so it reaches nothing. */
@@ -98,7 +99,6 @@ export type DestinationsDeps = {
   readonly held: () => readonly Destination[];
   readonly cached: (destinations: readonly Destination[]) => Promise<void>;
   readonly allKinds: Observable<readonly DestinationKind[] | undefined>;
-  readonly heldKinds: () => readonly DestinationKind[] | undefined;
   readonly cachedKinds: (kinds: readonly DestinationKind[]) => Promise<void>;
   /** Replaces or drops one, so a mutation does not cost a second read. */
   readonly settled: (id: DestinationId, held?: Destination) => Promise<void>;
@@ -138,10 +138,7 @@ export function createDestinations(deps: DestinationsDeps): DestinationsApi {
       return answer.values;
     },
 
-    kinds(): Promise<readonly DestinationKind[]> {
-      const held = deps.heldKinds();
-      return held === undefined ? readKinds() : Promise.resolve(held);
-    },
+    kinds: readKinds,
 
     describe(id: DestinationId): Promise<DestinationDescription> {
       return answered(

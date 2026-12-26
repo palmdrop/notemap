@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createMemoryStore } from "../adapters/memory-store";
 import type { DestinationKind } from "#api/types";
 import { createClient } from "../client";
+import { Unreachable } from "../errors";
 import type { ClientStore } from "#ports/store";
 import { read, until } from "#testing/observing";
 import { asked as sentTo, routeOf } from "#testing/pool";
@@ -40,13 +41,38 @@ describe("the destination kinds", () => {
     expect(read(client.destinations.allKinds)).toEqual([BOARD]);
   });
 
-  it("are read from the daemon where nothing is cached, and from the cache after", async () => {
-    const transport = serving([BOARD]);
-    const client = clientOver(transport, createMemoryStore());
+  it("are asked of the daemon even where they are cached, since a schema follows the accounts", async () => {
+    const store = createMemoryStore();
+    const before = clientOver(serving([BOARD]), store);
+    await before.destinations.kinds();
+    await until(async () => (await store.readDestinationKinds()) !== undefined);
+    await before.close();
 
-    expect(await client.destinations.kinds()).toEqual([BOARD]);
-    expect(await client.destinations.kinds()).toEqual([BOARD]);
-    expect(asked(transport)).toEqual(["GET /v1/destination-kinds"]);
+    const another: DestinationKind = {
+      ...BOARD,
+      settingsSchema: { type: "object", required: ["account"] },
+    };
+    const client = clientOver(serving([another]), store);
+    await until(() => read(client.destinations.allKinds) !== undefined);
+
+    expect(await client.destinations.kinds()).toEqual([another]);
+    expect(read(client.destinations.allKinds)).toEqual([another]);
+    await client.close();
+  });
+
+  it("are refused where the daemon cannot be asked, whatever is cached", async () => {
+    const store = createMemoryStore();
+    await store.writeDestinationKinds([BOARD]);
+    const transport = serving([BOARD]);
+    transport.unreachable(true);
+    const client = clientOver(transport, store);
+    await until(() => read(client.destinations.allKinds) !== undefined);
+
+    await expect(client.destinations.kinds()).rejects.toBeInstanceOf(
+      Unreachable,
+    );
+    expect(read(client.destinations.allKinds)).toEqual([BOARD]);
+    await client.close();
   });
 
   it("are read once for an ask made while a load is reading them", async () => {
@@ -108,7 +134,7 @@ describe("the destination kinds", () => {
     const second = clientOver(unreachable, store);
 
     await until(() => read(second.destinations.allKinds) !== undefined);
-    expect(await second.destinations.kinds()).toEqual([BOARD]);
+    expect(read(second.destinations.allKinds)).toEqual([BOARD]);
     await second.close();
   });
 
