@@ -1,3 +1,5 @@
+import { failureOf } from "@notemap/client";
+
 export type Pair = { readonly key: string; readonly value: string };
 
 /** The refusal's own name, wherever the flattening put it. */
@@ -88,8 +90,7 @@ function text(value: unknown): string | undefined {
 }
 
 function code(detail: Record<string, unknown>): string | undefined {
-  const failure = detail["failure"];
-  return isObject(failure) ? text(failure["code"]) : undefined;
+  return text(failureOf(detail).code);
 }
 
 /**

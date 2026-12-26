@@ -23,7 +23,8 @@ Settled in a grilling session (2026-12-26):
   - route endings, `routed`, `delivery-cancelled`, `work-abandoned`, with a predicate: a pure kind
     set. `delivery-failed` no longer ends a route — core logs `work-abandoned` in the same
     transaction whenever it gives up (`packages/core/src/pool/work.ts`, `concluded`), and has since
-    the first release, so the abandon closes the route;
+    the first release, so the abandon closes the route (not as landed: the fallback under
+    Unknowns was taken);
   - routing kinds, `routed`, `delivery-failed`, `delivery-cancelled`, `delivery-withdrawn`,
     `delivery-reinstated`, with a predicate;
   - the failure code the pool tries again (`unreachable`, core's `DELIVERY_FAILURE.unreachable`),
@@ -93,7 +94,10 @@ log, status line and batch suites pass with assertions unchanged.
 - Whether a batch or a firing counts the final `delivery-failed` and its `work-abandoned` as one
   ending today by record, or relies on `delivery-failed` arriving first. Fallback: if moving the
   ending to the abandon changes a count or a notice anyone sees, keep `delivery-failed` in the
-  endings with the retried predicate beside it, and say so in the PR.
+  endings with the retried predicate beside it, and say so in the PR. **Taken.** The daemon also
+  retries `delivery-unprepared`, whose `delivery-failed` has no abandon beside it, so a pure kind
+  set left that route in flight beside a `Rejected` notice. `ROUTE_ENDINGS` keeps
+  `delivery-failed`, and `endsRoute(action)` leaves out one with the retried code.
 - Whether the client's `ActionKind` (generated from `/v1`) lists every kind core's `ACTION_KINDS`
   does. Fallback: it is what the UI already types against; the exhaustive table follows it.
 

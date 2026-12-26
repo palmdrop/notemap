@@ -1,5 +1,6 @@
 <script lang="ts">
   import {
+    failureOf,
     isFailure,
     isRouting,
     type Action,
@@ -128,12 +129,7 @@
   const held = $derived(records.all.find((one) => one.id === told?.id));
   const record = $derived(held ?? told);
 
-  const failure = $derived.by(() => {
-    const held = action.detail["failure"];
-    return typeof held === "object" && held !== null
-      ? text((held as Record<string, unknown>)["detail"])
-      : undefined;
-  });
+  const failure = $derived(text(failureOf(action.detail).said));
 
   const said = $derived(
     action.kind === "delivery-failed"

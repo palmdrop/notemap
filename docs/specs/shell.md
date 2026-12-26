@@ -411,17 +411,16 @@ has gone wrong. **More than one is counted** — `Routing 2 4s`, the soonest win
 and cancelled in the notices; a batch's routes are said and cancelled as one, `Routing 3 items by
 **Todo**`.
 
-**Everything that ends it takes it away**: the landing, a delivery given up on — at once where the
-destination turned it down, after its retries otherwise — and a cancellation. These are the
-client's route endings ([client.md](client.md#the-action-log)): a delivery given up on is closed by
-the `work-abandoned` the pool writes beside its last `delivery-failed`, in the same change. A delivery the pool will try again has not ended: the record is still pending,
-so the route stays in flight beside the `retrying` notice, and offers Cancel again, since between
-attempts the pool can call it off. A cancel the pool refuses says why, in the accent: `could not
-cancel: that delivery has already started; it cannot be called back`. After a catch-up too long to
-read out, the routes still in flight are asked about, since how they ended may be on a page nobody
-read. What it ended as is then a notice like any other — `routed **research**` naming the template,
-a rejection naming its reason — and one decision reads as one thing from beginning to end rather
-than a route still on its way beside the news that it failed.
+**Everything that ends it takes it away**: the landing, a delivery turned down, one given up on, and
+a cancellation — the client's route endings ([client.md](client.md#the-action-log)). A delivery the
+pool will try again has not ended: the record is still pending, so the route stays in flight beside
+the `retrying` notice, and offers Cancel again, since between attempts the pool can call it off. A
+cancel the pool refuses says why, in the accent: `could not cancel: that delivery has already
+started; it cannot be called back`. After a catch-up too long to read out, the routes still in
+flight are asked about, since how they ended may be on a page nobody read. What it ended as is then
+a notice like any other — `routed **research**` naming the template, a rejection naming its reason —
+and one decision reads as one thing from beginning to end rather than a route still on its way
+beside the news that it failed.
 
 **The log says it, and the shell says it first.** Both are read from the log
 ([ADR 32](../adr/0032-a-shell-learns-what-happened-by-reading-the-log.md)), which is how a firing on
@@ -474,14 +473,14 @@ nobody is looking at it. The shell **reads the action log on its own tempo**
 decision reaches the person who made it without anybody opening `/log`.
 
 **Seven kinds are said out loud and no others**: `routed`, `delivery-cancelled`,
-`delivery-withdrawn`, `delivery-reinstated`, `delivery-failed`, `work-failed` and `work-abandoned`
-— the three the log already spends the accent on, the landing, and the three ways a decision is
-taken back, said briefly so one taken back on another device is not news nobody hears. A withdrawal
-or a reinstate made on this device's record page is said there, and the log's entry for it adds
-nothing. Everything else the log holds stays in the log, which is what it is for. The three failures
-and the log's accent set are the same set, the client's ([client.md](client.md#the-action-log)), so
-they cannot drift. `delivery-held` and `template-fired` are read too, but open a route in flight on the status
-line rather than saying anything, and the kinds that end a route close it
+`delivery-withdrawn`, `delivery-reinstated`, `delivery-failed`, `work-failed` and `work-abandoned` —
+the three the log already spends the accent on, the landing, and the three ways a decision is taken
+back, said briefly so one taken back on another device is not news nobody hears. A withdrawal or a
+reinstate made on this device's record page is said there, and the log's entry for it adds nothing.
+Everything else the log holds stays in the log, which is what it is for. The three failures and the
+log's accent set are the same set, the client's ([client.md](client.md#the-action-log)), so they
+cannot drift. `delivery-held` and `template-fired` are read too, but open a route in flight on the
+status line rather than saying anything, and the kinds that end a route close it
 ([above](#the-status-line)).
 
 **What arrived from elsewhere is said too**, and it is not a kind: it is the captures and revisions

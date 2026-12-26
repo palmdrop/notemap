@@ -392,34 +392,16 @@ test("a firing the shell has no template for is named by the entry", () => {
 });
 
 test("every way a route ends closes its firing", () => {
-  for (const kind of ["routed", "work-abandoned", "delivery-cancelled"]) {
+  for (const kind of [
+    "routed",
+    "delivery-failed",
+    "work-abandoned",
+    "delivery-cancelled",
+  ]) {
     expect(firingOf(anAction(kind, { record: "r1" }), reading)).toEqual({
       closed: "r1",
     });
   }
-});
-
-/** The pool gives up on a delivery turned down in the same change that says it failed. */
-test("a final failure leaves its firing and its ending to the abandon beside it", () => {
-  const failure = {
-    record: "r1",
-    destination: "vault",
-    failure: { code: "rejected-by-destination", detail: "taken.md is there" },
-  };
-  const entries = [
-    anAction("delivery-failed", { ...failure, attempt: 1 }),
-    anAction("work-abandoned", { ...failure, work: "deliver", attempt: 1 }),
-  ];
-
-  expect(firingOf(entries[0] as Action, reading)).toBeUndefined();
-  expect(endingOf(entries[0] as Action)).toEqual({ record: "r1" });
-
-  const firings = entries.map((entry) => firingOf(entry, reading));
-  expect(firings.filter((one) => one !== undefined)).toEqual([
-    { closed: "r1" },
-  ]);
-  const endings = entries.flatMap((entry) => endingOf(entry)?.ending ?? []);
-  expect(endings).toEqual(["failed"]);
 });
 
 /** Still pending, so its cancel is still real. */

@@ -10,19 +10,24 @@ export function isFailure(kind: ActionKind): boolean {
   return (FAILURE_KINDS as readonly ActionKind[]).includes(kind);
 }
 
-/**
- * What closes a route: it landed, was called off, or was given up on. A
- * delivery that failed for good is given up on in the same change, so the
- * abandon is what ends it.
- */
+/** What a route ends on: it landed, was called off, failed, or was given up on. */
 export const ROUTE_ENDINGS = [
   "routed",
   "delivery-cancelled",
+  "delivery-failed",
   "work-abandoned",
 ] as const satisfies readonly ActionKind[];
 
-export function endsRoute(kind: ActionKind): boolean {
+export function isRouteEnding(kind: ActionKind): boolean {
   return (ROUTE_ENDINGS as readonly ActionKind[]).includes(kind);
+}
+
+/** A failure with the retried code is not over, though its kind is an ending. */
+export function endsRoute(action: Pick<Action, "kind" | "detail">): boolean {
+  return (
+    isRouteEnding(action.kind) &&
+    !(action.kind === "delivery-failed" && hasRetriedCode(action.detail))
+  );
 }
 
 /** The kinds about a routing record, which name it in their detail. */
@@ -38,14 +43,26 @@ export function isRouting(kind: ActionKind): boolean {
   return (ROUTING_KINDS as readonly ActionKind[]).includes(kind);
 }
 
-/** The failure the pool tries again, until a delivery's attempts run out. */
-export const RETRIED_CODE = "unreachable";
+/** A failure's code, and the destination's own words for it where it gave any. */
+export function failureOf(detail: Action["detail"]): {
+  readonly code?: string;
+  readonly said?: string;
+} {
+  const failure = detail["failure"];
+  if (typeof failure !== "object" || failure === null) return {};
+
+  const held = failure as Record<string, unknown>;
+  const code = held["code"];
+  const said = held["detail"];
+  return {
+    ...(typeof code === "string" ? { code } : {}),
+    ...(typeof said === "string" ? { said } : {}),
+  };
+}
+
+/** The code a shell reads as the pool trying again, until a delivery's attempts run out. */
+const RETRIED_CODE = "unreachable";
 
 export function hasRetriedCode(detail: Action["detail"]): boolean {
-  const failure = detail["failure"];
-  return (
-    typeof failure === "object" &&
-    failure !== null &&
-    (failure as Record<string, unknown>)["code"] === RETRIED_CODE
-  );
+  return failureOf(detail).code === RETRIED_CODE;
 }

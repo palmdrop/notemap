@@ -1,5 +1,6 @@
 import {
   endsRoute,
+  failureOf,
   hasRetriedCode,
   type Action,
   type ActionsSince,
@@ -23,23 +24,6 @@ function stringAt(
 ): string | undefined {
   const held = detail[key];
   return typeof held === "string" ? held : undefined;
-}
-
-/** A failure's code, and the destination's own words for it where it gave any. */
-function failureIn(detail: Record<string, unknown>): {
-  readonly code?: string;
-  readonly said?: string;
-} {
-  const failure = detail["failure"];
-  if (typeof failure !== "object" || failure === null) return {};
-
-  const held = failure as Record<string, unknown>;
-  const code = stringAt(held, "code");
-  const said = stringAt(held, "detail");
-  return {
-    ...(code === undefined ? {} : { code }),
-    ...(said === undefined ? {} : { said }),
-  };
 }
 
 /**
@@ -121,7 +105,7 @@ export function endingOf(
   const detail = action.detail as Record<string, unknown>;
   const record = stringAt(detail, "record");
   if (record === undefined) return undefined;
-  if (!endsRoute(action.kind)) {
+  if (!endsRoute(action)) {
     return saidAsNotice(action.kind) ? { record } : undefined;
   }
   const ending: Ending =
@@ -163,7 +147,7 @@ export function firingOf(
   if (record === undefined) return undefined;
   if (retried(action.kind, detail)) return { retrying: record };
 
-  if (endsRoute(action.kind)) return { closed: record };
+  if (endsRoute(action)) return { closed: record };
   if (action.subject === undefined) return undefined;
 
   const template = stringAt(detail, "template");
@@ -296,7 +280,7 @@ export function noticeOf(
   }
 
   const at = firedByTag(detail) ? (called ?? named) : named;
-  const { code, said: told } = failureIn(detail);
+  const { code, said: told } = failureOf(detail);
 
   /**
    * A failure the pool will try again is not over, so it is not said as one:

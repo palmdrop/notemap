@@ -39,12 +39,12 @@ export type {
 export type { ActionsSince } from "./actions/watching";
 export {
   endsRoute,
+  failureOf,
   FAILURE_KINDS,
   hasRetriedCode,
   isFailure,
+  isRouteEnding,
   isRouting,
-  RETRIED_CODE,
-  ROUTE_ENDINGS,
   ROUTING_KINDS,
 } from "./actions/kinds";
 export type { Reach } from "./pool/reachability";
