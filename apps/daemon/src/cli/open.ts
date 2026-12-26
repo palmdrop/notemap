@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
+import type { ScryptParams } from "../auth/passwords/scrypt";
 import type { Auth } from "../auth/types";
 import { loadConfig } from "../config/load";
 import { openAuth, systemClock } from "../ports";
@@ -16,13 +17,14 @@ import { openAuth, systemClock } from "../ports";
 export async function withAuth(
   work: (auth: Auth) => Promise<void>,
   configPath?: string,
+  hashing?: ScryptParams,
 ): Promise<void> {
   const { config } = loadConfig(configPath);
   mkdirSync(dirname(config.auth), { recursive: true });
 
   const { auth } = openAuth(
     { file: config.auth, synchronous: config.synchronous },
-    { clock: systemClock },
+    { clock: systemClock, ...(hashing === undefined ? {} : { hashing }) },
   );
 
   try {
