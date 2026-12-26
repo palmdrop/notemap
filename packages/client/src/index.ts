@@ -6,6 +6,7 @@ export * from "./client";
 export * from "./errors";
 export type { SessionState, Signed } from "./session/session";
 export * from "./types";
+export type { StorageApi } from "./storage/storage";
 export type { SourcesApi } from "./sources/sources";
 export type { CountsApi } from "./counts/counts";
 export type { TagsApi } from "./tags/tags";
