@@ -8,7 +8,7 @@ import {
   send,
   slice,
   type Daemon,
-} from "../testing/fixture";
+} from "../../testing/fixture";
 
 const open: Daemon[] = [];
 

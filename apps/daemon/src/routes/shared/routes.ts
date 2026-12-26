@@ -46,7 +46,7 @@ import {
   routingOutputRoute,
   routingRecordsRoute,
   withdrawDeliveryRoute,
-} from "../definitions/routing";
+} from "../routing/routes";
 import {
   endAllSessionsRoute,
   loginRoute,
@@ -77,7 +77,6 @@ import {
 import { unfurlRoute } from "../unfurl/routes";
 
 export * from "../definitions/destinations";
-export * from "../definitions/routing";
 
 export const ROUTES = [
   healthRoute,

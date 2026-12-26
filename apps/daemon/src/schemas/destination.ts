@@ -4,7 +4,7 @@ import { z } from "zod";
 import { DESTINATION_FORMS } from "@notemap/core";
 
 import { jsonObject } from "../routes/shared/schemas/json";
-import { capabilitySchema } from "./routing";
+import { capabilitySchema } from "../routes/routing/schemas";
 
 export const destinationSchema = z
   .object({

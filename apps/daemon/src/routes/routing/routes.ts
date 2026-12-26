@@ -1,19 +1,18 @@
 import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import { JSON_MEDIA_TYPE } from "../../constants";
+import { BODY_STATUS, SUBJECT_STATUS } from "../shared/statuses";
 import {
   AMEND_MARK_STATUS,
-  BODY_STATUS,
   CANCEL_STATUS,
   DELIVERY_STATUS,
   LOCATE_STATUS,
   OUTPUT_STATUS,
   REINSTATE_STATUS,
   ROUTING_STATUS,
-  SUBJECT_STATUS,
   TEMPLATE_ROUTING_STATUS,
   WITHDRAW_STATUS,
-} from "../shared/statuses";
+} from "./statuses";
 import { TEMPLATE_RESOLVE_STATUS } from "../templates/statuses";
 import {
   markProcessedRequestSchema,
@@ -24,7 +23,7 @@ import {
   routedRecordSchema,
   routingRecordSchema,
   routingRecordsSchema,
-} from "../../schemas/routing";
+} from "./schemas";
 import {
   badPickKey,
   errorResponse,

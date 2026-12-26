@@ -1,9 +1,9 @@
 import "@hono/zod-openapi";
 import { z } from "zod";
 
-import { jsonObject } from "../routes/shared/schemas/json";
-import { manualPlaceSchema } from "../routes/shared/schemas/manual-place";
-import { suppliedArgumentsSchema } from "../routes/shared/schemas/supplied-arguments";
+import { jsonObject } from "../shared/schemas/json";
+import { manualPlaceSchema } from "../shared/schemas/manual-place";
+import { suppliedArgumentsSchema } from "../shared/schemas/supplied-arguments";
 
 export const markProcessedRequestSchema = z
   .strictObject({

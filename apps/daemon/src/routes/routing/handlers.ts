@@ -13,28 +13,25 @@ import type {
   RoutingTemplateId,
 } from "@notemap/core";
 
+import { errorBody } from "../shared/statuses";
 import {
   amendMarkStatus,
   cancelStatus,
   deliveryStatus,
-  errorBody,
   locateStatus,
   outputStatus,
   reinstateStatus,
   withdrawStatus,
   routingStatus,
   templateRoutingStatus,
-} from "./shared/statuses";
-import { templateResolveStatus } from "./templates/statuses";
-import {
-  markProcessedRequestSchema,
-  routeRequestSchema,
-} from "../schemas/routing";
-import { contentDisposition } from "../assets/content-disposition";
-import { MAX_PREVIEW_BYTES } from "../constants";
-import { dispositionFor, essence } from "../assets/disposition";
-import { readBody } from "../utils/body";
-import { readPickKey } from "../utils/query";
+} from "./statuses";
+import { templateResolveStatus } from "../templates/statuses";
+import { markProcessedRequestSchema, routeRequestSchema } from "./schemas";
+import { contentDisposition } from "../../assets/content-disposition";
+import { MAX_PREVIEW_BYTES } from "../../constants";
+import { dispositionFor, essence } from "../../assets/disposition";
+import { readBody } from "../../utils/body";
+import { readPickKey } from "../../utils/query";
 import type {
   amendMarkRoute,
   cancelDeliveryRoute,
@@ -47,9 +44,9 @@ import type {
   routingOutputRoute,
   routingRecordsRoute,
   withdrawDeliveryRoute,
-} from "./shared/routes";
-import type { Answer } from "./shared/sending";
-import { webStream } from "../utils/stream";
+} from "./routes";
+import type { Answer } from "../shared/sending";
+import { webStream } from "../../utils/stream";
 
 /** An output has no filename of its own, and an unknown media type gets no extension rather than a guessed one. */
 const EXTENSIONS: Readonly<Record<string, string>> = {

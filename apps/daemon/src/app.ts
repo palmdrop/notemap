@@ -22,13 +22,6 @@ import { batchHandler, cancelManyHandler } from "./routes/batch/handlers";
 import { captureHandler } from "./routes/captures/handlers";
 import { editHandler } from "./routes/edit/handlers";
 import {
-  cancelDeliveryRoute,
-  deliveryPresenceRoute,
-  reinstateDeliveryRoute,
-  withdrawDeliveryRoute,
-  amendMarkRoute,
-  markWordsRoute,
-  routingOutputRoute,
   createDestinationRoute,
   deleteDestinationRoute,
   destinationCandidatesRoute,
@@ -38,15 +31,24 @@ import {
   destinationKindsRoute,
   destinationProbeRoute,
   destinationsRoute,
-  markProcessedRoute,
   retireDestinationRoute,
-  previewRouteRoute,
-  routeItemRoute,
-  routingRecordsRoute,
   unretireDestinationRoute,
   updateDestinationRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import {
+  cancelDeliveryRoute,
+  deliveryPresenceRoute,
+  reinstateDeliveryRoute,
+  withdrawDeliveryRoute,
+  amendMarkRoute,
+  markWordsRoute,
+  routingOutputRoute,
+  markProcessedRoute,
+  previewRouteRoute,
+  routeItemRoute,
+  routingRecordsRoute,
+} from "./routes/routing/routes";
 import {
   createTemplateRoute,
   deleteTemplateRoute,
@@ -155,7 +157,7 @@ import {
   routeHandler,
   routingOutputHandler,
   routingRecordsHandler,
-} from "./routes/routing";
+} from "./routes/routing/handlers";
 import {
   endAllSessionsHandler,
   loginHandler,

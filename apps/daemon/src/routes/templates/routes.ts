@@ -1,7 +1,8 @@
 import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { BODY_STATUS, ROUTING_STATUS } from "../shared/statuses";
+import { BODY_STATUS } from "../shared/statuses";
+import { ROUTING_STATUS } from "../routing/statuses";
 import { TEMPLATE_RESOLVE_STATUS, TEMPLATE_STATUS } from "./statuses";
 import {
   createTemplateRequestSchema,
