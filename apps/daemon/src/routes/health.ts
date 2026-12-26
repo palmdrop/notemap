@@ -1,10 +1,8 @@
-import type { Context } from "hono";
-
 import type { Pool } from "@notemap/core";
 
 import type { Auth } from "../auth/types";
-import type { AppEnv } from "../types";
-import { json } from "../utils/responses";
+import type { healthRoute } from "./definitions";
+import type { Answer } from "./sending";
 import { VERSION } from "../version";
 
 /**
@@ -13,17 +11,20 @@ import { VERSION } from "../version";
  * about the pool, so it waits behind the door — but only where there is one: a
  * daemon nobody has set a password on answers everything, as it always did.
  */
-export function healthHandler(pool: Pool, auth: Auth) {
-  return async (context: Context<AppEnv>): Promise<Response> => {
+export function healthHandler(
+  pool: Pool,
+  auth: Auth,
+): Answer<typeof healthRoute> {
+  return async (context, { send }) => {
     const known =
       context.get("identity") !== undefined ||
       !(await auth.requiresCredentials());
 
-    return json(
+    return send(
+      200,
       known
         ? { pool: await pool.identity(), version: VERSION }
         : { version: VERSION },
-      200,
     );
   };
 }
