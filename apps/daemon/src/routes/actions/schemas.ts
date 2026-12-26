@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { ACTION_KINDS } from "@notemap/core";
 
-import { jsonObject } from "../routes/shared/schemas/json";
+import { jsonObject } from "../shared/schemas/json";
 
 /** Wider than a tag's agent: only the log records work notemap drives on nobody's behalf. */
 const agent = z.union([

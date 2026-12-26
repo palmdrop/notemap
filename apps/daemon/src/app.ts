@@ -9,7 +9,7 @@ import { methodsFor, notFound } from "./middleware/not-found";
 import { openApiDocument } from "./openapi";
 import { ResponseMismatch } from "./routes/shared/checking";
 import { openPaths, serving } from "./routes/shared/serve";
-import { actionsHandler } from "./routes/actions";
+import { actionsHandler } from "./routes/actions/handlers";
 import {
   assetContentHandler,
   assetHandler,
@@ -22,7 +22,6 @@ import { batchHandler, cancelManyHandler } from "./routes/batch";
 import { captureHandler } from "./routes/captures";
 import { editHandler } from "./routes/edit";
 import {
-  actionsRoute,
   archivedRoute,
   archiveRoute,
   assetContentRoute,
@@ -83,6 +82,7 @@ import {
   unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import { actionsRoute } from "./routes/actions/routes";
 import {
   accountKindsRoute,
   accountsRoute,

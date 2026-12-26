@@ -4,7 +4,7 @@ import {
   putAccountRoute,
   removeAccountRoute,
 } from "../accounts/routes";
-import { actionsRoute } from "../definitions/actions";
+import { actionsRoute } from "../actions/routes";
 import { archiveRoute, unarchiveRoute } from "../definitions/archive";
 import {
   assetContentRoute,
@@ -79,7 +79,6 @@ import {
 } from "../definitions/tokens";
 import { unfurlRoute } from "../definitions/unfurl";
 
-export * from "../definitions/actions";
 export * from "../definitions/archive";
 export * from "../definitions/assets";
 export * from "../definitions/batch";

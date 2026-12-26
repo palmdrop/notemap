@@ -2,7 +2,7 @@ import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import { JSON_MEDIA_TYPE } from "../../constants";
 import { KIND_FILTER_STATUS, PARAMETER_STATUS } from "../shared/statuses";
-import { actionSliceSchema } from "../../schemas/action";
+import { actionSliceSchema } from "./schemas";
 import { errorResponse, pageQuery } from "../shared/responses";
 import { SIGNED_IN } from "../shared/security";
 
