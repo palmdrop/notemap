@@ -20,11 +20,23 @@ packages in the tree of a project whose point is being self-hostable.
 
 Type safety is kept by hand instead, in two halves that check each other:
 
-- `rows.ts` declares the shape of every table, and `statements.ts` asserts it once per prepared
-  statement rather than at each call site.
-- `schema.test.ts` reads `PRAGMA table_info` back out and fails if a column exists in one half
+- `schema/rows.ts` declares the shape of every table, and `@notemap/sqlite`'s `statements`
+  asserts it once per prepared statement rather than at each call site.
+- `schema/schema.test.ts` reads `PRAGMA table_info` back out and fails if a column exists in one half
   and not the other. Hand-written types cannot prove they match the DDL; this is what catches
   it when they stop.
+
+## Layout
+
+One folder per concern of the pool: `items/`, `tags/`, `routing/`, `templates/`, `destinations/`,
+`settings/`, `assets/`, `log/` and `jobs/`. Each holds that concern's SQL, its mapping between rows
+and core's types, and its tests. A concern answers its share of the port as a function of a
+connection, `itemReads(db)` or `itemWrites(writing)`, typed as a `Pick` of `PoolReads` or of
+`PoolTx`'s writes. `reads.ts` and `transaction.ts` spread the shares into the whole port, so the
+compiler says when one is missing, and `writing.ts` is what a write is handed. `store.ts` opens the
+database, migrates it and hands out transactions. `sql/` holds what every concern shares: paging,
+frecency and the conversion of values. `schema/` holds the migrations and the row types, and
+`database/` holds the write lock, the identity, the footprint and the `modified_at` counter.
 
 ## Limits of this driver
 
@@ -41,7 +53,7 @@ Type safety is kept by hand instead, in two halves that check each other:
 
 ## Migrations
 
-Plain SQL in `migrations.ts`, tracked by `PRAGMA user_version`. A new pool runs `BASELINE`, the
+Plain SQL in `schema/migrations.ts`, tracked by `PRAGMA user_version`. A new pool runs `BASELINE`, the
 schema as version 37 left it, and is stamped 37; every migration after it goes in `MIGRATIONS`,
 applied in order. A pool between 1 and 36 is refused. Neither the baseline nor a migration that has
 run anywhere real is ever edited; a new statement goes in a new migration.

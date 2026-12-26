@@ -67,7 +67,7 @@ Each one changes the tasks below. Settle them before Phase 1.
 Depends on: decisions 1 and 4.
 
 `items.revision_of` and `items.continues` reference `items (id)` with no `ON DELETE`, and
-`foreign_keys` is on (`pool-store.ts:393`). Purging any item that was revised or continued fails.
+`foreign_keys` is on (`store-sqlite/src/store.ts:78`). Purging any item that was revised or continued fails.
 Removing the references means rebuilding `items`, which `item_tags`, `item_assets` and
 `routing_records` reference. `migrate()` wraps each migration in `BEGIN IMMEDIATE`, and
 `PRAGMA foreign_keys` cannot be changed inside a transaction.

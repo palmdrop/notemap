@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import type { PoolConfig } from "#types/api/config";
 import type { PoolPorts, PoolStore } from "#types/api/ports";
-import type { ItemId } from "#types/domain/ids";
 import type { FeedPage, OrderedPage } from "#types/result";
 
 import { createPool } from "./pool";
@@ -77,18 +76,5 @@ describe("the pool's views", () => {
     await pool.views.archived({ limit: 10 });
 
     expect(seen[0]?.order).toBe("oldest-first");
-  });
-});
-
-describe("a method whose slice is not built yet", () => {
-  it("throws naming which call it was, rather than doing nothing", () => {
-    const pool = poolOverStore({});
-
-    expect(() => pool.items.purge("item-1" as ItemId)).toThrow(
-      "core: items.purge is not implemented yet",
-    );
-    expect(() => pool.actions.clear()).toThrow(
-      "core: actions.clear is not implemented yet",
-    );
   });
 });

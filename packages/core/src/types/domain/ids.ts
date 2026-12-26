@@ -5,7 +5,6 @@ export type SourceId = Branded<string, "SourceId">;
 export type AssetId = Branded<string, "AssetId">;
 export type BlobHash = Branded<string, "BlobHash">;
 export type TagName = Branded<string, "TagName">;
-export type SuggestionId = Branded<string, "SuggestionId">;
 export type ArtifactId = Branded<string, "ArtifactId">;
 export type EnrichmentName = Branded<string, "EnrichmentName">;
 export type ProviderName = Branded<string, "ProviderName">;
@@ -21,7 +20,6 @@ export type LeaseId = Branded<string, "LeaseId">;
 export type ActionId = Branded<string, "ActionId">;
 /** Minted by whoever makes the batch, never by the pool. */
 export type BatchId = Branded<string, "BatchId">;
-export type SyncCursor = Branded<string, "SyncCursor">;
 
 export type PoolIdentity = Branded<string, "PoolIdentity">;
 
@@ -40,7 +38,6 @@ export type MintableId =
   | ItemId
   | AssetId
   | DestinationId
-  | SuggestionId
   | ArtifactId
   | RoutingRecordId
   | RoutingTemplateId

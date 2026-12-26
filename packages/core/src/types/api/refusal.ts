@@ -2,20 +2,17 @@ import type { SchemaIssue } from "../json";
 import type { PoolSettingType } from "../domain/pool-setting";
 import type { JobKind } from "../domain/work";
 import type {
-  ArtifactId,
   AssetId,
   BlobHash,
   CapabilityName,
   DestinationId,
   DestinationKindName,
-  EnrichmentName,
   ItemId,
   LeaseId,
   PayloadTypeName,
   PoolSettingName,
   RoutingRecordId,
   RoutingTemplateId,
-  SuggestionId,
   TagName,
   Timestamp,
 } from "../domain/ids";
@@ -108,24 +105,6 @@ export type ArchiveRefusal =
       readonly at: Timestamp;
     }
   | { readonly kind: "not-archived"; readonly item: ItemId };
-
-export type PurgeRefusal = SubjectRefusal;
-
-export type SuggestionRefusal =
-  | SubjectRefusal
-  | { readonly kind: "no-such-suggestion"; readonly suggestion: SuggestionId }
-  | { readonly kind: "already-decided"; readonly suggestion: SuggestionId };
-
-export type EnrichmentRefusal =
-  | SubjectRefusal
-  | { readonly kind: "unknown-enrichment"; readonly enrichment: EnrichmentName }
-  | { readonly kind: "no-provider"; readonly enrichment: EnrichmentName }
-  | { readonly kind: "needs-unmet"; readonly enrichment: EnrichmentName };
-
-export type ArtifactRefusal = {
-  readonly kind: "no-such-artifact";
-  readonly artifact: ArtifactId;
-};
 
 /** Every way a destination can be refused before anything is attempted. */
 export type DestinationRefusal =
@@ -364,9 +343,6 @@ export type CompletionRefusal =
       readonly lease: LeaseId;
       readonly work: JobKind;
     };
-
-/** Clearing refuses nothing; the result stays refusal-shaped because every mutation's is. */
-export type ActionLogRefusal = never;
 
 /** Facts and no sentence, on the table `http-v1.md` already states. */
 export type PoolSettingRefusal =

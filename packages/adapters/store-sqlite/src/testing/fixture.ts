@@ -36,7 +36,7 @@ import type {
   Timestamp,
 } from "@notemap/core";
 
-import { createSqlitePoolStore, type SqlitePoolStore } from "../pool-store";
+import { createSqlitePoolStore, type SqlitePoolStore } from "../store";
 
 export const SCRATCHPAD = "scratchpad" as SourceId;
 export const TEXT = "text" as PayloadTypeName;
