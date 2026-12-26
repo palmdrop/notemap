@@ -31,6 +31,12 @@ describe("the headings a note offers", () => {
     expect(over.entries.at(-1)).toEqual({ label: "# h499", value: "h499" });
   });
 
+  it("does not offer the last line of the frontmatter as a heading", () => {
+    expect(
+      headingCandidates('---\nid: "x"\n---\n\n## Todo\n').entries,
+    ).toEqual([{ label: "## Todo", value: "Todo" }]);
+  });
+
   it("reads an underlined heading and keeps the emphasis a person typed", () => {
     expect(
       headingCandidates("Reading\n=======\n\n## Read: *Borges*\n").entries,
