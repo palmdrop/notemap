@@ -32,7 +32,7 @@ import {
 import { editRoute } from "../definitions/edit";
 import { feedRoute } from "../definitions/feed";
 import { healthRoute } from "../definitions/health";
-import { itemRoute, itemsRoute } from "../definitions/items";
+import { itemRoute, itemsRoute } from "../items/routes";
 import { archivedRoute, queueRoute } from "../definitions/queue";
 import {
   cancelDeliveryRoute,
@@ -90,7 +90,6 @@ export * from "../definitions/destinations";
 export * from "../definitions/edit";
 export * from "../definitions/feed";
 export * from "../definitions/health";
-export * from "../definitions/items";
 export * from "../definitions/queue";
 export * from "../definitions/routing";
 export * from "../definitions/session";

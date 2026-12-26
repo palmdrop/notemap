@@ -68,8 +68,6 @@ import {
   revokeTokenRoute,
   sessionRoute,
   tokensRoute,
-  itemRoute,
-  itemsRoute,
   markProcessedRoute,
   poolSettingsRoute,
   queueRoute,
@@ -89,6 +87,7 @@ import {
   unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import { itemRoute, itemsRoute } from "./routes/items/routes";
 import { tagRoute, tagsInUseRoute, untagRoute } from "./routes/tags/routes";
 import {
   createDestinationHandler,
@@ -113,7 +112,7 @@ import {
 } from "./routes/templates";
 import { feedHandler } from "./routes/feed";
 import { healthHandler } from "./routes/health";
-import { itemHandler, itemsHandler } from "./routes/items";
+import { itemHandler, itemsHandler } from "./routes/items/handlers";
 import { itemViewHandler } from "./routes/queue";
 import {
   poolSettingsHandler,

@@ -1,8 +1,8 @@
 import type { ItemId, Pool } from "@notemap/core";
 
-import { MAX_ITEMS_READ } from "../constants";
-import type { itemRoute, itemsRoute } from "./shared/routes";
-import type { Answer } from "./shared/sending";
+import { MAX_ITEMS_READ } from "../../constants";
+import type { itemRoute, itemsRoute } from "./routes";
+import type { Answer } from "../shared/sending";
 
 export function itemHandler(pool: Pool): Answer<typeof itemRoute> {
   return async (context, { send, refuse }) => {
