@@ -9,6 +9,7 @@
   import { reachable } from "$lib/client/reachable.svelte";
   import { caretFollows } from "$lib/input/caret";
   import { kindIcon } from "$lib/destinations/looks";
+  import { grown } from "$lib/motion/motion";
   import { markPlace } from "$lib/routing/routing";
   import {
     markOf,
@@ -61,6 +62,8 @@
   const pool = reachable();
   let refused = $state("");
   let fields = $state<HTMLElement | null>(null);
+  /** In place, whatever holds the fields has finished growing to hold them. */
+  let grew = $state(false);
 
   const destinations = client.destinations.all;
   const nameOf = $derived(
@@ -93,8 +96,14 @@
     void tick().then(() => {
       if (!inPlace && !caretFollows()) return;
       (taken === undefined ? line : noting)?.focus({ preventScroll: true });
+    });
+    if (!inPlace || fields === null) return;
+    // The row grows to hold the fields first, and the offer hangs once it has.
+    const opened = fields;
+    void grown(opened).then(() => {
+      grew = true;
       // In place nothing scrolls them in, and they open under all there is to read.
-      if (inPlace) fields?.scrollIntoView({ block: "nearest" });
+      opened.scrollIntoView({ block: "nearest" });
     });
   });
 
@@ -316,16 +325,22 @@
 {/snippet}
 
 {#if inPlace}
-  <!-- Where the record line will stand, and drawn as it will be. -->
-  <div bind:this={fields} class="relative mt-2" {onfocusout}>
-    <div class="flex flex-wrap items-center gap-x-[1ch] gap-y-1 text-small">
+  <!-- Where the record line will stand, drawn as it will read, in the box a
+       route in its window is said in. -->
+  <div bind:this={fields} data-fields {onfocusout}>
+    <div
+      class="relative flex flex-wrap items-center gap-x-2 gap-y-1 rounded-tag border border-tag-line bg-tag px-2 py-1 text-small text-tag-ink focus-within:border-ink"
+    >
       <Icon name="check" class="size-3.5 flex-none" />
       <label for="{id}-where" class="sr-only">Where it went</label>
-      <span class="h-6 w-48 flex-none" style="anchor-name: {anchor}">
+      <span
+        class="flex-none {taken === undefined ? 'w-32' : 'max-w-full'}"
+        style="anchor-name: {anchor}"
+      >
         {#if taken === undefined}
           {@render placeLine(
-            "h-full w-full rounded-tag border border-ink bg-paper px-1.5 caret-ink outline-none placeholder:text-muted",
-            "Where it went",
+            "w-full min-w-0 bg-transparent text-ink caret-ink outline-none placeholder:text-muted",
+            "Destination",
           )}
         {:else}
           <!-- Not every browser focuses a pressed button, and the caret
@@ -335,20 +350,19 @@
             onmousedown={(event) => event.preventDefault()}
             onclick={change}
             aria-label="Change where it went: {said}"
-            class="flex h-full w-full min-w-0 items-center text-left text-ink"
-            ><span class="truncate">{said}</span></button
+            class="block max-w-full truncate text-left text-ink">{said}</button
           >
         {/if}
       </span>
       <label for="{id}-note" class="sr-only">Note</label>
       {@render noteLine(
-        "h-6 min-w-40 flex-1 rounded-tag border border-rule bg-paper px-1.5 caret-ink outline-none placeholder:text-muted focus:border-ink",
-        "Note, if any",
+        "min-w-32 flex-1 bg-transparent text-ink caret-ink outline-none placeholder:text-muted",
+        "Note (optional)",
       )}
+      {#if grew && taken === undefined && rows.length > 0}
+        <Hanging {anchor} {rows}>{@render places("")}</Hanging>
+      {/if}
     </div>
-    {#if taken === undefined && rows.length > 0}
-      <Hanging {anchor} {rows}>{@render places("")}</Hanging>
-    {/if}
     {@render status("mt-1")}
   </div>
 {:else}

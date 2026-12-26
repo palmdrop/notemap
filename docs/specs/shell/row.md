@@ -392,7 +392,7 @@ went, or `Manual` by hand), the end of its place (or the note the person wrote),
 window is said on its record's line** — a spinner in place of the icon, the seconds left and
 **Cancel**, or `Sending to **Vault**` while it is attempted — which becomes the plain line once it
 lands; a box of the box grey stands in only until the record has been read. When wide, Manual's
-fields open under the box, in a box of their own drawn as one of its rows. A pending record's line
+fields open under the box, in the same box as on a row. A pending record's line
 ends in a spinner. Records out of reach say `offline; records when the daemon answers`, refused
 records say why in red, and the asking mark stands while they are read; nothing about records is
 said where the item was never routed. Opened at its address, the item reads its list — the queue

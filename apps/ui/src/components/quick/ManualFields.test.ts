@@ -270,7 +270,31 @@ test("in place, the fields are brought into view as they open", async () => {
 
   await vi.waitFor(() => {
     expect(scrolled.mock.contexts).toContain(
-      line.closest(".relative") as HTMLElement,
+      line.closest("[data-fields]") as HTMLElement,
     );
   });
+});
+
+test("in place, the offer hangs only once what holds the fields has grown to hold them", async () => {
+  let done!: () => void;
+  const growing = {
+    id: "growing",
+    finished: new Promise<void>((resolve) => (done = resolve)),
+  };
+  Object.defineProperty(document.body, "getAnimations", {
+    configurable: true,
+    value: () => [growing],
+  });
+  onTestFinished(() => {
+    Reflect.deleteProperty(document.body, "getAnimations");
+  });
+
+  await fields();
+  await new Promise((frame) => setTimeout(frame, 50));
+  expect(screen.queryByRole("listbox", { name: "Places to say" })).toBeNull();
+
+  done();
+  expect(
+    await screen.findByRole("listbox", { name: "Places to say" }),
+  ).toBeDefined();
 });

@@ -358,17 +358,12 @@
           {/if}
         {/if}
         {#if placing}
-          <!-- Where its record will be, as one of the records box's rows. -->
-          <div
-            class="rounded-control border border-tag-line bg-tag px-gutter pb-2"
-          >
-            <ManualFields
-              id="manual-{id}"
-              inPlace
-              onmark={mark}
-              onclose={() => (placing = false)}
-            />
-          </div>
+          <ManualFields
+            id="manual-{id}"
+            inPlace
+            onmark={mark}
+            onclose={() => (placing = false)}
+          />
         {/if}
       {/if}
     </div>
