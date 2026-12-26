@@ -94,6 +94,25 @@ describe("POST /v1/items/:id/mark-processed, saying where", () => {
     expect(response.status).toBe(409);
   });
 
+  it("answers 409 already-marked for an item that holds a Manual mark, appending nothing", async () => {
+    const { app, item } = await vaulted();
+    await send(app, `/v1/items/${item}/mark-processed`);
+
+    const response = await send(app, `/v1/items/${item}/mark-processed`, {
+      place: { words: "Apple Notes" },
+    });
+
+    expect(response.status).toBe(409);
+    expect(await body(response)).toEqual({
+      error: { code: "already-marked", item },
+    });
+    expect(
+      (await body(await app.request(`/v1/items/${item}/routing`))) as {
+        values: unknown[];
+      },
+    ).toMatchObject({ values: [expect.anything()] });
+  });
+
   it("refuses a place naming both, or empty or blank words, as a body it cannot read", async () => {
     const { app, vault, item } = await vaulted();
 

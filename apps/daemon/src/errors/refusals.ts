@@ -133,6 +133,7 @@ export const ROUTING_STATUS = {
   "item-purged": 404,
   "unknown-destination": 422,
   "destination-retired": 409,
+  "already-marked": 409,
 } as const satisfies Record<RoutingRefusal["kind"], number>;
 
 /**

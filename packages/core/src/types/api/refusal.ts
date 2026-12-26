@@ -315,7 +315,11 @@ export type NamedDestinationRefusal =
       readonly destination: DestinationId;
     };
 
-export type RoutingRefusal = SubjectRefusal | NamedDestinationRefusal;
+/** A second Manual mark says nothing the first does not: `amendMark` says it again. */
+export type RoutingRefusal =
+  | SubjectRefusal
+  | NamedDestinationRefusal
+  | { readonly kind: "already-marked"; readonly item: ItemId };
 
 /** Only a Manual mark is amended: a delivery is withdrawn instead. */
 export type AmendMarkRefusal =

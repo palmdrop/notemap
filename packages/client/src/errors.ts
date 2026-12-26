@@ -78,6 +78,7 @@ const SAID: {
   "account-secret-missing": "a new account needs its password or token",
   "address-refused": "that link points inside a network, which is never read",
   "already-archived": "that item is already archived",
+  "already-marked": "that item is already marked Manual; amend the mark instead",
   "already-retired": "that destination is already retired",
   "asset-id-conflict":
     "that upload id already names a different file; pick the file again",

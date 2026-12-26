@@ -206,18 +206,21 @@ describe("marking an item processed", () => {
     expect((await p.views.archived(ALL)).values).toEqual([]);
   });
 
-  it("appends a second record rather than refusing, and the item stays processed", async () => {
+  it("refuses a second mark, and the item stays processed", async () => {
     const opened = pool();
     const { pool: p } = opened;
     const [first] = await three(p);
 
     await p.routing.markProcessed(first, { note: "first" });
     opened.clock.set("2026-08-06T10:00:00.000Z");
-    await p.routing.markProcessed(first, { note: "second" });
+    const second = await p.routing.markProcessed(first, { note: "second" });
 
+    expect(second).toEqual({
+      kind: "refused",
+      refusal: { kind: "already-marked", item: first },
+    });
     expect(records(await p.routing.recordsFor(first))).toEqual([
       { kind: "user", note: "first" },
-      { kind: "user", note: "second" },
     ]);
     expect(ids((await p.views.queue(ALL)).values)).toEqual([
       "item-1",

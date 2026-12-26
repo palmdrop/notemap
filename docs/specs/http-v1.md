@@ -977,8 +977,8 @@ optional, and says where the item went and a note:
   `422 unknown-destination`, and a retired one `409 destination-retired`. Such a mark counts for
   the destination: the item's routing summary names it (`{ "kind": "user", "destination": ... }`),
   `destination=` on the feed finds the item, and the destination cannot be deleted.
-- Marking an item processed twice appends two records and is not refused. Nothing about the first
-  says the second did not happen, which is the difference between this and archiving.
+- An item that already holds a Manual mark is `409 already-marked`, carrying `item`, and nothing
+  is appended: a second mark would say nothing the first does not, and `amend` says it again.
 - An archived item may still be marked processed: archiving hides, and ends nothing.
 - An id no item has is `404 no-such-item`.
 
@@ -2042,6 +2042,7 @@ Every error, from core or from the daemon, is one shape:
 | `409` | `continues-not-head` | `continues` | core |
 | `409` | `not-head` | `head` | core |
 | `409` | `already-archived` | `item`, `at` | core |
+| `409` | `already-marked` | `item` | core |
 | `409` | `not-archived` | `item` | core |
 | `409` | `not-pending` | `record` | core |
 | `409` | `delivery-in-flight` | `record` | core |

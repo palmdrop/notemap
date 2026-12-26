@@ -277,6 +277,19 @@ describe("amending a Manual mark", () => {
   });
 });
 
+describe("a second Manual mark", () => {
+  it("is refused, leaving the first as it was", async () => {
+    const { pool } = await pooled();
+    const item = await capture(pool);
+    const first = succeeded(await pool.routing.markProcessed(item));
+
+    expect(
+      await pool.routing.markProcessed(item, { place: { words: "Notes" } }),
+    ).toEqual({ kind: "refused", refusal: { kind: "already-marked", item } });
+    expect(await pool.routing.recordsFor(item)).toEqual([first]);
+  });
+});
+
 describe("a batch marking Manual", () => {
   it("marks every item once, and sent again answers the marks it made", async () => {
     const { pool } = await pooled();

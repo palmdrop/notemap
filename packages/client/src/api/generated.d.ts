@@ -2287,7 +2287,7 @@ export interface paths {
         put?: never;
         /**
          * Mark an item processed by hand
-         * @description The user carried the content onward themselves. This is routing whose destination is the user: it appends a routing record, takes the item out of the queue, and leaves it in the feed unarchived. Doing it twice appends two records and is not refused.
+         * @description The user carried the content onward themselves. This is routing whose destination is the user: it appends a routing record, takes the item out of the queue, and leaves it in the feed unarchived. An item already holding a Manual mark is refused; the mark is amended instead.
          *
          *     The body says where it went, a destination or words of the person's own, and a note; with no body, or neither said, the mark is by hand. A destination named here counts as gone there for the destination filter and the routing summary, and can no longer be deleted, only retired. It is not one of the destination's remembered values, since no arguments were given.
          */
@@ -2349,7 +2349,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description The destination named is retired. Nothing was recorded. */
+                /** @description The destination named is retired, or the item already holds a Manual mark. Nothing was recorded. */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -2359,7 +2359,7 @@ export interface paths {
                             /** @description The refusal's kind, with its facts beside it. */
                             error: {
                                 /** @enum {string} */
-                                code: "destination-retired";
+                                code: "destination-retired" | "already-marked";
                             } & {
                                 [key: string]: unknown;
                             };

@@ -49,13 +49,11 @@ export function markInBatch(
     const made = await tx.markByBatch(id, batch);
     if (made !== undefined) return ok({ record: made });
 
-    const held = await tx.routingRecords(id);
-    if (held.some((record) => record.target.kind === "user")) {
-      return ok({ skipped: true });
-    }
-
     const result = await marking(ports, tx, id, mark, batch);
-    return result.kind === "ok" ? ok({ record: result.value }) : result;
+    if (result.kind === "ok") return ok({ record: result.value });
+    return result.refusal.kind === "already-marked"
+      ? ok({ skipped: true })
+      : refused(result.refusal);
   });
 }
 
@@ -71,6 +69,11 @@ async function marking(
 ): Promise<Result<RoutingRecord, RoutingRefusal>> {
   const item = await tx.item(id);
   if (item === undefined) return refused({ kind: "no-such-item", item: id });
+
+  const held = await tx.routingRecords(id);
+  if (held.some((record) => record.target.kind === "user")) {
+    return refused({ kind: "already-marked", item: id });
+  }
 
   const named = await namedRefusal(tx, mark);
   if (named !== undefined) return refused(named);

@@ -445,7 +445,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - **`marked` is the Manual mark this batch made on the item**: the one it made now, or, sent again,
   the one whose record carries this batch. A batch never marks an item twice: one that another
   Manual mark already holds is skipped. The check and the mark are one transaction. A single
-  `markProcessed` is not refused for an item already marked, as the shells never offer it.
+  `markProcessed` refuses an item already marked, `already-marked`, by the same check.
 - **How many ids a batch carries is the host's to limit**, as is cancelling a batch's
   reservations, which is `cancelDelivery` once per record.
 
