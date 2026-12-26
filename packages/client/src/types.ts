@@ -23,7 +23,6 @@ import type {
   RoutedRecord,
   RoutingRecord,
   Reclaimed,
-  SourceUse,
   Storage,
   SuppliedArguments,
   Token,
@@ -51,6 +50,7 @@ import type { DestinationsApi } from "./destinations/destinations";
 import type { PoolSettingsApi } from "./settings/settings";
 import type { TagsApi } from "./tags/tags";
 import type { CountsApi } from "./counts/counts";
+import type { SourcesApi } from "./sources/sources";
 
 /**
  * Which end of a surface a reader starts from. Oldest first is why the queue is
@@ -112,15 +112,6 @@ export type CaptureInput = {
   /** By trigger tag among `tags`: values for what its template asks. */
   readonly arguments?: Readonly<Record<string, SuppliedArguments>>;
 };
-
-/**
- * Not cached and not held: a settings screen reads this to notice a source that
- * has stopped capturing, and the answer to *has it stopped* is about now.
- */
-export interface SourcesApi {
-  /** Most recently captured first, whole and unnarrowed, as tags are. */
-  inUse(): Promise<readonly SourceUse[]>;
-}
 
 /**
  * What the pool and its neighbours take on disk. Nothing here is cached and

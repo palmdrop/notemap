@@ -1,5 +1,14 @@
 import { answered, type Api } from "#api/http";
-import type { SourcesApi } from "../types";
+import type { SourceUse } from "#api/types";
+
+/**
+ * Not cached and not held: a settings screen reads this to notice a source that
+ * has stopped capturing, and the answer to *has it stopped* is about now.
+ */
+export interface SourcesApi {
+  /** Most recently captured first, whole and unnarrowed, as tags are. */
+  inUse(): Promise<readonly SourceUse[]>;
+}
 
 /**
  * A plain read every time. Nothing caches it: what a settings screen asks this
