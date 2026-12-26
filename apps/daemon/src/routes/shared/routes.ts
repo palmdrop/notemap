@@ -12,7 +12,7 @@ import {
   assetRoute,
   assetUploadRoute,
 } from "../assets/routes";
-import { batchRoute, cancelManyRoute } from "../definitions/batch";
+import { batchRoute, cancelManyRoute } from "../batch/routes";
 import { captureRoute } from "../definitions/captures";
 import { countsRoute } from "../definitions/counts";
 import {
@@ -79,7 +79,6 @@ import {
 } from "../definitions/tokens";
 import { unfurlRoute } from "../definitions/unfurl";
 
-export * from "../definitions/batch";
 export * from "../definitions/captures";
 export * from "../definitions/counts";
 export * from "../definitions/destinations";

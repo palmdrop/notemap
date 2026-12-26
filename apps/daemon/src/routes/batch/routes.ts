@@ -6,7 +6,7 @@ import {
   batchRequestSchema,
   cancelManyAnswerSchema,
   cancelManyRequestSchema,
-} from "../../schemas/batch";
+} from "./schemas";
 import { errorResponse } from "../shared/responses";
 import { SIGNED_IN } from "../shared/security";
 

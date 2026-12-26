@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { MAX_BATCH } from "../constants";
-import { captureMany, daemon, send, type Daemon } from "../testing/fixture";
+import { MAX_BATCH } from "../../constants";
+import { captureMany, daemon, send, type Daemon } from "../../testing/fixture";
 
 const open: Daemon[] = [];
 

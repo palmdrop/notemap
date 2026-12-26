@@ -1,10 +1,10 @@
 import "@hono/zod-openapi";
 import { z } from "zod";
 
-import { MAX_BATCH } from "../constants";
-import { itemSchema } from "../routes/shared/schemas/item";
-import { manualPlaceSchema } from "../routes/shared/schemas/manual-place";
-import { suppliedArgumentsSchema } from "../routes/shared/schemas/supplied-arguments";
+import { MAX_BATCH } from "../../constants";
+import { itemSchema } from "../shared/schemas/item";
+import { manualPlaceSchema } from "../shared/schemas/manual-place";
+import { suppliedArgumentsSchema } from "../shared/schemas/supplied-arguments";
 
 const tagAction = z
   .strictObject({

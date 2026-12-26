@@ -18,14 +18,12 @@ import {
   type UploadLimits,
 } from "./routes/assets/handlers";
 import { archiveHandler, unarchiveHandler } from "./routes/archive/handlers";
-import { batchHandler, cancelManyHandler } from "./routes/batch";
+import { batchHandler, cancelManyHandler } from "./routes/batch/handlers";
 import { captureHandler } from "./routes/captures";
 import { editHandler } from "./routes/edit";
 import {
   archivedRoute,
   cancelDeliveryRoute,
-  cancelManyRoute,
-  batchRoute,
   deliveryPresenceRoute,
   reinstateDeliveryRoute,
   withdrawDeliveryRoute,
@@ -76,6 +74,7 @@ import {
   unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import { cancelManyRoute, batchRoute } from "./routes/batch/routes";
 import {
   assetContentRoute,
   assetLimitsRoute,

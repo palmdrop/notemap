@@ -10,13 +10,13 @@ import type {
   TagName,
 } from "@notemap/core";
 
-import { MAX_BATCH } from "../constants";
-import { errorBody } from "./shared/statuses";
-import { manualMark } from "./routing";
-import { batchRequestSchema, cancelManyRequestSchema } from "../schemas/batch";
-import { readBody } from "../utils/body";
-import type { batchRoute, cancelManyRoute } from "./shared/routes";
-import type { Answer } from "./shared/sending";
+import { MAX_BATCH } from "../../constants";
+import { errorBody } from "../shared/statuses";
+import { manualMark } from "../routing";
+import { batchRequestSchema, cancelManyRequestSchema } from "./schemas";
+import { readBody } from "../../utils/body";
+import type { batchRoute, cancelManyRoute } from "./routes";
+import type { Answer } from "../shared/sending";
 
 export function batchHandler(pool: Pool): Answer<typeof batchRoute> {
   return async (context, { send, refuse }) => {
