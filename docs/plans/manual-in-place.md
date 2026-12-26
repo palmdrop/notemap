@@ -197,14 +197,14 @@ record lines.
 
 ### Phase 3: the item (depends on 2; dropped if question 4 says sheet)
 
-- [ ] `Item.svelte`, when wide, opens the fields in place in its records' place, as one row of its
+- [x] `Item.svelte`, when wide, opens the fields in place in its records' place, as one row of its
       box, through the helper from phase 2. Once marked it moves on, as now. On a phone the sheet
       opens with `moveOn`, as now.
-- [ ] Tests (`Item.test.ts`): Manual and `m` when wide open in place with no dialog, and marking
+- [x] Tests (`Item.test.ts`): Manual and `m` when wide open in place with no dialog, and marking
       moves on with the next item's bar saying `Manual: …` with Undo. `esc` in the fields closes
       them, and a second `esc` leaves the item. On a phone the sheet opens. The existing `manual()`
       helper's callers are moved to whichever they now reach.
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm check`. On the stage, mark an item from its page when wide and on a phone.
 

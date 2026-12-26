@@ -13,7 +13,7 @@ import { anItem, json, read, routeOf } from "@notemap/client/testing";
 
 import Queue from "$components/queue/Queue.svelte";
 import { asked, client, pool } from "$testing/pool";
-import { markInSheet } from "$testing/manual";
+import { markInPlace, markInSheet } from "$testing/manual";
 import { keyboard, viewport } from "$testing/dom";
 import { firings } from "$lib/routing/firings.svelte";
 import { notices } from "$lib/status/notices.svelte";
@@ -49,7 +49,7 @@ vi.mock("$app/state", () => import("$testing/address.svelte"));
 /** Both act when taken, from the item's own actions: no second step and no commit. */
 async function manual() {
   await fireEvent.click(screen.getByRole("button", { name: "Manual" }));
-  await markInSheet();
+  await markInPlace();
 }
 
 async function discard() {
@@ -1017,6 +1017,76 @@ test("Manual moves on to the next item in the queue, whose bar says what was don
   });
   expect(await screen.findByRole("button", { name: "Undo" })).toBeDefined();
   expect(screen.getByText(/first/, { selector: "b" })).toBeDefined();
+});
+
+function queuedTwo() {
+  pool((request) => {
+    switch (routeOf(request)) {
+      case "GET /v1/queue":
+        return json(200, {
+          values: [saying("one", "first"), saying("two", "second")],
+        });
+      case "GET /v1/items/one":
+        return json(200, saying("one", "first"));
+      case "POST /v1/items/one/mark-processed":
+        return json(200, { ...MARKED, item: "one" });
+      default:
+        return json(200, { values: [] });
+    }
+  });
+}
+
+test.each(["the bar's Manual", "m"])(
+  "when wide, %s opens Manual's fields in place, with no sheet",
+  async (how) => {
+    queuedTwo();
+    render(Item, { id: "one" });
+    await screen.findByText("first");
+
+    if (how === "m") await fireEvent.keyDown(window, { key: "m" });
+    else {
+      await fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+    }
+
+    expect(await screen.findByLabelText("Where it went")).toBeDefined();
+    expect(quick.item).toBeUndefined();
+  },
+);
+
+test("when wide, esc in Manual's fields closes them and marks nothing", async () => {
+  queuedTwo();
+  render(Item, { id: "one" });
+  await screen.findByText("first");
+  await fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+
+  const line = await screen.findByLabelText("Where it went");
+  await fireEvent.keyDown(line, { key: "Escape" });
+
+  expect(screen.queryByLabelText("Where it went")).toBeNull();
+  expect(asked()).not.toContain("POST /v1/items/one/mark-processed");
+  expect(went.to).toEqual([]);
+});
+
+test("on a phone Manual opens the sheet, and moves on once marked there", async () => {
+  viewport(390);
+  try {
+    queuedTwo();
+    render(Item, { id: "one" });
+    await screen.findByText("first");
+    await vi.waitFor(() => {
+      expect(asked()).toContain("GET /v1/queue");
+    });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+    expect(quick.item).toBe("one");
+    await markInSheet();
+
+    await vi.waitFor(() => {
+      expect(went.to).toEqual(["/items/two"]);
+    });
+  } finally {
+    viewport(1024);
+  }
 });
 
 test("Discard moves on to the next item in the queue, though it leaves the queue at once", async () => {
