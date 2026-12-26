@@ -108,6 +108,14 @@
 - [ ] when routing, if the destination is reachable, and if content is INSERTED into a pre-existing file, show snippet BEFORE and AFTER the inserted content, to show how it would look
   also, maybe worth revisting file backups on append/insertion/rewriting, the routing record saves the state of the file BEFORE routing
 
+- [ ] **Rename Marked to Selected.** The glossary's **Marked**, the rows picked for a batch, becomes
+  **Selected** across `CONTEXT.md` and the UI's marking code. First needs a new name for the
+  existing **Selected row**, since "current" and "active" are on its avoid list.
+
+- [ ] **Manual offline.** A single Manual mark is a direct call today, while the batch form waits in
+  the outbox. Make the single mark an outbox operation kind, with its own optimistic draw, undo and
+  late refusal.
+
 ## Output
 
 - [ ] in-file edits: instead of creating or appending, notemap allows for *inserting* a capture in a file. Only works if file is parsed by, for example, a markdown parser, or some other pattern/filetype that the destination supports. For example, inserting a capture item below a pre-existing heading in a file, or adding a todo list entry at the top of a todo list
