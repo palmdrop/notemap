@@ -27,7 +27,6 @@ import type {
   SourceUse,
   Storage,
   SuppliedArguments,
-  TagUse,
   Token,
 } from "#api/types";
 import type { Observable } from "rxjs";
@@ -51,6 +50,7 @@ import type { Transport } from "#ports/transport";
 import type { TemplatesApi } from "./templates/templates";
 import type { DestinationsApi } from "./destinations/destinations";
 import type { PoolSettingsApi } from "./settings/settings";
+import type { TagsApi } from "./tags/tags";
 
 /**
  * Which end of a surface a reader starts from. Oldest first is why the queue is
@@ -112,17 +112,6 @@ export type CaptureInput = {
   /** By trigger tag among `tags`: values for what its template asks. */
   readonly arguments?: Readonly<Record<string, SuppliedArguments>>;
 };
-
-/**
- * What a person is offered while they type, never a gate on what may be
- * written: classification is an outbox operation and tagging works offline.
- */
-export interface TagsApi {
-  /** By frecency, as the pool last read it. Empty until `load` has run. */
-  readonly inUse: Observable<readonly TagUse[]>;
-  /** Fills the set `inUse` answers from, and answers the same list. */
-  load(): Promise<readonly TagUse[]>;
-}
 
 /**
  * How much the pool holds, as it last answered. The client reads it again on
