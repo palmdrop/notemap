@@ -1092,6 +1092,57 @@ test("a batch of marks is said once, where it went, with an undo that takes them
   expect(bodies).toEqual([{ records: ["m1", "m2"] }]);
 });
 
+test("a batch discard is said once, with an undo that unarchives what it archived and not what it skipped", async () => {
+  vi.useFakeTimers();
+  const sent: { items: string[]; action: { kind: string } }[] = [];
+  pool(async (request) => {
+    const route = routeOf(request);
+    if (route === "POST /v1/batches") {
+      const body = (await request.json()) as {
+        batch: string;
+        items: string[];
+        action: { kind: string };
+      };
+      sent.push(body);
+      return json(200, {
+        batch: body.batch,
+        values:
+          body.action.kind === "archive"
+            ? [
+                { id: "one", outcome: "archived", item: anItem("one") },
+                { id: "two", outcome: "skipped", item: anItem("two") },
+                { id: "three", outcome: "archived", item: anItem("three") },
+              ]
+            : body.items.map((id) => ({
+                id,
+                outcome: "unarchived",
+                item: anItem(id),
+              })),
+      });
+    }
+    return quiet();
+  });
+  render(StatusLine);
+  await vi.advanceTimersByTimeAsync(100);
+
+  await client.batch(["one", "two", "three"], { kind: "archive" });
+  await client.drain();
+  await vi.advanceTimersByTimeAsync(10_000);
+
+  const said = notices.history.find((one) => one.what === "2 items discarded");
+  expect(said?.offer?.label).toBe("undo");
+
+  said?.offer?.take();
+  await client.drain();
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(sent.map((one) => one.action.kind)).toEqual(["archive", "unarchive"]);
+  expect(sent[1]?.items).toEqual(["one", "three"]);
+  expect(
+    notices.history.some((one) => one.what === "2 items undiscarded"),
+  ).toBe(true);
+});
+
 test("a batch that ends is said once, not once per item", async () => {
   vi.useFakeTimers();
   let logged = [anAction("1", "captured", {})];

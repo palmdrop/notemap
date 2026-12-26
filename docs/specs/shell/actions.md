@@ -270,7 +270,9 @@ has settled, one notice counts the items it changed, and under that what came of
 `3 items routed`, by Todo, with `1 refused`, or `1 item untagged`, abc, with `2 not tagged`. The
 notice is in the accent where anything failed or was refused. Nothing is said item by item. **The
 notice opens the log read by that batch**, where what it counts is named
-([the log](log.md#the-log)).
+([the log](log.md#the-log)). **A batch of marks and a batch Discard each offer `undo`.** A mark's
+cancels every mark the batch made. Discard's sends one batch of undiscards for the items the batch
+discarded, leaving alone any it skipped; that batch says itself once, as any batch does.
 
 ---
 
@@ -280,3 +282,5 @@ notice opens the log read by that batch**, where what it counts is named
   on what the line says — and the line holds one such offer however many rows were discarded.
 - `manual` is taken once: an item whose routing summary names the person draws Manual disabled,
   with the reason it cannot be taken, wherever a row offers it, and its own bar does not draw it.
+- A batch Discard's notice offers `undo`, which sends one batch of undiscards for the items that
+  batch discarded and none it skipped.

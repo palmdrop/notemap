@@ -32,7 +32,7 @@
   import { reachable } from "$lib/client/reachable.svelte";
   import { waited } from "$lib/client/waited.svelte";
   import { discardedKey, keyFor, markPlace } from "$lib/routing/routing";
-  import { undoingMarks } from "$lib/batch/undoing";
+  import { undoingDiscards, undoingMarks } from "$lib/batch/undoing";
   import { whereOf } from "$lib/templates/asked";
   import { tallying } from "$lib/status/tallies";
   import { heldName, triggeredBy } from "$lib/templates/templates";
@@ -162,7 +162,7 @@
               ? (markPlace(batch.action.place, nameOf) ?? "by hand")
               : undefined;
         const said = tallying.answered(batch, name);
-        const undo = undoingMarks(batch);
+        const undo = undoingMarks(batch) ?? undoingDiscards(batch);
         if (said !== undefined) {
           notices.raise(undo === undefined ? said : { ...said, offer: undo });
         }
