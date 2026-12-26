@@ -50,7 +50,6 @@ starts (`onoutrostart` drops `data-hangs`, and the growth clips the offer as it 
 it did before this change), or the spec's exception says a row also jumps while its offer is
 leaving, and so a tag taken from the offer never grows the row.
 
-**Outcome**: fixed in `b72e03e6`. The offer drops `data-hangs` as its outro starts, so only an open offer holds a row still, as the spec says. A leaving offer is clipped while it slides shut, as before this branch. A `TagSet` test holds it and fails with the fix reverted.
 
 ---
 
@@ -68,7 +67,6 @@ edge", and the code does not check that. This is acceptable as a cheap, conserva
 wording then claims more than the code checks. Either loosen the wording ("a box holding an offer
 under a line") or note it here as accepted.
 
-**Outcome**: fixed in `b72e03e6`, by wording: the conservative rule is kept, and `following`'s doc comment now says any box holding something marked `data-hangs` takes changes at once, whether or not it reaches the edge.
 
 ---
 
@@ -82,7 +80,6 @@ panel. That is probably wanted, and `FilterPanel.svelte:242` does the same. But 
 the row is "brought into view within the offer", which undersells it. The walked option has no
 `scroll-margin`, so walking up the page can also leave it under the sticky bar.
 
-**Outcome**: fixed in `b72e03e6`: `tagging.md` says the page scrolls too where the offer runs past the window. The sticky bar margin is left: an offer is walked under the line it hangs from, and nothing seen puts that line under the header.
 
 ### 4. The glossary's **Offer** says it always hangs when wide
 
@@ -91,7 +88,6 @@ do not. A field's offer (`field`, used by `BatchTags.svelte:87`) stands in the f
 `data-hangs={field ? undefined : ""}` itself encodes. An asked field's answers, which the entry
 counts as an offer, are drawn in `Question.svelte`'s dialog, centred when wide.
 
-**Outcome**: fixed in `b72e03e6`: the entry says where each offer stands.
 
 ### 5. A growth already under way when the line opens still clips the fresh offer
 
@@ -100,7 +96,6 @@ nothing (`actions.md`: "keeps its tag line's height"), so if a row is mid-growth
 opens, for example while its routing records are being read, the new offer stays clipped until
 the growth ends (up to 150ms). It is short and rare, so this is only noted.
 
-**Outcome**: left. It needs a hook as the offer opens for a clip of at most 150ms on a rare path. Not worth the code.
 
 ---
 
@@ -117,3 +112,22 @@ the growth ends (up to 150ms). It is short and rare, so this is only noted.
 - **`settle` is shared by `grow` and `heard`.** It replaces the loop `grow` used to inline, and the
   `getAnimations` guard it adds is harmless.
 - **A short dated row is about 16px taller at rest.** This is decision 1, confirmed.
+
+---
+
+## Resolution
+
+Resolved 2026-12-26, on the same branch.
+
+1. **Fixed** in `b72e03e6`. The offer drops `data-hangs` as its outro starts, so only an open offer
+   holds a row still, as the spec says. A leaving offer is clipped while it slides shut, as before
+   this branch. A `TagSet` test holds it and fails with the fix reverted.
+2. **Fixed** in `b72e03e6`, by wording. The conservative rule stays, and `following`'s doc comment
+   now says any box holding something marked `data-hangs` takes changes at once, whether or not it
+   reaches the edge.
+3. **Fixed** in `b72e03e6`. `tagging.md` says the page scrolls too where the offer runs past the
+   window. The sticky bar's margin is left alone: the offer hangs under the line it opened from,
+   and nothing seen puts that line under the header.
+4. **Fixed** in `b72e03e6`. The entry says where each kind of offer stands.
+5. **Won't fix.** It would need a hook as the offer opens, for a clip of at most 150ms on a rare
+   path.
