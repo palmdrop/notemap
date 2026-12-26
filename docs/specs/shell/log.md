@@ -27,18 +27,20 @@ nothing else: no outcome column, and nothing about narrowing.
 **The kind is in words.** The pool's name is drawn with its hyphen as a space — `DELIVERY FAILED` —
 and the archive is called what the UI calls it everywhere else: `archived` reads `discarded`,
 `unarchived` reads `undiscarded`; the pool's own kinds are untouched. **The alarm is spent on
-`delivery-failed`, `work-failed` and `work-abandoned`**, which are the same three the status line
-spends its accent on — the kind is in alarm there, and so is the refusal's code beside it — not on
-`purged`, `destination-deleted` or `actions-cleared`, which are facts rather than warnings. A log
-where half the rows are red says nothing.
+`delivery-failed`, `work-failed` and `work-abandoned`**, the client's failures and the same three
+the status line spends its accent on — the kind is in alarm there, and so is the refusal's code
+beside it — not on `purged`, `destination-deleted` or `actions-cleared`, which are facts rather than
+warnings. A log where half the rows are red says nothing.
 
-**One fact per row.** Each kind names the one thing it is worth beside the words it is about: a
-tag, drawn as the trigger it is where it is one; a template's name; a reason; the refusal's code.
-An id is never a fact — where the detail carries one, the name it stands for is said, and a
-template or destination since deleted is `a template` or `a destination`. `firedByTag`, `attempt`,
-`record` and the rest are not drawn at all. The table of facts is small and in one place, and a
-kind it has no entry for still reads — its detail flattened, dotted keys and strings unquoted, under
-the item's words — so a kind nobody has written yet is not lost, only plainer.
+**One fact per row.** Each kind names the one thing it is worth beside the words it is about: a tag,
+drawn as the trigger it is where it is one; a template's name; a reason; the refusal's code. An id
+is never a fact — where the detail carries one, the name it stands for is said, and a template or
+destination since deleted is `a template` or `a destination`. `firedByTag`, `attempt`, `record` and
+the rest are not drawn at all. **What the shell does with a kind is one table**, one entry per kind
+the pool has: its word on a row where that is not its name, its fact, whether the status line says
+it, and its view. A kind with no fact of its own — the ones nothing writes yet — still reads: its
+detail flattened, dotted keys and strings unquoted, under the item's words. So does a kind newer
+than the shell, under its own name, so a kind nobody has written yet is not lost, only plainer.
 
 **A subject leads to the capture it is about.** An entry naming an id is an entry a person cannot
 connect to anything they wrote, so the **capture's own first words** are drawn, and **never the
@@ -52,20 +54,21 @@ says `purged`; where the pool cannot be reached it is `a capture`. The words are
 item. The way into one item's history is **History** in the item's `⋯` menu.
 
 **A routing kind is the record's line.** `routed`, `delivery-failed`, `delivery-cancelled`,
-`delivery-withdrawn` and `delivery-reinstated` draw, under the capture's words, the line the item
-draws for the record — the route icon, the destination, and the end of its place, muted — built
-from what the entry says: destination, capability, template and place. It is what happened rather
-than what stands, so it offers no Cancel and no Undo; it is the way into the record's page, and a
-record the pool no longer holds opens the log's account of it there. **A record whose place is no
-path** — a channel, a board — is read when its entry is drawn, the entry carrying no arguments, so
-its line names the place rather than an id. **A manual mark is `manual`** where its kind is, and
-its cancellation `manual mark undone`, the words the notices say it in; neither draws a line, its
-kind saying all it has. **A `delivery-failed` line says `failed`** where a pending record's spinner
-would be, and never spins: the entry is one attempt, over once it is written, and whether the pool
-is still trying is the record's page's to say. It draws the failure's own words under the line, in alarm;
-`delivery-cancelled` `called off`. **`delivery-held` and `template-fired` draw no row at all**: a route is one row, its
-landing or its cancellation, whether a hand or a trigger tag made it, since the decision is in
-flight on the status line while it lasts. No view reads either.
+`delivery-withdrawn` and `delivery-reinstated`, the client's routing kinds, draw, under the
+capture's words, the line the item draws for the record — the route icon, the destination, and the
+end of its place, muted — built from what the entry says: destination, capability, template and
+place. It is what happened rather than what stands, so it offers no Cancel and no Undo; it is the
+way into the record's page, and a record the pool no longer holds opens the log's account of it
+there. **A record whose place is no path** — a channel, a board — is read when its entry is drawn,
+the entry carrying no arguments, so its line names the place rather than an id. **A manual mark is
+`manual`** where its kind is, and its cancellation `manual mark undone`, the words the notices say
+it in; neither draws a line, its kind saying all it has. **A `delivery-failed` line says `failed`**
+where a pending record's spinner would be, and never spins: the entry is one attempt, over once it
+is written, and whether the pool is still trying is the record's page's to say. It draws the
+failure's own words under the line, in alarm; `delivery-cancelled` `called off`. **`delivery-held`
+and `template-fired` draw no row at all**: a route is one row, its landing or its cancellation,
+whether a hand or a trigger tag made it, since the decision is in flight on the status line while it
+lasts. No view reads either.
 
 **Only what the watcher brings moves.** A record heard since the log was read slides in at its head,
 as a capture does on the queue, and grows into what it goes on to hold. Everything a read brings —
@@ -114,15 +117,16 @@ leaves the head at **this batch** and **All of the log**.
 **The log's order and views are in its filter**, as the queue's and the feed's are: the header's
 filter, with the count of views taken, opens a sheet on a phone and a panel at the right when wide.
 The order is a segmented row, newest first by default and remembered on this device. The views —
-`routing`, `captures`, `classification`, `pool` — are each a box that can be on, with
-**Everything** under them while any is. None on is everything. Several may be on, and the reading
-is the union of their kinds. A view is a fixed set of the pool's own kinds, every kind the log
-draws is in one, and the URL carries the kinds rather than the name — `?kind=routed,delivery-failed`
-— so a link somebody writes by hand reads the same way as one of these; a view is drawn on where
-the kinds hold it whole, and a kind a hand-written link named outside every view it holds is let go
-with the first change. The pool does the narrowing: a page holds what it shows, where a shell
-sifting the page after the read would page over rows it then threw away. What arrives at the head
-is held to the same kinds. A view composes with a subject.
+`routing`, `captures`, `classification`, `pool` — are each a box that can be on, with **Everything**
+under them while any is. None on is everything. Several may be on, and the reading is the union of
+their kinds. A view is a fixed set of the pool's own kinds, every kind the log draws is in one —
+each kind's entry in the table names its view, and `routing` is the client's routing kinds — and the
+URL carries the kinds rather than the name — `?kind=routed,delivery-failed` — so a link somebody
+writes by hand reads the same way as one of these; a view is drawn on where the kinds hold it whole,
+and a kind a hand-written link named outside every view it holds is let go with the first change.
+The pool does the narrowing: a page holds what it shows, where a shell sifting the page after the
+read would page over rows it then threw away. What arrives at the head is held to the same kinds. A
+view composes with a subject.
 
 **What has happened since goes to the head of the page.** The shell already reads the action log on
 its own tempo for the status line to speak from, and the log listens to it, so a page read on

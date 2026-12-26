@@ -1,6 +1,12 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { saidBy, type Action, type Presence } from "@notemap/client";
+  import {
+    failureOf,
+    isRouteEnding,
+    saidBy,
+    type Action,
+    type Presence,
+  } from "@notemap/client";
 
   import { itemHref } from "$components/item/href";
   import Band from "$components/primitives/blocks/Band.svelte";
@@ -327,10 +333,7 @@
     if (tried === undefined || tried.length === 0) return undefined;
     const first = tried[0] as Action;
     const ending = tried.findLast(
-      (one) =>
-        one.kind === "delivery-cancelled" ||
-        one.kind === "delivery-failed" ||
-        one.kind === "work-abandoned",
+      (one) => isRouteEnding(one.kind) && one.kind !== "routed",
     );
     const detail = (ending ?? first).detail as Record<string, unknown>;
     const from = first.detail as Record<string, unknown>;
@@ -344,11 +347,7 @@
         ? "the destination"
         : ($destinations.find((one) => one.id === destination)?.name ??
           "a destination");
-    const failure = detail["failure"];
-    const why =
-      typeof failure === "object" && failure !== null
-        ? text((failure as Record<string, unknown>)["detail"])
-        : undefined;
+    const why = text(failureOf(detail).said);
     const said =
       ending?.kind === "delivery-cancelled"
         ? `Cancelled. Nothing reached ${name}.`

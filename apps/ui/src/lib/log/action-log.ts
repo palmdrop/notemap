@@ -1,4 +1,11 @@
-import type { Action, ActionsSince } from "@notemap/client";
+import {
+  endsRoute,
+  failureOf,
+  isRejection,
+  isRetrying,
+  type Action,
+  type ActionsSince,
+} from "@notemap/client";
 
 import type { Ending } from "../batch/batching";
 import type { Firing } from "../routing/firings.svelte";
@@ -10,31 +17,7 @@ import {
   withdrawnKey,
 } from "../routing/routing";
 import { MANUAL_UNDONE } from "../status/said";
-
-/**
- * The kinds worth saying to somebody who did not ask. Everything else the log
- * holds stays in the log, which is what it is for.
- */
-const SAID: ReadonlySet<string> = new Set([
-  "routed",
-  "delivery-cancelled",
-  "delivery-withdrawn",
-  "delivery-reinstated",
-  "delivery-failed",
-  "work-failed",
-  "work-abandoned",
-]);
-
-/**
- * Everything that ends a route in flight: it landed, failed for good, was given
- * up on, or was called off.
- */
-const ENDS: ReadonlySet<string> = new Set([
-  "routed",
-  "delivery-cancelled",
-  "delivery-failed",
-  "work-abandoned",
-]);
+import { saidAsNotice } from "./kinds";
 
 function stringAt(
   detail: Record<string, unknown>,
@@ -43,26 +26,6 @@ function stringAt(
   const held = detail[key];
   return typeof held === "string" ? held : undefined;
 }
-
-/** A failure's code, and the destination's own words for it where it gave any. */
-function failureIn(detail: Record<string, unknown>): {
-  readonly code?: string;
-  readonly said?: string;
-} {
-  const failure = detail["failure"];
-  if (typeof failure !== "object" || failure === null) return {};
-
-  const held = failure as Record<string, unknown>;
-  const code = stringAt(held, "code");
-  const said = stringAt(held, "detail");
-  return {
-    ...(code === undefined ? {} : { code }),
-    ...(said === undefined ? {} : { said }),
-  };
-}
-
-/** The pool tries a destination it could not reach again; every other failure ends the route. */
-const RETRIED = "unreachable";
 
 /**
  * The status line's few words: what happened, then why in the destination's
@@ -86,14 +49,16 @@ export const REJECTED = "Rejected by";
 /** One the pool gave up on after trying again. */
 export const NOT_DELIVERED = "Not delivered to";
 
-function rejected(
+/** A delivery that is over: turned down by the destination, or not delivered. */
+function over(
+  detail: Record<string, unknown>,
   at: string | undefined,
   told: string | undefined,
   code: string | undefined,
   record: string | undefined,
 ): { readonly what: string; readonly subject: string; readonly why?: string } {
   return {
-    what: REJECTED,
+    what: isRejection(detail) ? REJECTED : NOT_DELIVERED,
     subject: at ?? "the destination",
     ...joined([
       told ?? code,
@@ -117,7 +82,7 @@ function place(
 
 /** A delivery the pool will attempt again is still pending, and can still be called off. */
 function retried(kind: string, detail: Record<string, unknown>): boolean {
-  return kind === "delivery-failed" && failureIn(detail).code === RETRIED;
+  return kind === "delivery-failed" && isRetrying(detail);
 }
 
 /** Whether the tag filed this, rather than a person taking the template themselves. */
@@ -143,8 +108,8 @@ export function endingOf(
   const detail = action.detail as Record<string, unknown>;
   const record = stringAt(detail, "record");
   if (record === undefined) return undefined;
-  if (!ENDS.has(action.kind) || retried(action.kind, detail)) {
-    return SAID.has(action.kind) ? { record } : undefined;
+  if (!endsRoute(action)) {
+    return saidAsNotice(action.kind) ? { record } : undefined;
   }
   const ending: Ending =
     action.kind === "routed"
@@ -185,7 +150,7 @@ export function firingOf(
   if (record === undefined) return undefined;
   if (retried(action.kind, detail)) return { retrying: record };
 
-  if (ENDS.has(action.kind)) return { closed: record };
+  if (endsRoute(action)) return { closed: record };
   if (action.subject === undefined) return undefined;
 
   const template = stringAt(detail, "template");
@@ -254,7 +219,7 @@ export function noticeOf(
     about: (item: string) => string;
   },
 ): Raised | undefined {
-  if (!SAID.has(action.kind)) return undefined;
+  if (!saidAsNotice(action.kind)) return undefined;
 
   const detail = action.detail as Record<string, unknown>;
   const record = stringAt(detail, "record");
@@ -318,7 +283,7 @@ export function noticeOf(
   }
 
   const at = firedByTag(detail) ? (called ?? named) : named;
-  const { code, said: told } = failureIn(detail);
+  const { code, said: told } = failureOf(detail);
 
   /**
    * A failure the pool will try again is not over, so it is not said as one:
@@ -329,7 +294,7 @@ export function noticeOf(
     const again = retried(action.kind, detail);
     if (!again) {
       return {
-        ...rejected(at, told, code, record),
+        ...over(detail, at, told, code, record),
         ...where,
         alarm: true,
         ...(record === undefined ? {} : { strip: true }),
@@ -359,11 +324,7 @@ export function noticeOf(
     return {
       ...(record === undefined
         ? { ...headline(`${work} failed`, told, at), ...joined([at, code]) }
-        : {
-            what: NOT_DELIVERED,
-            subject: at ?? "the destination",
-            ...joined([told ?? code, "back in the queue"]),
-          }),
+        : over(detail, at, told, code, record)),
       ...where,
       alarm: true,
       ...(record === undefined ? {} : { strip: true }),

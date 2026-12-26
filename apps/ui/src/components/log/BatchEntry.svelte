@@ -1,11 +1,11 @@
 <script lang="ts">
-  import type { Action } from "@notemap/client";
+  import { isFailure, type Action } from "@notemap/client";
 
   import { itemHref } from "$components/item/href";
   import Stamp from "$components/primitives/marks/Stamp.svelte";
-  import { factOf, failed, namingIn } from "$lib/log/actions";
+  import { namingIn } from "$lib/log/actions";
   import { client } from "$lib/client/client";
-  import { kindWord } from "$lib/log/kinds";
+  import { factOf, kindWord } from "$lib/log/kinds";
   import { dayOf } from "$lib/time/stamp";
 
   import FactSaid from "./FactSaid.svelte";
@@ -23,7 +23,7 @@
   const fact = $derived(
     factOf(action.kind, action.detail, namingIn($templates, $destinations)),
   );
-  const bad = $derived(failed(action.kind));
+  const bad = $derived(isFailure(action.kind));
 </script>
 
 <div

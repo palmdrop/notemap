@@ -192,6 +192,26 @@ test("counts an item the template had already filed as left as it was, not as ta
   });
 });
 
+/** The pool gives up on a delivery turned down in the same change that says it failed. */
+test("counts a final failure and its abandon as one failed ending", () => {
+  const failure = { code: "rejected-by-destination" };
+  const said = batchSaid(
+    [
+      ...fired("a", "r1"),
+      ...fired("b", "r2"),
+      entry("delivery-failed", "b", { record: "r2", failure }),
+      entry("work-abandoned", "b", { record: "r2", failure, work: "deliver" }),
+    ],
+    undefined,
+    named,
+  );
+
+  expect(said).toMatchObject({
+    what: "0 items routed",
+    why: "1 pending, 1 failed",
+  });
+});
+
 test("counts what the log holds by kind, where nothing says what the batch did", () => {
   expect(
     byKind([

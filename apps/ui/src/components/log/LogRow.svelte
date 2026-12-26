@@ -1,14 +1,20 @@
 <script lang="ts">
-  import type { Action, RoutingRecord } from "@notemap/client";
+  import {
+    failureOf,
+    isFailure,
+    isRouting,
+    type Action,
+    type RoutingRecord,
+  } from "@notemap/client";
 
   import { itemHref } from "$components/item/href";
   import Body from "$components/primitives/register/Body.svelte";
   import Rail from "$components/primitives/register/Rail.svelte";
   import Stamp from "$components/primitives/marks/Stamp.svelte";
   import Routing from "$components/item/Routing.svelte";
-  import { factOf, failed, flattened, known, namingIn } from "$lib/log/actions";
+  import { namingIn } from "$lib/log/actions";
   import { client } from "$lib/client/client";
-  import { kindWord } from "$lib/log/kinds";
+  import { factOf, kindWord, pairsOf } from "$lib/log/kinds";
   import { described, readingHeld } from "$lib/destinations/described.svelte";
   import { recordsOf } from "$lib/routing/records.svelte";
   import { following, slide } from "$lib/motion/motion";
@@ -44,7 +50,7 @@
 
   const naming = $derived(namingIn($templates, $destinations));
 
-  const bad = $derived(failed(action.kind));
+  const bad = $derived(isFailure(action.kind));
   const manual = $derived(action.detail["target"] === "user");
   /** A manual mark is routed to the person, and it and its undoing read as what they are. */
   const kind = $derived(
@@ -55,7 +61,7 @@
         : kindWord(action.kind),
   );
   const fact = $derived(factOf(action.kind, action.detail, naming));
-  const pairs = $derived(known(action.kind) ? [] : flattened(action.detail));
+  const pairs = $derived(pairsOf(action.kind, action.detail));
 
   const text = (value: unknown): string | undefined =>
     typeof value === "string" && value !== "" ? value : undefined;
@@ -66,15 +72,7 @@
    */
   const told = $derived.by((): RoutingRecord | undefined => {
     const kind = action.kind;
-    if (
-      kind !== "routed" &&
-      kind !== "delivery-failed" &&
-      kind !== "delivery-cancelled" &&
-      kind !== "delivery-withdrawn" &&
-      kind !== "delivery-reinstated"
-    ) {
-      return undefined;
-    }
+    if (!isRouting(kind)) return undefined;
     const detail = action.detail;
     const id = text(detail["record"]);
     const item = action.subject;
@@ -131,12 +129,7 @@
   const held = $derived(records.all.find((one) => one.id === told?.id));
   const record = $derived(held ?? told);
 
-  const failure = $derived.by(() => {
-    const held = action.detail["failure"];
-    return typeof held === "object" && held !== null
-      ? text((held as Record<string, unknown>)["detail"])
-      : undefined;
-  });
+  const failure = $derived(text(failureOf(action.detail).said));
 
   const said = $derived(
     action.kind === "delivery-failed"

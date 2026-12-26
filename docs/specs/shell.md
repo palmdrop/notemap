@@ -342,14 +342,18 @@ gone with the notice it replaced. A failure that takes the place of a failure is
 wrong said twice by the pool, so the notices read it back once and the bell counts it once; a
 `retrying` that turns into a rejection is two things, and both stay.
 
-**A failure says whether it is over.** One the pool will try again — the destination could not be
-reached — reads **`retrying: the vault is not mounted`**, or `retrying **Vault**` where the
-destination gave no words, without the accent, because it is not over and may heal. Any other ends
-the route and takes the reservation with it, so it reads **`Rejected by **Vault**: taken.md is
-already there, back in the queue`** in the accent, and is the one popup. Where the destination gave
-no words, its code stands in for them. One given up on after its retries reads **`Not delivered to
-**Vault**`** on the same terms. The pool's own names for these — `delivery failed`, `work
-abandoned` — are the log's, not the line's.
+**A failure says whether it is over**, and `retrying` is said only when the log says the pool will
+try again: the entry's `retrying`, or for an entry written before it carried that, a code the pool
+retries — the destination could not be reached, or the delivery could not be prepared. Such a
+failure reads **`retrying: the vault is not mounted`**, or `retrying **Vault**` where the
+destination gave no words, without the accent, because it is not over and may heal; its route stays
+in flight. Any other ends the route and takes the reservation with it. One the destination turned
+down reads **`Rejected by **Vault**: taken.md is already there, back in the queue`** in the accent,
+and is the one popup, and the abandon beside it says the same. Where the destination gave no words,
+its code stands in for them. Any other that is over — given up on after its retries, or with an
+outcome nobody knows (`delivery-outcome-unknown`) — reads **`Not delivered to **Vault**`** on the
+same terms, from its last failure and again from the abandon beside it, which takes its place. The
+pool's own names for these — `delivery failed`, `work abandoned` — are the log's, not the line's.
 
 **An Undo is only offered while it would work.** Taking it from the line says what it did at once
 — `manual mark undone`, `undiscarded` — under the name the log's own entry will arrive with, so the
@@ -411,15 +415,16 @@ has gone wrong. **More than one is counted** — `Routing 2 4s`, the soonest win
 and cancelled in the notices; a batch's routes are said and cancelled as one, `Routing 3 items by
 **Todo**`.
 
-**Everything that ends it takes it away**: the landing, a delivery turned down, one given up on,
-and a cancellation. A delivery the pool will try again has not ended: the record is still pending,
-so the route stays in flight beside the `retrying` notice, and offers Cancel again, since between
-attempts the pool can call it off. A cancel the pool refuses says why, in the accent: `could not
-cancel: that delivery has already started; it cannot be called back`. After a catch-up too long to
-read out, the routes still in flight are asked about, since how they ended may be on a page nobody
-read. What it ended as is then a notice like any other — `routed **research**` naming the template,
-a rejection naming its reason — and one decision reads as one thing from beginning to end rather
-than a route still on its way beside the news that it failed.
+**Everything that ends it takes it away**: the landing, a delivery turned down, one given up on, and
+a cancellation — the client's route endings ([client.md](client.md#the-action-log)). A delivery the
+pool will try again has not ended: the record is still pending, so the route stays in flight beside
+the `retrying` notice, and offers Cancel again, since between attempts the pool can call it off. A
+cancel the pool refuses says why, in the accent: `could not cancel: that delivery has already
+started; it cannot be called back`. After a catch-up too long to read out, the routes still in
+flight are asked about, since how they ended may be on a page nobody read. What it ended as is then
+a notice like any other — `routed **research**` naming the template, a rejection naming its reason —
+and one decision reads as one thing from beginning to end rather than a route still on its way
+beside the news that it failed.
 
 **The log says it, and the shell says it first.** Both are read from the log
 ([ADR 32](../adr/0032-a-shell-learns-what-happened-by-reading-the-log.md)), which is how a firing on
@@ -472,14 +477,14 @@ nobody is looking at it. The shell **reads the action log on its own tempo**
 decision reaches the person who made it without anybody opening `/log`.
 
 **Seven kinds are said out loud and no others**: `routed`, `delivery-cancelled`,
-`delivery-withdrawn`, `delivery-reinstated`, `delivery-failed`, `work-failed` and `work-abandoned`
-— the three the log already spends the accent on, the landing, and the three ways a decision is
-taken back, said briefly so one taken back on another device is not news nobody hears. A withdrawal
-or a reinstate made on this device's record page is said there, and the log's entry for it adds
-nothing. Everything else the log holds stays in the log, which is what it is for. The three failures
-and the log's accent set are the same set, deliberately, and are stated together so they cannot
-drift. `delivery-held` and `template-fired` are read too, but open a route in flight on the status
-line rather than saying anything, and the kinds that end a route close it
+`delivery-withdrawn`, `delivery-reinstated`, `delivery-failed`, `work-failed` and `work-abandoned` —
+the three the log already spends the accent on, the landing, and the three ways a decision is taken
+back, said briefly so one taken back on another device is not news nobody hears. A withdrawal or a
+reinstate made on this device's record page is said there, and the log's entry for it adds nothing.
+Everything else the log holds stays in the log, which is what it is for. The three failures and the
+log's accent set are the same set, the client's ([client.md](client.md#the-action-log)), so they
+cannot drift. `delivery-held` and `template-fired` are read too, but open a route in flight on the
+status line rather than saying anything, and the kinds that end a route close it
 ([above](#the-status-line)).
 
 **What arrived from elsewhere is said too**, and it is not a kind: it is the captures and revisions
@@ -500,8 +505,9 @@ reported when the decision was made is the same fact arriving a second time.
 **A delivery given up on says the item is back in the queue**, because it is — giving up removes the
 reservation, and the row returns on its own. That is the one condition nothing else in the shell
 could ever explain, and it is why this exists. It also says **why** and **where** — `Not delivered
-to **Vault**`, the reason, `back in the queue` — and it takes the place of the failure notice it
-ends, so one run of attempts at one record reads as one notice ([above](#the-status-line)).
+to **Vault**`, the reason, `back in the queue`, or `Rejected by **Vault**` where the destination
+turned it down — and it takes the place of the failure notice it ends, so one run of attempts at one
+record reads as one notice ([above](#the-status-line)).
 
 **A notice leads to where the whole of it can be read**: the item it happened to, the feed for
 several arrivals, the log filtered to a batch for a batch's, or the log plain where the work was

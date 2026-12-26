@@ -408,6 +408,24 @@ goes when they do.
 - A refusal and an unreachable pool are told apart here as they are everywhere else; the caller
   is the one that decides what to draw.
 
+**What a kind of action is, the client says once**, so no shell keeps its own list. Each set of
+the pool's kinds has a predicate over one:
+
+- **The failures**: `delivery-failed`, `work-failed`, `work-abandoned`.
+- **The route endings**: `routed`, `delivery-cancelled`, `delivery-failed`, `work-abandoned`.
+  Whether one action ends its route reads its detail as well: a `delivery-failed` the pool will try
+  again is not over. A failure that is over has the `work-abandoned` the pool writes beside it in the
+  same change, and the second ending of one record changes nothing.
+- **The routing kinds**, those about a routing record: `routed`, `delivery-failed`,
+  `delivery-cancelled`, `delivery-withdrawn`, `delivery-reinstated`.
+- **A failure's code and words**, read from an action's detail.
+- **Whether the pool will try again**, read from a `delivery-failed`'s own `retrying`. An entry
+  written before the pool said so is read by its code: `unreachable` and `delivery-unprepared` are
+  the failures the pool retries, until a delivery's attempts run out.
+- **A rejection**, read from a failure's code, `rejected-by-destination`: the destination turned the
+  delivery down. It is how a shell tells a rejection from every other failure that is over — one
+  given up on after its retries, or one whose outcome nobody knows.
+
 **The log is also how a client learns what it did not ask about**. `watch()` answers what the pool
 has done since this client started looking, in the order it happened, so a delivery that fails
 minutes after the decision is something a shell can say rather than something a person has to go and

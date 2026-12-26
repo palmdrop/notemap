@@ -1,15 +1,6 @@
+import { failureOf } from "@notemap/client";
+
 export type Pair = { readonly key: string; readonly value: string };
-
-/** The kinds the accent is spent on, and the whole of them. */
-const FAILURES: ReadonlySet<string> = new Set([
-  "delivery-failed",
-  "work-failed",
-  "work-abandoned",
-]);
-
-export function failed(kind: string): boolean {
-  return FAILURES.has(kind);
-}
 
 /** The refusal's own name, wherever the flattening put it. */
 export function isCode(key: string): boolean {
@@ -99,19 +90,29 @@ function text(value: unknown): string | undefined {
 }
 
 function code(detail: Record<string, unknown>): string | undefined {
-  const failure = detail["failure"];
-  return isObject(failure) ? text(failure["code"]) : undefined;
+  return text(failureOf(detail).code);
 }
 
-function alarmed(detail: Record<string, unknown>): Fact | undefined {
+/**
+ * How a kind's detail is read for its one fact. An id is never a fact — where
+ * the detail carries one, the name it stands for is said instead.
+ */
+export type Reading = (
+  detail: Record<string, unknown>,
+  naming: Naming,
+) => Fact | undefined;
+
+export const nothing: Reading = () => undefined;
+
+export const refusal: Reading = (detail) => {
   const said = code(detail);
   return said === undefined ? undefined : { said, alarm: true };
-}
+};
 
-function tag(detail: Record<string, unknown>): Fact | undefined {
+export const trigger: Reading = (detail) => {
   const said = text(detail["tag"]);
   return said === undefined ? undefined : { said, trigger: true };
-}
+};
 
 function named(
   detail: Record<string, unknown>,
@@ -124,80 +125,27 @@ function named(
   return id === undefined ? undefined : { said: call(id) };
 }
 
-/**
- * The fact each kind is worth, and only that: a tag, a template's name, a
- * reason, the refusal's code. An id is never a fact — where the detail carries
- * one, the name it stands for is said instead. A kind with no entry has its
- * detail flattened as before, so a kind nobody has written yet still reads.
- */
-const FACTS: Readonly<
-  Record<
-    string,
-    (detail: Record<string, unknown>, naming: Naming) => Fact | undefined
-  >
-> = {
-  routed: () => undefined,
-  "template-fired": (detail, naming) =>
-    named(detail, naming.template, "template"),
-  "delivery-failed": alarmed,
-  "delivery-cancelled": tag,
-  "delivery-withdrawn": tag,
-  "delivery-reinstated": tag,
-  captured: () => undefined,
-  amended: () => undefined,
-  revised: () => undefined,
-  tagged: tag,
-  untagged: tag,
-  archived: (detail) => {
-    const said = text(detail["reason"]);
-    return said === undefined ? undefined : { said };
-  },
-  unarchived: () => undefined,
-  "destination-created": (detail, naming) =>
-    named(detail, naming.destination, "destination"),
-  "destination-renamed": (detail, naming) =>
-    named(detail, naming.destination, "destination"),
-  "destination-reconfigured": (detail, naming) =>
-    named(detail, naming.destination, "destination"),
-  "destination-retired": (detail, naming) =>
-    named(detail, naming.destination, "destination"),
-  "destination-unretired": (detail, naming) =>
-    named(detail, naming.destination, "destination"),
-  "destination-deleted": (detail, naming) =>
-    named(detail, naming.destination, "destination"),
-  "template-created": (detail, naming) =>
-    named(detail, naming.template, "template"),
-  "template-edited": (detail, naming) =>
-    named(detail, naming.template, "template"),
-  "template-deleted": (detail, naming) =>
-    named(detail, naming.template, "template"),
-  "pool-setting-changed": (detail) => {
-    const setting = text(detail["setting"]);
-    return setting === undefined
-      ? undefined
-      : { said: `${setting} → ${scalar(detail["to"])}` };
-  },
-  "work-failed": alarmed,
-  "work-abandoned": alarmed,
-  "assets-released": (detail) => {
-    const assets = detail["assets"];
-    return Array.isArray(assets)
-      ? { said: `${String(assets.length)} released` }
-      : undefined;
-  },
-  purged: () => undefined,
-  "actions-cleared": () => undefined,
+export const template: Reading = (detail, naming) =>
+  named(detail, naming.template, "template");
+
+export const destination: Reading = (detail, naming) =>
+  named(detail, naming.destination, "destination");
+
+export const reason: Reading = (detail) => {
+  const said = text(detail["reason"]);
+  return said === undefined ? undefined : { said };
 };
 
-/** Whether the shell has a reading for this kind, or falls back to the flattened detail. */
-export function known(kind: string): boolean {
-  return kind in FACTS;
-}
+export const setting: Reading = (detail) => {
+  const setting = text(detail["setting"]);
+  return setting === undefined
+    ? undefined
+    : { said: `${setting} → ${scalar(detail["to"])}` };
+};
 
-export function factOf(
-  kind: string,
-  detail: Record<string, unknown>,
-  naming: Naming,
-): Fact | undefined {
-  return FACTS[kind]?.(detail, naming);
-}
+export const released: Reading = (detail) => {
+  const assets = detail["assets"];
+  return Array.isArray(assets)
+    ? { said: `${String(assets.length)} released` }
+    : undefined;
+};

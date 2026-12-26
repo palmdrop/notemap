@@ -63,6 +63,61 @@ test("a delivery the pool will try again says it is retrying, without the accent
   expect(said?.key).toBe("failed:r1");
 });
 
+/** Nothing was attempted, so the pool tries again, as it does a destination out of reach. */
+test("a delivery that could not be prepared says it is retrying, and leaves its route in flight", () => {
+  const unprepared = (more: Record<string, unknown>) =>
+    anAction("delivery-failed", {
+      record: "r1",
+      destination: "vault",
+      attempt: 1,
+      failure: { code: "delivery-unprepared", detail: "the store was busy" },
+      ...more,
+    });
+
+  for (const entry of [unprepared({}), unprepared({ retrying: true })]) {
+    const said = noticeOf(entry, reading);
+    expect(said?.what).toBe("retrying: the store was busy");
+    expect(said?.alarm).toBeUndefined();
+    expect(said?.strip).toBeUndefined();
+    expect(firingOf(entry, reading)).toEqual({ retrying: "r1" });
+    expect(endingOf(entry)).toEqual({ record: "r1" });
+  }
+});
+
+/** The pool said it gave up, so the code it would have retried is the last word. */
+test("a delivery whose attempts ran out is not delivered, and ends its route", () => {
+  const entry = anAction("delivery-failed", {
+    record: "r1",
+    destination: "vault",
+    attempt: 5,
+    failure: { code: "unreachable", detail: "ECONNREFUSED" },
+    retrying: false,
+  });
+
+  expect(noticeOf(entry, reading)).toMatchObject({
+    what: "Not delivered to",
+    subject: "Vault",
+    why: "ECONNREFUSED, back in the queue",
+    alarm: true,
+    strip: true,
+  });
+  expect(firingOf(entry, reading)).toEqual({ closed: "r1" });
+  expect(endingOf(entry)).toEqual({ record: "r1", ending: "failed" });
+});
+
+/** A rejection the pool says it will try again is not over either. */
+test("a failure the pool says it will try again is retrying whatever its code", () => {
+  const entry = anAction("delivery-failed", {
+    record: "r1",
+    destination: "vault",
+    failure: { code: "rejected-by-destination", detail: "busy" },
+    retrying: true,
+  });
+
+  expect(noticeOf(entry, reading)?.what).toBe("retrying: busy");
+  expect(firingOf(entry, reading)).toEqual({ retrying: "r1" });
+});
+
 /** The line has room for a few words: what happened, in the destination's own words. */
 test("a delivery refused says why on the line, and the rest in the panel", () => {
   const said = noticeOf(
@@ -96,7 +151,8 @@ test("a failure the destination gave no words for names where it was going", () 
     reading,
   );
 
-  expect(said?.what).toBe("Rejected by");
+  // Nobody knows whether it arrived, so nobody turned it down.
+  expect(said?.what).toBe("Not delivered to");
   expect(said?.subject).toBe("Vault");
   expect(said?.why).toBe("delivery-outcome-unknown, back in the queue");
 });
@@ -112,6 +168,7 @@ test("a delivery given up on keeps its reason and takes the failure's place", ()
       destination: "vault",
       attempt: 5,
       failure: { code: "unreachable", detail: "still not mounted" },
+      retrying: false,
     }),
     reading,
   );
@@ -131,10 +188,41 @@ test("a delivery given up on keeps its reason and takes the failure's place", ()
   expect(abandoned?.why).toBe("still not mounted, back in the queue");
   expect(abandoned?.alarm).toBe(true);
   expect(abandoned?.strip).toBe(true);
-  // Retried, it is not over, and says nothing over the header.
-  expect(failed?.strip).toBeUndefined();
+  // The last failure already said it, so the abandon restates it in its place.
+  expect(failed).toMatchObject({
+    what: abandoned?.what,
+    subject: abandoned?.subject,
+    why: abandoned?.why,
+    strip: true,
+  });
   expect(abandoned?.only).toBe(failed?.only);
   expect(abandoned?.only).toBe("delivery:r1");
+});
+
+/** Giving up on a rejection is the same rejection, and the popup keeps saying so. */
+test("a rejection followed by its abandon still reads as rejected, with the reason", () => {
+  const failure = {
+    code: "rejected-by-destination",
+    detail: "taken.md is already there",
+  };
+  const said = (kind: string, more: Record<string, unknown>) =>
+    noticeOf(
+      anAction(kind, { record: "r1", destination: "vault", failure, ...more }),
+      reading,
+    );
+
+  const failed = said("delivery-failed", { attempt: 1, retrying: false });
+  const abandoned = said("work-abandoned", { work: "delivery", attempt: 1 });
+
+  expect(abandoned).toMatchObject({
+    what: "Rejected by",
+    subject: "Vault",
+    why: "taken.md is already there, back in the queue",
+    alarm: true,
+    strip: true,
+    only: failed?.only,
+  });
+  expect(failed?.what).toBe("Rejected by");
 });
 
 test("a fired delivery given up on names the template the tag applied", () => {
@@ -145,14 +233,14 @@ test("a fired delivery given up on names the template the tag applied", () => {
       destination: "vault",
       template: "t1",
       firedByTag: true,
-      failure: { code: "rejected" },
+      failure: { code: "rejected-by-destination" },
     }),
     { ...reading, templateOf: () => "Research links" },
   );
 
-  expect(said?.what).toBe("Not delivered to");
+  expect(said?.what).toBe("Rejected by");
   expect(said?.subject).toBe("Research links");
-  expect(said?.why).toBe("rejected, back in the queue");
+  expect(said?.why).toBe("rejected-by-destination, back in the queue");
 });
 
 test("work given up on that was about no record says what work and why", () => {
@@ -195,7 +283,10 @@ test("a fired delivery that failed is one run with its record, as any other", ()
       ...fired,
       firedByTag: true,
       attempt: 1,
-      failure: { code: "rejected", detail: "research/ is missing" },
+      failure: {
+        code: "rejected-by-destination",
+        detail: "research/ is missing",
+      },
     }),
     reading,
   );
@@ -283,7 +374,7 @@ test("a notice about an item leads to the whole of it", () => {
   const raised = noticeOf(
     anAction("delivery-failed", {
       record: "r1",
-      failure: { code: "rejected" },
+      failure: { code: "rejected-by-destination" },
     }),
     reading,
   );
