@@ -37,6 +37,7 @@ Git
 
 - Branch per plan, `agent/<plan-file-stem>`. Never commit to `main` directly.
 - Keep `origin` on HTTPS — `https://github.com/palmdrop/notemap.git`. Never change it to `git@github.com:`.
+- Never comment on, reply to or review a PR; findings go in `docs/reviews/`, everything else in the session.
 - Rebase onto `main`, never merge it in: a branch carries no merge commits.
 - Force-push only an `agent/*` branch, after a rebase, with
   `--force-with-lease=<branch>:<sha you last pushed>`. Never `main`.
