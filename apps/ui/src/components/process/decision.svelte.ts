@@ -697,12 +697,12 @@ export class Decision {
 
   /**
    * The destination's description, and with it what a template resolved to
-   * there: applied in the one step, since a kind with one capability has it
-   * picked the moment the description lands. Says whether it was still the
-   * destination held.
+   * there, folded: applied in the one step, since a kind with one capability
+   * has it picked the moment the description lands. One for a destination no
+   * longer held is dropped.
    */
-  describe(destination: string, report: DestinationDescription): boolean {
-    if (this.#held.chosen !== destination) return false;
+  describe(destination: string, report: DestinationDescription): void {
+    if (this.#held.chosen !== destination) return;
     this.#held.described = report;
 
     const { resolved } = this.#held;
@@ -714,18 +714,8 @@ export class Decision {
           typeof value === "string" ? value : String(value),
         ]),
       );
+      this.#held.placing = false;
     }
-    return true;
-  }
-
-  /**
-   * What a taken template resolved to stands as the decision, the form folded
-   * until a place it fixed is changed for this route.
-   */
-  pin(taking: number): void {
-    if (taking !== this.#taking) return;
-    if (this.#held.chosen === undefined) return;
-    this.#held.placing = false;
   }
 
   /**
