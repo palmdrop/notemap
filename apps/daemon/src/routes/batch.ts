@@ -1,4 +1,3 @@
-import type { Context } from "hono";
 import type { z } from "zod";
 
 import type {
@@ -16,10 +15,11 @@ import { errorBody } from "../errors/refusals";
 import { manualMark } from "./routing";
 import { batchRequestSchema, cancelManyRequestSchema } from "../schemas/batch";
 import { readBody } from "../utils/body";
-import { json, refuse } from "../utils/responses";
+import type { batchRoute, cancelManyRoute } from "./definitions";
+import type { Answer } from "./sending";
 
-export function batchHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function batchHandler(pool: Pool): Answer<typeof batchRoute> {
+  return async (context, { send, refuse }) => {
     const body = await readBody(context, batchRequestSchema);
     if (!body.ok) return refuse(body.refusal);
 
@@ -39,7 +39,7 @@ export function batchHandler(pool: Pool) {
       items,
       asAction(body.value.action),
     );
-    return json({ batch, values: outcomes.map(answered) }, 200);
+    return send(200, { batch, values: outcomes.map(answered) });
   };
 }
 
@@ -78,8 +78,8 @@ function answered(outcome: BatchOutcome) {
   } as const;
 }
 
-export function cancelManyHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function cancelManyHandler(pool: Pool): Answer<typeof cancelManyRoute> {
+  return async (context, { send, refuse }) => {
     const body = await readBody(context, cancelManyRequestSchema);
     if (!body.ok) return refuse(body.refusal);
 
@@ -108,6 +108,6 @@ export function cancelManyHandler(pool: Pool) {
       );
     }
 
-    return json({ values }, 200);
+    return send(200, { values });
   };
 }
