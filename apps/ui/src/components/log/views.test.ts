@@ -56,6 +56,7 @@ test("holds each view's kinds in the order the URL carries them", () => {
         "delivery-cancelled",
         "delivery-withdrawn",
         "delivery-reinstated",
+        "mark-amended",
       ],
     ],
     [

@@ -1,4 +1,5 @@
 import type {
+  BatchId,
   DeliveryLanding,
   RoutingRecord,
   RoutingRecordId,
@@ -9,7 +10,7 @@ import type { PoolWrites, Writing } from "../writing";
 import { toMillis } from "#sql/values";
 
 import { reprocess, touch } from "../items/upkeep";
-import { routingRecordParams } from "./mapping";
+import { placeParams, routingRecordParams } from "./mapping";
 import { ROUTING_COLUMNS } from "./sql";
 
 type RoutingWrites = Pick<
@@ -18,6 +19,7 @@ type RoutingWrites = Pick<
   | "resolveRoutingRecord"
   | "removeRoutingRecord"
   | "setRoutingRecordWithdrawn"
+  | "amendManualMark"
 >;
 
 export function routingWrites(writing: Writing): RoutingWrites {
@@ -32,11 +34,11 @@ export function routingWrites(writing: Writing): RoutingWrites {
       .get(record)?.item_id;
 
   return {
-    insertRoutingRecord: async (record: RoutingRecord) => {
+    insertRoutingRecord: async (record: RoutingRecord, batch?: BatchId) => {
       db.query<never, ReturnType<typeof routingRecordParams>>(
         `INSERT INTO routing_records (${ROUTING_COLUMNS})
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).run(...routingRecordParams(record));
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(...routingRecordParams(record, batch));
       touch(writing, record.item);
       reprocess(db, record.item);
     },
@@ -90,6 +92,27 @@ export function routingWrites(writing: Writing): RoutingWrites {
       );
       touch(writing, item);
       reprocess(db, item);
+    },
+
+    amendManualMark: async (record, target) => {
+      const held = db
+        .query<{ item_id: string; target_kind: string }, [string]>(
+          `SELECT item_id, target_kind FROM routing_records WHERE id = ?`,
+        )
+        .get(record);
+      if (held === undefined) {
+        throw new Error(`no routing record ${record} to amend`);
+      }
+      if (held.target_kind !== "user") {
+        throw new Error(`routing record ${record} is not a Manual mark`);
+      }
+
+      db.query<never, [string | null, string | null, string | null, string]>(
+        `UPDATE routing_records
+         SET place_destination = ?, place_words = ?, note = ?
+         WHERE id = ?`,
+      ).run(...placeParams(target), target.note ?? null, record);
+      touch(writing, held.item_id);
     },
 
     setRoutingRecordWithdrawn: async (

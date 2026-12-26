@@ -5,14 +5,17 @@ import {
   isRetrying,
   type Action,
   type ActionsSince,
+  type ManualMark,
 } from "@notemap/client";
 
 import type { Ending } from "../batch/batching";
 import type { Firing } from "../routing/firings.svelte";
 import type { Raised } from "../status/notices.svelte";
 import {
+  amendedKey,
   cancelledKey,
   keyFor,
+  markPlace,
   reinstatedKey,
   withdrawnKey,
 } from "../routing/routing";
@@ -70,6 +73,26 @@ function over(
 function joined(parts: readonly (string | undefined)[]): { why?: string } {
   const kept = parts.filter((part) => part !== undefined);
   return kept.length === 0 ? {} : { why: kept.join(", ") };
+}
+
+/** What a Manual mark said, as an entry about one carries it: under `was` for what it said before. */
+export function markOf(detail: Record<string, unknown>): ManualMark {
+  const place = detail["place"];
+  const note = stringAt(detail, "note");
+  const held =
+    typeof place === "object" && place !== null
+      ? (place as Record<string, unknown>)
+      : {};
+  const destination = stringAt(held, "destination");
+  const words = stringAt(held, "words");
+  return {
+    ...(destination !== undefined
+      ? { place: { destination } }
+      : words !== undefined
+        ? { place: { words } }
+        : {}),
+    ...(note === undefined ? {} : { note }),
+  };
 }
 
 function place(
@@ -265,6 +288,20 @@ export function noticeOf(
       ...(record === undefined
         ? {}
         : { key: back ? reinstatedKey(record) : withdrawnKey(record) }),
+    };
+  }
+
+  // Said where another device did it, as a withdrawal is.
+  if (action.kind === "mark-amended") {
+    const mark = markOf(detail);
+    const now = markPlace(mark.place, said.nameOf);
+
+    return {
+      what: "manual amended",
+      subject: now ?? "by hand",
+      ...(mark.note === undefined ? {} : { why: mark.note }),
+      ...where,
+      ...(record === undefined ? {} : { key: amendedKey(record, mark) }),
     };
   }
 

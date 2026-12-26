@@ -7,11 +7,12 @@
   import { selects, type BatchDeed } from "$lib/batch/selecting.svelte";
 
   import BatchRoute from "./BatchRoute.svelte";
+  import BatchManual from "./BatchManual.svelte";
   import BatchTags from "./BatchTags.svelte";
 
   /**
    * What the selected rows can be given while any are selected: Discard (or
-   * Undiscard where something selected is discarded), Tag and Route. The
+   * Undiscard where something selected is discarded), Tag, Manual and Route. The
    * head says how many, with × and All; the deeds dock at the foot on a
    * phone and sit in the head when wide.
    */
@@ -37,7 +38,7 @@
     marked.some((item) => item.archived !== undefined),
   );
 
-  let sheet = $state<"tag" | "route" | undefined>(undefined);
+  let sheet = $state<"tag" | "manual" | "route" | undefined>(undefined);
 
   const deeds = $derived<readonly BatchDeed[]>([
     ...(discardable
@@ -62,6 +63,12 @@
         ]
       : []),
     { id: "tag", icon: "tag", label: "Tag", run: () => (sheet = "tag") },
+    {
+      id: "manual",
+      icon: "check",
+      label: "Manual",
+      run: () => (sheet = "manual"),
+    },
     {
       id: "route",
       icon: "route",
@@ -101,6 +108,8 @@
 
 {#if sheet === "tag"}
   <BatchTags {marked} {onbatch} onclose={() => (sheet = undefined)} />
+{:else if sheet === "manual"}
+  <BatchManual {marked} {onbatch} onclose={() => (sheet = undefined)} />
 {:else if sheet === "route"}
   <BatchRoute
     count={marked.length}

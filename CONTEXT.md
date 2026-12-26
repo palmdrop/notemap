@@ -344,7 +344,8 @@ _Avoid_: claim, inflight
 Said of an item that has been routed, archived or revised. It is the *decision* that processes an
 item, not the delivery. Marking an item processed by hand is routing whose destination is the
 user, and is presented in the UI as **manual**. Scrolling past an item is a **skip**, which changes
-nothing. Every **sealed** item is processed, and nearly every processed one is sealed.
+nothing. Every **sealed** item is processed, and nearly every processed one is sealed. A Manual
+mark says where the item went, its **place**, and may carry a note.
 _Avoid_: done, handled, cleared. The button that takes the decision says **Manual** too, beside
 **Route** and **Discard**: what it does is route the item to the person, which *done* does not
 say.
@@ -482,7 +483,16 @@ can answer what it sent and not only where. Beside the pointer it may carry a **
 destination can offer a link to the same place. Where the decision came from a **routing
 template**, the record names it, and says whether a **trigger tag** made it — a decision a person
 made with the item in front of them and one a tag made are the same delivery and not the same act.
+A Manual mark's record names no capability and delivers nothing; it carries the mark's **place**
+and its note, which can be **amended**.
 _Avoid_: routing status, delivery flag
+
+**Amend**:
+To change something already recorded and keep it as one thing. An edit amends a capture that is
+not sealed, in place, where a sealed one is revised instead. A Manual mark is amended when its
+place or note is changed after it was made; the log keeps what it said before, and **cancel**
+still takes it back. A record naming a destination is never amended: it is **withdrawn**.
+_Avoid_: correct, update, rewrite, which is a delivery's own word
 
 **Withdraw**:
 What a person does to a delivered **routing record** that does not stand — the note was deleted,
@@ -543,6 +553,13 @@ _Avoid_: hotkey tag, magic tag, action tag
 What an item says about its own routing without being asked for its records: how many there are,
 how many are still pending, and the distinct places they name. Derived from the records.
 _Avoid_: routing status, routing state, processed flag
+
+**Place**:
+Where an item went. For a **routing record** naming a destination, a spot in it: a folder, a note,
+a heading, a channel. For a Manual mark, the person's answer: a destination, words of their own
+(`Apple Notes`, `the paper notebook`), or nothing, which is **by hand**. A Manual mark naming a
+destination delivers nothing there; it says the item reached it some other way.
+_Avoid_: location, target, where-to
 
 **Remembered place**:
 One value a capability's argument field has already held on one destination, with how often the
@@ -607,8 +624,8 @@ row's foot. There is none while rows are **marked**.
 _Avoid_: active row, focused row, current item
 
 **Batch**:
-One thing done to many items at once — a tag, an untag, an archive or an unarchive — named by an
-id its maker chose. Each item in it lands or is refused on its own.
+One thing done to many items at once — a tag, an untag, an archive, an unarchive or a Manual mark —
+named by an id its maker chose. Each item in it lands or is refused on its own.
 _Avoid_: bulk action, group, selection
 
 **Marked**:

@@ -36,6 +36,8 @@ import {
   deliveryPresenceRoute,
   reinstateDeliveryRoute,
   withdrawDeliveryRoute,
+  amendMarkRoute,
+  markWordsRoute,
   routingOutputRoute,
   captureRoute,
   createDestinationRoute,
@@ -134,6 +136,8 @@ import {
   reinstateHandler,
   withdrawHandler,
   markProcessedHandler,
+  amendMarkHandler,
+  markWordsHandler,
   previewHandler,
   routeHandler,
   routingOutputHandler,
@@ -241,6 +245,8 @@ export function createApp(pool: Pool, options: AppOptions): Hono<AppEnv> {
   serve(sourcesInUseRoute, sourcesInUseHandler(pool));
   serve(editRoute, editHandler(pool));
   serve(markProcessedRoute, markProcessedHandler(pool));
+  serve(amendMarkRoute, amendMarkHandler(pool));
+  serve(markWordsRoute, markWordsHandler(pool));
   serve(routingRecordsRoute, routingRecordsHandler(pool));
   serve(templatesRoute, templatesHandler(pool));
   serve(createTemplateRoute, createTemplateHandler(pool));

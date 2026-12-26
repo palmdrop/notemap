@@ -176,7 +176,7 @@ describe("tagging", () => {
     const { pool: p } = pool();
     const item = await captured(p);
     await p.items.tag(item.id, KIND_QUOTE, PERSON);
-    await p.routing.markProcessed(item.id, "pasted into the vault");
+    await p.routing.markProcessed(item.id, { note: "pasted into the vault" });
 
     const outcome = succeeded(
       await p.items.edit(

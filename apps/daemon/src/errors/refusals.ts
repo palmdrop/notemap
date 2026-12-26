@@ -1,4 +1,5 @@
 import type {
+  AmendMarkRefusal,
   ArchiveRefusal,
   AssetRefusal,
   AssetStoreRefusal,
@@ -130,6 +131,9 @@ export const EDIT_STATUS = {
 export const ROUTING_STATUS = {
   "no-such-item": 404,
   "item-purged": 404,
+  "unknown-destination": 422,
+  "destination-retired": 409,
+  "already-marked": 409,
 } as const satisfies Record<RoutingRefusal["kind"], number>;
 
 /**
@@ -253,6 +257,13 @@ export const WITHDRAW_STATUS = {
   "marked-by-hand": 409,
   "already-withdrawn": 409,
 } as const satisfies Record<WithdrawRefusal["kind"], number>;
+
+export const AMEND_MARK_STATUS = {
+  "no-such-record": 404,
+  "not-a-mark": 409,
+  "unknown-destination": 422,
+  "destination-retired": 409,
+} as const satisfies Record<AmendMarkRefusal["kind"], number>;
 
 export const REINSTATE_STATUS = {
   "no-such-record": 404,
@@ -425,6 +436,10 @@ export function withdrawStatus(refusal: WithdrawRefusal): number {
   return WITHDRAW_STATUS[refusal.kind];
 }
 
+export function amendMarkStatus(refusal: AmendMarkRefusal): number {
+  return AMEND_MARK_STATUS[refusal.kind];
+}
+
 export function reinstateStatus(refusal: ReinstateRefusal): number {
   return REINSTATE_STATUS[refusal.kind];
 }
@@ -478,6 +493,7 @@ export function daemonStatus(refusal: DaemonRefusal): number {
 export function errorBody(
   refusal:
     | AccountRefusal
+    | AmendMarkRefusal
     | ArchiveRefusal
     | AssetRefusal
     | AssetStoreRefusal

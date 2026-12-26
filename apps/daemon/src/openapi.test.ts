@@ -65,9 +65,11 @@ describe("GET /v1/openapi.json", () => {
       "/v1/items/{id}/tag",
       "/v1/items/{id}/unarchive",
       "/v1/items/{id}/untag",
+      "/v1/marks/words",
       "/v1/queue",
       "/v1/reclaim",
       "/v1/routing/cancel",
+      "/v1/routing/{record}/amend",
       "/v1/routing/{record}/cancel",
       "/v1/routing/{record}/output",
       "/v1/routing/{record}/presence",
@@ -133,7 +135,12 @@ describe("GET /v1/openapi.json", () => {
       Object.keys(
         document.paths["/v1/items/{id}/mark-processed"]?.post?.responses ?? {},
       ).sort(),
-    ).toEqual(["200", "400", "404", "413", "415"]);
+    ).toEqual(["200", "400", "404", "409", "413", "415", "422"]);
+    expect(
+      Object.keys(
+        document.paths["/v1/routing/{record}/amend"]?.post?.responses ?? {},
+      ).sort(),
+    ).toEqual(["200", "400", "404", "409", "413", "415", "422"]);
     expect(
       Object.keys(
         document.paths["/v1/items/{id}/routing"]?.get?.responses ?? {},

@@ -40,6 +40,8 @@ export function done(operation: Operation): string {
           return "Archive many";
         case "unarchive":
           return "Unarchive many";
+        case "mark":
+          return "Manual on many";
       }
   }
 }

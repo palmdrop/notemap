@@ -18,6 +18,7 @@ import type {
 import type { Artifact } from "../domain/enrichment";
 import type {
   AssetId,
+  BatchId,
   BlobHash,
   DestinationId,
   ItemId,
@@ -73,6 +74,7 @@ import type {
   RememberedAnswer,
   RememberedRequest,
   RoutingRecord,
+  RoutingTarget,
 } from "../domain/routing";
 import type { SourceUse } from "../domain/source";
 import type {
@@ -315,6 +317,8 @@ export interface PoolReads {
 
   routingRecords(item: ItemId): Promise<readonly RoutingRecord[]>;
   routingRecord(id: RoutingRecordId): Promise<RoutingRecord | undefined>;
+  /** The Manual mark a batch made on the item, where it made one. */
+  markByBatch(item: ItemId, batch: BatchId): Promise<RoutingRecord | undefined>;
   /**
    * What one field of one capability has held on this destination, with how
    * often and when last. Every standing record counts, delivered or pending.
@@ -323,6 +327,8 @@ export interface PoolReads {
     request: RememberedRequest,
     ranking: Ranking,
   ): Promise<RememberedAnswer>;
+  /** The words Manual marks have said they went to, on `remembered`'s terms. */
+  markWords(ranking: Ranking): Promise<RememberedAnswer>;
 
   /**
    * Every destination the pool holds, retired ones included, ordered as asked.
@@ -330,7 +336,7 @@ export interface PoolReads {
    */
   destinations(ranking: Ranking): Promise<readonly Destination[]>;
   destination(id: DestinationId): Promise<Destination | undefined>;
-  /** A reservation still to land counts as much as a delivered record: both name it. */
+  /** A reservation still to land counts as much as a delivered record, and a Manual mark naming it as either. */
   destinationEverNamed(id: DestinationId): Promise<boolean>;
 
   /** Only a setting someone has changed. Whole and unnarrowed, on `destinations()`'s terms. */
@@ -408,7 +414,8 @@ export interface PoolTx extends PoolReads {
     sourceWord: Payload | undefined,
   ): Promise<Item>;
 
-  insertRoutingRecord(record: RoutingRecord): Promise<void>;
+  /** `batch` is the one a Manual mark was made in; a template's reservation keeps its own on `applied`. */
+  insertRoutingRecord(record: RoutingRecord, batch?: BatchId): Promise<void>;
 
   /** Throws on a record that is not there: resolving one that has gone is a lost write. */
   resolveRoutingRecord(
@@ -422,6 +429,12 @@ export interface PoolTx extends PoolReads {
    * a delivery abandoned after being cancelled asks for exactly that.
    */
   removeRoutingRecord(record: RoutingRecordId): Promise<void>;
+
+  /** Throws on a record that is not there, or one that is not a Manual mark. */
+  amendManualMark(
+    record: RoutingRecordId,
+    target: Extract<RoutingTarget, { kind: "user" }>,
+  ): Promise<void>;
 
   /** `undefined` reinstates it. Throws on a record that is not there. */
   setRoutingRecordWithdrawn(

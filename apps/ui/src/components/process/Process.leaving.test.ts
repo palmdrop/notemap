@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/svelte";
 import { expect, test, vi } from "vitest";
 import { anItem } from "@notemap/client/testing";
 import { asked, client } from "$testing/pool";
+import { markInSheet } from "$testing/manual";
 import { heading } from "$lib/frame/heading.svelte";
 import { goto } from "$app/navigation";
 import { resolve } from "$app/paths";
@@ -163,6 +164,7 @@ test("a decision made on the page moves on without asking", async () => {
   await screen.findByText(/Append/i);
 
   await choose("Manual");
+  await markInSheet();
 
   await vi.waitFor(() => {
     expect(left()).toBe("/items/two/process");

@@ -635,6 +635,9 @@
                       "enum": [
                         "user"
                       ]
+                    },
+                    "destination": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -1350,6 +1353,9 @@
                       "user"
                     ]
                   },
+                  "place": {
+                    "$ref": "#/components/schemas/ManualPlace"
+                  },
                   "note": {
                     "type": "string"
                   }
@@ -1417,6 +1423,40 @@
           "at"
         ]
       },
+      "ManualPlace": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "destination": {
+                "type": "string",
+                "minLength": 1,
+                "description": "A destination the item went to, carried there by hand. It counts as gone there for the destination filter.",
+                "example": "vault"
+              }
+            },
+            "required": [
+              "destination"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "words": {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "Where it went, in the person's own words; not only spaces.",
+                "example": "Apple Notes"
+              }
+            },
+            "required": [
+              "words"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
       "DeliveryOutput": {
         "type": "object",
         "properties": {
@@ -1447,17 +1487,61 @@
           }
         }
       },
-      "MarkProcessedRequest": {
+      "ManualMark": {
         "type": "object",
         "properties": {
+          "place": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ManualPlace"
+              },
+              {
+                "description": "Where the item went. Absent is a mark by hand."
+              }
+            ]
+          },
           "note": {
             "type": "string",
             "minLength": 1,
-            "description": "Where the user carried the content, in their own words.",
-            "example": "pasted into the fiction-a vault"
+            "description": "Anything else the person has to say about it.",
+            "example": "margins of p.12"
           }
         },
         "additionalProperties": false
+      },
+      "MarkWords": {
+        "type": "object",
+        "properties": {
+          "places": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "uses": {
+                  "type": "integer"
+                },
+                "lastAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "uses",
+                "lastAt"
+              ]
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "places",
+          "truncated"
+        ]
       },
       "RoutingRecords": {
         "type": "object",
@@ -2669,6 +2753,33 @@
               "outcome": {
                 "type": "string",
                 "enum": [
+                  "manual"
+                ]
+              },
+              "record": {
+                "type": "string",
+                "description": "The Manual mark made on the item, which cancelling takes back."
+              },
+              "item": {
+                "$ref": "#/components/schemas/Item"
+              }
+            },
+            "required": [
+              "id",
+              "outcome",
+              "record",
+              "item"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
                   "tagged",
                   "untagged",
                   "archived",
@@ -2696,7 +2807,7 @@
                 "enum": [
                   "skipped"
                 ],
-                "description": "Nothing changed: the item was already as asked, or the template had already filed it."
+                "description": "Nothing changed: the item was already as asked, the template had already filed it, or another Manual mark already held it."
               },
               "item": {
                 "$ref": "#/components/schemas/Item"
@@ -2772,6 +2883,9 @@
               },
               {
                 "$ref": "#/components/schemas/BatchUnarchiveAction"
+              },
+              {
+                "$ref": "#/components/schemas/BatchMarkAction"
               }
             ],
             "discriminator": {
@@ -2780,7 +2894,8 @@
                 "tag": "#/components/schemas/BatchTagAction",
                 "untag": "#/components/schemas/BatchUntagAction",
                 "archive": "#/components/schemas/BatchArchiveAction",
-                "unarchive": "#/components/schemas/BatchUnarchiveAction"
+                "unarchive": "#/components/schemas/BatchUnarchiveAction",
+                "mark": "#/components/schemas/BatchMarkAction"
               }
             }
           }
@@ -2874,6 +2989,29 @@
           "kind"
         ],
         "additionalProperties": false
+      },
+      "BatchMarkAction": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mark"
+            ]
+          },
+          "place": {
+            "$ref": "#/components/schemas/ManualPlace"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false,
+        "description": "Marks each item Manual, every mark saying the same place and note, as `mark-processed` would. Sent again, a batch answers the marks it made the first time; an item another Manual mark already holds is skipped."
       },
       "Presence": {
         "oneOf": [
@@ -2975,6 +3113,7 @@
               "delivery-cancelled",
               "delivery-withdrawn",
               "delivery-reinstated",
+              "mark-amended",
               "destination-created",
               "destination-renamed",
               "destination-reconfigured",
@@ -4636,13 +4775,13 @@
               "items": {
                 "type": "string"
               },
-              "description": "Repeated once per destination id; an item is read where a routing record, pending included, names any one of them. An empty one is refused with `422 bad-destination`.",
+              "description": "Repeated once per destination id; an item is read where a routing record, pending included, names any one of them, a Manual mark naming one among them. An empty one is refused with `422 bad-destination`.",
               "example": [
                 "0198f0c2-0000-7000-8000-000000000000"
               ]
             },
             "required": false,
-            "description": "Repeated once per destination id; an item is read where a routing record, pending included, names any one of them. An empty one is refused with `422 bad-destination`.",
+            "description": "Repeated once per destination id; an item is read where a routing record, pending included, names any one of them, a Manual mark naming one among them. An empty one is refused with `422 bad-destination`.",
             "name": "destination",
             "in": "query",
             "style": "form",
@@ -6477,7 +6616,7 @@
           }
         ],
         "summary": "Mark an item processed by hand",
-        "description": "The user carried the content onward themselves. This is routing whose destination is the user: it appends a routing record, takes the item out of the queue, and leaves it in the feed unarchived. Doing it twice appends two records and is not refused.",
+        "description": "The user carried the content onward themselves. This is routing whose destination is the user: it appends a routing record, takes the item out of the queue, and leaves it in the feed unarchived. An item already holding a Manual mark is refused; the mark is amended instead.\n\nThe body says where it went, a destination or words of the person's own, and a note; with no body, or neither said, the mark is by hand. A destination named here counts as gone there for the destination filter and the routing summary, and can no longer be deleted, only retired. It is not one of the destination's remembered values, since no arguments were given.",
         "parameters": [
           {
             "schema": {
@@ -6493,7 +6632,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MarkProcessedRequest"
+                "$ref": "#/components/schemas/ManualMark"
               }
             }
           }
@@ -6573,6 +6712,38 @@
               }
             }
           },
+          "409": {
+            "description": "The destination named is retired, or the item already holds a Manual mark. Nothing was recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "destination-retired",
+                            "already-marked"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "additionalProperties": {},
+                      "description": "The refusal's kind, with its facts beside it."
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
           "413": {
             "description": "The body was larger than the daemon reads. Nothing was done.",
             "content": {
@@ -6618,6 +6789,341 @@
                           "type": "string",
                           "enum": [
                             "unsupported-media-type"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "additionalProperties": {},
+                      "description": "The refusal's kind, with its facts beside it."
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No destination has the id named. Nothing was recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "unknown-destination"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "additionalProperties": {},
+                      "description": "The refusal's kind, with its facts beside it."
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/routing/{record}/amend": {
+      "post": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "Say again where a Manual mark went",
+        "description": "Replaces a Manual mark's place and note with the body's, whole: what the body leaves out, the mark no longer says. The action log's `mark-amended` entry carries what the mark said before under `was`. Only a Manual mark is amended; a delivery is withdrawn instead. A destination the mark already names is kept though it has been retired since; one newly named is refused if retired.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "record",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualMark"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The record, saying what it says now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body could not be read as this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "malformed-json",
+                            "malformed-envelope"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "additionalProperties": {},
+                      "description": "The refusal's kind, with its facts beside it."
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No record has that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "no-such-record"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "additionalProperties": {},
+                      "description": "The refusal's kind, with its facts beside it."
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The record is a delivery rather than a Manual mark, or the destination newly named is retired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "not-a-mark",
+                            "destination-retired"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "additionalProperties": {},
+                      "description": "The refusal's kind, with its facts beside it."
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body was larger than the daemon reads. Nothing was done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "body-too-large"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "additionalProperties": {},
+                      "description": "The refusal's kind, with its facts beside it."
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The body was not JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "unsupported-media-type"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "additionalProperties": {},
+                      "description": "The refusal's kind, with its facts beside it."
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No destination has the id named.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "unknown-destination"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "additionalProperties": {},
+                      "description": "The refusal's kind, with its facts beside it."
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/marks/words": {
+      "get": {
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "Read the words Manual marks have said they went to",
+        "description": "The words standing Manual marks gave as its place, with how many marks gave it and when last, for a picker to suggest. Words that fold alike are one entry, said as the spelling most marks used, with the uses of every spelling. A mark naming a destination is not here: the destinations are their own list. By frecency unless read by name, and capped on `/v1/destinations/{id}/remembered`'s terms.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "`frecency` (default) or `name`. Frecency weighs every use by how long ago it was, halving every two weeks, and breaks a tie by name; `name` ignores case and accents. Anything else is refused with `422 bad-by`.",
+              "example": "name"
+            },
+            "required": false,
+            "description": "`frecency` (default) or `name`. Frecency weighs every use by how long ago it was, halving every two weeks, and breaks a tie by name; `name` ignores case and accents. Anything else is refused with `422 bad-by`.",
+            "name": "by",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every distinct set of words, capped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkWords"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The key was understood and refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "bad-by"
                           ]
                         }
                       },

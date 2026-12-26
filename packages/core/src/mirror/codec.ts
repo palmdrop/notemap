@@ -35,6 +35,7 @@ import type {
 } from "#types/domain/template";
 import type {
   AppliedTemplate,
+  ManualPlace,
   RoutingTarget,
   StoredContent,
   StoredOutput,
@@ -338,12 +339,29 @@ function readTarget(value: unknown, at: string): RoutingTarget {
         ),
       };
     case "user":
-      return { kind: "user", ...present("note", row, at, text) };
+      return {
+        kind: "user",
+        ...present("place", row, at, readPlace),
+        ...present("note", row, at, text),
+      };
     default:
       throw new TypeError(
         `not a mirror record: ${at}.kind is not a routing target`,
       );
   }
+}
+
+function readPlace(value: unknown, at: string): ManualPlace {
+  const row = object(value, at);
+  if (row["destination"] !== undefined) {
+    return {
+      destination: text(
+        row["destination"],
+        `${at}.destination`,
+      ) as DestinationId,
+    };
+  }
+  return { words: text(row["words"], `${at}.words`) };
 }
 
 function reject(at: string, expected: string): never {

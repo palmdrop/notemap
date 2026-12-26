@@ -304,7 +304,28 @@ export type TemplateRoutingRefusal =
  */
 export type PreviewRefusal = PreparationRefusal;
 
-export type RoutingRefusal = SubjectRefusal;
+/** A destination a Manual mark names is one a person could still pick. */
+export type NamedDestinationRefusal =
+  | {
+      readonly kind: "unknown-destination";
+      readonly destination: DestinationId;
+    }
+  | {
+      readonly kind: "destination-retired";
+      readonly destination: DestinationId;
+    };
+
+export type RoutingRefusal =
+  | SubjectRefusal
+  | NamedDestinationRefusal
+  /** A second Manual mark says nothing the first does not: `amendMark` says it again. */
+  | { readonly kind: "already-marked"; readonly item: ItemId };
+
+/** Only a Manual mark is amended: a delivery is withdrawn instead. */
+export type AmendMarkRefusal =
+  | { readonly kind: "no-such-record"; readonly record: RoutingRecordId }
+  | { readonly kind: "not-a-mark"; readonly record: RoutingRecordId }
+  | NamedDestinationRefusal;
 
 /** A record with no output is ordinary, and not an error condition anywhere else. */
 export type OutputRefusal =

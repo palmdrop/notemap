@@ -18,6 +18,8 @@ import { tick } from "svelte";
 import { anItem, json, read, routeOf } from "@notemap/client/testing";
 
 import { asked, client, pool, sent } from "$testing/pool";
+import { markInSheet } from "$testing/manual";
+import Framed from "$components/quick/Quick.fixture.svelte";
 import { keyboard, online, viewport } from "$testing/dom";
 import { registering, said } from "$testing/highlights";
 import { arriving } from "$lib/list/arrival";
@@ -363,9 +365,57 @@ test("a held row marked manual says so where it stands", async () => {
   await screen.findByText("one");
   await open(0);
   await run("manual");
+  await markInSheet();
 
-  const row = screen.getByText("one").closest("[data-row]") as HTMLElement;
+  const row = screen
+    .getAllByText("one")
+    .map((one) => one.closest("[data-row]"))
+    .find((one) => one !== null) as HTMLElement;
   expect(await within(row).findByText("Manual")).toBeDefined();
+});
+
+test("a held row marked to words of its own says them, then the note, and not Manual", async () => {
+  let record: Record<string, unknown> = {};
+  let queued = [anItem("one")];
+  pool(async (request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/queue") return json(200, { values: queued });
+    if (route === "POST /v1/items/one/mark-processed") {
+      queued = [];
+      record = {
+        id: "r",
+        item: "one",
+        at: "2026-09-03T10:00:00.000Z",
+        state: "delivered",
+        target: { kind: "user", ...(await request.json()) },
+      };
+      return json(200, record);
+    }
+    if (route === "GET /v1/items/one/routing") {
+      return json(200, { values: [record] });
+    }
+    return json(200, { values: [] });
+  });
+
+  render(Listed);
+  await screen.findByText("one");
+  await open(0);
+  await run("manual");
+  render(Framed);
+  const line = await screen.findByLabelText("Where it went");
+  await fireEvent.input(line, { target: { value: "Apple Notes" } });
+  await fireEvent.keyDown(line, { key: "Tab" });
+  const note = screen.getByLabelText("Note");
+  await fireEvent.input(note, { target: { value: "the long one" } });
+  await fireEvent.keyDown(note, { key: "Enter" });
+
+  const row = screen
+    .getAllByText("one")
+    .map((one) => one.closest("[data-row]"))
+    .find((one) => one !== null) as HTMLElement;
+  expect(await within(row).findByText("Apple Notes")).toBeDefined();
+  expect(within(row).getByText("the long one")).toBeDefined();
+  expect(within(row).queryByText("Manual")).toBeNull();
 });
 
 test("walking off a held row leaves it behind", async () => {
@@ -938,6 +988,110 @@ test("a discard of the marked rows is asked first, then sent as one batch", asyn
     }),
   );
   expect(within(head()).queryByText(/selected/)).toBeNull();
+});
+
+test("Manual on the marked rows asks where they went, once, and marks every one in one batch", async () => {
+  pool(queued("one", "two", "three"));
+
+  render(Listed, { props: { headed: true } });
+  await screen.findByText("one");
+  await fireEvent.click(stampOf("one"), { metaKey: true });
+  await fireEvent.click(stampOf("two"), { metaKey: true });
+
+  await fireEvent.click(within(head()).getByRole("button", { name: "Manual" }));
+  const dialog = screen.getByRole("dialog");
+  expect(within(dialog).getByText("manual · 2 items")).toBeDefined();
+  const where = within(dialog).getByLabelText("Where it went");
+  await fireEvent.input(where, { target: { value: "Apple Notes" } });
+  await fireEvent.keyDown(where, { key: "Enter" });
+  const note = within(dialog).getByLabelText("Note");
+  await fireEvent.input(note, { target: { value: "both" } });
+  await fireEvent.keyDown(note, { key: "Enter" });
+
+  await vi.waitFor(() => {
+    expect(asked()).toContain("POST /v1/batches");
+  });
+  expect(await sent()).toContainEqual(
+    expect.objectContaining({
+      items: ["one", "two"],
+      action: { kind: "mark", place: { words: "Apple Notes" }, note: "both" },
+    }),
+  );
+  expect(within(head()).queryByText(/selected/)).toBeNull();
+});
+
+test("the batch Manual sheet says how many marked rows already hold a mark, and still sends at once", async () => {
+  const manual = (id: string) =>
+    anItem(id, {
+      routing: {
+        records: 1,
+        pending: 0,
+        to: [{ kind: "user" }],
+        templates: [],
+      },
+    });
+  pool(held(anItem("fresh"), manual("one"), manual("two")));
+
+  render(Listed, { props: { surface: "feed", headed: true } });
+  await screen.findByText("fresh");
+  await fireEvent.click(stampOf("fresh"), { metaKey: true });
+  await fireEvent.click(stampOf("one"), { metaKey: true });
+  await fireEvent.click(within(head()).getByRole("button", { name: "Manual" }));
+  expect(
+    within(screen.getByRole("dialog")).getByText(
+      "1 already manual, left as it is",
+    ),
+  ).toBeDefined();
+  await fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: "Mark" }),
+  );
+  await vi.waitFor(() => {
+    expect(asked()).toContain("POST /v1/batches");
+  });
+});
+
+test("the batch Manual sheet says nothing where no marked row holds a mark", async () => {
+  pool(held(anItem("fresh"), anItem("other")));
+
+  render(Listed, { props: { surface: "feed", headed: true } });
+  await screen.findByText("fresh");
+  await fireEvent.click(stampOf("fresh"), { metaKey: true });
+  await fireEvent.click(within(head()).getByRole("button", { name: "Manual" }));
+
+  expect(
+    within(screen.getByRole("dialog")).queryByText(/already manual/),
+  ).toBeNull();
+});
+
+test("the batch Manual sheet counts several marked rows that already hold a mark, and with every one held offers no Mark", async () => {
+  const manual = (id: string) =>
+    anItem(id, {
+      routing: {
+        records: 1,
+        pending: 0,
+        to: [{ kind: "user" }],
+        templates: [],
+      },
+    });
+  pool(held(manual("one"), manual("two")));
+
+  render(Listed, { props: { surface: "feed", headed: true } });
+  await screen.findByText("one");
+  await fireEvent.click(stampOf("one"), { metaKey: true });
+  await fireEvent.click(stampOf("two"), { metaKey: true });
+  await fireEvent.click(within(head()).getByRole("button", { name: "Manual" }));
+
+  const dialog = screen.getByRole("dialog");
+  expect(
+    within(dialog).getByText("2 already manual, left as they are"),
+  ).toBeDefined();
+  const mark = within(dialog).getByRole("button", { name: "Mark" });
+  expect(mark.hasAttribute("disabled")).toBe(true);
+  await fireEvent.keyDown(within(dialog).getByLabelText("Where it went"), {
+    key: "Enter",
+    ctrlKey: true,
+  });
+  expect(asked()).not.toContain("POST /v1/batches");
 });
 
 /** Marks each row by its words with `mod` held, then discards them as one batch. */

@@ -78,6 +78,8 @@ const SAID: {
   "account-secret-missing": "a new account needs its password or token",
   "address-refused": "that link points inside a network, which is never read",
   "already-archived": "that item is already archived",
+  "already-marked":
+    "that item is already marked Manual; amend the mark instead",
   "already-retired": "that destination is already retired",
   "asset-id-conflict":
     "that upload id already names a different file; pick the file again",
@@ -138,6 +140,7 @@ const SAID: {
   "not-pending": "that delivery has already been decided",
   "not-delivered": "that delivery has not landed yet; cancel it instead",
   "marked-by-hand": "that was marked by hand; cancel it instead",
+  "not-a-mark": "that is a delivery, not a Manual mark; withdraw it instead",
   "already-withdrawn": "that delivery is already withdrawn",
   "not-withdrawn": "that delivery was never withdrawn",
   "edited-since-withdrawal":

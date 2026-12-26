@@ -163,8 +163,9 @@ where it stood last, on the queue and the feed alike.
 
 **In the feed, a routed row says where it went, and no word repeats it.** The feed is the pool read
 completely, so routed and discarded items are in it. A routed row carries a line per record — the
-route icon and the destination, then the place, `…/2026-09-13.md` — or, for a mark by hand, the
-check icon and `Manual` with the note the person wrote. **The place is cut to its last segment**,
+route icon and the destination, then the place, `…/2026-09-13.md` — or, for a Manual mark, the
+check icon and where it went, a destination's name or the person's own words, with the note the
+person wrote: `✓ Vault  margins of p.12`. It says `Manual` only for a mark by hand. **The place is cut to its last segment**,
 prefixed `…/` where more than that came before it, so a long path does not wrap the line into
 several; the full place is in the element's own `title`, a hover away. **On a phone the place is
 always on the second line, and when wide always beside the destination, cut**, so a place read
@@ -383,8 +384,8 @@ no time column; its words whole, never clamped, and a step larger (`text-read`),
 files and link blocks as a row draws them; then its tags, each with its `×`, and `+ tag` while it
 is not discarded; then where it went, under the tags as on a row. **Where it went is a box of
 rows**, one per routing record,
-each the route icon (the check icon for a mark by hand), the destination (or `Manual`), the end of
-its place (or the note the person wrote), and a chevron, opening the record's page. **A route in its
+each the route icon (the check icon for a Manual mark), the destination (for a mark, where it
+went, or `Manual` by hand), the end of its place (or the note the person wrote), and a chevron, opening the record's page. **A route in its
 window is said on its record's line** — a spinner in place of the icon, the seconds left and
 **Cancel**, or `Sending to **Vault**` while it is attempted — which becomes the plain line once it
 lands; a box of the box grey stands in only until the record has been read. A pending record's line
@@ -478,7 +479,8 @@ is asked once a session per destination and reaches nothing past the daemon. The
 said on the line, `create` being the adapter's vocabulary rather than a person's, and nor is
 `delivered`, which is what a line not saying otherwise already means. **A state is said only where
 it is not that** — a spinner for a record the pool has recorded and not carried out. A decision made
-by hand reads as `Manual`, with what the person wrote about it beside it.
+by hand reads as where the person said it went, or `Manual` where they said nothing, with their
+note beside it.
 
 **The item view leaves out a record read withdrawn.** One withdrawn while the view is open — on
 another device, read again here — stays, saying `withdrawn` at its line's end, until the person
@@ -505,8 +507,9 @@ measure. It draws, in order:
   capability's own schema where the destination has been described and by its own keys, spoken as words, until it
   has, with anything the record carries that the schema does not name drawn all the same; then
   when it was decided. A capability this shell has no word for is said by its name, which is worse
-  than a word and better than silence. A mark by hand says `by hand`, `Manual: processed by hand`
-  and the note. No id is drawn anywhere, and the pointer is never a link.
+  than a word and better than silence. A Manual mark says where it went — `destination` and its
+  name, `place` and the person's words, or `destination` `by hand` — then `Manual: processed by
+  hand` and the note. No id is drawn anywhere, and the pointer is never a link.
 - **As written**, under a band, for a delivered record — a pending one has written nothing, so its
   page has no such section: what was written, exactly as it was sent, in a box
   of the box grey, in the one face and pre-wrapped — front matter, asterisks, image paths and all.
@@ -529,7 +532,8 @@ measure. It draws, in order:
 without a template and not withdrawn, which opens Templates with the form prefilled from the record
 ([Settings](settings.md#settings)); **Cancel** on a pending record while its route in flight can be
 cancelled, and **Undo** on a mark by hand, which is the same call — both say so in the status line,
-and the page reads its record again; then, for a delivered record, **Open in Vault** where the
+and the page reads its record again — with **Change** before it, which opens the Manual sheet on the
+mark ([Manual](routing.md#manual)) and reads the record again once saved; then, for a delivered record, **Open in Vault** where the
 record carries a URL — followed only where it is `http` or `https`, the shell never guessing whether
 a string is one — or **Copy path** where it carries a pointer and no URL and there is a clipboard. The last of
 these is the bar's main action, and **Reinstate** takes its place just after a withdrawal made on
@@ -553,7 +557,8 @@ until the person leaves it. Core allows a reinstate at any time until the item i
 offers it as an undo for a press it just made, not as a second decision. A record read withdrawn —
 come back to, or withdrawn on another device — offers neither Withdraw nor Reinstate. A withdrawal
 or reinstate made on another device is said in the status line, `routing withdrawn` with the trigger
-tag it took back, or `routing reinstated`.
+tag it took back, or `routing reinstated`; and a mark changed there, `manual amended`, with where it
+went now and its note. One changed here says `manual changed` and nothing more.
 
 **A delivery that was cancelled or given up on left no record**: its page is the log's account of
 it, titled `tried` — `Cancelled. Nothing reached Vault.`, or `Not delivered to Vault: why` in red —

@@ -458,6 +458,7 @@ test("offers the order and the views in the filter, saying which are being read"
     "delivery-cancelled",
     "delivery-withdrawn",
     "delivery-reinstated",
+    "mark-amended",
   ]);
   await screen.findByText("routed");
 
@@ -706,6 +707,49 @@ test("draws a manual mark as manual, and its cancellation as manual mark undone"
   expect(screen.queryByText("delivery cancelled")).toBeNull();
   expect(screen.queryByText("done")).toBeNull();
   expect(screen.queryByText("undone")).toBeNull();
+});
+
+test("draws a manual mark with where it went and its note, as the entry left it", async () => {
+  pool(
+    held([
+      anAction("one", {
+        kind: "routed",
+        detail: {
+          record: "rec",
+          target: "user",
+          place: { words: "Apple Notes" },
+          note: "margins of p.12",
+        },
+      }),
+    ]),
+  );
+  render(Log);
+  reading();
+
+  expect(await screen.findByText("manual")).toBeDefined();
+  expect(screen.getByText("Apple Notes")).toBeDefined();
+  expect(screen.getByText("margins of p.12")).toBeDefined();
+});
+
+test("draws an amended mark as what it says now, and what it said before", async () => {
+  pool(
+    held([
+      anAction("one", {
+        kind: "mark-amended",
+        detail: {
+          record: "rec",
+          place: { words: "obsidian" },
+          was: { note: "margins" },
+        },
+      }),
+    ]),
+  );
+  render(Log);
+  reading();
+
+  expect(await screen.findByText("manual amended")).toBeDefined();
+  expect(screen.getByText("obsidian")).toBeDefined();
+  expect(screen.getByText("was by hand, margins")).toBeDefined();
 });
 
 /** On the reader's calendar, as the bands are. */

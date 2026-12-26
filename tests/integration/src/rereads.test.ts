@@ -109,7 +109,7 @@ describe("a re-read after a person's edit", () => {
     const { pool: p } = pool();
     const item = await relayed(p);
     succeeded(await p.items.edit(item.id, byHand("as I meant it"), PERSON));
-    await p.routing.markProcessed(item.id, "filed by hand");
+    await p.routing.markProcessed(item.id, { note: "filed by hand" });
 
     const again = succeeded(await reread(p, "as it was written"));
 
@@ -135,7 +135,7 @@ describe("a re-read after a person's edit", () => {
   it("follows a revision the person made, which carries the source's word", async () => {
     const { pool: p } = pool();
     const item = await relayed(p);
-    await p.routing.markProcessed(item.id, "filed by hand");
+    await p.routing.markProcessed(item.id, { note: "filed by hand" });
     const made = revision(
       succeeded(await p.items.edit(item.id, byHand("as I meant it"), PERSON)),
     );
@@ -174,12 +174,12 @@ describe("an edit upstream, where nobody else edited", () => {
   it("chains a second edit on the first revision rather than beside it", async () => {
     const { pool: p } = pool();
     const item = await relayed(p);
-    await p.routing.markProcessed(item.id, "filed by hand");
+    await p.routing.markProcessed(item.id, { note: "filed by hand" });
 
     const first = revision(
       succeeded(await p.items.edit(item.id, upstream("second", "v2"), PERSON)),
     );
-    await p.routing.markProcessed(first.id, "filed by hand");
+    await p.routing.markProcessed(first.id, { note: "filed by hand" });
 
     expect(await reread(p, "third")).toEqual({
       kind: "refused",
@@ -339,7 +339,7 @@ describe("the edges of a line", () => {
     const { pool: p } = pool();
     const item = await relayed(p);
     succeeded(await p.items.edit(item.id, byHand("as I meant it"), PERSON));
-    await p.routing.markProcessed(item.id, "filed by hand");
+    await p.routing.markProcessed(item.id, { note: "filed by hand" });
 
     const made = revision(
       succeeded(
@@ -353,11 +353,11 @@ describe("the edges of a line", () => {
   it("carries the source's word down a chain of revisions made by hand", async () => {
     const { pool: p } = pool();
     const item = await relayed(p);
-    await p.routing.markProcessed(item.id, "filed by hand");
+    await p.routing.markProcessed(item.id, { note: "filed by hand" });
     const first = revision(
       succeeded(await p.items.edit(item.id, byHand("mine"), PERSON)),
     );
-    await p.routing.markProcessed(first.id, "filed by hand");
+    await p.routing.markProcessed(first.id, { note: "filed by hand" });
 
     const second = revision(
       succeeded(
@@ -441,7 +441,7 @@ describe("an edit behind the head of a line", () => {
   it("is refused once the source has revised the item, and the line holds", async () => {
     const { pool: p } = pool();
     const item = await relayed(p);
-    await p.routing.markProcessed(item.id, "filed by hand");
+    await p.routing.markProcessed(item.id, { note: "filed by hand" });
     const first = revision(
       succeeded(
         await p.items.edit(item.id, upstream("from upstream", "v2"), PERSON),
@@ -468,7 +468,7 @@ describe("an edit behind the head of a line", () => {
         continues: item.id,
       }),
     ).item;
-    await p.routing.markProcessed(item.id, "filed by hand");
+    await p.routing.markProcessed(item.id, { note: "filed by hand" });
 
     expect(
       await p.items.edit(item.id, byHand("mine again", "edit-2"), PERSON),

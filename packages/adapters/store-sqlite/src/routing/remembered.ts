@@ -49,8 +49,72 @@ function rememberedSql(given: number): string {
     GROUP BY value`;
 }
 
-export function rememberedReads(db: Statements): Pick<PoolReads, "remembered"> {
+/**
+ * Grouped on the words folded, so spellings that fold alike are one answer,
+ * said as the spelling most marks used.
+ */
+const MARK_WORDS = `
+   WITH spelled AS (
+     SELECT r.place_words AS spelling,
+            notemap_fold(r.place_words) AS folded,
+            COUNT(*) AS said,
+            MAX(r.at) AS latest
+       FROM routing_records r
+      WHERE r.place_words IS NOT NULL
+        AND ${COUNTS_AS_USE}
+      GROUP BY spelling
+   ),
+   chosen AS (
+     SELECT folded, spelling,
+            ROW_NUMBER() OVER (
+              PARTITION BY folded ORDER BY said DESC, latest DESC, spelling
+            ) AS rank
+       FROM spelled
+   )
+   SELECT chosen.spelling AS value,
+          COUNT(*) AS uses,
+          MAX(r.at) AS last_at
+     FROM routing_records r
+     JOIN chosen
+       ON chosen.folded = notemap_fold(r.place_words) AND chosen.rank = 1
+    WHERE r.place_words IS NOT NULL
+      AND ${COUNTS_AS_USE}
+    GROUP BY chosen.folded`;
+
+function answered(rows: readonly RememberedRow[]): RememberedAnswer {
   return {
+    truncated: rows.length > REMEMBERED_LIMIT,
+    places: rows.slice(0, REMEMBERED_LIMIT).map((row) => ({
+      value: String(row.value),
+      uses: row.uses,
+      lastAt: toTimestamp(row.last_at),
+    })),
+  };
+}
+
+export function rememberedReads(
+  db: Statements,
+): Pick<PoolReads, "remembered" | "markWords"> {
+  return {
+    markWords: async (ranking: Ranking): Promise<RememberedAnswer> =>
+      answered(
+        ranking.by === "name"
+          ? db
+              .query<RememberedRow, [number]>(
+                `${MARK_WORDS}
+                  ORDER BY notemap_fold(value), value
+                  LIMIT ?`,
+              )
+              .all(REMEMBERED_LIMIT + 1)
+          : db
+              .query<RememberedRow, [number, number, number]>(
+                `${MARK_WORDS}
+                  ORDER BY SUM(${decayed("r.at")}) DESC, notemap_fold(value), value
+                  LIMIT ?`,
+              )
+              .all(...decay(ranking), REMEMBERED_LIMIT + 1),
+      ),
+
     remembered: async (
       request: RememberedRequest,
       ranking: Ranking,
@@ -81,14 +145,7 @@ export function rememberedReads(db: Statements): Pick<PoolReads, "remembered"> {
               )
               .all(...asked, ...decay(ranking), REMEMBERED_LIMIT + 1);
 
-      return {
-        truncated: rows.length > REMEMBERED_LIMIT,
-        places: rows.slice(0, REMEMBERED_LIMIT).map((row) => ({
-          value: String(row.value),
-          uses: row.uses,
-          lastAt: toTimestamp(row.last_at),
-        })),
-      };
+      return answered(rows);
     },
   };
 }

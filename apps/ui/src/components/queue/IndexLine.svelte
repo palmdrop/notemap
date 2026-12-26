@@ -12,7 +12,8 @@
   import { modality } from "$lib/input/modality.svelte";
   import { pickable, unselecting } from "$lib/input/pick";
   import { MANUAL, refusalFor, type ByHand } from "$lib/routing/processing";
-  import { discard, manual } from "$lib/routing/quick";
+  import { discard } from "$lib/routing/quick";
+  import { quick } from "$lib/routing/quicking.svelte";
   import { swiped } from "$lib/input/swiped.svelte";
   import { Swiping } from "$lib/input/swiping.svelte";
   import { triggerName } from "$lib/templates/trigger";
@@ -84,7 +85,7 @@
 
   function byHand(id: ByHand): void {
     swiped.shut();
-    if (id === MANUAL) void manual(item);
+    if (id === MANUAL) quick.manual(item.id);
     else discard(item);
   }
 </script>

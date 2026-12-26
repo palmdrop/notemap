@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import type { z } from "zod";
 
 import type {
   CapabilityName,
@@ -6,6 +7,7 @@ import type {
   DestinationId,
   ItemId,
   JsonObject,
+  ManualMark,
   Pool,
   PreviewReport,
   RoutingRecordId,
@@ -13,6 +15,7 @@ import type {
 } from "@notemap/core";
 
 import {
+  amendMarkStatus,
   cancelStatus,
   deliveryStatus,
   errorBody,
@@ -32,6 +35,7 @@ import { contentDisposition } from "../assets/content-disposition";
 import { MAX_PREVIEW_BYTES } from "../constants";
 import { dispositionFor, essence } from "../assets/disposition";
 import { readBody } from "../utils/body";
+import { readPickKey } from "../utils/query";
 import { json, refuse } from "../utils/responses";
 import { webStream } from "../utils/stream";
 
@@ -54,12 +58,52 @@ export function markProcessedHandler(pool: Pool) {
     const id = context.req.param("id") ?? "";
     const result = await pool.routing.markProcessed(
       id as ItemId,
-      body.value.note,
+      manualMark(body.value),
     );
 
     return result.kind === "refused"
       ? json(errorBody(result.refusal), routingStatus(result.refusal))
       : json(result.value, 200);
+  };
+}
+
+export function amendMarkHandler(pool: Pool) {
+  return async (context: Context): Promise<Response> => {
+    const body = await readBody(context, markProcessedRequestSchema);
+    if (!body.ok) return refuse(body.refusal);
+
+    const record = context.req.param("record") ?? "";
+    const result = await pool.routing.amendMark(
+      record as RoutingRecordId,
+      manualMark(body.value),
+    );
+
+    return result.kind === "refused"
+      ? json(errorBody(result.refusal), amendMarkStatus(result.refusal))
+      : json(result.value, 200);
+  };
+}
+
+export function markWordsHandler(pool: Pool) {
+  return async (context: Context): Promise<Response> => {
+    const key = readPickKey(new URL(context.req.url));
+    if (!key.ok) return refuse(key.refusal);
+
+    return json(await pool.routing.markWords(key.by), 200);
+  };
+}
+
+export function manualMark(
+  body: z.infer<typeof markProcessedRequestSchema>,
+): ManualMark {
+  const { place, note } = body;
+  return {
+    ...(place === undefined
+      ? {}
+      : "destination" in place
+        ? { place: { destination: place.destination as DestinationId } }
+        : { place: { words: place.words } }),
+    ...(note === undefined ? {} : { note }),
   };
 }
 

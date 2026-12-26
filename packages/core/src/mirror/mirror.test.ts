@@ -740,6 +740,48 @@ describe("parsing", () => {
     );
   });
 
+  it("reads a Manual mark written before it said where as by hand", () => {
+    const record = JSON.parse(serialiseMirrorRecord(bare(anItem()))) as Record<
+      string,
+      unknown
+    >;
+    record["routing"] = [
+      {
+        id: "routing-1",
+        item: "item-1",
+        target: { kind: "user", note: "copied it out" },
+        state: "delivered",
+        at: "2026-08-11T09:00:00.000Z",
+      },
+    ];
+
+    const read = parseMirrorRecord(JSON.stringify(record));
+    expect(read.kind === "item" && read.routing[0]?.target).toEqual({
+      kind: "user",
+      note: "copied it out",
+    });
+  });
+
+  it("refuses a Manual mark's place that names neither a destination nor words", () => {
+    const record = JSON.parse(serialiseMirrorRecord(bare(anItem()))) as Record<
+      string,
+      unknown
+    >;
+    record["routing"] = [
+      {
+        id: "routing-1",
+        item: "item-1",
+        target: { kind: "user", place: {} },
+        state: "delivered",
+        at: "2026-08-11T09:00:00.000Z",
+      },
+    ];
+
+    expect(() => parseMirrorRecord(JSON.stringify(record))).toThrow(
+      /routing\[0\]\.target\.place\.words/,
+    );
+  });
+
   it("refuses a routing record still pending", () => {
     const record = JSON.parse(serialiseMirrorRecord(bare(anItem()))) as Record<
       string,

@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import type { Tagged } from "#types/api/pool";
-import type { ArchiveRefusal, TagRefusal } from "#types/api/refusal";
+import type {
+  ArchiveRefusal,
+  RoutingRefusal,
+  TagRefusal,
+} from "#types/api/refusal";
 import type {
   BatchId,
   ItemId,
@@ -11,10 +15,12 @@ import type {
   Timestamp,
 } from "#types/domain/ids";
 import type { Item } from "#types/domain/item";
+import type { RoutingRecord } from "#types/domain/routing";
 import type { Result } from "#types/result";
 import { ok, refused } from "#utils/result";
 
 import { runBatch, type BatchSteps } from "./batch";
+import type { BatchMark } from "./routing";
 
 const BATCH = "batch-1" as BatchId;
 const A = "item-a" as ItemId;
@@ -59,6 +65,7 @@ function steps(
     item: (id: ItemId) => Item | undefined;
     triggers: boolean;
     reservedBy: (id: ItemId) => RoutingRecordId | undefined;
+    mark: (id: ItemId) => Result<BatchMark, RoutingRefusal>;
   }>,
 ): { steps: BatchSteps; calls: Calls } {
   const calls: Calls = [];
@@ -82,6 +89,7 @@ function steps(
       item: asked("item", answers.item),
       triggers: asked("triggers", () => answers.triggers ?? false),
       reservedBy: asked("reservedBy", answers.reservedBy),
+      mark: asked("mark", answers.mark),
     },
   };
 }
@@ -392,5 +400,64 @@ describe("the items of a batch", () => {
       [A, "archived"],
     ]);
     expect(calls.map((call) => call.args[0])).toEqual([B, A]);
+  });
+});
+
+describe("a batch marking Manual", () => {
+  const mark = (id: ItemId): RoutingRecord => ({
+    id: `mark-${id}` as RoutingRecordId,
+    item: id,
+    target: { kind: "user", place: { words: "Apple Notes" } },
+    state: "delivered",
+    at: "2026-08-06T10:00:00.000Z" as Timestamp,
+  });
+
+  it("marks each item with the one mark and the batch, answering the record it made", async () => {
+    const { steps: given, calls } = steps({
+      mark: (id) => ok({ record: mark(id) }),
+      item: (id) => item(id),
+    });
+
+    const answer = await runBatch(given, BATCH, [A, B], {
+      kind: "mark",
+      place: { words: "Apple Notes" },
+      note: "p.12",
+    });
+
+    expect(answer).toEqual([
+      { id: A, outcome: "manual", record: mark(A).id, item: item(A) },
+      { id: B, outcome: "manual", record: mark(B).id, item: item(B) },
+    ]);
+    expect(calls.find((call) => call.kind === "mark")?.args).toEqual([
+      A,
+      { place: { words: "Apple Notes" }, note: "p.12" },
+      BATCH,
+    ]);
+  });
+
+  it("answers skipped where the pool says another mark holds the item", async () => {
+    const { steps: given } = steps({
+      mark: () => ok({ skipped: true }),
+      item: (id) => item(id),
+    });
+
+    const answer = await runBatch(given, BATCH, [A], { kind: "mark" });
+
+    expect(answer).toEqual([{ id: A, outcome: "skipped", item: item(A) }]);
+  });
+
+  it("answers a refused mark with its refusal", async () => {
+    const retired = {
+      kind: "destination-retired",
+      destination: "vault",
+    } as RoutingRefusal;
+    const { steps: given } = steps({ mark: () => refused(retired) });
+
+    const answer = await runBatch(given, BATCH, [A], {
+      kind: "mark",
+      place: { destination: "vault" as never },
+    });
+
+    expect(answer).toEqual([{ id: A, outcome: "refused", refusal: retired }]);
   });
 });

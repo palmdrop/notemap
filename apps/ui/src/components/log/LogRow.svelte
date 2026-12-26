@@ -17,6 +17,8 @@
   import { factOf, kindWord, pairsOf } from "$lib/log/kinds";
   import { described, readingHeld } from "$lib/destinations/described.svelte";
   import { recordsOf } from "$lib/routing/records.svelte";
+  import { markOf } from "$lib/log/action-log";
+  import { markPlace } from "$lib/routing/routing";
   import { following, slide } from "$lib/motion/motion";
   import { CALLED_OFF, MANUAL_UNDONE } from "$lib/status/said";
 
@@ -51,7 +53,9 @@
   const naming = $derived(namingIn($templates, $destinations));
 
   const bad = $derived(isFailure(action.kind));
-  const manual = $derived(action.detail["target"] === "user");
+  const manual = $derived(
+    action.detail["target"] === "user" || action.kind === "mark-amended",
+  );
   /** A manual mark is routed to the person, and it and its undoing read as what they are. */
   const kind = $derived(
     manual && action.kind === "routed"
@@ -90,7 +94,7 @@
       state: kind === "delivery-failed" ? "pending" : "delivered",
       target:
         destination === undefined || capability === undefined
-          ? { kind: "user" }
+          ? { kind: "user", ...markOf(detail) }
           : { kind: "destination", destination, capability, arguments: {} },
       ...(template === undefined
         ? {}
@@ -127,7 +131,28 @@
     () => asked,
   );
   const held = $derived(records.all.find((one) => one.id === told?.id));
-  const record = $derived(held ?? told);
+  /** A mark is drawn as the entry left it: amended since, it says something else now. */
+  const record = $derived(manual ? told : (held ?? told));
+  const says = $derived(
+    record?.target.kind === "user" &&
+      (record.target.place !== undefined || record.target.note !== undefined),
+  );
+
+  const nameOf = (id: string): string =>
+    $destinations.find((one) => one.id === id)?.name ?? "a destination";
+  /** What an amended mark said before. */
+  const was = $derived.by(() => {
+    if (action.kind !== "mark-amended") return undefined;
+    const before = action.detail["was"];
+    const mark = markOf(
+      typeof before === "object" && before !== null && !Array.isArray(before)
+        ? (before as Record<string, unknown>)
+        : {},
+    );
+    return [markPlace(mark.place, nameOf) ?? "by hand", mark.note]
+      .filter((part) => part !== undefined)
+      .join(", ");
+  });
 
   const failure = $derived(text(failureOf(action.detail).said));
 
@@ -180,8 +205,8 @@
           <span class="min-w-0 truncate">{@render subject()}</span>
         {/if}
 
-        <!-- A manual mark says all it has in its kind. -->
-        {#if record !== undefined && record.target.kind !== "user"}
+        <!-- A mark by hand with nothing said says all it has in its kind. -->
+        {#if record !== undefined && (record.target.kind !== "user" || says)}
           <div class="-mt-2 text-small">
             <Routing
               summary={undefined}
@@ -195,6 +220,9 @@
         {/if}
         {#if said !== undefined}
           <p class="text-small {bad ? 'text-danger' : 'text-muted'}">{said}</p>
+        {/if}
+        {#if was !== undefined}
+          <p class="text-small text-muted">was {was}</p>
         {/if}
 
         {#if pairs.length > 0}

@@ -100,7 +100,13 @@ const routingSummary = (): fc.Arbitrary<RoutingSummary> =>
           kind: fc.constant("destination" as const),
           destination: branded<DestinationId>(),
         }),
-        fc.record({ kind: fc.constant("user" as const) }),
+        fc.record(
+          {
+            kind: fc.constant("user" as const),
+            destination: branded<DestinationId>(),
+          },
+          { requiredKeys: ["kind"] },
+        ),
       ),
       { minLength: 1, maxLength: 3 },
     )
@@ -114,7 +120,8 @@ const routingSummary = (): fc.Arbitrary<RoutingSummary> =>
               one.kind === "destination"
                 ? other.kind === "destination" &&
                   other.destination === one.destination
-                : other.kind === "user",
+                : other.kind === "user" &&
+                  other.destination === one.destination,
             ) === at,
         ),
         templates: [],
@@ -212,7 +219,14 @@ const routingRecord = (): fc.Arbitrary<RoutingRecord> =>
           { requiredKeys: ["kind", "destination", "capability", "arguments"] },
         ),
         fc.record(
-          { kind: fc.constant("user" as const), note: name() },
+          {
+            kind: fc.constant("user" as const),
+            place: fc.oneof(
+              fc.record({ destination: branded<never>() }),
+              fc.record({ words: name() }),
+            ),
+            note: name(),
+          },
           { requiredKeys: ["kind"] },
         ),
       ),

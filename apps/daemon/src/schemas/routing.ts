@@ -3,14 +3,36 @@ import { z } from "zod";
 
 import { jsonObject } from "./json";
 
+export const manualPlaceSchema = z
+  .union([
+    z.strictObject({
+      destination: z.string().min(1).openapi({
+        description:
+          "A destination the item went to, carried there by hand. It counts as gone there for the destination filter.",
+        example: "vault",
+      }),
+    }),
+    z.strictObject({
+      words: z.string().regex(/\S/).openapi({
+        description:
+          "Where it went, in the person's own words; not only spaces.",
+        example: "Apple Notes",
+      }),
+    }),
+  ])
+  .openapi("ManualPlace");
+
 export const markProcessedRequestSchema = z
   .strictObject({
+    place: manualPlaceSchema.optional().openapi({
+      description: "Where the item went. Absent is a mark by hand.",
+    }),
     note: z.string().min(1).optional().openapi({
-      description: "Where the user carried the content, in their own words.",
-      example: "pasted into the fiction-a vault",
+      description: "Anything else the person has to say about it.",
+      example: "margins of p.12",
     }),
   })
-  .openapi("MarkProcessedRequest");
+  .openapi("ManualMark");
 
 /** Without the bytes, which are their own fetch and may be large. */
 const outputSchema = z
@@ -49,7 +71,12 @@ export const routingRecordSchema = z
         /** The words this delivery carried, where they were not the capture's. */
         content: jsonObject.optional(),
       }),
-      z.object({ kind: z.literal("user"), note: z.string().optional() }),
+      z.object({
+        kind: z.literal("user"),
+        /** Absent is a mark by hand. */
+        place: manualPlaceSchema.optional(),
+        note: z.string().optional(),
+      }),
     ]),
     /**
      * Where the decision came from a routing template, which the record names,
@@ -199,3 +226,20 @@ export const previewSchema = z
     z.object({ kind: z.literal("not-offered") }),
   ])
   .openapi("RoutingPreview");
+
+export const markWordsSchema = z
+  .object({
+    places: z.array(
+      z.object({
+        /** The words, as a mark said them. */
+        value: z.string(),
+        /** How many marks said them. */
+        uses: z.number().int(),
+        /** When the last of them was made. */
+        lastAt: z.string(),
+      }),
+    ),
+    /** True where the pool held more than it answered. */
+    truncated: z.boolean(),
+  })
+  .openapi("MarkWords");

@@ -120,10 +120,12 @@ function ports(wiring: Wiring = {}): Wired {
     ],
     destination: async (id: DestinationId) => held.get(id),
     destinationEverNamed: async (id: DestinationId) =>
-      records.some(
-        (record) =>
-          record.target.kind === "destination" &&
-          record.target.destination === id,
+      records.some((record) =>
+        record.target.kind === "destination"
+          ? record.target.destination === id
+          : record.target.place !== undefined &&
+            "destination" in record.target.place &&
+            record.target.place.destination === id,
       ),
     routingRecord: async (id: RoutingRecordId) =>
       records.find((record) => record.id === id),

@@ -38,6 +38,72 @@ describe("routing", () => {
     expect(read(client.outbox)).toEqual([]);
   });
 
+  it("says where a mark went, and sends nothing for one by hand", async () => {
+    const { client, transport } = clientOver(() =>
+      json(200, {
+        id: "record-1",
+        item: "one",
+        target: { kind: "user" },
+        state: "delivered",
+        at: "now",
+      }),
+    );
+
+    await client.routing.markProcessed("one", {
+      place: { words: "Apple Notes" },
+      note: "the long one",
+    });
+    await client.routing.markProcessed("one");
+
+    const bodies = await Promise.all(
+      asked(transport).map((request) => request.clone().json()),
+    );
+    expect(bodies).toEqual([
+      { place: { words: "Apple Notes" }, note: "the long one" },
+      {},
+    ]);
+  });
+
+  it("amends a mark and reads the item again, since where it names may have changed", async () => {
+    const { client, transport } = clientOver((request) =>
+      routeOf(request) === "GET /v1/items/one"
+        ? json(200, anItem("one"))
+        : json(200, {
+            id: "record-1",
+            item: "one",
+            target: { kind: "user", place: { words: "obsidian" } },
+            state: "delivered",
+            at: "now",
+          }),
+    );
+
+    await expect(
+      client.routing.amend("record-1", "one", { place: { words: "obsidian" } }),
+    ).resolves.toMatchObject({ target: { place: { words: "obsidian" } } });
+
+    expect(asked(transport).map(routeOf)).toEqual([
+      "POST /v1/routing/record-1/amend",
+      "GET /v1/items/one",
+    ]);
+  });
+
+  it("refused as already marked, reads the item again for the mark it holds", async () => {
+    const { client, transport } = clientOver((request) =>
+      routeOf(request) === "GET /v1/items/one"
+        ? json(200, anItem("one"))
+        : refusal(409, "already-marked", { item: "one" }),
+    );
+
+    await expect(client.routing.markProcessed("one")).rejects.toBeInstanceOf(
+      Refused,
+    );
+
+    expect(asked(transport).map(routeOf)).toEqual([
+      "POST /v1/items/one/mark-processed",
+      "GET /v1/items/one",
+    ]);
+  });
+
   const record = (id: string) => ({
     id,
     item: "one",

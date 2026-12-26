@@ -16,7 +16,8 @@ import {
   refusalFor,
   type ByHand,
 } from "$lib/routing/processing";
-import { discard, manual } from "$lib/routing/quick";
+import { discard } from "$lib/routing/quick";
+import { quick } from "$lib/routing/quicking.svelte";
 import { steady } from "$lib/list/steady";
 
 import type { Decision } from "./decision.svelte";
@@ -172,7 +173,7 @@ export class Choosing {
   }
 
   /**
-   * Discard and Manual are decided at once, and the page moves on. A
+   * Discard is decided at once and Manual once its sheet is, and the page moves on. A
    * destination is described, I/O that may hang on an unmounted drive, so it
    * happens for the chosen one alone.
    */
@@ -185,8 +186,7 @@ export class Choosing {
     }
 
     if (id === MANUAL) {
-      await manual(decision.item);
-      await this.#advance();
+      quick.manual(decision.item.id, () => void this.#advance());
       return;
     }
 

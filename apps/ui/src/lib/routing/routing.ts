@@ -1,5 +1,6 @@
 import type {
   Capability,
+  ManualMark,
   RoutingRecord,
   RoutingSummary,
 } from "@notemap/client";
@@ -85,7 +86,7 @@ function pathOf(fields: readonly Field[]): "whole" | Split | undefined {
  * the adapter's vocabulary rather than a person's, and a record that is not
  * pending was delivered — so the words those two spent are the words the place
  * needed. Marking processed is routing whose destination is the person, so it
- * reads as one.
+ * reads as one, named by where it went, and Manual where that is by hand.
  */
 export type Went = {
   readonly name: string;
@@ -105,7 +106,10 @@ export function wentTo(
 ): Went {
   if (record.target.kind !== "destination") {
     const note = record.target.note;
-    return { name: "manual", ...(note === undefined ? {} : { note }) };
+    return {
+      name: markPlace(record.target.place, nameOf) ?? "Manual",
+      ...(note === undefined ? {} : { note }),
+    };
   }
 
   const place = placeIn(record, called, reading);
@@ -123,7 +127,7 @@ export function wentWhere(
   nameOf: (destination: string) => string,
 ): readonly string[] {
   return summary.to.map((went) =>
-    went.kind === "destination" ? nameOf(went.destination) : "manual",
+    went.destination === undefined ? "Manual" : nameOf(went.destination),
   );
 }
 
@@ -252,6 +256,20 @@ export function withdrawnKey(record: string): string {
 
 export function reinstatedKey(record: string): string {
   return `reinstated:${record}`;
+}
+
+/** One amend of a mark, keyed by what it says now, so the log's echo of it is not news. */
+export function amendedKey(record: string, mark: ManualMark): string {
+  return `amended:${record}:${JSON.stringify([mark.place ?? null, mark.note ?? null])}`;
+}
+
+/** Where a Manual mark says it went, or nothing for one by hand. */
+export function markPlace(
+  place: ManualMark["place"],
+  nameOf: (destination: string) => string,
+): string | undefined {
+  if (place === undefined) return undefined;
+  return "destination" in place ? nameOf(place.destination) : place.words;
 }
 
 /** An item discarded, which an `undo` would put back. */

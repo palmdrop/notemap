@@ -7,6 +7,7 @@ import {
   routeOf,
 } from "@notemap/client/testing";
 import { viewport } from "$testing/dom";
+import { markInSheet } from "$testing/manual";
 import { asked, client, pool } from "$testing/pool";
 import { cancelRouting } from "$lib/routing/firing";
 import { firings } from "$lib/routing/firings.svelte";
@@ -400,6 +401,7 @@ test("advances to the next item in the queue after a decision, and esc returns s
   expect(left()).toBe("/items/two/process");
 
   await choose("Manual");
+  await markInSheet();
   await vi.waitFor(() => {
     expect(left()).toBe("/items/two/process");
   });
@@ -421,6 +423,7 @@ test("advances to the row after this one, not the top of the queue", async () =>
 
   draw();
   await choose("Manual");
+  await markInSheet();
   await vi.waitFor(() => {
     expect(left()).toBe("/items/two/process");
   });
@@ -442,6 +445,7 @@ test("goes to the first queued item after deciding one that was not on the queue
 
   draw();
   await choose("Manual");
+  await markInSheet();
   await vi.waitFor(() => {
     expect(left()).toBe("/items/zero/process");
   });
@@ -479,6 +483,7 @@ test("reads the next page before returning to a queue that has more", async () =
 
   draw();
   await choose("Manual");
+  await markInSheet();
   await vi.waitFor(() => {
     expect(left()).toBe("/items/two/process");
   });
@@ -499,6 +504,7 @@ test("returns to the queue when nothing is left", async () => {
 
   draw();
   await choose("Manual");
+  await markInSheet();
   await vi.waitFor(() => {
     expect(left()).toBe("/");
   });

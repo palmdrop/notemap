@@ -37,6 +37,7 @@ export const ROUTING_KINDS = [
   "delivery-cancelled",
   "delivery-withdrawn",
   "delivery-reinstated",
+  "mark-amended",
 ] as const satisfies readonly ActionKind[];
 
 export function isRouting(kind: ActionKind): boolean {

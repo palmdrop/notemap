@@ -159,6 +159,9 @@ export type RoutingRecordRow = {
   readonly withdrawn_at: number | null;
   /** The batch whose tag fired the record, where one did. */
   readonly batch: string | null;
+  /** Where a Manual mark says it went: one of the two, or neither for by hand. */
+  readonly place_destination: string | null;
+  readonly place_words: string | null;
 };
 
 /** What a page needs of an item's routing records, without their targets. */
@@ -166,6 +169,7 @@ export type ItemRoutingRow = {
   readonly item_id: string;
   readonly target_kind: "destination" | "user";
   readonly destination: string | null;
+  readonly place_destination: string | null;
   readonly state: "pending" | "delivered";
   readonly template_id: string | null;
 };
@@ -288,6 +292,8 @@ export const TABLE_COLUMNS = {
     "pointers",
     "withdrawn_at",
     "batch",
+    "place_destination",
+    "place_words",
   ],
   actions: [
     "id",

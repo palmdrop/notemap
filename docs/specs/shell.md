@@ -476,10 +476,11 @@ nobody is looking at it. The shell **reads the action log on its own tempo**
 ([client.md](client.md#the-action-log)) and says what it finds, so a failure minutes after the
 decision reaches the person who made it without anybody opening `/log`.
 
-**Seven kinds are said out loud and no others**: `routed`, `delivery-cancelled`,
-`delivery-withdrawn`, `delivery-reinstated`, `delivery-failed`, `work-failed` and `work-abandoned` —
-the three the log already spends the accent on, the landing, and the three ways a decision is taken
-back, said briefly so one taken back on another device is not news nobody hears. A withdrawal or a
+**Eight kinds are said out loud and no others**: `routed`, `delivery-cancelled`,
+`delivery-withdrawn`, `delivery-reinstated`, `mark-amended`, `delivery-failed`, `work-failed` and
+`work-abandoned` — the three the log already spends the accent on, the landing, the three ways a
+decision is taken back, and a Manual mark changed, said briefly so one made on another device is
+not news nobody hears. A mark changed on this device's sheet is said there. A withdrawal or a
 reinstate made on this device's record page is said there, and the log's entry for it adds nothing.
 Everything else the log holds stays in the log, which is what it is for. The three failures and the
 log's accent set are the same set, the client's ([client.md](client.md#the-action-log)), so they

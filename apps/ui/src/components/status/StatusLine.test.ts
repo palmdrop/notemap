@@ -1032,6 +1032,117 @@ test("a batch's routes are said as one, and called off with one cancel", async (
   });
 });
 
+test("a batch of marks is said once, where it went, with an undo that takes them all back", async () => {
+  vi.useFakeTimers();
+  const bodies: unknown[] = [];
+  let logged: Record<string, unknown>[] = [anAction("1", "captured", {})];
+  pool(async (request) => {
+    const route = routeOf(request);
+    if (route.startsWith("GET /v1/actions"))
+      return json(200, { values: logged });
+    if (route === "POST /v1/batches") {
+      const { batch } = (await request.json()) as { batch: string };
+      logged = [
+        { ...anAction("2", "routed", { record: "m1", target: "user" }), batch },
+        { ...anAction("3", "routed", { record: "m2", target: "user" }), batch },
+        ...logged,
+      ];
+      return json(200, {
+        batch,
+        values: [
+          { id: "one", outcome: "manual", record: "m1", item: anItem("one") },
+          { id: "two", outcome: "manual", record: "m2", item: anItem("two") },
+        ],
+      });
+    }
+    if (route === "POST /v1/routing/cancel") {
+      bodies.push(await request.json());
+      return json(200, {
+        values: [
+          { record: "m1", outcome: "cancelled", item: anItem("one") },
+          { record: "m2", outcome: "cancelled", item: anItem("two") },
+        ],
+      });
+    }
+    return quiet();
+  });
+  render(StatusLine);
+  await vi.advanceTimersByTimeAsync(100);
+
+  await client.batch(["one", "two"], {
+    kind: "mark",
+    place: { words: "Apple Notes" },
+  });
+  await client.drain();
+  await vi.advanceTimersByTimeAsync(10_000);
+
+  const said = notices.history.find((one) => one.what === "2 items marked");
+  expect(said).toMatchObject({ subject: "Apple Notes" });
+  expect(notices.history.some((one) => one.what === "marked processed")).toBe(
+    false,
+  );
+
+  said?.offer?.take();
+  await vi.waitFor(() => {
+    expect(notices.latest).toMatchObject({
+      what: "manual mark undone",
+      subject: "2 items",
+    });
+  });
+  expect(bodies).toEqual([{ records: ["m1", "m2"] }]);
+});
+
+test("a batch discard is said once, with an undo that unarchives what it archived and not what it skipped", async () => {
+  vi.useFakeTimers();
+  const sent: { items: string[]; action: { kind: string } }[] = [];
+  pool(async (request) => {
+    const route = routeOf(request);
+    if (route === "POST /v1/batches") {
+      const body = (await request.json()) as {
+        batch: string;
+        items: string[];
+        action: { kind: string };
+      };
+      sent.push(body);
+      return json(200, {
+        batch: body.batch,
+        values:
+          body.action.kind === "archive"
+            ? [
+                { id: "one", outcome: "archived", item: anItem("one") },
+                { id: "two", outcome: "skipped", item: anItem("two") },
+                { id: "three", outcome: "archived", item: anItem("three") },
+              ]
+            : body.items.map((id) => ({
+                id,
+                outcome: "unarchived",
+                item: anItem(id),
+              })),
+      });
+    }
+    return quiet();
+  });
+  render(StatusLine);
+  await vi.advanceTimersByTimeAsync(100);
+
+  await client.batch(["one", "two", "three"], { kind: "archive" });
+  await client.drain();
+  await vi.advanceTimersByTimeAsync(10_000);
+
+  const said = notices.history.find((one) => one.what === "2 items discarded");
+  expect(said?.offer?.label).toBe("undo");
+
+  said?.offer?.take();
+  await client.drain();
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(sent.map((one) => one.action.kind)).toEqual(["archive", "unarchive"]);
+  expect(sent[1]?.items).toEqual(["one", "three"]);
+  expect(
+    notices.history.some((one) => one.what === "2 items undiscarded"),
+  ).toBe(true);
+});
+
 test("a batch that ends is said once, not once per item", async () => {
   vi.useFakeTimers();
   let logged = [anAction("1", "captured", {})];

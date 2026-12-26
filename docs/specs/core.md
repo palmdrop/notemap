@@ -423,14 +423,15 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 
 ### A batch
 
-- **`batch(batch, items, action)` does one of `tag`, `untag`, `archive` or `unarchive` to many
-  items**, through the same operation a single item takes, in the order the ids were first named
+- **`batch(batch, items, action)` does one of `tag`, `untag`, `archive`, `unarchive` or `mark` to
+  many items**, through the same operation a single item takes, in the order the ids were first named
   and each id once ([ADR 84](../adr/0084-the-pool-runs-a-batch-item-by-item.md)). It is not
   atomic. Each item lands or is refused on its own, and a batch that stops halfway has done half.
   Sending it again does the rest.
-- **A batch is a person's**, as an archive is. A tag's arguments are the same for every item.
+- **A batch is a person's**, as an archive is. A tag's arguments are the same for every item, and a
+  mark's place and note.
 - **Each item answers one outcome**: `tagged`, `untagged`, `archived`, `unarchived`, `skipped`,
-  `reserved` with its record, or `refused` with the refusal its own operation gave. Every outcome
+  `reserved` or `manual` with its record, or `refused` with the refusal its own operation gave. Every outcome
   but `refused` carries the item as it now stands.
 - **`skipped` is an item already as asked, or one a trigger tag reserved nothing on.** It already
   carried the tag, or did not carry it, or was archived already, or was not archived.
@@ -441,6 +442,10 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   fired, or, sent again with the tag already carried, the pending record whose `applied` carries
   this batch. A reservation an earlier tag made is not the batch's, and that item is skipped. One
   already delivered is skipped too.
+- **`manual` is the Manual mark this batch made on the item**: the one it made now, or, sent again,
+  the one whose record carries this batch. A batch never marks an item twice: one that another
+  Manual mark already holds is skipped. The check and the mark are one transaction. A single
+  `markProcessed` refuses an item already marked, `already-marked`, by the same check.
 - **How many ids a batch carries is the host's to limit**, as is cancelling a batch's
   reservations, which is `cancelDelivery` once per record.
 
@@ -489,8 +494,26 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   restate or contradict the surface, and a destination on the queue could match nothing.
 - An item is **processed** when it has been routed, archived or revised. Being **marked processed
   by hand** — the user carried its content onward themselves — is routing: it appends a routing
-  record whose destination is the user, with an optional note of where it went. Passing over
-  an item changes nothing and is a skip.
+  record whose destination is the user. Passing over an item changes nothing and is a skip.
+- **A Manual mark says where the item went**, its place, and an optional note. The place is a
+  destination (`{ destination }`), words of the person's own (`{ words }`), or absent, which is by
+  hand. Naming a destination delivers nothing to it. A destination that does not exist is refused
+  with `unknown-destination`, and a retired one with `destination-retired`. An item that already
+  holds a Manual mark is refused with `already-marked`: a mark is changed by amending it. A mark naming a
+  destination counts for it wherever a record naming it would: the destination filter, the
+  item's routing summary (`{ kind: "user", destination }`), the destination's frecency, and the
+  refusal to delete it. It is not one of the destination's remembered places, which are only what
+  a capability's arguments held. The mark's `routed` entry carries `target: user` with the place
+  and the note, so the log keeps what a mark said when it was made.
+- **`markWords`** answers the words earlier marks gave, each with its uses and the last of them,
+  by frecency unless asked by name. Words that fold alike are one entry, said as the spelling most
+  marks used, counting the uses of every spelling.
+- **A mark is amended**, `amendMark(record, mark)`: its place and note are replaced, and
+  `mark-amended` is appended with the new values and what it said before as `was`. A record that
+  is not a Manual mark is refused with `not-a-mark`, and an unknown one with `no-such-record`. The
+  place is checked as a new mark's is, except that a destination the mark already named may be
+  kept after it was retired. Amending changes nothing an item's routing decides beyond what the
+  summary names, and **cancel** still takes the mark back. The mirror is owed the item.
 - **It is the decision that processes an item, not the arrival**. A routing
   record exists from the moment a person routes, so an item leaves the queue even when its
   delivery is still pending, and returns to it if that delivery is abandoned
@@ -1420,10 +1443,11 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   what a host could supply anyway.
 - **An entry may name the batch it was part of**. `tag` and `archive` take an
   optional batch id, as do `untag` and `unarchive`. Every entry they write carries it as `batch`:
-  `tagged`, `template-fired`, `untagged`, `archived` and `unarchived`. Whoever made the batch made
+  `tagged`, `template-fired`, `untagged`, `archived` and `unarchived`; and a batch's Manual mark's
+  `routed`. Whoever made the batch made
   the id. Core does not check that the batch exists
   ([ADR 67](../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md)). `batch` passes its id
-  to each of the four ([a batch](#a-batch)), and a host calling them one by one may pass one too.
+  to each of them ([a batch](#a-batch)), and a host calling them one by one may pass one too.
 - **A reservation a batch's tag fired keeps the batch**, on the record's
   `applied`, beside the template and `firedByTag`. It is what a batch sent again reads to find what
   it reserved the first time. The log never reads the id back.

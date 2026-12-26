@@ -24,7 +24,8 @@ export type Takeable = {
  * whose summary already names them has been marked. The summary is on every
  * row; the records are not.
  */
-function marked(item: Item): boolean {
+/** Whether the item holds a Manual mark, which it takes once. */
+export function marked(item: Item): boolean {
   return item.routing?.to.some((went) => went.kind === "user") === true;
 }
 

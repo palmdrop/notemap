@@ -62,6 +62,7 @@ import type { PoolSetting } from "../domain/pool-setting";
 import type {
   AttemptableDelivery,
   DeliveryRequest,
+  ManualMark,
   OpenedOutput,
   Presence,
   PreviewReport,
@@ -84,6 +85,7 @@ import type {
   WorkOutcome,
 } from "../domain/work";
 import type {
+  AmendMarkRefusal,
   ArchiveRefusal,
   AssetRefusal,
   AssetStoreRefusal,
@@ -338,7 +340,9 @@ export type BatchAction =
     }
   | { readonly kind: "untag"; readonly tag: TagName }
   | { readonly kind: "archive"; readonly reason?: string }
-  | { readonly kind: "unarchive" };
+  | { readonly kind: "unarchive" }
+  /** One Manual mark on every item, each saying the same. */
+  | ({ readonly kind: "mark" } & ManualMark);
 
 /**
  * `reserved` is the record the batch's trigger tag holds pending on the item,
@@ -352,6 +356,13 @@ export type BatchOutcome =
       readonly record: RoutingRecordId;
       readonly item: Item;
     }
+  /** The mark made on the item, which is what Undo cancels. */
+  | {
+      readonly id: ItemId;
+      readonly outcome: "manual";
+      readonly record: RoutingRecordId;
+      readonly item: Item;
+    }
   | {
       readonly id: ItemId;
       readonly outcome:
@@ -361,7 +372,7 @@ export type BatchOutcome =
   | {
       readonly id: ItemId;
       readonly outcome: "refused";
-      readonly refusal: TagRefusal | ArchiveRefusal;
+      readonly refusal: TagRefusal | ArchiveRefusal | RoutingRefusal;
     };
 
 export type Tagging = {
@@ -430,11 +441,22 @@ export interface RoutingApi {
   reinstate(
     record: RoutingRecordId,
   ): Promise<Result<RoutingRecord, ReinstateRefusal>>;
+  /** Nothing in the mark is a mark by hand. */
   markProcessed(
     item: ItemId,
-    note?: string,
+    mark?: ManualMark,
   ): Promise<Result<RoutingRecord, RoutingRefusal>>;
+  /**
+   * Says again where a Manual mark went, and its note: the mark is replaced
+   * whole, and the log keeps what it said before.
+   */
+  amendMark(
+    record: RoutingRecordId,
+    mark: ManualMark,
+  ): Promise<Result<RoutingRecord, AmendMarkRefusal>>;
   recordsFor(item: ItemId): Promise<readonly RoutingRecord[]>;
+  /** The words earlier Manual marks said they went to, each once, as `remembered` answers places. */
+  markWords(by?: PickKey): Promise<RememberedAnswer>;
   /** A record carrying no output is refused rather than answered empty. */
   openOutput(
     record: RoutingRecordId,

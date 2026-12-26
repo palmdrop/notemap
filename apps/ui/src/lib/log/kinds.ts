@@ -46,6 +46,12 @@ const KINDS = {
   "delivery-cancelled": { fact: trigger, notice: true, view: "routing" },
   "delivery-withdrawn": { fact: trigger, notice: true, view: "routing" },
   "delivery-reinstated": { fact: trigger, notice: true, view: "routing" },
+  "mark-amended": {
+    word: "manual amended",
+    fact: nothing,
+    notice: true,
+    view: "routing",
+  },
 
   captured: { fact: nothing, view: "captures" },
   amended: { fact: nothing, view: "captures" },

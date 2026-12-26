@@ -712,7 +712,7 @@ describe("an edit reaching a trigger tag's reservation", () => {
 
   it("revises it where a record beside the reservation has already landed", async () => {
     const { pool, clock, item } = await tagged();
-    succeeded(await pool.routing.markProcessed(item.id, "pasted it"));
+    succeeded(await pool.routing.markProcessed(item.id, { note: "pasted it" }));
     clock.set(INSIDE);
 
     const outcome = succeeded(

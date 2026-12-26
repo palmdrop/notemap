@@ -6,8 +6,13 @@ import { leaving, placed, resorted } from "./pages";
 type RoutedTo = RoutingSummary["to"][number];
 
 function wentTo(record: RoutingRecord): RoutedTo {
-  return record.target.kind === "destination"
-    ? { kind: "destination", destination: record.target.destination }
+  const target = record.target;
+  if (target.kind === "destination") {
+    return { kind: "destination", destination: target.destination };
+  }
+  const place = target.place;
+  return place !== undefined && "destination" in place
+    ? { kind: "user", destination: place.destination }
     : { kind: "user" };
 }
 
@@ -21,7 +26,7 @@ function targets(
     const already = merged.some((each) =>
       went.kind === "destination"
         ? each.kind === "destination" && each.destination === went.destination
-        : each.kind === "user",
+        : each.kind === "user" && each.destination === went.destination,
     );
     if (!already) merged.push(went);
   }

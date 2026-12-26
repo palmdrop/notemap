@@ -1,6 +1,6 @@
 import { answered } from "#api/http";
 import type { ItemId } from "#api/types";
-import type { Applied, Undo } from "#state/applied";
+import { unchanged, type Applied, type Undo } from "#state/applied";
 import { withBatch, withoutBatch } from "#state/batches";
 import { settle, type ClientState } from "#state/cache";
 import type { Handler } from "../handler";
@@ -37,6 +37,8 @@ function each(
     case "unarchive":
       return (current, item) =>
         unarchive.apply(current, { kind: "unarchive", item }, at);
+    case "mark":
+      return (current) => unchanged(current);
   }
 }
 
@@ -76,7 +78,8 @@ function drawnOn(
 }
 
 /**
- * Drawn as each item's own operation would be. What the pool answers
+ * Drawn as each item's own operation would be; a mark, which the pool can
+ * refuse for the place it names, is drawn once answered. What the pool answers
  * replaces all of it at once: every guess is taken back and every item the
  * pool returned is put in its place, so an item it refused is left as it was.
  */

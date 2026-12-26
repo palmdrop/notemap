@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import type { Capability, RoutingRecord } from "@notemap/client";
 
-import { placeIn, placeShort, readingOf, wentTo } from "./routing";
+import { placeIn, placeShort, readingOf, wentTo, wentWhere } from "./routing";
 
 const nameOf = (id: string) => (id === "vault" ? "Vault" : "a destination");
 
@@ -55,14 +55,45 @@ test("a decision made by hand reads as done, with the note beside it", () => {
     nameOf,
   );
 
-  expect(said.name).toBe("manual");
+  expect(said.name).toBe("Manual");
   expect(said.note).toBe("pasted into the standup doc");
 });
 
 test("a decision made by hand with nothing written says only done", () => {
   expect(wentTo(aRecord({ target: { kind: "user" } }), nameOf)).toEqual({
-    name: "manual",
+    name: "Manual",
   });
+});
+
+test("a Manual mark is named by where it went, a destination or words of its own", () => {
+  const to = (place: { destination: string } | { words: string }) =>
+    wentTo(
+      aRecord({ target: { kind: "user", place, note: "margins of p.12" } }),
+      nameOf,
+    );
+
+  expect(to({ destination: "vault" })).toEqual({
+    name: nameOf("vault"),
+    note: "margins of p.12",
+  });
+  expect(to({ words: "Apple Notes" })).toEqual({
+    name: "Apple Notes",
+    note: "margins of p.12",
+  });
+});
+
+test("a summary names a Manual mark by the destination it names, and Manual by hand", () => {
+  expect(
+    wentWhere(
+      {
+        records: 2,
+        pending: 0,
+        to: [{ kind: "user", destination: "vault" }, { kind: "user" }],
+        templates: [],
+      },
+      nameOf,
+    ),
+  ).toEqual([nameOf("vault"), "Manual"]);
 });
 
 /**

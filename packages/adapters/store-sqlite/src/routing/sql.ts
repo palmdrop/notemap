@@ -1,7 +1,7 @@
 export const ROUTING_COLUMNS = `
   id, item_id, target_kind, destination, capability, note, arguments, content,
   state, at, pointer, url, output_blob, output_mime, output_note, template_id,
-  fired_by_tag, pointers, withdrawn_at, batch
+  fired_by_tag, pointers, withdrawn_at, batch, place_destination, place_words
 `;
 
 /** A record still standing: one a person withdrew counts for nothing an item's routing decides. */

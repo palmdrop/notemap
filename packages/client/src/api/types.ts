@@ -85,6 +85,10 @@ export type PutAccountRequest = components["schemas"]["PutAccountRequest"];
 export type RemovedAccount = components["schemas"]["RemovedAccount"];
 
 export type RouteRequest = components["schemas"]["RouteRequest"];
+/** Where a Manual mark went, and its note. Empty is a mark by hand. */
+export type ManualMark = components["schemas"]["ManualMark"];
+export type ManualPlace = components["schemas"]["ManualPlace"];
+export type MarkWords = components["schemas"]["MarkWords"];
 /** What a destination says it would write. Indicative, never binding. */
 export type RoutingPreview = components["schemas"]["RoutingPreview"];
 export type DeliveryOutput = components["schemas"]["DeliveryOutput"];

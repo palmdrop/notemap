@@ -177,7 +177,22 @@ export type RoutingTarget =
        */
       readonly content?: JsonObject;
     }
-  | { readonly kind: "user"; readonly note?: string };
+  | {
+      readonly kind: "user";
+      /** Absent means by hand. */
+      readonly place?: ManualPlace;
+      readonly note?: string;
+    };
+
+/** Where a person says a Manual mark went. */
+export type ManualPlace =
+  { readonly destination: DestinationId } | { readonly words: string };
+
+/** What a Manual mark says, on making it and on amending it. Empty is by hand, with no note. */
+export type ManualMark = {
+  readonly place?: ManualPlace;
+  readonly note?: string;
+};
 
 /** There is no abandoned state: a reservation that never landed is removed rather than marked. */
 export type RoutingRecordState = "pending" | "delivered";

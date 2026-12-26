@@ -54,7 +54,7 @@ says `purged`; where the pool cannot be reached it is `a capture`. The words are
 item. The way into one item's history is **History** in the item's `⋯` menu.
 
 **A routing kind is the record's line.** `routed`, `delivery-failed`, `delivery-cancelled`,
-`delivery-withdrawn` and `delivery-reinstated`, the client's routing kinds, draw, under the
+`delivery-withdrawn`, `delivery-reinstated` and `mark-amended`, the client's routing kinds, draw, under the
 capture's words, the line the item draws for the record — the route icon, the destination, and the
 end of its place, muted — built from what the entry says: destination, capability, template and
 place. It is what happened rather than what stands, so it offers no Cancel and no Undo; it is the
@@ -62,7 +62,11 @@ way into the record's page, and a record the pool no longer holds opens the log'
 there. **A record whose place is no path** — a channel, a board — is read when its entry is drawn,
 the entry carrying no arguments, so its line names the place rather than an id. **A manual mark is
 `manual`** where its kind is, and its cancellation `manual mark undone`, the words the notices say
-it in; neither draws a line, its kind saying all it has. **A `delivery-failed` line says `failed`**
+it in. A mark draws its line where it said where it went or wrote a note — where it went and the
+note, as the entry left them, so a mark amended since still reads as it was then; a mark by hand
+with nothing said draws none, its kind saying all it has. **`mark-amended` is `manual amended`**,
+drawing what the mark says now on its line and, under it, muted, `was` and what it said before:
+`was by hand, margins`. **A `delivery-failed` line says `failed`**
 where a pending record's spinner would be, and never spins: the entry is one attempt, over once it
 is written, and whether the pool is still trying is the record's page's to say. It draws the
 failure's own words under the line, in alarm; `delivery-cancelled` `called off`. **`delivery-held`
