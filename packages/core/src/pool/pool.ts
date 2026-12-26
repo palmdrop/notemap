@@ -2,7 +2,7 @@ import type { PoolConfig } from "#types/api/config";
 import type { Pool } from "#types/api/pool";
 import type { PoolPorts } from "#types/api/ports";
 
-import * as assets from "./assets";
+import { assetsApi } from "./assets";
 import * as destinations from "./destinations";
 import * as templates from "./templates";
 import { capture } from "./items/capture";
@@ -86,12 +86,7 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
       openOutput: (record, signal) => routing.openOutput(ports, record, signal),
     },
 
-    assets: {
-      store: (id, bytes, meta) => assets.store(ports, id, bytes, meta),
-      get: (id) => assets.get(ports, id),
-      open: (id, signal) => assets.open(ports, id, signal),
-      verify: (id) => assets.verify(ports, id),
-    },
+    assets: assetsApi(ports),
 
     work: {
       claim: (request) => work.claim(ports, request),

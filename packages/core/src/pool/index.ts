@@ -14,6 +14,8 @@ export type {
   UntaggingRefusal,
 } from "./items";
 
+export type { AssetRefusal, AssetsApi, AssetStoreRefusal } from "./assets";
+
 export type {
   ActionsApi,
   SourcesApi,

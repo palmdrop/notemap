@@ -1,11 +1,5 @@
 import type { JsonObject, JsonValue } from "../json";
 import type { Page, PickKey, Result, Slice } from "../result";
-import type {
-  Asset,
-  AssetMeta,
-  AssetOutcome,
-  BlobIntegrity,
-} from "../domain/asset";
 import type { CaptureEnvelope, CaptureOutcome } from "../domain/capture";
 import type {
   CandidatesReport,
@@ -27,6 +21,7 @@ import type {
 } from "../domain/template";
 import type { ResolvedTemplate } from "#pool/templates/apply";
 import type { RoutingTemplateReport } from "#pool/templates/report";
+import type { AssetsApi } from "#pool/assets/index";
 import type { CaptureRefusal, ItemsApi } from "#pool/items/index";
 import type {
   ActionsApi,
@@ -76,8 +71,6 @@ import type {
 } from "../domain/work";
 import type {
   AmendMarkRefusal,
-  AssetRefusal,
-  AssetStoreRefusal,
   CancelRefusal,
   LocateRefusal,
   ReinstateRefusal,
@@ -325,26 +318,6 @@ export interface RoutingApi {
     record: RoutingRecordId,
     signal?: AbortSignal,
   ): Promise<Result<OpenedOutput, OutputRefusal>>;
-}
-
-export interface AssetsApi {
-  /**
-   * The id is the uploader's, so a capture naming an asset can be written
-   * before its bytes are sent. Everything else an upload is declined for — a
-   * size cap, a digest that disagrees — is interface policy and stays the
-   * host's.
-   */
-  store(
-    id: AssetId,
-    bytes: AsyncIterable<Uint8Array>,
-    meta: AssetMeta,
-  ): Promise<Result<AssetOutcome, AssetStoreRefusal>>;
-  get(id: AssetId): Promise<Asset | undefined>;
-  open(
-    id: AssetId,
-    signal?: AbortSignal,
-  ): Promise<Result<AsyncIterable<Uint8Array>, AssetRefusal>>;
-  verify(id: AssetId): Promise<BlobIntegrity>;
 }
 
 export interface WorkApi {
