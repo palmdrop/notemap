@@ -3,6 +3,7 @@ import { observed } from "$lib/client/observed.svelte";
 import {
   saidBy,
   type Destination,
+  type ResolvedRoutingTemplate,
   type RoutingTemplate,
 } from "@notemap/client";
 
@@ -157,54 +158,25 @@ export class Choosing {
   async take(one: RoutingTemplate): Promise<void> {
     const decision = this.#decision;
     this.#release();
-    decision.applied = one;
-    decision.said = "";
+    const taking = decision.take(one);
 
+    let answer: ResolvedRoutingTemplate;
     try {
-      const answer = await client.templates.resolve(decision.item.id, one.id);
-      decision.resolved = answer;
-      // Handed to `choose` rather than set after it: a kind with one capability
-      // has it picked as soon as the description lands, and a field drawn in
-      // the gap before these arrive binds its own empty value back over them.
-      await this.choose(answer.destination, {
-        capability: answer.capability,
-        arguments: Object.fromEntries(
-          Object.entries(answer.arguments).map(([key, value]) => [
-            key,
-            typeof value === "string" ? value : String(value),
-          ]),
-        ),
-      });
-      // What it resolved to is already the decision: the form stays behind
-      // `edit` until somebody asks to correct it. A destination that could not
-      // describe itself has said so on its own line, and leaves nothing applied.
-      if (decision.chosen !== undefined) {
-        decision.placing = false;
-      } else {
-        decision.applied = undefined;
-        decision.resolved = undefined;
-      }
+      answer = await client.templates.resolve(decision.item.id, one.id);
     } catch (error) {
-      decision.refusing = { ...decision.refusing, [one.id]: saidBy(error) };
-      decision.applied = undefined;
-      decision.resolved = undefined;
+      decision.refuse(one.id, saidBy(error), taking);
+      return;
     }
+    if (!decision.resolve(taking, answer)) return;
+    if (await this.#describe(answer.destination)) decision.pin(taking);
   }
 
   /**
    * Discard and Manual are decided at once, and the page moves on. A
    * destination is described, I/O that may hang on an unmounted drive, so it
-   * happens for the chosen one alone. `from` is where a template starts the
-   * decision, applied in the same step the description lands in rather than
-   * after it.
+   * happens for the chosen one alone.
    */
-  async choose(
-    id: string,
-    from?: {
-      readonly capability: string;
-      readonly arguments: Record<string, string>;
-    },
-  ): Promise<void> {
+  async choose(id: string): Promise<void> {
     const decision = this.#decision;
     if (id === DISCARD) {
       discard(decision.item);
@@ -219,28 +191,22 @@ export class Choosing {
     }
 
     decision.settle(id);
+    await this.#describe(id);
+  }
 
+  /** Says whether the description landed on the destination still held. */
+  async #describe(id: string): Promise<boolean> {
+    const decision = this.#decision;
     try {
       const report = await client.destinations.describe(id);
-      if (report.kind === "described") {
-        decision.described = report;
-        if (from !== undefined) {
-          decision.capability = from.capability;
-          decision.args = from.arguments;
-        }
-        return;
-      }
+      if (report.kind === "described") return decision.describe(id, report);
 
       // Present and unavailable: it stays in the list saying why, rather than
       // disappearing or looking routable.
-      decision.refusing = {
-        ...decision.refusing,
-        [id]: `${report.kind} — ${report.detail}`,
-      };
-      decision.chosen = undefined;
+      decision.refuse(id, `${report.kind} — ${report.detail}`);
     } catch (error) {
-      decision.refusing = { ...decision.refusing, [id]: saidBy(error) };
-      decision.chosen = undefined;
+      decision.refuse(id, saidBy(error));
     }
+    return false;
   }
 }

@@ -30,14 +30,14 @@
           <LinkRow
             title={value}
             label={value}
-            hit={decision.args[field.name] === value}
+            hit={decision.held.args[field.name] === value}
             onclick={() => steps.answer(field.name, value)}
           />
         {/each}
       {:else if offered.length > 0}
         <RadioRows
           label={title}
-          value={decision.args[field.name]}
+          value={decision.held.args[field.name]}
           options={offered.map((value) => ({ value, word: value }))}
           onchoose={(value) => steps.answer(field.name, value)}
         />

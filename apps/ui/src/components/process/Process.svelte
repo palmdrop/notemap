@@ -355,7 +355,7 @@
               icon="next"
               label="Next"
               primary
-              disabled={decision.chosen === undefined}
+              disabled={decision.held.chosen === undefined}
               onclick={() => {
                 const step = steps.step;
                 if (step?.startsWith("ask:") === true) {

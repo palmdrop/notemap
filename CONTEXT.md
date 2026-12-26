@@ -274,7 +274,9 @@ _Avoid_: ratify, approve, confirm, apply
 
 **Decision**:
 A suggestion's resolution — accepted or rejected. A suggestion that has neither is
-**undecided**. The collective noun only; the actions are always named directly.
+**undecided**. The collective noun only; the actions are always named directly. The route page's
+`Decision` in the web shell is another thing: the route being decided there — the template,
+destination, capability and arguments it will commit — and never a suggestion's resolution.
 _Avoid_: ratification, verdict, outcome
 
 **Provider**:

@@ -37,22 +37,40 @@ export const LINE_FIELD = "path";
 /** Where a folder mode is carried, which core writes and no adapter names. */
 const FOLDER_MODE = "folder";
 
-/** What a decision holds, as `Decision.hold` makes it and `restore` gives it back. */
-export type Sent = {
-  readonly applied: RoutingTemplate | undefined;
-  readonly resolved: ResolvedRoutingTemplate | undefined;
-  readonly chosen: string | undefined;
-  readonly described: DestinationDescription | undefined;
-  readonly capability: string | undefined;
-  readonly args: Readonly<Record<string, string>>;
-  readonly places: readonly RememberedPlace[];
-  readonly forecast: "create" | "append" | undefined;
-  readonly placing: boolean;
-  readonly before:
-    { capability: string; args: Record<string, string> } | undefined;
+/**
+ * What a decision holds of the route itself, which only its own transitions
+ * assign, and which `hold` and `restore` take out and put back whole.
+ */
+export type Held = {
+  /** The template a decision started from, which the commit may carry. */
+  applied: RoutingTemplate | undefined;
+  /** What it resolved to, so an untouched decision commits as the template rather than as a copy of it. */
+  resolved: ResolvedRoutingTemplate | undefined;
+  chosen: string | undefined;
+  described: DestinationDescription | undefined;
+  capability: string | undefined;
+  args: Readonly<Record<string, string>>;
+  /** Places routed to before, for the line's greyed continuation and the count beside the name. */
+  places: readonly RememberedPlace[];
+  /** What committing the line now would do, which decides what else is asked. */
+  forecast: "create" | "append" | undefined;
+  /**
+   * Whether the form is drawn — the capability choice, the line, the fields —
+   * over the read-only summary of what a taken template resolved to. A
+   * destination chosen directly always wants the form; a template starts
+   * read-only, since what it resolved to is already the decision.
+   */
+  placing: boolean;
+  /** What the decision held before `attachments only` was taken, which `everything` gives back. */
+  before:
+    | {
+        readonly capability: string;
+        readonly args: Readonly<Record<string, string>>;
+      }
+    | undefined;
 };
 
-const NOTHING: Sent = {
+const NOTHING: Readonly<Held> = {
   applied: undefined,
   resolved: undefined,
   chosen: undefined,
@@ -75,32 +93,18 @@ export class Decision {
   readonly #item: () => Item;
   readonly #destinations = observed(client.destinations.all);
 
-  /** The template a decision started from, which the commit may carry. */
-  applied = $state<RoutingTemplate | undefined>(undefined);
-  /** What it resolved to, so an untouched decision commits as the template rather than as a copy of it. */
-  resolved = $state<ResolvedRoutingTemplate | undefined>(undefined);
+  #held = $state<Held>({ ...NOTHING });
+  /** Which taking of a template an answer belongs to: one template may be taken, let go and taken again. */
+  #taking = 0;
 
-  chosen = $state<string | undefined>(undefined);
-  described = $state<DestinationDescription | undefined>(undefined);
-  capability = $state<string | undefined>(undefined);
-  args = $state<Record<string, string>>({});
+  get held(): Readonly<Held> {
+    return this.#held;
+  }
+
   said = $state("");
   busy = $state(false);
   /** What the destination line holds, which narrows the bands under it. */
   typed = $state("");
-
-  /**
-   * Whether the form is drawn — the capability choice, the line, the fields —
-   * over the read-only summary of what a taken template resolved to. A
-   * destination chosen directly always wants the form; a template starts
-   * read-only, since what it resolved to is already the decision.
-   */
-  placing = $state(true);
-
-  /** Places routed to before, for the line's greyed continuation and the count beside the name. */
-  places = $state<readonly RememberedPlace[]>([]);
-  /** What committing the line now would do, which decides what else is asked. */
-  forecast = $state<"create" | "append" | undefined>(undefined);
 
   /** Why one cannot be routed to, learnt by asking it. Retirement needs no asking. */
   refusing = $state<Record<string, string>>({});
@@ -119,17 +123,12 @@ export class Decision {
   /** Which sections are open. `destination` and `tags` always are; the rest open on a press or when the flow reaches them. */
   opened = $state({ place: false, preview: false });
 
-  /** What the decision held before `attachments only` was taken, which `everything` gives back. */
-  before = $state<
-    { capability: string; args: Record<string, string> } | undefined
-  >(undefined);
-
   constructor(item: () => Item) {
     this.#item = item;
 
     $effect(() => {
-      if (this.implied !== undefined && this.capability === undefined) {
-        this.capability = this.implied;
+      if (this.implied !== undefined && this.#held.capability === undefined) {
+        this.#held.capability = this.implied;
       }
     });
 
@@ -144,20 +143,21 @@ export class Decision {
      * it, the field then holding `""` rather than nothing.
      */
     $effect(() => {
-      if (this.applied !== undefined) return;
+      if (this.#held.applied !== undefined) return;
 
       const wanted = presetsFrom(this.declared);
-      const held = untrack(() => this.args);
+      const held = untrack(() => this.#held.args);
       const seeded = { ...wanted, ...held };
       if (Object.keys(seeded).length !== Object.keys(held).length) {
-        this.args = seeded;
+        this.#held.args = seeded;
       }
     });
 
     // The pool answers these, so they are asked once the destination is
     // settled and the field the line drives is known.
     $effect(() => {
-      const { chosen, capability, line } = this;
+      const { chosen, capability } = this.#held;
+      const line = this.line;
       if (chosen === undefined || capability === undefined) return;
       if (line === undefined) return;
 
@@ -168,10 +168,10 @@ export class Decision {
             capability,
             field: line.name,
           });
-          if (live) this.places = answer.places;
+          if (live) this.#held.places = answer.places;
         } catch {
           // The pool answering nothing costs the line its ghost and nothing else.
-          if (live) this.places = [];
+          if (live) this.#held.places = [];
         }
       })();
 
@@ -206,25 +206,25 @@ export class Decision {
    * again, asking nothing. One already taken stays, a template having taken it.
    */
   readonly capabilities = $derived<readonly Capability[]>(
-    (this.described?.kind === "described"
-      ? this.described.capabilities
+    (this.#held.described?.kind === "described"
+      ? this.#held.described.capabilities
       : []
     ).filter(
       (one) =>
         !carriesAssets(one) ||
         this.attachments.length > 0 ||
-        one.name === this.capability,
+        one.name === this.#held.capability,
     ),
   );
 
   /** What an argument left unset falls back to, where the kind says it inherits one. */
   readonly inherited = $derived(
-    this.#destinations.current.find((one) => one.id === this.chosen)
+    this.#destinations.current.find((one) => one.id === this.#held.chosen)
       ?.settings ?? {},
   );
 
   readonly chosenCapability = $derived(
-    this.capabilities.find((one) => one.name === this.capability),
+    this.capabilities.find((one) => one.name === this.#held.capability),
   );
 
   /** The capability that carries the attachments and nothing else, where the destination has one. */
@@ -250,7 +250,11 @@ export class Decision {
    * tags is not drawn while no tags go, and whatever it held is not sent.
    */
   readonly fields = $derived.by(() => {
-    const effective = effectiveOf(this.declared, this.args, this.inherited);
+    const effective = effectiveOf(
+      this.declared,
+      this.#held.args,
+      this.inherited,
+    );
     return this.declared.filter((one) => offered(one, effective));
   });
 
@@ -304,14 +308,16 @@ export class Decision {
   );
 
   /** What a taken template asks for each time, by field. */
-  readonly asking = $derived(this.applied?.asked ?? {});
+  readonly asking = $derived(this.#held.applied?.asked ?? {});
   /** The fields it asks for, drawn open while the rest of what it resolved to is read-only. */
   readonly askedFields = $derived(
     this.fields.filter((one) => one.name in this.asking),
   );
   /** Every asked field holds a value, given or the default it resolved with. */
   readonly askedSettled = $derived(
-    this.askedFields.every((one) => (this.args[one.name] ?? "").trim() !== ""),
+    this.askedFields.every(
+      (one) => (this.#held.args[one.name] ?? "").trim() !== "",
+    ),
   );
 
   /** A choice of a few that shapes what is written, rather than where. */
@@ -326,10 +332,10 @@ export class Decision {
   }
 
   readonly howFields = $derived(
-    this.placing ? this.fields.filter((one) => this.isHow(one)) : [],
+    this.#held.placing ? this.fields.filter((one) => this.isHow(one)) : [],
   );
   readonly hasHow = $derived(
-    this.placing &&
+    this.#held.placing &&
       (this.offersOutput || this.chooses || this.howFields.length > 0),
   );
 
@@ -343,7 +349,7 @@ export class Decision {
   #holds(field: Field | undefined): boolean {
     return (
       field !== undefined &&
-      ((this.args[field.name] ?? "") !== "" ||
+      ((this.#held.args[field.name] ?? "") !== "" ||
         impliedOf(field, this.inherited) !== undefined)
     );
   }
@@ -352,16 +358,18 @@ export class Decision {
   readonly howHolds = $derived(
     this.offersOutput ||
       (this.chooses
-        ? this.capability !== undefined
+        ? this.#held.capability !== undefined
         : this.#holds(this.howFields[0])),
   );
 
   /** A template's place stands until it is changed for one route. */
-  readonly templated = $derived(this.applied !== undefined && !this.placing);
+  readonly templated = $derived(
+    this.#held.applied !== undefined && !this.#held.placing,
+  );
 
   readonly ready = $derived(
-    this.chosen !== undefined &&
-      this.capability !== undefined &&
+    this.#held.chosen !== undefined &&
+      this.#held.capability !== undefined &&
       this.askedSettled,
   );
 
@@ -369,7 +377,7 @@ export class Decision {
 
   /** Whether the typed line draws the place, which needs the destination to hold a filesystem. */
   readonly lined = $derived(
-    this.chosen !== undefined && this.settles && this.line !== undefined,
+    this.#held.chosen !== undefined && this.settles && this.line !== undefined,
   );
 
   /**
@@ -385,7 +393,7 @@ export class Decision {
    * resolved — this leaves it out of the form, not out of the request.
    */
   readonly #beside = $derived(
-    this.forecast === "create"
+    this.#held.forecast === "create"
       ? []
       : this.fields.filter(
           (one) => one.name !== LINE_FIELD && !OWN_ARGUMENTS.includes(one.name),
@@ -395,8 +403,8 @@ export class Decision {
   /** Notemap's own folder mode, asked only where the place is a new note in a folder. */
   readonly folderMode = $derived(
     this.lined &&
-      this.forecast === "create" &&
-      placeOf(this.args[LINE_FIELD] ?? "").directory !== ""
+      this.#held.forecast === "create" &&
+      placeOf(this.#held.args[LINE_FIELD] ?? "").directory !== ""
       ? this.fields.find((one) => OWN_ARGUMENTS.includes(one.name))
       : undefined,
   );
@@ -426,7 +434,7 @@ export class Decision {
   readonly settledArguments = $derived(
     this.fields
       .filter((one) => one.required)
-      .every((one) => (this.args[one.name] ?? "").trim() !== ""),
+      .every((one) => (this.#held.args[one.name] ?? "").trim() !== ""),
   );
 
   /**
@@ -437,21 +445,27 @@ export class Decision {
    * arguments.
    */
   readonly previewPlace = $derived.by(() => {
-    if (this.chosen === undefined) return undefined;
+    if (this.#held.chosen === undefined) return undefined;
 
     const path = this.lined
-      ? this.placeFor(this.args[LINE_FIELD] ?? "")
-      : placeNamed(valuesFrom(this.fields, this.args), undefined, this.reading);
+      ? this.placeFor(this.#held.args[LINE_FIELD] ?? "")
+      : placeNamed(
+          valuesFrom(this.fields, this.#held.args),
+          undefined,
+          this.reading,
+        );
 
-    return path === undefined ? undefined : `${nameOf(this.chosen)} / ${path}`;
+    return path === undefined
+      ? undefined
+      : `${nameOf(this.#held.chosen)} / ${path}`;
   });
 
-  /** Serialised because a keystroke changes a field of `args` rather than `args`. */
+  /** A string, so that two keys of one decision compare equal. */
   readonly key = $derived(
     JSON.stringify({
-      chosen: this.chosen,
-      capability: this.capability,
-      args: this.args,
+      chosen: this.#held.chosen,
+      capability: this.#held.capability,
+      args: this.#held.args,
       words: this.words,
     }),
   );
@@ -461,9 +475,12 @@ export class Decision {
 
   /** What the chosen destination has been routed to before, said beside its name. */
   readonly usedBefore = $derived.by(() => {
-    if (this.places.length === 0) return undefined;
-    const routed = this.places.reduce((sum, place) => sum + place.uses, 0);
-    const last = this.places
+    if (this.#held.places.length === 0) return undefined;
+    const routed = this.#held.places.reduce(
+      (sum, place) => sum + place.uses,
+      0,
+    );
+    const last = this.#held.places
       .map((place) => place.lastAt)
       .sort()
       .at(-1);
@@ -479,8 +496,8 @@ export class Decision {
    * pool when taken.
    */
   readonly entered = $derived(
-    this.chosen !== undefined ||
-      this.applied !== undefined ||
+    this.#held.chosen !== undefined ||
+      this.#held.applied !== undefined ||
       (this.words !== undefined &&
         this.words !== this.captured &&
         this.words !== this.wordsSent),
@@ -494,7 +511,7 @@ export class Decision {
 
   /** A field given a value, the rest of the arguments kept. */
   give(field: string, value: string): void {
-    this.args = { ...this.args, [field]: value };
+    this.#held.args = { ...this.#held.args, [field]: value };
   }
 
   /**
@@ -503,18 +520,22 @@ export class Decision {
    * A template's capability comes back as itself, not as the settled one.
    */
   output(attachmentsOnly: boolean): void {
-    const { carrier, implied, capability } = this;
+    const { carrier, implied } = this;
+    const { capability } = this.#held;
     if (carrier === undefined || implied === undefined) return;
     if (capability === undefined || attachmentsOnly === this.assetsOnly) return;
-    this.placing = true;
+    this.#held.placing = true;
     this.opened.place = true;
-    this.forecast = undefined;
+    this.#held.forecast = undefined;
 
-    const folder = folderIn(this.chosenCapability?.argumentsSchema, this.args);
-    const mode = this.args[FOLDER_MODE];
+    const folder = folderIn(
+      this.chosenCapability?.argumentsSchema,
+      this.#held.args,
+    );
+    const mode = this.#held.args[FOLDER_MODE];
     const carried = (
       schema: Record<string, unknown> | undefined,
-      held: Record<string, string>,
+      held: Readonly<Record<string, string>>,
     ) => {
       const placed = withFolder(schema, held, folder);
       const takesMode = fieldsOf(schema).some(
@@ -526,62 +547,130 @@ export class Decision {
     };
 
     if (attachmentsOnly) {
-      this.before = { capability, args: this.args };
-      this.capability = carrier.name;
-      this.args = carried(carrier.argumentsSchema, {});
+      this.#held.before = { capability, args: this.#held.args };
+      this.#held.capability = carrier.name;
+      this.#held.args = carried(carrier.argumentsSchema, {});
       return;
     }
 
-    const back = this.before ?? { capability: implied, args: {} };
-    this.before = undefined;
-    this.capability = back.capability;
-    this.args = carried(
+    const back = this.#held.before ?? { capability: implied, args: {} };
+    this.#held.before = undefined;
+    this.#held.capability = back.capability;
+    this.#held.args = carried(
       this.capabilities.find((one) => one.name === back.capability)
         ?.argumentsSchema,
       back.args,
     );
   }
 
+  /**
+   * A template taken, what it resolves to still to come. Gives back the
+   * taking, which what answers it names.
+   */
+  take(one: RoutingTemplate): number {
+    this.restore({ ...NOTHING, applied: one });
+    return this.#taking;
+  }
+
+  /**
+   * What a taken template resolved to, which settles on its destination. Says
+   * whether it did: one that arrives after its taking was let go is dropped.
+   */
+  resolve(taking: number, answer: ResolvedRoutingTemplate): boolean {
+    if (taking !== this.#taking) return false;
+    this.#held.resolved = answer;
+    this.settle(answer.destination);
+    return true;
+  }
+
   /** A destination taken, its description still to come. */
   settle(id: string): void {
-    this.chosen = id;
-    this.described = undefined;
-    this.capability = undefined;
-    this.args = {};
+    this.#held.chosen = id;
+    this.#held.described = undefined;
+    this.#held.capability = undefined;
+    this.#held.args = {};
     this.said = "";
-    this.places = [];
-    this.forecast = undefined;
+    this.#held.places = [];
+    this.#held.forecast = undefined;
     this.opened.place = true;
-    this.placing = true;
+    this.#held.placing = true;
+  }
+
+  /**
+   * The destination's description, and with it what a template resolved to
+   * there: applied in the one step, since a kind with one capability has it
+   * picked the moment the description lands. Says whether it was still the
+   * destination held.
+   */
+  describe(destination: string, report: DestinationDescription): boolean {
+    if (this.#held.chosen !== destination) return false;
+    this.#held.described = report;
+
+    const { resolved } = this.#held;
+    if (resolved?.destination === destination) {
+      this.#held.capability = resolved.capability;
+      this.#held.args = Object.fromEntries(
+        Object.entries(resolved.arguments).map(([key, value]) => [
+          key,
+          typeof value === "string" ? value : String(value),
+        ]),
+      );
+    }
+    return true;
+  }
+
+  /**
+   * What a taken template resolved to stands as the decision, the form folded
+   * until a place it fixed is changed for this route.
+   */
+  pin(taking: number): void {
+    if (taking !== this.#taking) return;
+    if (this.#held.chosen === undefined) return;
+    this.#held.placing = false;
+  }
+
+  /**
+   * Why a template or a destination cannot be routed to, said beside it. Where
+   * it is the one held it is let go, and a template whose destination refused
+   * goes with it. A template's refusal names the taking it answers.
+   */
+  refuse(id: string, why: string, taking?: number): void {
+    this.refusing = { ...this.refusing, [id]: why };
+    const held = this.#held;
+    const destination = held.chosen === id;
+    const template = taking === this.#taking;
+    if (destination) held.chosen = undefined;
+    if (template || (destination && held.applied !== undefined)) {
+      held.applied = undefined;
+      held.resolved = undefined;
+    }
+  }
+
+  /** What it does there, picked. */
+  act(capability: string): void {
+    this.#held.capability = capability;
+    this.#held.args = {};
+  }
+
+  /** A place a template fixed, opened to be changed for this one route. */
+  unpin(): void {
+    this.#held.placing = true;
+    this.opened.place = true;
+  }
+
+  /** What committing the line now would do, as the line forecasts it. */
+  foresee(word: "create" | "append" | undefined): void {
+    this.#held.forecast = word;
   }
 
   /** The decision as it stands, for `restore` to give back. */
-  hold(): Sent {
-    return {
-      applied: this.applied,
-      resolved: this.resolved,
-      chosen: this.chosen,
-      described: this.described,
-      capability: this.capability,
-      args: $state.snapshot(this.args),
-      places: this.places,
-      forecast: this.forecast,
-      placing: this.placing,
-      before: $state.snapshot(this.before),
-    };
+  hold(): Held {
+    return $state.snapshot(this.#held);
   }
 
-  restore(sent: Sent): void {
-    this.applied = sent.applied;
-    this.resolved = sent.resolved;
-    this.chosen = sent.chosen;
-    this.described = sent.described;
-    this.capability = sent.capability;
-    this.args = { ...sent.args };
-    this.places = sent.places;
-    this.forecast = sent.forecast;
-    this.placing = sent.placing;
-    this.before = sent.before;
+  restore(held: Readonly<Held>): void {
+    this.#taking += 1;
+    this.#held = { ...held };
     this.said = "";
   }
 
@@ -597,12 +686,12 @@ export class Decision {
    * started, not what it stayed.
    */
   request() {
-    const wanted = valuesFrom(this.fields, this.args);
-    const { applied, resolved } = this;
+    const wanted = valuesFrom(this.fields, this.#held.args);
+    const { applied, resolved } = this.#held;
     const untouched =
       applied !== undefined &&
       resolved !== undefined &&
-      this.capability === resolved.capability &&
+      this.#held.capability === resolved.capability &&
       sameArguments(
         this.#fixedOf(wanted),
         this.#fixedOf(this.#offeredOf(resolved.arguments)),
@@ -623,8 +712,8 @@ export class Decision {
     }
 
     return {
-      destination: this.chosen as string,
-      capability: this.capability as string,
+      destination: this.#held.chosen as string,
+      capability: this.#held.capability as string,
       arguments: wanted,
       ...this.carried(),
     };
