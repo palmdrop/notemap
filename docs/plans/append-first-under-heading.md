@@ -80,11 +80,11 @@ Verify: `pnpm --filter @notemap/core test`, `pnpm --filter @notemap/store-sqlite
 
 ### Phase 4: the toggle (depends on 2; 3 for its starting value)
 
-- [ ] The route page draws the argument as a first/last toggle beside the heading field, and the
+- [x] The route page draws the argument as a first/last toggle beside the heading field, and the
       template form offers it.
-- [ ] It starts on the remembered value once a note and heading are picked, and doesn't override
+- [x] It starts on the remembered value once a note and heading are picked, and doesn't override
       a value you set by hand.
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm --filter ui test`; on the stage, route a task first under a heading in the fs and
 WebDAV destinations, and route again to see it start on first.
@@ -108,6 +108,7 @@ WebDAV destinations, and route again to see it start on first.
   `splitFrontmatter` now runs before both the splice and the browse.
 - **Whether the generic schema form can put a field beside another.** If not, the toggle is the
   route page's own control for this argument, and the template form keeps the generic field.
+  **Resolved**: it can't. The route page knows `at` by name, as it knows `path` and `heading`.
 
 ---
 

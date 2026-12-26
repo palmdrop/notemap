@@ -36,6 +36,12 @@ const CREATE_OR_APPEND = "create-or-append";
 export const LINE_FIELD = "path";
 /** Where a folder mode is carried, which core writes and no adapter names. */
 const FOLDER_MODE = "folder";
+/** The heading an append files under, which the first-or-last choice is drawn beside. */
+export const HEADING_FIELD = "heading";
+/** Whether an append lands first or last, under the heading or in the whole note. */
+export const FIRST_OR_LAST = "at";
+/** How long the note and heading stand still before what they last took is asked. */
+const SETTLE_MS = 250;
 
 /**
  * What a decision holds of the route itself, which only its own transitions
@@ -61,6 +67,8 @@ export type Held = {
    * read-only, since what it resolved to is already the decision.
    */
   placing: boolean;
+  /** First or last was chosen here, so what the note and heading last took is not asked any more. */
+  firstOrLastGiven: boolean;
   /** What the decision held before `attachments only` was taken, which `everything` gives back. */
   before:
     | {
@@ -80,6 +88,7 @@ const NOTHING: Readonly<Held> = {
   places: [],
   forecast: undefined,
   placing: true,
+  firstOrLastGiven: false,
   before: undefined,
 };
 
@@ -177,6 +186,53 @@ export class Decision {
 
       return () => {
         live = false;
+      };
+    });
+
+    /**
+     * A route of one's own starts first or last as the last one into the same
+     * note and heading went. A template saved its own, and a choice made here
+     * stands.
+     */
+    $effect(() => {
+      const { chosen, capability, applied, firstOrLastGiven } = this.#held;
+      const field = this.firstOrLast;
+      const path = this.#notePath;
+      const heading = this.#heading;
+      if (chosen === undefined || capability === undefined) return;
+      if (applied !== undefined || firstOrLastGiven || field === undefined) {
+        return;
+      }
+      if (path === "" || path.endsWith("/")) return;
+
+      let live = true;
+      const asking = setTimeout(() => {
+        void (async () => {
+          const last = await client.destinations
+            .remembered(chosen, {
+              capability,
+              field: FIRST_OR_LAST,
+              given: { [LINE_FIELD]: path, [HEADING_FIELD]: heading },
+            })
+            .then(
+              (answer) => latest(answer.places),
+              () => undefined,
+            );
+          if (!live) return;
+
+          const starting = last ?? field.preset;
+          if (starting === this.#held.args[FIRST_OR_LAST]) return;
+          const { [FIRST_OR_LAST]: _, ...rest } = this.#held.args;
+          this.#held.args =
+            starting === undefined
+              ? rest
+              : { ...rest, [FIRST_OR_LAST]: starting };
+        })();
+      }, SETTLE_MS);
+
+      return () => {
+        live = false;
+        clearTimeout(asking);
       };
     });
   }
@@ -323,6 +379,7 @@ export class Decision {
   /** A choice of a few that shapes what is written, rather than where. */
   isHow(one: Field): boolean {
     return (
+      one.name !== FIRST_OR_LAST &&
       one.options !== undefined &&
       !one.listable &&
       one.path === undefined &&
@@ -412,8 +469,27 @@ export class Decision {
   /** What the place step asks beside the line, or every field where there is no line. */
   readonly placeFields = $derived(
     (this.lined ? this.#beside : this.fields).filter(
-      (one) => !this.isHow(one) && !OWN_ARGUMENTS.includes(one.name),
+      (one) =>
+        !this.isHow(one) &&
+        !OWN_ARGUMENTS.includes(one.name) &&
+        one.name !== FIRST_OR_LAST,
     ),
+  );
+
+  /** Apart from the rest of the arguments, so choosing first or last is not a new note and heading. */
+  readonly #notePath = $derived(this.#held.args[LINE_FIELD] ?? "");
+  readonly #heading = $derived(this.#held.args[HEADING_FIELD] ?? "");
+
+  /** First or last, drawn beside the heading, and only where the heading is asked. */
+  readonly firstOrLast = $derived(
+    this.placeFields.some((one) => one.name === HEADING_FIELD)
+      ? this.fields.find(
+          (one) =>
+            one.name === FIRST_OR_LAST &&
+            one.options?.includes("first") === true &&
+            one.options.includes("last"),
+        )
+      : undefined,
   );
 
   /**
@@ -512,6 +588,7 @@ export class Decision {
   /** A field given a value, the rest of the arguments kept. */
   give(field: string, value: string): void {
     this.#held.args = { ...this.#held.args, [field]: value };
+    if (field === FIRST_OR_LAST) this.#held.firstOrLastGiven = true;
   }
 
   /**
@@ -589,6 +666,7 @@ export class Decision {
     this.#held.described = undefined;
     this.#held.capability = undefined;
     this.#held.args = {};
+    this.#held.firstOrLastGiven = false;
     this.said = "";
     this.#held.places = [];
     this.#held.forecast = undefined;
@@ -650,6 +728,7 @@ export class Decision {
   act(capability: string): void {
     this.#held.capability = capability;
     this.#held.args = {};
+    this.#held.firstOrLastGiven = false;
   }
 
   /** A place a template fixed, opened to be changed for this one route. */
@@ -775,4 +854,13 @@ export class Decision {
     this.words = undefined;
     this.editing = false;
   }
+}
+
+/** The value the most recent of these records held. */
+function latest(places: readonly RememberedPlace[]): string | undefined {
+  return places.reduce<RememberedPlace | undefined>(
+    (found, one) =>
+      found === undefined || one.lastAt > found.lastAt ? one : found,
+    undefined,
+  )?.value;
 }

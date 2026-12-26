@@ -971,3 +971,130 @@ test("keeps the heading typed where the destination cannot answer for it", async
     });
   });
 });
+
+/** What the pool says the note and heading last took, as the route page asks it. */
+const lastTook = (value: string | undefined) => (asked: URLSearchParams) =>
+  asked.get("field") === "at" && value !== undefined
+    ? {
+        truncated: false,
+        places: [
+          { value, uses: 1, lastAt: "2026-08-01T10:00:00.000Z" },
+          {
+            value: value === "first" ? "last" : "first",
+            uses: 4,
+            lastAt: "2026-07-01T10:00:00.000Z",
+          },
+        ],
+      }
+    : { truncated: false, places: [] };
+
+const askedForFirstOrLast = (transport: ReturnType<typeof pool>) =>
+  sentTo(transport)
+    .map((request) => new URL(request.url).searchParams)
+    .filter((query) => query.get("field") === "at");
+
+const firstOrLast = () =>
+  screen.findByRole("radiogroup", { name: "first or last" });
+const chosenOf = (group: HTMLElement) =>
+  within(group)
+    .getAllByRole("radio")
+    .find((one) => one.getAttribute("aria-checked") === "true")
+    ?.textContent?.trim();
+
+test("draws first or last beside the heading, last until told otherwise", async () => {
+  const transport = servingHeadings();
+
+  drawAbout({ text: "a thought" });
+  await choose(/Vault/);
+  const line = await screen.findByRole("combobox", { name: "place" });
+  await fireEvent.input(line, { target: { value: "todo.md" } });
+  await screen.findByText("append here");
+
+  const group = await firstOrLast();
+  expect(chosenOf(group)).toBe("last");
+  expect(screen.queryByRole("radiogroup", { name: "at" })).toBeNull();
+
+  await fireEvent.click(within(group).getByRole("radio", { name: "first" }));
+  await commit();
+  await vi.waitFor(async () => {
+    expect((await routed(transport)).arguments).toMatchObject({
+      path: "todo.md",
+      at: "first",
+    });
+  });
+});
+
+test("starts on what the note and heading last took", async () => {
+  const transport = servingHeadings(undefined, lastTook("first"));
+
+  drawAbout({ text: "a thought" });
+  await choose(/Vault/);
+  const line = await screen.findByRole("combobox", { name: "place" });
+  await fireEvent.input(line, { target: { value: "todo.md" } });
+  await screen.findByText("append here");
+  await fireEvent.input(screen.getByRole("combobox", { name: "under" }), {
+    target: { value: "Templates" },
+  });
+
+  const group = await firstOrLast();
+  await vi.waitFor(() => {
+    expect(chosenOf(group)).toBe("first");
+  });
+  const query = askedForFirstOrLast(transport).at(-1);
+  expect(query?.get("given[path]")).toBe("todo.md");
+  expect(query?.get("given[heading]")).toBe("Templates");
+
+  await commit();
+  await vi.waitFor(async () => {
+    expect((await routed(transport)).arguments).toMatchObject({
+      heading: "Templates",
+      at: "first",
+    });
+  });
+});
+
+test("asks of the whole note where no heading is given", async () => {
+  const transport = servingHeadings(undefined, lastTook("first"));
+
+  drawAbout({ text: "a thought" });
+  await choose(/Vault/);
+  const line = await screen.findByRole("combobox", { name: "place" });
+  await fireEvent.input(line, { target: { value: "todo.md" } });
+
+  await vi.waitFor(() => {
+    expect(askedForFirstOrLast(transport).at(-1)?.get("given[heading]")).toBe(
+      "",
+    );
+  });
+});
+
+test("keeps first or last as it was chosen, whatever the note last took", async () => {
+  let answer: (value: Record<string, unknown>) => void = () => undefined;
+  let asks = 0;
+  const transport = servingHeadings(undefined, (asked) => {
+    if (asked.get("field") !== "at") return { truncated: false, places: [] };
+    asks += 1;
+    return asks === 1
+      ? new Promise((resolve) => (answer = resolve))
+      : lastTook("first")(asked);
+  });
+
+  drawAbout({ text: "a thought" });
+  await choose(/Vault/);
+  const line = await screen.findByRole("combobox", { name: "place" });
+  await fireEvent.input(line, { target: { value: "todo.md" } });
+  await vi.waitFor(() => {
+    expect(askedForFirstOrLast(transport)).toHaveLength(1);
+  });
+
+  const group = await firstOrLast();
+  await fireEvent.click(within(group).getByRole("radio", { name: "first" }));
+  await fireEvent.click(within(group).getByRole("radio", { name: "last" }));
+  answer(lastTook("first")(new URLSearchParams({ field: "at" })));
+
+  await commit();
+  await vi.waitFor(async () => {
+    expect((await routed(transport)).arguments).toMatchObject({ at: "last" });
+  });
+  expect(chosenOf(group)).toBe("last");
+});
