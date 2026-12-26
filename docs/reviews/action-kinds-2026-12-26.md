@@ -1,7 +1,7 @@
 # Review: what a kind of action is, said once
 
 **Date**: 2026-12-26
-**Status**: Open
+**Status**: Partially addressed
 **Scope**: `git diff origin/main...HEAD` on `agent/action-kinds` (PR #183): `packages/client/src/actions/kinds.ts`, `apps/ui/src/lib/log/`, `apps/ui/src/components/log/`, `apps/ui/src/components/record/Record.svelte`, `docs/specs/`
 **Plan**: `docs/plans/done/action-kinds.md`
 **Spec**: `docs/specs/client.md`, `docs/specs/shell.md`, `docs/specs/shell/log.md`
@@ -134,3 +134,30 @@ older code. Leave them for now; fold them together if (1) moves the retried rule
   redefinition, not a weakened test. The new paired test covers what was removed.
 - **`StatusLine.svelte` and `groups.ts` are not changed.** The plan's `rg` finds only comparisons
   against a single kind for its own wording in them.
+
+---
+
+## Resolution
+
+1. **Fixed** in 14ba8c59, with one question parked. The plan's fallback is taken: `ROUTE_ENDINGS`
+   keeps `delivery-failed`, and `endsRoute(action)` leaves out one with the retried code, so a
+   `delivery-unprepared` failure closes its route as it did on `main`. Parked for the developer: on
+   `main` too, a retried `delivery-unprepared` is said as `Rejected by …, back in the queue` and
+   closes its route while the pool goes on trying. Should the client's retried predicate cover
+   every code the pool retries, or should core's `delivery-failed` say whether it will try again?
+   The second is a `/v1` change. The client spec no longer says `unreachable` is the only code the
+   pool retries.
+2. **Fixed** in 14ba8c59. The failure closes the firing again, before its notice's lookup, as on
+   `main`.
+3. **Fixed** in 14ba8c59. Neither `RETRIED_CODE` nor `ROUTE_ENDINGS` is exported. `failureOf`
+   and `isRouteEnding` are, and the shell reads both.
+4. **Won't fix.** With the fallback taken, the move this test was meant to guard is gone. The test
+   now pins a count that `main` already has: a failure and its abandon are one failed ending. The
+   fallback's own guards fail when it is reverted: the restored "every way a route ends closes
+   its firing" and the client's `endsRoute` tests.
+5. **Fixed** in 14ba8c59. The sentence is back to its wording on `main`, plus a link to the
+   client's endings. The paragraphs are rewrapped.
+6. **Fixed** in 14ba8c59, by the fallback: a final failure is an ending again whatever the
+   narrowing.
+7. **Fixed** in 14ba8c59. The client's `failureOf` reads the code and words. `actions.ts`,
+   `action-log.ts`, `LogRow.svelte` and `Record.svelte` all use it.
