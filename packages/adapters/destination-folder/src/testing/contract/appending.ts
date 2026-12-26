@@ -69,6 +69,60 @@ export function appending(fixture: FolderFixture): void {
       );
     });
 
+    it("lands first under a heading, opening the list there", async () => {
+      const folder = await open();
+      await folder.write(
+        "todo.md",
+        lines("## Todo", "", "- [ ] older", "", "## Later", "", "after", ""),
+      );
+
+      for (const capability of ["append", "create-or-append"]) {
+        await folder.deliver(
+          delivery({
+            capability,
+            content: { text: capability },
+            arguments: {
+              path: "todo.md",
+              heading: "Todo",
+              at: "first",
+              conversion: "list-item",
+            },
+          }),
+        );
+      }
+
+      expect(await folder.read("todo.md")).toBe(
+        lines(
+          "## Todo",
+          "",
+          "- create-or-append",
+          "- append",
+          "- [ ] older",
+          "",
+          "## Later",
+          "",
+          "after",
+          "",
+        ),
+      );
+    });
+
+    it("lands at the top of a note where no heading is named, below its frontmatter", async () => {
+      const folder = await open();
+      await folder.write("log.md", '---\nid: "x"\n---\n\nyesterday\n');
+
+      await folder.deliver(
+        delivery({
+          capability: "append",
+          arguments: { path: "log.md", at: "first" },
+        }),
+      );
+
+      expect(await folder.read("log.md")).toBe(
+        '---\nid: "x"\n---\n\na thought\n\nyesterday\n',
+      );
+    });
+
     it("carries no frontmatter into a note that was already there", async () => {
       const folder = await open({ frontmatter: "full" });
       await folder.write("daily.md", "# Monday\n");

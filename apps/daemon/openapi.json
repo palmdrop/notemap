@@ -7447,6 +7447,25 @@
             "description": "A property of that capability's arguments. One no record carries answers no places.",
             "name": "field",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Other arguments, as `given[path]=…`: only records holding exactly these values are read, and an empty one matches a record that holds none. Any argument may be given; none is checked against the capability's schema.",
+              "example": {
+                "path": "todo.md",
+                "heading": "Todo"
+              }
+            },
+            "required": false,
+            "description": "Other arguments, as `given[path]=…`: only records holding exactly these values are read, and an empty one matches a record that holds none. Any argument may be given; none is checked against the capability's schema.",
+            "name": "given",
+            "in": "query",
+            "style": "deepObject",
+            "explode": true
           }
         ],
         "responses": {

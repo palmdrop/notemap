@@ -216,3 +216,210 @@ describe("an item joining a list", () => {
     );
   });
 });
+
+const first = (existing: string, fragment: string, heading?: string): string =>
+  insertUnder(existing, fragment, heading, "first").file;
+
+describe("inserting first", () => {
+  it("goes to the top of the note where no heading is named", () => {
+    expect(first("the first line\n\nthe second\n", "a thought")).toBe(
+      "a thought\n\nthe first line\n\nthe second\n",
+    );
+  });
+
+  it("opens the list a note opens with where no heading is named", () => {
+    expect(first("- one\n- two\n", "- zero\n")).toBe("- zero\n- one\n- two\n");
+  });
+
+  it("goes above the prose a note opens with where no heading is named, list or not", () => {
+    expect(first("some words\n\n- one\n", "- zero\n")).toBe(
+      "- zero\n\nsome words\n\n- one\n",
+    );
+  });
+
+  it("goes straight under the heading, above the prose that opens it", () => {
+    expect(
+      first(
+        "## Captured\n\nthe first\n\n## Later\n\nlast\n",
+        "a thought",
+        "Captured",
+      ),
+    ).toBe("## Captured\n\na thought\n\nthe first\n\n## Later\n\nlast\n");
+  });
+
+  it("opens the section's list, after the prose that opens the section", () => {
+    expect(
+      first(
+        "## Todo\n\nfor this week\n\n- [ ] one\n- [ ] two\n\n## Later\n\nprose\n",
+        "- [ ] zero\n",
+        "Todo",
+      ),
+    ).toBe(
+      "## Todo\n\nfor this week\n\n- [ ] zero\n- [ ] one\n- [ ] two\n\n## Later\n\nprose\n",
+    );
+  });
+
+  it("keeps a loose list loose", () => {
+    expect(first("## Todo\n\n- one\n\n- two\n", "- zero\n", "Todo")).toBe(
+      "## Todo\n\n- zero\n\n- one\n\n- two\n",
+    );
+  });
+
+  it("takes the bullet of the list it joins", () => {
+    expect(
+      insertUnder("## Todo\n\n* one\n", "- [ ] zero\n", "Todo", "first"),
+    ).toEqual({
+      file: "## Todo\n\n* [ ] zero\n* one\n",
+      inserted: "* [ ] zero\n",
+    });
+  });
+
+  it("passes over a list of the other sort for the first of its own", () => {
+    expect(first("## Todo\n\n1. one\n\n- two\n", "- zero\n", "Todo")).toBe(
+      "## Todo\n\n1. one\n\n- zero\n- two\n",
+    );
+  });
+
+  it("keeps the spacing the note had above what it lands before", () => {
+    expect(first("## A\n- x\n- y\n", "- new\n", "A")).toBe(
+      "## A\n- new\n- x\n- y\n",
+    );
+    expect(first("## A\n\nIntro:\n- x\n", "- new\n", "A")).toBe(
+      "## A\n\nIntro:\n- new\n- x\n",
+    );
+  });
+
+  it("opens an indented list at its own indent", () => {
+    expect(
+      insertUnder(
+        "## Todo\n\n  - one\n  - two\n",
+        "- zero\n  more\n",
+        "Todo",
+        "first",
+      ),
+    ).toEqual({
+      file: "## Todo\n\n  - zero\n    more\n  - one\n  - two\n",
+      inserted: "  - zero\n    more\n",
+    });
+  });
+
+  it("goes straight under the heading where its section has no list of its sort", () => {
+    expect(first("## Todo\n\n1. one\n", "- zero\n", "Todo")).toBe(
+      "## Todo\n\n- zero\n\n1. one\n",
+    );
+  });
+
+  it("does not reach into a subheading for a list", () => {
+    expect(
+      first("## Todo\n\nwords\n\n### Monday\n\n- one\n", "- zero\n", "Todo"),
+    ).toBe("## Todo\n\n- zero\n\nwords\n\n### Monday\n\n- one\n");
+  });
+
+  it("goes above a subheading that opens the section", () => {
+    expect(
+      first(
+        "## Captured\n\n### Monday\n\nthe first\n",
+        "a thought",
+        "Captured",
+      ),
+    ).toBe("## Captured\n\na thought\n\n### Monday\n\nthe first\n");
+  });
+
+  it("puts something that is not a list straight under the heading, list or no", () => {
+    expect(first("## Todo\n\n- one\n", "a thought\n", "Todo")).toBe(
+      "## Todo\n\na thought\n\n- one\n",
+    );
+  });
+
+  it("does not join a list with a fragment that only opens with one", () => {
+    expect(first("## Todo\n\n- one\n", "- zero\n\nand words\n", "Todo")).toBe(
+      "## Todo\n\n- zero\n\nand words\n\n- one\n",
+    );
+  });
+
+  it("fills a heading with nothing under it", () => {
+    expect(first("## Todo\n\n## Later\n", "- zero\n", "Todo")).toBe(
+      "## Todo\n\n- zero\n\n## Later\n",
+    );
+    expect(first("# Monday\n\n## Todo\n", "- zero\n", "Todo")).toBe(
+      "# Monday\n\n## Todo\n\n- zero\n",
+    );
+  });
+
+  it("lands where last would for a heading the note does not have", () => {
+    expect(first("# Monday\n\n- one\n", "- zero\n", "Todo")).toBe(
+      filed("# Monday\n\n- one\n", "- zero\n", "Todo"),
+    );
+  });
+
+  it("lands where last would in a note that is not there yet", () => {
+    expect(first("", "a thought", "Captured")).toBe(
+      "## Captured\n\na thought\n",
+    );
+    expect(first("", "a thought")).toBe("a thought\n");
+  });
+
+  it("leaves the rest of the note as it was written", () => {
+    expect(
+      first("## Todo\n\n- one\n\n\n## Later\n  \nlast", "- zero\n", "Todo"),
+    ).toBe("## Todo\n\n- zero\n- one\n\n\n## Later\n  \nlast");
+  });
+});
+
+describe("a note with frontmatter", () => {
+  const front = '---\nid: "x"\n---\n';
+
+  it("goes below the frontmatter where no heading is named", () => {
+    expect(first(`${front}\nthe first\n`, "a thought")).toBe(
+      `${front}\na thought\n\nthe first\n`,
+    );
+  });
+
+  it("does not take the last line of the frontmatter for a heading", () => {
+    expect(first(`${front}\n## Todo\n\n- one\n`, "- zero\n", 'id: "x"')).toBe(
+      `${front}\n## Todo\n\n- one\n\n## id: "x"\n\n- zero\n`,
+    );
+  });
+
+  it("files under a heading below the frontmatter, first and last", () => {
+    const note = `${front}\n## Todo\n\n- one\n`;
+
+    expect(first(note, "- zero\n", "Todo")).toBe(
+      `${front}\n## Todo\n\n- zero\n- one\n`,
+    );
+    expect(filed(note, "- two\n", "Todo")).toBe(
+      `${front}\n## Todo\n\n- one\n- two\n`,
+    );
+  });
+
+  it("keeps the frontmatter where the note holds nothing else", () => {
+    expect(first(front, "a thought")).toBe(`${front}\na thought\n`);
+    expect(filed(front, "a thought", "Captured")).toBe(
+      `${front}\n## Captured\n\na thought\n`,
+    );
+  });
+
+  it("keeps the blank lines below the frontmatter as they were", () => {
+    expect(first(`${front}\n\nthe first\n`, "a thought")).toBe(
+      `${front}\n\na thought\n\nthe first\n`,
+    );
+  });
+
+  it("keeps the blank line below a frontmatter written with CRLF", () => {
+    expect(first('---\r\nid: "x"\r\n---\r\n\r\n- a\r\n', "b")).toBe(
+      '---\r\nid: "x"\r\n---\r\n\r\nb\n\n- a\r\n',
+    );
+  });
+
+  it("leaves no blank line where the note had none", () => {
+    expect(first(`${front}the first\n`, "a thought")).toBe(
+      `${front}a thought\n\nthe first\n`,
+    );
+  });
+
+  it("reads a note opening with a rule and no closing fence as a note", () => {
+    expect(first("---\n\nthe first\n", "a thought")).toBe(
+      "a thought\n\n---\n\nthe first\n",
+    );
+  });
+});

@@ -7,6 +7,9 @@ const OWN_LEVEL = "##";
 /** The note as it is to be written, and the fragment as it went into it. */
 export type Inserted = { readonly file: string; readonly inserted: string };
 
+/** Whether a fragment opens what it is filed into or closes it. */
+export type FirstOrLast = "first" | "last";
+
 /**
  * A heading that is not there is written rather than refused: sections of a
  * daily note appear as things are filed into them.
@@ -20,6 +23,25 @@ export function insertUnder(
   existing: string,
   fragment: string,
   heading?: string,
+  at: FirstOrLast = "last",
+): Inserted {
+  const { frontmatter, body } = splitFrontmatter(existing);
+  if (frontmatter === "") return placedIn(body, fragment, heading, at);
+
+  const gap = /^\n*/.exec(body)?.[0] ?? "";
+  const rest = body.slice(gap.length);
+  const placed = placedIn(rest, fragment, heading, at);
+  return {
+    file: `${frontmatter}${rest.trim() === "" ? "\n" : gap}${placed.file}`,
+    inserted: placed.inserted,
+  };
+}
+
+function placedIn(
+  existing: string,
+  fragment: string,
+  heading: string | undefined,
+  at: FirstOrLast,
 ): Inserted {
   if (existing.trim() === "") {
     const added = trimmed(fragment);
@@ -30,7 +52,7 @@ export function insertUnder(
   }
 
   const tree = fromMarkdown(existing);
-  const at =
+  const opened =
     heading === undefined
       ? undefined
       : tree.children.findIndex(
@@ -38,14 +60,26 @@ export function insertUnder(
             isHeading(node) &&
             headingKey(headingText(existing, node)) === headingKey(heading),
         );
-  if (heading !== undefined && at === -1) {
+  if (heading !== undefined && opened === -1) {
     return {
       file: join([trimmed(existing), head(heading), trimmed(fragment)]),
       inserted: fragment,
     };
   }
 
-  const ends = at === undefined ? tree.children.length : endOfSection(tree, at);
+  return at === "first"
+    ? first(existing, tree, fragment, opened)
+    : last(existing, tree, fragment, opened);
+}
+
+function last(
+  existing: string,
+  tree: Root,
+  fragment: string,
+  opened: number | undefined,
+): Inserted {
+  const ends =
+    opened === undefined ? tree.children.length : endOfSection(tree, opened);
   const { inserted, gap } = joining(
     existing,
     tree.children[ends - 1],
@@ -63,6 +97,88 @@ export function insertUnder(
         ])}`;
 
   return { file, inserted };
+}
+
+/**
+ * Straight under the heading, or at the top of the note, unless the fragment is
+ * a list and the section has one of its sort before any subheading: then it
+ * opens that list, below whatever prose introduces it. With no heading only a
+ * list the note opens with is joined, since the top of the note is asked for.
+ */
+function first(
+  existing: string,
+  tree: Root,
+  fragment: string,
+  opened: number | undefined,
+): Inserted {
+  const from = opened === undefined ? 0 : opened + 1;
+  const parsed = fromMarkdown(fragment).children;
+  const opens = parsed.length === 1 ? parsed[0] : undefined;
+
+  const ends =
+    opened === undefined
+      ? Math.min(1, tree.children.length)
+      : endOfSection(tree, opened);
+  const joined = isList(opens)
+    ? firstListLike(tree, from, ends, opens)
+    : undefined;
+  const target = joined ?? from;
+
+  const joins =
+    joined === undefined
+      ? { inserted: fragment, gap: "\n\n" }
+      : joining(existing, tree.children[joined], fragment);
+
+  const start = tree.children[target]?.position?.start.offset;
+  if (start === undefined) {
+    const added = trimmed(joins.inserted);
+    return {
+      file: `${trimmed(existing)}\n\n${added}\n`,
+      inserted: joins.inserted,
+    };
+  }
+
+  // An indented list's next line at the margin would hold the list as its own child.
+  const line = existing.lastIndexOf("\n", start - 1) + 1;
+  const inserted = indented(joins.inserted, existing.slice(line, start));
+  return {
+    file: `${existing.slice(0, line)}${trimmed(inserted)}${joins.gap}${existing.slice(line)}`,
+    inserted,
+  };
+}
+
+function indented(text: string, indent: string): string {
+  return text.replace(/^(?=.)/gm, indent);
+}
+
+/** The first list of `like`'s sort in `[from, ends)`, stopping at a subheading. */
+function firstListLike(
+  tree: Root,
+  from: number,
+  ends: number,
+  like: List,
+): number | undefined {
+  for (let index = from; index < ends; index += 1) {
+    const node = tree.children[index];
+    if (node === undefined || isHeading(node)) return undefined;
+    if (isList(node) && node.ordered === like.ordered) return index;
+  }
+  return undefined;
+}
+
+const FRONTMATTER = /^---[ \t]*\r?\n(?:[\s\S]*?\r?\n)?---[ \t]*(?:\r?\n|$)/;
+
+/**
+ * A note's frontmatter, through its closing fence, and what follows it. Parsed
+ * as markdown, the fences are a thematic break and a setext underline, which
+ * would make the last line of the YAML a heading.
+ */
+export function splitFrontmatter(note: string): {
+  frontmatter: string;
+  body: string;
+} {
+  const frontmatter = FRONTMATTER.exec(note)?.[0] ?? "";
+  return { frontmatter, body: note.slice(frontmatter.length) };
 }
 
 /**

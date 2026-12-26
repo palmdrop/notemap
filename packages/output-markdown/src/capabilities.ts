@@ -15,6 +15,7 @@ import type {
 } from "@notemap/core";
 
 import { CONVERSION, CONVERSION_ARGUMENT } from "./conversion";
+import type { FirstOrLast } from "./sections";
 import { HEADING, HEADING_NOTE } from "./headings";
 import { FRONTMATTER, FRONTMATTER_MODE } from "./frontmatter";
 import {
@@ -62,6 +63,18 @@ const FOLDER_MODE = {
     "Whether a folder that is not there is made, or the delivery refused.",
 } as const;
 
+export const FIRST_OR_LAST = "at";
+
+/** Absent is `last`. */
+const FIRST_OR_LAST_ARGUMENT = {
+  type: "string",
+  enum: ["first", "last"],
+  default: "last",
+  title: "at",
+  description:
+    "Whether the item lands first or last: under the heading, or in the whole note where there is none.",
+} as const;
+
 /** An absent or empty `directory` names the root itself; an absent `filename` is derived. */
 function createFileArguments(browsable: boolean): JsonSchema {
   return {
@@ -99,7 +112,7 @@ function headingAskable(browsable: boolean): JsonObject {
     : {};
 }
 
-/** `heading` absent appends at the end of the file. */
+/** `heading` absent appends to the whole file. */
 function appendToFileArguments(browsable: boolean): JsonSchema {
   return {
     type: "object",
@@ -120,9 +133,10 @@ function appendToFileArguments(browsable: boolean): JsonSchema {
         minLength: 1,
         title: "Heading",
         description:
-          "The heading to append under. Left blank, the item is appended at the end of the note.",
+          "The heading to append under. Left blank, the item is appended to the whole note.",
         ...headingAskable(browsable),
       },
+      [FIRST_OR_LAST]: FIRST_OR_LAST_ARGUMENT,
       [FOLDER_ARGUMENT]: FOLDER_MODE,
       [CONVERSION]: CONVERSION_ARGUMENT,
       [FRONTMATTER]: FRONTMATTER_MODE,
@@ -156,9 +170,10 @@ function createOrAppendFileArguments(browsable: boolean): JsonSchema {
         minLength: 1,
         title: "under",
         description:
-          "The heading to append under, where the note is already there. Left blank, the item is appended at the end of it.",
+          "The heading to append under, where the note is already there. Left blank, the item is appended to the whole of it.",
         ...headingAskable(browsable),
       },
+      [FIRST_OR_LAST]: FIRST_OR_LAST_ARGUMENT,
       [FOLDER_ARGUMENT]: FOLDER_MODE,
       [CONVERSION]: CONVERSION_ARGUMENT,
       [FRONTMATTER]: FRONTMATTER_MODE,
@@ -228,6 +243,7 @@ export type CreateFileArguments = {
 export type AppendToFileArguments = {
   readonly path: string;
   readonly heading?: string;
+  readonly at: FirstOrLast;
   readonly folder: FolderMode;
 };
 
@@ -241,6 +257,7 @@ export type CreateOrAppendFileArguments = {
   /** Ending in `/`, or empty, names a folder; the filename is then derived. */
   readonly path: string;
   readonly heading?: string;
+  readonly at: FirstOrLast;
   readonly folder: FolderMode;
 };
 
@@ -273,6 +290,12 @@ export function folderModeOf(args: JsonObject): FolderMode | undefined {
   return folder === "create" || folder === "require" ? folder : undefined;
 }
 
+export function firstOrLastOf(args: JsonObject): FirstOrLast | undefined {
+  const at = args[FIRST_OR_LAST];
+  if (at === undefined) return "last";
+  return at === "first" || at === "last" ? at : undefined;
+}
+
 export function asCreateOrAppendFileArguments(
   args: JsonObject,
 ): CreateOrAppendFileArguments | undefined {
@@ -283,11 +306,13 @@ export function asCreateOrAppendFileArguments(
   if (heading !== undefined && typeof heading !== "string") return undefined;
 
   const folder = folderModeOf(args);
-  if (folder === undefined) return undefined;
+  const at = firstOrLastOf(args);
+  if (folder === undefined || at === undefined) return undefined;
 
   return {
     path: path ?? "",
     ...(heading === undefined ? {} : { heading }),
+    at,
     folder,
   };
 }
@@ -302,9 +327,10 @@ export function asAppendToFileArguments(
   if (heading !== undefined && typeof heading !== "string") return undefined;
 
   const folder = folderModeOf(args);
-  if (folder === undefined) return undefined;
+  const at = firstOrLastOf(args);
+  if (folder === undefined || at === undefined) return undefined;
 
-  return { path, ...(heading === undefined ? {} : { heading }), folder };
+  return { path, ...(heading === undefined ? {} : { heading }), at, folder };
 }
 
 export function asPlaceAssetsArguments(

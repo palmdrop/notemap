@@ -806,7 +806,7 @@ describe("GET /v1/destinations/{id}/remembered", () => {
   async function routeEach(
     host: Daemon,
     destination: string,
-    paths: readonly string[],
+    paths: readonly (string | Record<string, string>)[],
   ): Promise<void> {
     const items = await captureMany(host.app, paths.length);
 
@@ -817,7 +817,7 @@ describe("GET /v1/destinations/{id}/remembered", () => {
         {
           destination,
           capability: "create-or-append",
-          arguments: { path },
+          arguments: typeof path === "string" ? { path } : path,
         },
       );
       if (response.status >= 400) {
@@ -860,6 +860,37 @@ describe("GET /v1/destinations/{id}/remembered", () => {
       ["notes/decisions.md", 2],
       ["journal/monday.md", 1],
     ]);
+  });
+
+  it("reads only the records holding what is given, empty matching none held", async () => {
+    const host = serving("ready");
+    const vault = await created(host);
+    await routeEach(host, vault.id, [
+      { path: "todo.md", heading: "Todo", at: "first" },
+      { path: "todo.md", heading: "Later", at: "last" },
+      { path: "todo.md", at: "last" },
+    ]);
+
+    const values = async (given: Record<string, string>) => {
+      const query = new URLSearchParams({
+        capability: "create-or-append",
+        field: "at",
+      });
+      for (const [name, value] of Object.entries(given)) {
+        query.append(`given[${name}]`, value);
+      }
+      const answered = (await body(
+        await host.app.request(
+          `/v1/destinations/${vault.id}/remembered?${query.toString()}`,
+        ),
+      )) as { places: { value: string }[] };
+      return answered.places.map((each) => each.value);
+    };
+
+    expect(await values({ path: "todo.md", heading: "Todo" })).toEqual([
+      "first",
+    ]);
+    expect(await values({ path: "todo.md", heading: "" })).toEqual(["last"]);
   });
 
   /** Nothing is asked of the destination, so nothing about it can refuse this. */

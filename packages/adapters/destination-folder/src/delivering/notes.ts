@@ -19,7 +19,12 @@ import {
   missingFolder,
 } from "../naming";
 import { folderOf, fresh, renderInto, said, whole, type Wiring } from "../note";
-import { appendTarget, createOrAppendTarget, createTarget } from "../targets";
+import {
+  appendTarget,
+  createOrAppendTarget,
+  createTarget,
+  type Within,
+} from "../targets";
 import type { Located, Medium } from "./medium";
 
 /** What this delivery put there: for an append into a note that was there, what was inserted. */
@@ -58,8 +63,8 @@ export async function createNote<Path extends Located, Version>(
 export async function appendToNote<Path extends Located, Version>(
   through: Through<Path, Version>,
 ): Promise<Landed> {
-  const { path, heading } = appendTarget(through.delivery);
-  return append(through, path, heading);
+  const { path, ...within } = appendTarget(through.delivery);
+  return append(through, path, within);
 }
 
 /**
@@ -73,7 +78,7 @@ export async function createOrAppendToNote<Path extends Located, Version>(
   const place = createOrAppendTarget(through.delivery);
   return place.filename === undefined
     ? createBesideTaken(through, place.directory, place.heading)
-    : append(through, under(place.directory, place.filename), place.heading);
+    : append(through, under(place.directory, place.filename), place);
 }
 
 /** How many times an append reads a note again after losing it to somebody else's write. */
@@ -87,7 +92,7 @@ export const TRIES = 4;
 async function append<Path extends Located, Version>(
   through: Through<Path, Version>,
   target: string,
-  heading?: string,
+  { heading, at }: Within,
 ): Promise<Landed> {
   const { medium, signal } = through;
   const note = await locateNote(through, target);
@@ -115,6 +120,7 @@ async function append<Path extends Located, Version>(
       existing.text,
       rendered.body,
       heading,
+      at,
     );
     const replaced = await medium.replace(note, file, existing.version, signal);
     if (replaced === "written") {
@@ -186,8 +192,8 @@ export async function previewNote<Path extends Located, Version>(
     }
 
     case APPEND: {
-      const { path, heading } = appendTarget(delivery);
-      return previewAppend(through, path, heading);
+      const { path, ...within } = appendTarget(delivery);
+      return previewAppend(through, path, within);
     }
 
     case CREATE_OR_APPEND:
@@ -210,7 +216,7 @@ async function previewCreateOrAppend<Path extends Located, Version>(
     return previewAppend(
       through,
       under(place.directory, place.filename),
-      place.heading,
+      place,
     );
   }
 
@@ -227,7 +233,7 @@ async function previewCreateOrAppend<Path extends Located, Version>(
 async function previewAppend<Path extends Located, Version>(
   through: Through<Path, Version>,
   target: string,
-  heading?: string,
+  { heading, at }: Within,
 ): Promise<{ text: string; dropped?: string }> {
   const note = await locateNote(through, target);
   const there = await noteAt(through, note);
@@ -241,7 +247,7 @@ async function previewAppend<Path extends Located, Version>(
     text:
       existing === undefined
         ? fresh(rendered, heading)
-        : insertUnder(existing.text, rendered.body, heading).inserted,
+        : insertUnder(existing.text, rendered.body, heading, at).inserted,
     ...said(rendered),
   };
 }

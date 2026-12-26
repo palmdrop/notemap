@@ -5,7 +5,12 @@ import type {
   CandidatesRequest,
 } from "@notemap/core";
 
-import { headingKey, headingText, isHeading } from "./sections";
+import {
+  headingKey,
+  headingText,
+  isHeading,
+  splitFrontmatter,
+} from "./sections";
 
 export const HEADING = "heading";
 
@@ -35,9 +40,10 @@ export function headingCandidates(note: string): CandidatesAnswer {
   const seen = new Set<string>();
   const entries: CandidateEntry[] = [];
 
-  for (const node of fromMarkdown(note).children) {
+  const { body } = splitFrontmatter(note);
+  for (const node of fromMarkdown(body).children) {
     if (!isHeading(node)) continue;
-    const text = headingText(note, node);
+    const text = headingText(body, node);
     if (text === "" || seen.has(headingKey(text))) continue;
 
     seen.add(headingKey(text));

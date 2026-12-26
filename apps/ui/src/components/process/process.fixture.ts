@@ -174,6 +174,10 @@ export type Served = {
   readonly resolved?: Record<string, unknown>;
   /** A browse's answer, by what it was asked. */
   readonly candidates?: (asked: URLSearchParams) => Record<string, unknown>;
+  /** What the pool's records hold, by what it was asked; left out, nothing. */
+  readonly remembered?: (
+    asked: URLSearchParams,
+  ) => Record<string, unknown> | Promise<Record<string, unknown>>;
   readonly preview?: Record<string, unknown>;
 };
 
@@ -184,6 +188,7 @@ export function serving({
   templates = [],
   resolved,
   candidates,
+  remembered,
   preview = PREVIEWED,
 }: Served = {}) {
   return pool((request) => {
@@ -198,6 +203,11 @@ export function serving({
     if (route.endsWith("/description")) return json(200, description);
     if (route.endsWith("/candidates") && candidates !== undefined) {
       return json(200, candidates(new URL(request.url).searchParams));
+    }
+    if (route.endsWith("/remembered") && remembered !== undefined) {
+      return Promise.resolve(
+        remembered(new URL(request.url).searchParams),
+      ).then((answer) => json(200, answer));
     }
     if (route === "POST /v1/items/one/route/preview") {
       return json(200, preview);
@@ -478,7 +488,7 @@ export function aPaper() {
 }
 
 /** The markdown kinds' line as they now declare it: a heading browsed given the note, and a shape. */
-const CREATE_OR_APPEND_HEADED = capability("create-or-append", {
+export const CREATE_OR_APPEND_HEADED = capability("create-or-append", {
   path: {
     ...ASKABLE,
     title: "place",
@@ -489,6 +499,7 @@ const CREATE_OR_APPEND_HEADED = capability("create-or-append", {
     title: "under",
     "x-notemap-candidates-given": ["path"],
   },
+  at: { type: "string", title: "at", enum: ["first", "last"], default: "last" },
   conversion: {
     type: "string",
     title: "as",
@@ -509,6 +520,7 @@ export function servingHeadings(
     answered(
       path === "todo.md" ? [{ label: "## Templates", value: "Templates" }] : [],
     ),
+  remembered?: Served["remembered"],
 ) {
   return serving({
     description: describes(CREATE_OR_APPEND_HEADED),
@@ -516,6 +528,7 @@ export function servingHeadings(
       asked.get("field") === "heading"
         ? headings(asked.get("given[path]") ?? "")
         : answered([{ label: "todo.md", value: "todo.md" }]),
+    ...(remembered === undefined ? {} : { remembered }),
   });
 }
 

@@ -28,12 +28,15 @@ A filename that is given is used as written, resolved under `directory`. Nothing
 a name with no extension gets no `.md`, because guessing at somebody's file naming is the kind of
 help nobody asked for.
 
-`append` targets `{ path, heading? }`.
+`append` targets `{ path, heading?, at? }`.
 
-The fragment lands at the end of the named heading's section, or at the end of the file when no
-heading is named. **A heading that is not there is written**, and so is the file: the motivating
+With `at` absent or `last`, the fragment lands at the end of the named heading's section, or at the
+end of the file when no heading is named. With `first`, it lands straight under the heading, or at
+the top of the file below its frontmatter. A `list-item` or `task` going first under a heading
+opens the section's first list of its sort instead, below the prose that introduces it, unless a
+deeper heading comes first. **A heading that is not there is written**, and so is the file: the motivating
 case is a daily note whose sections appear as things are filed into them. A `list-item` or `task`
-fragment joins a tight list it lands after without a blank line, so the list stays tight, and
+fragment joins a tight list it lands beside without a blank line, so the list stays tight, and
 takes that list's bullet where it is `*` or `+`. The output records the bullet it went in with.
 
 `heading` can be browsed given `path`: the answer is the note's headings, each distinct one once,

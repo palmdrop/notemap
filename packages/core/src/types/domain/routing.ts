@@ -223,11 +223,16 @@ export type RoutingRecord = {
  * asked the way `candidates` is and answered from the other side: the vault
  * says what it offers, the pool says what has been used. A place in one
  * destination means nothing in another, so this is never pool-wide.
+ *
+ * `given` narrows the records read to those whose other arguments hold exactly
+ * these values, an empty one matching a record that has none: whether an
+ * append went first is asked of one note and one heading, or of no heading.
  */
 export type RememberedRequest = {
   readonly destination: DestinationId;
   readonly capability: CapabilityName;
   readonly field: string;
+  readonly given?: Readonly<Record<string, string>>;
 };
 
 export type RememberedPlace = {

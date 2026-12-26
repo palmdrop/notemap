@@ -229,10 +229,15 @@ export function destinationRememberedHandler(pool: Pool) {
     const field = context.req.query("field") ?? "";
     const key = readPickKey(new URL(context.req.url));
     if (!key.ok) return refuse(key.refusal);
+    const given = givenOf(context.req.url);
 
     const answer = await pool.destinations.remembered(
       id,
-      { capability, field },
+      {
+        capability,
+        field,
+        ...(Object.keys(given).length === 0 ? {} : { given }),
+      },
       key.by,
     );
 
