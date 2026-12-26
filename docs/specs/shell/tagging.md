@@ -101,9 +101,10 @@ holds has a row of its own — how a fresh tag is made — **after what begins w
 and ahead of what only holds its letters in order or its words out of order**, so it is the first
 row, and the one marked, exactly where nothing begins with or holds what was typed: `cat` then `⏎`
 makes `cat` rather than taking `chart`. A name that only folds to one offered is still a name of its
-own: `To watch` beside `to-watch` marks `to-watch`, with the row that makes `To watch` beneath it. An asked field's typed value is placed the same way. When wide, `esc` or leaving the
-line puts it away and takes nothing: a name half-typed is not a decision, and an offered row is
-taken without the line ever losing focus.
+own: `To watch` beside `to-watch` marks `to-watch`, with the row that makes `To watch` beneath it.
+An asked field's typed value is placed the same way. When wide, `esc` or leaving the line puts it
+away and takes nothing: a name half-typed is not a decision, and an offered row is taken without
+the line ever losing focus.
 
 **The route page's check carries the chooser too**, in its `tags` band, because classifying and
 filing are one thought and making the person close one surface to finish the other splits it. A

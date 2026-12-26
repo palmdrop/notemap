@@ -90,9 +90,9 @@ long that takes.
   use, on one line that scrolls to keep the highlighted one in view. Nothing is highlighted until
   something is typed or a step is taken, and typing highlights what was typed where it is offered
   whole, otherwise the first offer only where it starts with or holds what was typed: one that only
-  holds its letters in order, or its words out of order, is reached by a step, so `Enter` keeps a new name rather than trading
-  it for one that shares its letters. `Enter` takes what is highlighted, or what was typed where
-  nothing is; with neither, it moves on.
+  holds its letters in order, or its words out of order, is reached by a step, so `Enter` keeps a
+  new name rather than trading it for one that shares its letters. `Enter` takes what is
+  highlighted, or what was typed where nothing is; with neither, it moves on.
 - `Ctrl+V`, and `Ctrl+Shift+V`, paste what the clipboard holds: its picture is attached, paths that
   name files and nothing else are attached, and any other words are pasted where the focus is. A
   terminal that pastes the clipboard itself sends nothing for a picture; an empty paste is taken

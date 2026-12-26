@@ -299,8 +299,8 @@ search icon, or `/`, turns the header into the search line, `Search the queue`, 
 that closes it and takes the words off; when wide the line is always in the header, at the right
 beside the icons. The line is a box at every width, with a `×` that empties it. It is a filter by
 words, which the shell says as search. Each term must be in an item's words or its attachments'
-names, in any case and with or without accents, inside a word too; the list keeps its own order.
-It is on the address as `words=`, as typed, read again a moment after the last key rather than at
+names, in any case and with or without accents, inside a word too, a dash or an underscore
+splitting terms as a space does; the list keeps its own order. It is on the address as `words=`, as typed, read again a moment after the last key rather than at
 every letter; the first change of a run of typing pushes an entry and the rest replace it, so back
 takes the words off as it takes a tag. Never remembered, as no filter is, and not counted on the
 filter icon: the line says itself. Reset in the filter takes the words off with the rest.

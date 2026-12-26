@@ -176,6 +176,11 @@ describe("the longest head a set agrees on", () => {
     expect(commonPrefix(["Café", "cafe au lait"])).toBe("Café");
   });
 
+  it("goes no further than the shortest, whatever order they come in", () => {
+    expect(commonPrefix(["re-route", "re"])).toBe("re");
+    expect(commonPrefix(["re", "re-route"])).toBe("re");
+  });
+
   it("is empty where they agree on nothing", () => {
     expect(commonPrefix(["a", "b"])).toBe("");
   });

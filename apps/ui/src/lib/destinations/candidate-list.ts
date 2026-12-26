@@ -107,6 +107,7 @@ export function commonPrefix(values: readonly string[]): string {
 
   let length = first.length;
   for (const value of rest) {
+    length = Math.min(length, value.length);
     while (
       length > 0 &&
       fold(value.slice(0, length)) !== fold(first.slice(0, length))

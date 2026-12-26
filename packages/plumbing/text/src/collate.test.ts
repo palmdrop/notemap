@@ -19,7 +19,6 @@ describe("collate", () => {
 
   it("sorts a dash and an underscore as a space", () => {
     expect(sorted("to c", "to-b", "to_a")).toEqual(["to_a", "to-b", "to c"]);
-    expect(sorted("to-watch", "to watch")).toEqual(["to watch", "to-watch"]);
   });
 
   it("breaks a tie by the names as written", () => {

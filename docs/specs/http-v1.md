@@ -468,7 +468,7 @@ carries no record times, so a decision taken back is not something it could reco
 - **`words` is a filter** ([ADR 70](../adr/0070-a-filter-may-name-words.md)), on the feed, the
   queue and the archive: `words=bike%20rack` reads only the items whose words hold both `bike` and `rack`, in any case,
   with or without accents, inside a word too ([core.md](core.md#the-queue)). One parameter, split
-  on whitespace into terms; no phrases and no operators. Blank is no filter, and over 200
+  on whitespace, `-` and `_` into terms; no phrases and no operators. Blank is no filter, and over 200
   UTF-16 code units, as sent, is `422 words-too-long` carrying the `limit`. `next` carries the words as the pool
   folded them, which read the same again.
 - **`by` names the key**
