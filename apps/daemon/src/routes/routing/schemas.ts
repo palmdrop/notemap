@@ -169,15 +169,6 @@ export const routeRequestSchema = z
   ])
   .openapi("RouteRequest");
 
-export const capabilitySchema = z
-  .object({
-    name: z.string(),
-    accepts: z.array(z.string()),
-    /** JSON Schema: the whole of what a client needs to build the arguments. */
-    argumentsSchema: jsonObject,
-  })
-  .openapi("Capability");
-
 /** Indicative, never binding: the delivery converts again when it runs. */
 export const previewSchema = z
   .discriminatedUnion("kind", [

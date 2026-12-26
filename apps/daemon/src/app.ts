@@ -21,6 +21,7 @@ import { archiveHandler, unarchiveHandler } from "./routes/archive/handlers";
 import { batchHandler, cancelManyHandler } from "./routes/batch/handlers";
 import { captureHandler } from "./routes/captures/handlers";
 import { editHandler } from "./routes/edit/handlers";
+import { ROUTES } from "./routes/shared/routes";
 import {
   createDestinationRoute,
   deleteDestinationRoute,
@@ -34,8 +35,7 @@ import {
   retireDestinationRoute,
   unretireDestinationRoute,
   updateDestinationRoute,
-  ROUTES,
-} from "./routes/shared/routes";
+} from "./routes/destinations/routes";
 import {
   cancelDeliveryRoute,
   deliveryPresenceRoute,
@@ -114,7 +114,7 @@ import {
   destinationsHandler,
   retireDestinationHandler,
   updateDestinationHandler,
-} from "./routes/destinations";
+} from "./routes/destinations/handlers";
 import {
   createTemplateHandler,
   deleteTemplateHandler,

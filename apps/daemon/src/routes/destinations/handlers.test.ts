@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { captureMany, daemon, send, type Daemon } from "../testing/fixture";
+import { captureMany, daemon, send, type Daemon } from "../../testing/fixture";
 
 const open: Daemon[] = [];
 

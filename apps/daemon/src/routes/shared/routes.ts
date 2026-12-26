@@ -28,7 +28,7 @@ import {
   retireDestinationRoute,
   unretireDestinationRoute,
   updateDestinationRoute,
-} from "../definitions/destinations";
+} from "../destinations/routes";
 import { editRoute } from "../edit/routes";
 import { feedRoute } from "../feed/routes";
 import { healthRoute } from "../health/routes";
@@ -75,8 +75,6 @@ import {
   tokensRoute,
 } from "../tokens/routes";
 import { unfurlRoute } from "../unfurl/routes";
-
-export * from "../definitions/destinations";
 
 export const ROUTES = [
   healthRoute,

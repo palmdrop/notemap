@@ -4,11 +4,13 @@ import { JSON_MEDIA_TYPE } from "../../constants";
 import {
   BODY_STATUS,
   CANDIDATES_REQUEST_STATUS,
+  GIVEN_STATUS,
+} from "../shared/statuses";
+import {
   DESTINATION_DELETION_STATUS,
   DESTINATION_STATUS,
-  GIVEN_STATUS,
   RETIRE_STATUS,
-} from "../shared/statuses";
+} from "./statuses";
 import {
   createDestinationRequestSchema,
   destinationCandidatesSchema,
@@ -20,7 +22,7 @@ import {
   destinationSchema,
   destinationsSchema,
   updateDestinationRequestSchema,
-} from "../../schemas/destination";
+} from "./schemas";
 import {
   badPickKey,
   errorResponse,

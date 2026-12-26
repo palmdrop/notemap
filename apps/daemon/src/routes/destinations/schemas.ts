@@ -3,8 +3,16 @@ import { z } from "zod";
 
 import { DESTINATION_FORMS } from "@notemap/core";
 
-import { jsonObject } from "../routes/shared/schemas/json";
-import { capabilitySchema } from "../routes/routing/schemas";
+import { jsonObject } from "../shared/schemas/json";
+
+const capabilitySchema = z
+  .object({
+    name: z.string(),
+    accepts: z.array(z.string()),
+    /** JSON Schema: the whole of what a client needs to build the arguments. */
+    argumentsSchema: jsonObject,
+  })
+  .openapi("Capability");
 
 export const destinationSchema = z
   .object({

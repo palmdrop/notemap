@@ -10,19 +10,19 @@ import type {
   Pool,
 } from "@notemap/core";
 
+import { errorBody } from "../shared/statuses";
 import {
   destinationDeletionStatus,
   destinationStatus,
-  errorBody,
   retireStatus,
-} from "./shared/statuses";
+} from "./statuses";
 import {
   createDestinationRequestSchema,
   updateDestinationRequestSchema,
-} from "../schemas/destination";
-import { readBody } from "../utils/body";
-import { readPickKey } from "../utils/query";
-import { givenOf, unmetGiven } from "./shared/given";
+} from "./schemas";
+import { readBody } from "../../utils/body";
+import { readPickKey } from "../../utils/query";
+import { givenOf, unmetGiven } from "../shared/given";
 import type {
   createDestinationRoute,
   deleteDestinationRoute,
@@ -36,8 +36,8 @@ import type {
   retireDestinationRoute,
   unretireDestinationRoute,
   updateDestinationRoute,
-} from "./shared/routes";
-import type { Answer, Sending } from "./shared/sending";
+} from "./routes";
+import type { Answer, Sending } from "../shared/sending";
 
 /** What a destination is on the wire: when it was retired is not a client's business. */
 function declared(destination: Destination) {
