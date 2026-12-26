@@ -345,14 +345,15 @@ wrong said twice by the pool, so the notices read it back once and the bell coun
 **A failure says whether it is over**, and `retrying` is said only when the log says the pool will
 try again: the entry's `retrying`, or for an entry written before it carried that, a code the pool
 retries — the destination could not be reached, or the delivery could not be prepared. Such a
-failure reads **`retrying: the vault is not mounted`**, or `retrying **Vault**` where the destination
-gave no words, without the accent, because it is not over and may heal; its route stays in flight.
-Any other ends the route and takes the reservation with it. One the destination turned down reads
-**`Rejected by **Vault**: taken.md is already there, back in the queue`** in the accent, and is the
-one popup, and the abandon beside it says the same. Where the destination gave no words, its code
-stands in for them. One given up on after its retries reads **`Not delivered to **Vault**`** on the same terms, from its last failure and
-again from the abandon beside it, which takes its place. The pool's own names for these — `delivery
-failed`, `work abandoned` — are the log's, not the line's.
+failure reads **`retrying: the vault is not mounted`**, or `retrying **Vault**` where the
+destination gave no words, without the accent, because it is not over and may heal; its route stays
+in flight. Any other ends the route and takes the reservation with it. One the destination turned
+down reads **`Rejected by **Vault**: taken.md is already there, back in the queue`** in the accent,
+and is the one popup, and the abandon beside it says the same. Where the destination gave no words,
+its code stands in for them. Any other that is over — given up on after its retries, or with an
+outcome nobody knows (`delivery-outcome-unknown`) — reads **`Not delivered to **Vault**`** on the
+same terms, from its last failure and again from the abandon beside it, which takes its place. The
+pool's own names for these — `delivery failed`, `work abandoned` — are the log's, not the line's.
 
 **An Undo is only offered while it would work.** Taking it from the line says what it did at once
 — `manual mark undone`, `undiscarded` — under the name the log's own entry will arrive with, so the

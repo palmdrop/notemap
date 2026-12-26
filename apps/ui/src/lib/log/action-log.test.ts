@@ -151,7 +151,8 @@ test("a failure the destination gave no words for names where it was going", () 
     reading,
   );
 
-  expect(said?.what).toBe("Rejected by");
+  // Nobody knows whether it arrived, so nobody turned it down.
+  expect(said?.what).toBe("Not delivered to");
   expect(said?.subject).toBe("Vault");
   expect(said?.why).toBe("delivery-outcome-unknown, back in the queue");
 });
@@ -232,14 +233,14 @@ test("a fired delivery given up on names the template the tag applied", () => {
       destination: "vault",
       template: "t1",
       firedByTag: true,
-      failure: { code: "rejected" },
+      failure: { code: "rejected-by-destination" },
     }),
     { ...reading, templateOf: () => "Research links" },
   );
 
-  expect(said?.what).toBe("Not delivered to");
+  expect(said?.what).toBe("Rejected by");
   expect(said?.subject).toBe("Research links");
-  expect(said?.why).toBe("rejected, back in the queue");
+  expect(said?.why).toBe("rejected-by-destination, back in the queue");
 });
 
 test("work given up on that was about no record says what work and why", () => {
@@ -282,7 +283,10 @@ test("a fired delivery that failed is one run with its record, as any other", ()
       ...fired,
       firedByTag: true,
       attempt: 1,
-      failure: { code: "rejected", detail: "research/ is missing" },
+      failure: {
+        code: "rejected-by-destination",
+        detail: "research/ is missing",
+      },
     }),
     reading,
   );
@@ -370,7 +374,7 @@ test("a notice about an item leads to the whole of it", () => {
   const raised = noticeOf(
     anAction("delivery-failed", {
       record: "r1",
-      failure: { code: "rejected" },
+      failure: { code: "rejected-by-destination" },
     }),
     reading,
   );

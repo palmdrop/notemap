@@ -421,8 +421,10 @@ the pool's kinds has a predicate over one:
 - **A failure's code and words**, read from an action's detail.
 - **Whether the pool will try again**, read from a `delivery-failed`'s own `retrying`. An entry
   written before the pool said so is read by its code: `unreachable` and `delivery-unprepared` are
-  the failures the pool retries, until a delivery's attempts run out. Those two codes are also how a
-  shell tells a delivery given up on after its retries from every other failure that is over.
+  the failures the pool retries, until a delivery's attempts run out.
+- **A rejection**, read from a failure's code, `rejected-by-destination`: the destination turned the
+  delivery down. It is how a shell tells a rejection from every other failure that is over — one
+  given up on after its retries, or one whose outcome nobody knows.
 
 **The log is also how a client learns what it did not ask about**. `watch()` answers what the pool
 has done since this client started looking, in the order it happened, so a delivery that fails

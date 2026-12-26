@@ -1,7 +1,7 @@
 # Review: the abandon beside a rejection says Rejected by
 
 **Date**: 2026-12-26
-**Status**: Open
+**Status**: Resolved
 **Scope**: commit 7f03045c on `agent/action-kinds` (PR #183): `apps/ui/src/lib/log/action-log.ts`, `packages/client/src/actions/kinds.ts`, `docs/specs/shell.md`, the tests beside them
 **Plan**: `docs/plans/done/action-kinds.md`
 **Spec**: `docs/specs/shell.md`, `docs/specs/client.md`
@@ -110,3 +110,19 @@ rejection's case.
 - **Doc comment on the new test**: other tests in the file have them too.
 - **Batch counting**: a rejection in a batch still ends its record once. The abandon's `failed`
   is ignored because the ending is already set.
+
+---
+
+## Resolution
+
+1. **Fixed** in the commit that follows. A failure that is over and the abandon beside it share
+   one helper in `action-log.ts`: `isRejection` reads `Rejected by`, and anything else reads `Not
+   delivered to`. `delivery-outcome-unknown` is never called a rejection now, and `shell.md` says
+   how it reads. `hasRetriedCode` no longer decides any wording. The test of a failure the
+   destination gave no words for now expects `Not delivered to`, and fails with the old rule.
+2. **Fixed** in the same commit. `client.md` lists the rejection and says it is how a shell tells a
+   rejection from every other failure that is over.
+3. **Fixed** in the same commit. The paragraph is rewrapped.
+4. **Fixed** in the same commit. Every test fixture uses core's code, `rejected-by-destination`.
+   The fired-abandon test now pins a real fired rejection's abandon: `Rejected by **Research
+   links**`.

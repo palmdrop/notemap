@@ -1,7 +1,6 @@
 import {
   endsRoute,
   failureOf,
-  hasRetriedCode,
   isRejection,
   isRetrying,
   type Action,
@@ -50,15 +49,16 @@ export const REJECTED = "Rejected by";
 /** One the pool gave up on after trying again. */
 export const NOT_DELIVERED = "Not delivered to";
 
-function rejected(
-  what: string,
+/** A delivery that is over: turned down by the destination, or not delivered. */
+function over(
+  detail: Record<string, unknown>,
   at: string | undefined,
   told: string | undefined,
   code: string | undefined,
   record: string | undefined,
 ): { readonly what: string; readonly subject: string; readonly why?: string } {
   return {
-    what,
+    what: isRejection(detail) ? REJECTED : NOT_DELIVERED,
     subject: at ?? "the destination",
     ...joined([
       told ?? code,
@@ -293,10 +293,8 @@ export function noticeOf(
   if (action.kind === "delivery-failed") {
     const again = retried(action.kind, detail);
     if (!again) {
-      // Over with a code the pool retries means its attempts ran out.
-      const over = hasRetriedCode(detail) ? NOT_DELIVERED : REJECTED;
       return {
-        ...rejected(over, at, told, code, record),
+        ...over(detail, at, told, code, record),
         ...where,
         alarm: true,
         ...(record === undefined ? {} : { strip: true }),
@@ -326,13 +324,7 @@ export function noticeOf(
     return {
       ...(record === undefined
         ? { ...headline(`${work} failed`, told, at), ...joined([at, code]) }
-        : rejected(
-            isRejection(detail) ? REJECTED : NOT_DELIVERED,
-            at,
-            told,
-            code,
-            record,
-          )),
+        : over(detail, at, told, code, record)),
       ...where,
       alarm: true,
       ...(record === undefined ? {} : { strip: true }),
