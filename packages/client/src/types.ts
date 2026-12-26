@@ -17,7 +17,6 @@ import type {
   MintTokenRequest,
   MintedToken,
   Payload,
-  PoolSetting,
   Unfurl,
   RouteRequest,
   RoutingPreview,
@@ -51,6 +50,7 @@ import type { ClientStore } from "#ports/store";
 import type { Transport } from "#ports/transport";
 import type { TemplatesApi } from "./templates/templates";
 import type { DestinationsApi } from "./destinations/destinations";
+import type { PoolSettingsApi } from "./settings/settings";
 
 /**
  * Which end of a surface a reader starts from. Oldest first is why the queue is
@@ -112,27 +112,6 @@ export type CaptureInput = {
   /** By trigger tag among `tags`: values for what its template asks. */
   readonly arguments?: Readonly<Record<string, SuppliedArguments>>;
 };
-
-/**
- * Not an outbox operation: a change checked against a cached list of names
- * would hand back an acceptance the pool may refuse.
- */
-export interface PoolSettingsApi {
-  /** What was last read, for a screen to render while the pool is unreachable. */
-  readonly all: Observable<readonly PoolSetting[] | undefined>;
-  /** The same cache, read now. Absent until read, never filled with a default. */
-  readonly held: readonly PoolSetting[] | undefined;
-  /**
-   * One setting's value as last read, absent where it has not been — so a
-   * caller that must fail closed writes `value(name) === true`.
-   */
-  value(name: string): boolean | undefined;
-
-  /** Fills the cache `all` answers from, and answers the same list. */
-  load(): Promise<readonly PoolSetting[]>;
-  /** One setting at a time, on the wire's own terms. Answers every setting, as it now stands. */
-  change(name: string, value: boolean): Promise<readonly PoolSetting[]>;
-}
 
 /**
  * What a person is offered while they type, never a gate on what may be
