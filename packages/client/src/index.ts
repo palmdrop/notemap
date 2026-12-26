@@ -37,6 +37,16 @@ export type {
 } from "#outbox/operations";
 
 export type { ActionsSince } from "./actions/watching";
+export {
+  endsRoute,
+  FAILURE_KINDS,
+  hasRetriedCode,
+  isFailure,
+  isRouting,
+  RETRIED_CODE,
+  ROUTE_ENDINGS,
+  ROUTING_KINDS,
+} from "./actions/kinds";
 export type { Reach } from "./pool/reachability";
 export type { ClientStore } from "#ports/store";
 export type { Transport } from "#ports/transport";

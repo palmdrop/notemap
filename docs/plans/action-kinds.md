@@ -1,7 +1,7 @@
 # What a kind of action is, said once
 
 **Date**: 2026-12-26
-**Status**: Todo
+**Status**: In progress
 **Spec**: `docs/specs/shell.md`, `docs/specs/shell/log.md`, `docs/specs/client.md`
 **Closed**:
 
@@ -59,10 +59,10 @@ Settled in a grilling session (2026-12-26):
 
 ### Phase 1 — the client's classification
 
-- [ ] Branch `agent/action-kinds` from `main`
-- [ ] `packages/client/src/actions/kinds.ts` and its test; exported from the client
-- [ ] `docs/specs/client.md` names what the client says about a kind
-- [ ] `pnpm check`; commit
+- [x] Branch `agent/action-kinds` from `main`
+- [x] `packages/client/src/actions/kinds.ts` and its test; exported from the client
+- [x] `docs/specs/client.md` names what the client says about a kind
+- [x] `pnpm check`; commit
 
 Verify: `pnpm --filter @notemap/client test` green; the test names each set's members.
 
