@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/svelte";
 import { expect, test, vi } from "vitest";
 
 import TagSet from "./TagSet.svelte";
@@ -460,6 +466,24 @@ test("the offer's panel grows and shrinks with the narrowing, from the height it
   } finally {
     document.documentElement.style.removeProperty("--duration-short");
   }
+});
+
+test("an offer under a line hangs out of what holds it, and a field's, standing in the flow, does not", async () => {
+  tagSet({ offered: ["reading"] });
+  await opened();
+  expect(
+    screen
+      .getByRole("listbox", { name: "Tags in use" })
+      .closest("[data-hangs]"),
+  ).not.toBeNull();
+  cleanup();
+
+  tagSet({ field: true, offered: ["reading"] });
+  expect(
+    screen
+      .getByRole("listbox", { name: "Tags in use" })
+      .closest("[data-hangs]"),
+  ).toBeNull();
 });
 
 /**

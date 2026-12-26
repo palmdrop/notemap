@@ -257,9 +257,7 @@ const GROWING = "growing";
 export function grow(node: HTMLElement, from: number, to?: number): void {
   const time = duration("short");
   if (time === 0 || typeof node.animate !== "function") return;
-  for (const moving of node.getAnimations()) {
-    if (moving.id === GROWING) moving.cancel();
-  }
+  settle(node);
   to ??= node.offsetHeight;
   if (to === from) return;
   // Clipped on the one axis that moves: `hidden` would clip across too, and a
@@ -305,7 +303,9 @@ export function revealed(node: HTMLImageElement): () => void {
  * shrinking into each change rather than jumping, and turned from wherever the
  * box stands when a change lands mid-way. The child is what is measured and the
  * box what moves, so a change mid-way is never mistaken for the box's own
- * motion. A change of width is the window's, and moves nothing.
+ * motion. A change of width is the window's, and moves nothing. A box holding
+ * something that hangs out past its edge, marked `data-hangs`, takes each change
+ * at once: a growth clips the box, and what hangs would be cut off with it.
  *
  * The child must not stretch to the box — `self-start` in a grid or a flex
  * box — or every frame of the box's growth reads as a change of its own.
@@ -357,6 +357,10 @@ function heard(entries: readonly ResizeObserverEntry[]): void {
     follower.width = Math.round(size.inlineSize);
     if (was === undefined || across !== follower.width) continue;
     if (was === follower.height) continue;
+    if (content.querySelector("[data-hangs]") !== null) {
+      settle(node);
+      continue;
+    }
     // A box inside already grows toward the same height, and the content's
     // every frame of it would otherwise restart this one a frame behind.
     if (growingWithin(content)) continue;
@@ -372,6 +376,13 @@ function heard(entries: readonly ResizeObserverEntry[]): void {
       (other) => other !== growth && growth.content.contains(other.node),
     );
     if (!inner) grow(growth.node, growth.from, growth.to);
+  }
+}
+
+function settle(node: HTMLElement): void {
+  if (typeof node.getAnimations !== "function") return;
+  for (const moving of node.getAnimations()) {
+    if (moving.id === GROWING) moving.cancel();
   }
 }
 

@@ -561,7 +561,8 @@ at a time. A read places the reader on purpose and is left alone. **A row that c
 place grows or shrinks into it** — its routing records read as it is selected, a tag wrapping onto
 a line of its own — rather than jumping, over the short duration, and a change that lands while it
 is still moving is turned toward from wherever it stands; a change of width is the window's and
-moves nothing. On the log only a heard row grows, and a batch's row opened by a press: what a read
+moves nothing. **A row with its offer open takes a change at once**, and lets go of one under way:
+growing clips the row, and the offer hanging out of it would be cut off at its edge. On the log only a heard row grows, and a batch's row opened by a press: what a read
 brought, and what it goes on to fill in unasked, stands still.
 
 **The order is in each list's filter** — the queue's, the feed's, the log's — a segmented row,

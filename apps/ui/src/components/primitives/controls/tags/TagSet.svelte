@@ -496,6 +496,7 @@
        what it is placed against, so callers make that container relative. -->
     <div
       class={field ? "basis-full" : "offer z-30"}
+      data-hangs={field ? undefined : ""}
       style="position-anchor: {anchor}"
       in:hung|global
       out:unhung|global
