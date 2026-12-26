@@ -10,7 +10,7 @@ type Declared = {
   readonly responses: object;
 };
 
-/** A response its route does not declare. Thrown past `onError`, so the test that drew it fails. */
+/** A response its route does not declare. `onError` throws it on rather than answering `500`. */
 export class ResponseMismatch extends Error {
   constructor(route: Declared, status: number, problem: string) {
     super(`${route.method.toUpperCase()} ${route.path} ${status}: ${problem}`);
