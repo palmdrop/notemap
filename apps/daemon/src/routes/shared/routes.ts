@@ -14,7 +14,7 @@ import {
 } from "../assets/routes";
 import { batchRoute, cancelManyRoute } from "../batch/routes";
 import { captureRoute } from "../captures/routes";
-import { countsRoute } from "../definitions/counts";
+import { countsRoute } from "../counts/routes";
 import {
   createDestinationRoute,
   deleteDestinationRoute,
@@ -79,7 +79,6 @@ import {
 } from "../definitions/tokens";
 import { unfurlRoute } from "../definitions/unfurl";
 
-export * from "../definitions/counts";
 export * from "../definitions/destinations";
 export * from "../definitions/edit";
 export * from "../definitions/feed";

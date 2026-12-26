@@ -58,7 +58,6 @@ import {
   markProcessedRoute,
   poolSettingsRoute,
   queueRoute,
-  countsRoute,
   storageRoute,
   measureStorageRoute,
   reclaimRoute,
@@ -73,6 +72,7 @@ import {
   unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import { countsRoute } from "./routes/counts/routes";
 import { captureRoute } from "./routes/captures/routes";
 import { cancelManyRoute, batchRoute } from "./routes/batch/routes";
 import {
@@ -122,7 +122,7 @@ import {
 } from "./routes/settings";
 import { unfurlHandler } from "./routes/unfurl";
 import type { Unfurler } from "./unfurl";
-import { countsHandler } from "./routes/counts";
+import { countsHandler } from "./routes/counts/handlers";
 import {
   measureStorageHandler,
   reclaimHandler,

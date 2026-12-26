@@ -1,8 +1,8 @@
 import type { Hono } from "hono";
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { AppEnv } from "../types";
-import { captureMany, daemon, send, type Daemon } from "../testing/fixture";
+import type { AppEnv } from "../../types";
+import { captureMany, daemon, send, type Daemon } from "../../testing/fixture";
 
 const open: Daemon[] = [];
 

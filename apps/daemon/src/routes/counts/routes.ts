@@ -2,7 +2,7 @@ import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import { JSON_MEDIA_TYPE } from "../../constants";
 import { SINCE_STATUS } from "../shared/statuses";
-import { countsSchema } from "../../schemas/counts";
+import { countsSchema } from "./schemas";
 import { errorResponse } from "../shared/responses";
 import { SIGNED_IN } from "../shared/security";
 

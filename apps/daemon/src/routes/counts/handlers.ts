@@ -1,8 +1,8 @@
 import type { Pool } from "@notemap/core";
 
-import { instant, toTimestamp } from "./shared/schemas/timestamp";
-import type { countsRoute } from "./shared/routes";
-import type { Answer } from "./shared/sending";
+import { instant, toTimestamp } from "../shared/schemas/timestamp";
+import type { countsRoute } from "./routes";
+import type { Answer } from "../shared/sending";
 
 export function countsHandler(pool: Pool): Answer<typeof countsRoute> {
   return async (context, { send, refuse }) => {
