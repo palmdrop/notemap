@@ -122,6 +122,9 @@ export function fakeKind(
 ): DestinationKind {
   return {
     name: (overrides.name ?? FAKE_KIND) as DestinationKindName,
+    label: "fake",
+    unit: "thing",
+    form: "folder",
     settingsSchema: overrides.settingsSchema ?? ANY_SETTINGS,
   };
 }

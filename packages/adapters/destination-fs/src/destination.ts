@@ -55,6 +55,9 @@ export function createFilesystemDestination(
 
   return {
     name: FILESYSTEM,
+    label: "markdown folder",
+    unit: "file",
+    form: "folder",
     settingsSchema: FILESYSTEM_SETTINGS,
 
     /**

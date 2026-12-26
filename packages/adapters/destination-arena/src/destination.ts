@@ -62,6 +62,9 @@ export function createArenaDestination(
 
   return {
     name: ARENA,
+    label: "are.na",
+    unit: "block",
+    form: "board",
     // Asked each time: an account may be added while the daemon runs.
     get settingsSchema() {
       return arenaSettings(config.accounts?.() ?? []);

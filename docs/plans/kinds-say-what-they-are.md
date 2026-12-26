@@ -79,16 +79,16 @@ These are settled. Do not reopen them while implementing.
 
 ### Phase 1 — kinds declare it, `/v1` serves it
 
-- [ ] Create branch `agent/kinds-say-what-they-are`.
-- [ ] Write the ADR and the CONTEXT.md entries described under Decisions.
-- [ ] `DestinationKind` in `packages/core/src/types/domain/destination.ts` gains `label`, `unit`
+- [x] 2026-12-26 Create branch `agent/kinds-say-what-they-are`.
+- [x] 2026-12-26 Write the ADR and the CONTEXT.md entries described under Decisions.
+- [x] 2026-12-26 `DestinationKind` in `packages/core/src/types/domain/destination.ts` gains `label`, `unit`
       and `form`, all required. `form`'s list is a type in core.
-- [ ] The four adapters declare the values in the table. `destination-fs` and
+- [x] 2026-12-26 The four adapters declare the values in the table. `destination-fs` and
       `destination-webdav` declare theirs separately rather than through `destination-folder`.
-- [ ] The daemon's destination-kind schema serves the fields. Regenerate `openapi.json` and
+- [x] 2026-12-26 The daemon's destination-kind schema serves the fields. Regenerate `openapi.json` and
       `generated.d.ts`.
-- [ ] A route test that `/v1/destination-kinds` serves each kind's fields.
-- [ ] `git commit`.
+- [x] 2026-12-26 A route test that `/v1/destination-kinds` serves each kind's fields.
+- [x] 2026-12-26 `git commit`.
 
 **Verify**: `pnpm check` is green. On a branch staged with `agent stage`,
 `/v1/destination-kinds` shows the fields.

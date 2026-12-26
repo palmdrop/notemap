@@ -24,7 +24,13 @@ export function destinationRegistry(
 
   return {
     kinds: () =>
-      adapters.map(({ name, settingsSchema }) => ({ name, settingsSchema })),
+      adapters.map(({ name, label, unit, form, settingsSchema }) => ({
+        name,
+        label,
+        unit,
+        form,
+        settingsSchema,
+      })),
     describe: (destination, signal) =>
       reach(destination).describe(destination, signal),
     deliver: (destination, delivery, signal) =>

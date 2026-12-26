@@ -1,6 +1,8 @@
 import "@hono/zod-openapi";
 import { z } from "zod";
 
+import { DESTINATION_FORMS } from "@notemap/core";
+
 import { jsonObject } from "./json";
 import { capabilitySchema } from "./routing";
 
@@ -136,6 +138,20 @@ export const destinationRememberedSchema = z
 const destinationKindSchema = z
   .object({
     name: z.string(),
+    label: z.string().openapi({
+      description: "What a person knows the kind by.",
+      example: "markdown folder",
+    }),
+    unit: z.string().openapi({
+      description:
+        "What one delivery leaves there, singular and in lower case.",
+      example: "file",
+    }),
+    form: z.enum(DESTINATION_FORMS).openapi({
+      description:
+        "Which shape the kind takes, for a shell to draw. Names a shape, never a look.",
+      example: "folder",
+    }),
     /** JSON Schema: the whole of what a client needs to build the settings form. */
     settingsSchema: jsonObject,
   })

@@ -24,6 +24,9 @@ function adapter(
 ): DestinationKindAdapter {
   return {
     name: FILESYSTEM,
+    label: "markdown folder",
+    unit: "file",
+    form: "folder",
     settingsSchema: { type: "object" },
     describe: () => Promise.resolve({ capabilities: [] }),
     deliver: () => Promise.resolve({ kind: "delivered" }),
@@ -36,6 +39,20 @@ function adapter(
     ...(offering.probe === true ? { probe: () => Promise.resolve() } : {}),
   };
 }
+
+describe("the registry's kinds", () => {
+  it("publishes what each adapter says it is, and nothing it does", () => {
+    expect(destinationRegistry([adapter()]).kinds()).toEqual([
+      {
+        name: FILESYSTEM,
+        label: "markdown folder",
+        unit: "file",
+        form: "folder",
+        settingsSchema: { type: "object" },
+      },
+    ]);
+  });
+});
 
 describe("the registry's candidates dispatch", () => {
   it("forwards to the adapter's own candidates where it has one", async () => {

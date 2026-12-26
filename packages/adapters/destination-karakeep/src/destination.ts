@@ -60,6 +60,9 @@ export function createKarakeepDestination(
 
   return {
     name: KARAKEEP,
+    label: "karakeep",
+    unit: "bookmark",
+    form: "bookmarks",
     // Asked each time: an account may be added while the daemon runs.
     get settingsSchema() {
       return karakeepSettings(config.accounts?.() ?? []);

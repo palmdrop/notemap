@@ -81,6 +81,40 @@ describe("GET /v1/destination-kinds", () => {
     });
   });
 
+  it("says what each kind is called, what it makes and the form it takes", async () => {
+    const host = serving();
+
+    const answered = (await body(
+      await host.app.request("/v1/destination-kinds"),
+    )) as {
+      values: { name: string; label: string; unit: string; form: string }[];
+    };
+
+    expect(
+      answered.values.map(({ name, label, unit, form }) => ({
+        name,
+        label,
+        unit,
+        form,
+      })),
+    ).toEqual([
+      {
+        name: "filesystem",
+        label: "markdown folder",
+        unit: "file",
+        form: "folder",
+      },
+      { name: "webdav", label: "webdav", unit: "file", form: "remote-folder" },
+      { name: "arena", label: "are.na", unit: "block", form: "board" },
+      {
+        name: "karakeep",
+        label: "karakeep",
+        unit: "bookmark",
+        form: "bookmarks",
+      },
+    ]);
+  });
+
   /** A kind reaches the composer by being registered; no route knows either name. */
   it("publishes a webdav kind whose settings can hold neither a URL nor a secret", async () => {
     const host = serving();

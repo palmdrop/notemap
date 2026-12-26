@@ -376,7 +376,13 @@ What a destination is reached *by* — a filesystem, WebDAV, are.na, Karakeep. N
 adapter, and publishes the schema for the **settings** a destination of that kind must supply: a
 folder, a host, a token. A kind the running code does not have makes a destination **unusable**,
 which is reported rather than hiding it.
-_Avoid_: type, driver, backend, provider
+A kind also says how a person knows it. Its **label** is the name a person knows it by: "markdown
+folder", "are.na". Its **unit** is what one delivery leaves there, singular and in lower case: a
+file, a block, a bookmark. Its **form** is which of a closed list of shapes it takes — `folder`,
+`remote-folder`, `board`, `bookmarks` — and a shell draws each form its own way. A form names a
+shape, not a look: which icon a form gets is the shell's to say.
+_Avoid_: type, driver, backend, provider; display name or title for the **label**; type or noun for
+the **unit**; icon for the **form**, and medium, which is a folder kind's transport
 
 **Unavailable** / **unusable** / **stranded**:
 Said of a destination a shell cannot route to now. **Unavailable** is a check that failed, said with
