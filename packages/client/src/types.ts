@@ -1,8 +1,4 @@
 import type {
-  Account,
-  AccountKind,
-  PutAccountRequest,
-  RemovedAccount,
   AssetId,
   BatchAction,
   Item,
@@ -38,6 +34,7 @@ import type { StorageApi } from "./storage/storage";
 import type { ActionsApi } from "./actions/actions";
 import type { RoutingApi } from "./routing/routing";
 import type { TokensApi } from "./tokens/tokens";
+import type { AccountsApi } from "./accounts/accounts";
 
 /**
  * Which end of a surface a reader starts from. Oldest first is why the queue is
@@ -99,22 +96,6 @@ export type CaptureInput = {
   /** By trigger tag among `tags`: values for what its template asks. */
   readonly arguments?: Readonly<Record<string, SuppliedArguments>>;
 };
-
-/**
- * The accounts the daemon reaches other systems with. A session is required,
- * as for tokens: whoever writes one can aim the daemon at any address with a
- * password attached. No answer carries a secret.
- */
-export interface AccountsApi {
-  /** Each kind that holds an account, with the schema its form is built from. */
-  kinds(): Promise<readonly AccountKind[]>;
-  /** Config and stored alike, a shadowed config one among them. */
-  list(): Promise<readonly Account[]>;
-  /** Creates or replaces a stored account. No secret keeps the one already held. */
-  put(kind: string, name: string, request: PutAccountRequest): Promise<Account>;
-  /** Forgets a stored account, answering the config one now used in its place. */
-  remove(kind: string, name: string): Promise<RemovedAccount>;
-}
 
 export interface Client {
   /**
