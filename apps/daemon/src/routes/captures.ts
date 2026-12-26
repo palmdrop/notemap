@@ -1,15 +1,14 @@
-import type { Context } from "hono";
-
 import type { Pool } from "@notemap/core";
 
 import { toSchemaIssues } from "../errors/envelope-issues";
 import { captureStatus, errorBody } from "../errors/refusals";
 import { captureEnvelopeSchema, toEnvelope } from "../schemas/envelope";
 import { readText } from "../utils/body";
-import { json, refuse } from "../utils/responses";
+import type { captureRoute } from "./definitions";
+import type { Answer } from "./sending";
 
-export function captureHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function captureHandler(pool: Pool): Answer<typeof captureRoute> {
+  return async (context, { send, refuse }) => {
     const read = await readText(context);
     if (!read.ok) return refuse(read.refusal);
 
@@ -33,13 +32,13 @@ export function captureHandler(pool: Pool) {
       context.req.raw.signal,
     );
     if (result.kind === "refused") {
-      return json(errorBody(result.refusal), captureStatus(result.refusal));
+      return send(captureStatus(result.refusal), errorBody(result.refusal));
     }
 
     const outcome = result.value;
-    if (outcome.kind === "already-captured") return json(outcome, 200);
+    if (outcome.kind === "already-captured") return send(200, outcome);
 
-    return json(outcome, 201, {
+    return send(201, outcome, {
       location: `/v1/items/${encodeURIComponent(outcome.item.id)}`,
     });
   };
