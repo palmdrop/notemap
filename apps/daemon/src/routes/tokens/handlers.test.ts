@@ -6,13 +6,13 @@ import type { Clock, Timestamp } from "@notemap/core";
 import type { Hono } from "hono";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createAuth } from "../auth";
-import { createSqliteAuthStore } from "../auth/store";
-import type { AuthStore } from "../auth/store/types";
-import type { Auth } from "../auth/types";
-import { daemon, type Daemon } from "../testing/fixture";
-import type { AppEnv } from "../types";
-import { CHEAP_HASHING } from "../testing/hashing";
+import { createAuth } from "../../auth";
+import { createSqliteAuthStore } from "../../auth/store";
+import type { AuthStore } from "../../auth/store/types";
+import type { Auth } from "../../auth/types";
+import { daemon, type Daemon } from "../../testing/fixture";
+import type { AppEnv } from "../../types";
+import { CHEAP_HASHING } from "../../testing/hashing";
 
 const NAME = "anton";
 const PASSWORD = "correct horse battery staple";

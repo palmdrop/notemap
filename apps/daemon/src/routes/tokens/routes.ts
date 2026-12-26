@@ -6,7 +6,7 @@ import {
   mintTokenRequestSchema,
   mintedTokenSchema,
   tokensSchema,
-} from "../../schemas/token";
+} from "./schemas";
 import { errorResponse } from "../shared/responses";
 import { SESSION } from "../shared/security";
 

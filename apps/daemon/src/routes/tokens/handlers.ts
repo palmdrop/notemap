@@ -1,15 +1,11 @@
 import type { Timestamp } from "@notemap/core";
 
-import type { Auth, TokenId } from "../auth/types";
-import { mintTokenRequestSchema } from "../schemas/token";
-import { toTimestamp } from "./shared/schemas/timestamp";
-import { readBody } from "../utils/body";
-import type {
-  mintTokenRoute,
-  revokeTokenRoute,
-  tokensRoute,
-} from "./shared/routes";
-import type { Answer } from "./shared/sending";
+import type { Auth, TokenId } from "../../auth/types";
+import { mintTokenRequestSchema } from "./schemas";
+import { toTimestamp } from "../shared/schemas/timestamp";
+import { readBody } from "../../utils/body";
+import type { mintTokenRoute, revokeTokenRoute, tokensRoute } from "./routes";
+import type { Answer } from "../shared/sending";
 
 export function tokensHandler(auth: Auth): Answer<typeof tokensRoute> {
   return async (_, { send }) => send(200, { values: await auth.listTokens() });

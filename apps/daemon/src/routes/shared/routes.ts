@@ -73,13 +73,12 @@ import {
   mintTokenRoute,
   revokeTokenRoute,
   tokensRoute,
-} from "../definitions/tokens";
+} from "../tokens/routes";
 import { unfurlRoute } from "../definitions/unfurl";
 
 export * from "../definitions/destinations";
 export * from "../definitions/routing";
 export * from "../definitions/templates";
-export * from "../definitions/tokens";
 export * from "../definitions/unfurl";
 
 export const ROUTES = [

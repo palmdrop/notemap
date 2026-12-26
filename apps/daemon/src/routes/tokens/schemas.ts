@@ -1,7 +1,7 @@
 import "@hono/zod-openapi";
 import { z } from "zod";
 
-import { instant } from "../routes/shared/schemas/timestamp";
+import { instant } from "../shared/schemas/timestamp";
 
 const tokenSchema = z
   .object({

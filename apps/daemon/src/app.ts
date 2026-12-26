@@ -44,9 +44,6 @@ import {
   templateReportRoute,
   templatesRoute,
   updateTemplateRoute,
-  mintTokenRoute,
-  revokeTokenRoute,
-  tokensRoute,
   markProcessedRoute,
   retireDestinationRoute,
   previewRouteRoute,
@@ -57,6 +54,11 @@ import {
   unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import {
+  mintTokenRoute,
+  revokeTokenRoute,
+  tokensRoute,
+} from "./routes/tokens/routes";
 import {
   storageRoute,
   measureStorageRoute,
@@ -162,7 +164,7 @@ import {
   mintTokenHandler,
   revokeTokenHandler,
   tokensHandler,
-} from "./routes/tokens";
+} from "./routes/tokens/handlers";
 import { serveUi } from "./ui/serve";
 import { json, refuse } from "./utils/responses";
 import type { CookieOptions } from "./auth/sessions/config";
