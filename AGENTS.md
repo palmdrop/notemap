@@ -229,8 +229,8 @@ on every pull request and on every push to `main`, which is what keeps it honest
 paying for it locally.
 
 Run the tests as `pnpm -r --no-sort --silent test --testTimeout=20000`. It prints nothing — not
-even the failures — and says what happened through its exit code alone, which is all a green run has to say and is worth the
-few lines a full run spends per package. When it exits non-zero, re-run the package that failed
+even the failures — and says what happened through its exit code alone, which is all a green run
+has to say and is worth the few lines a full run spends per package. When it exits non-zero, re-run the package that failed
 without `--silent`, or run `pnpm test` in full, and read it there. This is for agents, whose
 context the noise costs; run them however you like by hand.
 

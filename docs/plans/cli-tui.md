@@ -82,7 +82,7 @@ Stacked on `agent/raycast-capture-errors` (#136), which edits `submitting.ts` an
       or not at all and the partial capture is gone _(2026-12-03)_
 - [x] Commit _(2026-12-03)_
 
-Verify: `pnpm -r --no-sort --silent test`, typecheck and lint green; the Raycast extension's tests
+Verify: `pnpm -r --no-sort --silent test --testTimeout=20000`, typecheck and lint green; the Raycast extension's tests
 unchanged in what they assert, but for the partial capture, which no longer exists.
 
 ### Phase 2 — `apps/cli`: config, store, `capture`
