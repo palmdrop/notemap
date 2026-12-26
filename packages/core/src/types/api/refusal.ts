@@ -5,7 +5,6 @@ import type {
   BlobHash,
   CapabilityName,
   DestinationId,
-  DestinationKindName,
   ItemId,
   LeaseId,
   PayloadTypeName,
@@ -22,53 +21,6 @@ export type SubjectRefusal =
       readonly kind: "item-purged";
       readonly item: ItemId;
       readonly at: Timestamp;
-    };
-
-/** Every way a destination can be refused before anything is attempted. */
-export type DestinationRefusal =
-  | {
-      readonly kind: "unknown-destination";
-      readonly destination: DestinationId;
-    }
-  | {
-      readonly kind: "unknown-destination-kind";
-      readonly destinationKind: DestinationKindName;
-    }
-  | {
-      readonly kind: "invalid-destination-settings";
-      readonly issues: readonly SchemaIssue[];
-    };
-
-export type DestinationCreationRefusal = Exclude<
-  DestinationRefusal,
-  { readonly kind: "unknown-destination" }
->;
-
-/** Retirement carries the instant it happened, which a second one would overwrite. */
-export type RetireRefusal =
-  | {
-      readonly kind: "unknown-destination";
-      readonly destination: DestinationId;
-    }
-  | {
-      readonly kind: "already-retired";
-      readonly destination: DestinationId;
-      readonly at: Timestamp;
-    }
-  | { readonly kind: "not-retired"; readonly destination: DestinationId };
-
-/**
- * Retiring is what removal means for a destination a record has ever named, so
- * the refusal names the destination the caller should retire instead.
- */
-export type DestinationDeletionRefusal =
-  | {
-      readonly kind: "unknown-destination";
-      readonly destination: DestinationId;
-    }
-  | {
-      readonly kind: "destination-in-use";
-      readonly destination: DestinationId;
     };
 
 /**

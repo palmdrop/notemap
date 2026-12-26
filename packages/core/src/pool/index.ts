@@ -31,6 +31,14 @@ export { asDeliveryWorkOutcome, DELIVERY_FAILURE } from "./routing/delivery";
 
 export { destinationRegistry } from "./destinations/registry";
 
+export type {
+  DestinationCreationRefusal,
+  DestinationDeletionRefusal,
+  DestinationRefusal,
+  DestinationsApi,
+  RetireRefusal,
+} from "./destinations";
+
 // The words notemap itself puts in an adapter's schema and reads back out, so
 // nothing has to know a kind's capabilities by name.
 export {

@@ -2,18 +2,6 @@ import type { JsonObject, JsonValue } from "../json";
 import type { Page, PickKey, Result, Slice } from "../result";
 import type { CaptureEnvelope, CaptureOutcome } from "../domain/capture";
 import type {
-  CandidatesReport,
-  CandidatesRequest,
-  Destination,
-  DestinationChanges,
-  DestinationDraft,
-  DestinationKind,
-  DestinationProbe,
-  DestinationReport,
-  NamingReport,
-  NamingRequest,
-} from "../domain/destination";
-import type {
   RoutingTemplate,
   RoutingTemplateChanges,
   RoutingTemplateDraft,
@@ -22,6 +10,7 @@ import type {
 import type { ResolvedTemplate } from "#pool/templates/apply";
 import type { RoutingTemplateReport } from "#pool/templates/report";
 import type { AssetsApi } from "#pool/assets/index";
+import type { DestinationsApi } from "#pool/destinations/index";
 import type { CaptureRefusal, ItemsApi } from "#pool/items/index";
 import type {
   ActionsApi,
@@ -31,7 +20,6 @@ import type {
 } from "#pool/views/index";
 import type {
   AssetId,
-  DestinationId,
   RoutingTemplateId,
   Duration,
   ItemId,
@@ -53,7 +41,6 @@ import type {
   Presence,
   PreviewReport,
   RememberedAnswer,
-  RememberedRequest,
   RoutedRecord,
   RoutingRecord,
 } from "../domain/routing";
@@ -77,9 +64,6 @@ import type {
   WithdrawRefusal,
   CompletionRefusal,
   DeliveryRefusal,
-  DestinationDeletionRefusal,
-  DestinationCreationRefusal,
-  DestinationRefusal,
   RoutingTemplateRefusal,
   TemplateAsIsRefusal,
   TemplateCreationRefusal,
@@ -90,84 +74,8 @@ import type {
   OutputRefusal,
   PoolSettingRefusal,
   PreviewRefusal,
-  RetireRefusal,
   RoutingRefusal,
 } from "./refusal";
-
-export interface DestinationsApi {
-  /**
-   * Instant and probing nothing; retired ones included, since a record may
-   * still name one. By frecency unless asked by name.
-   */
-  list(by?: PickKey): Promise<readonly Destination[]>;
-  /** The one call that reaches the outside world. Absent means no destination has that id. */
-  describe(
-    id: DestinationId,
-    signal?: AbortSignal,
-  ): Promise<DestinationReport | undefined>;
-  /**
-   * What one field of one capability's arguments could hold. Also reaches the
-   * outside world, and may be asked one scope at a time. Absent means no
-   * destination has that id.
-   */
-  candidates(
-    id: DestinationId,
-    request: CandidatesRequest,
-    signal?: AbortSignal,
-  ): Promise<CandidatesReport | undefined>;
-  /**
-   * What one value that field holds is called, asked of the destination. The
-   * other direction of `candidates`, and a separate ask because it is a
-   * separate question: a browse is a capped sample and may be truncated, and
-   * the value a surface is holding is exactly the one a sample may not carry.
-   * Absent means no destination has that id.
-   */
-  naming(
-    id: DestinationId,
-    request: NamingRequest,
-    signal?: AbortSignal,
-  ): Promise<NamingReport | undefined>;
-  /**
-   * The same question `candidates` asks, answered from the pool's own routing
-   * records: what this field has already held here, how often, and when last.
-   * Nothing goes and looks, so this answers whether or not the destination can
-   * be reached. Absent means no destination has that id.
-   */
-  remembered(
-    id: DestinationId,
-    request: Omit<RememberedRequest, "destination">,
-    by?: PickKey,
-  ): Promise<RememberedAnswer | undefined>;
-  /**
-   * Whether it is really there, which describing never asks. Writes nothing.
-   * Absent means no destination has that id.
-   */
-  probe(
-    id: DestinationId,
-    signal?: AbortSignal,
-  ): Promise<DestinationProbe | undefined>;
-  /** Every kind the host wired an adapter for, with the schema its settings must satisfy. */
-  kinds(): readonly DestinationKind[];
-
-  create(
-    draft: DestinationDraft,
-  ): Promise<Result<Destination, DestinationCreationRefusal>>;
-  /**
-   * Name, settings or both, in one transaction: two calls would leave an edit
-   * half-applied. The kind is not among them, and a half that arrives
-   * unchanged appends nothing.
-   */
-  edit(
-    id: DestinationId,
-    changes: DestinationChanges,
-  ): Promise<Result<Destination, DestinationRefusal>>;
-
-  retire(id: DestinationId): Promise<Result<Destination, RetireRefusal>>;
-  unretire(id: DestinationId): Promise<Result<Destination, RetireRefusal>>;
-
-  /** Allowed only where no routing record has ever named it. */
-  delete(id: DestinationId): Promise<Result<void, DestinationDeletionRefusal>>;
-}
 
 export interface TemplatesApi {
   /** Instant and asking nothing: what the pool holds, by frecency unless asked by name. */

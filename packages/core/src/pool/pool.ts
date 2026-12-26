@@ -3,7 +3,7 @@ import type { Pool } from "#types/api/pool";
 import type { PoolPorts } from "#types/api/ports";
 
 import { assetsApi } from "./assets";
-import * as destinations from "./destinations";
+import { destinationsApi } from "./destinations";
 import * as templates from "./templates";
 import { capture } from "./items/capture";
 import { itemsApi } from "./items";
@@ -31,23 +31,7 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
     tags: tagsApi(ports),
     sources: sourcesApi(ports),
 
-    destinations: {
-      list: (by) => destinations.list(ports, by),
-      describe: (id, signal) => destinations.describe(ports, id, signal),
-      candidates: (id, request, signal) =>
-        destinations.candidates(ports, id, request, signal),
-      naming: (id, request, signal) =>
-        destinations.naming(ports, id, request, signal),
-      probe: (id, signal) => destinations.probe(ports, id, signal),
-      remembered: (id, request, by) =>
-        destinations.remembered(ports, id, request, by),
-      kinds: () => ports.destinations.kinds(),
-      create: (draft) => destinations.create(ports, draft),
-      edit: (id, changes) => destinations.edit(ports, id, changes),
-      retire: (id) => destinations.retire(ports, id),
-      unretire: (id) => destinations.unretire(ports, id),
-      delete: (id) => destinations.remove(ports, id),
-    },
+    destinations: destinationsApi(ports),
 
     templates: {
       list: (by) => templates.list(ports, by),
