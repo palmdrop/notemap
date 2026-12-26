@@ -113,9 +113,10 @@
 - [ ] in-file edits: instead of creating or appending, notemap allows for *inserting* a capture in a file. Only works if file is parsed by, for example, a markdown parser, or some other pattern/filetype that the destination supports. For example, inserting a capture item below a pre-existing heading in a file, or adding a todo list entry at the top of a todo list
     - test if JEV can be used for this
     - notemap keeps a backup of the original file when doing this?
-    - Done: a `list-item` or `task` lands at the end of a picked heading
-      ([task-conversion](plans/done/task-conversion.md)). Open: the top of a section, and backups,
-      as the whole pre-edit file as a blob on the routing record.
+    - Done: a `list-item` or `task` lands first or last under a picked heading
+      ([task-conversion](plans/done/task-conversion.md),
+      [append-first-under-heading](plans/done/append-first-under-heading.md)). Open: backups, as the
+      whole pre-edit file as a blob on the routing record.
 
 ## Destinations and adapters
 

@@ -1129,6 +1129,30 @@ GET /v1/destinations/019a3f2c-.../named?capability=create&field=channel&value=12
   `x-notemap-candidates`. `422 capability-undeclared` and `422 field-not-askable`, and an id no
   destination has is `404 unknown-destination`.
 
+`GET /v1/destinations/{id}/remembered` — what a field has already held on that destination, read
+from the pool's own routing records. `capability` and `field` are query parameters, and `by` orders
+the answer ([Lists a person picks from](#lists-a-person-picks-from)):
+
+```
+GET /v1/destinations/019a3f2c-.../remembered?capability=append&field=at&given[path]=todo.md&given[heading]=Todo
+```
+
+```json
+{
+  "places": [{ "value": "first", "uses": 3, "lastAt": "2026-12-20T09:12:00.000Z" }],
+  "truncated": false
+}
+```
+
+- **Nothing goes and looks**, so it answers whether or not the destination can be reached. A
+  capability or a field nothing was routed with answers no places, never a refusal.
+- **`given` narrows the records read** to those whose other arguments hold exactly these values,
+  as `deepObject` parameters on `/candidates`' own terms. An empty value matches a record that
+  holds no such argument. That is how the markdown kinds' `at` is asked about for one note and
+  one heading, or one note and no heading. Nothing checks `given` against the capability's schema.
+- **Capped, not paginated**, as `/candidates` is. An id no destination has is
+  `404 unknown-destination`.
+
 `GET /v1/destinations/{id}/probe` — whether that one is really there, asked now.
 
 ```json

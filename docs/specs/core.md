@@ -812,6 +812,24 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   `- [ ]` alone is not a task. An item landing straight after a bullet list takes that list's
   bullet and joins it. A conversion shapes a **fragment**. One that writes a whole file is not
   part of this.
+- **An append lands first or last**, under the heading it names or in the whole note where it names
+  none. The markdown kinds publish `at` (`first`, `last`) beside `heading` on `append` and
+  `create-or-append`. `last` is the default, and what a record without the argument means.
+  - **Last** goes at the end of the heading's section, past any deeper heading in it, or at the end
+    of the note. A list item landing straight after a list of its own sort, bullet or numbered,
+    joins it.
+  - **First under a heading** goes straight under the heading line, unless the fragment is one list
+    and the section has a list of the same sort before any deeper heading. Then it opens that list,
+    below whatever prose introduces the section, at the list's own indent.
+  - **First with no heading** goes at the top of the note, joining a list only where the note opens
+    with one.
+  - Joining a list takes its bullet and keeps it tight or loose as it was.
+  - **A heading the note does not have is written** at the end of the note, as `##`, with the
+    fragment under it, first and last alike. So is a note that is not there.
+  - **The note's frontmatter is set aside before it is read**: a `---` block opening the note is
+    never a heading to file under or to be offered, and first with no heading goes below it.
+  - The note is parsed to find the place, and the fragment is spliced into the text as it was
+    written. Nothing else in the note is rewritten.
 - **A delivery may carry its own content, and the reservation holds it**
   ([ADR 45](../adr/0045-a-delivery-may-carry-its-own-content.md)). A routing request may supply the
   words this one delivery carries in place of the capture's. Core checks them against the item's

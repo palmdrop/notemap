@@ -1,9 +1,9 @@
 # Append first under a heading
 
 **Date**: 2026-12-26
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/core.md`, `docs/specs/shell/routing.md`, `docs/specs/http-v1.md`
-**Closed**:
+**Closed**: 2026-12-26
 
 ---
 
@@ -91,10 +91,10 @@ WebDAV destinations, and route again to see it start on first.
 
 ### Phase 5: docs
 
-- [ ] No spec says today where an append lands under a heading (the task-conversion plan and ADR
+- [x] No spec says today where an append lands under a heading (the task-conversion plan and ADR
       61 do). `core.md` gains it, both first and last. `shell/routing.md` gets the toggle,
       `http-v1.md` the argument. Narrow the item in `docs/todo.md` to backups.
-- [ ] Commit
+- [x] Commit
 
 ---
 

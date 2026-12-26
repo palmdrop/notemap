@@ -438,6 +438,16 @@ drawn as the place's is, with a placeholder (`Under a heading (optional)`, or th
 × that clears what was typed, and **Back** and **Use …** as boxes beneath it while a level is
 browsed into. The template form does the same.
 
+**First or last is drawn beside the heading**, as a two-part toggle, `first` and `last`, wherever the
+heading is drawn and the capability publishes `at`. The page knows the argument by its name, as it
+knows `path` and `heading`. It is not asked under how. **A route of one's own starts where the last
+one into the same note and heading went**: once the line names a note, and again as the heading
+changes, the page asks the pool what `at` the records for that note and heading last held, an empty
+heading asking about the whole note. Nothing remembered starts it on the schema's default, `last`.
+Pressing either side settles it for that route, and no answer arriving after replaces it. A taken
+template keeps what it saved, and nothing is asked. The template form draws `at` as it draws any
+enum.
+
 **A shape is chosen under how**
 ([ADR 61](../../adr/0061-a-conversion-is-a-named-argument-a-kind-publishes.md)). The markdown kinds'
 `conversion` — drawn as **shape**, `raw`, `list` or `task` — is an enum and is chosen like one.
