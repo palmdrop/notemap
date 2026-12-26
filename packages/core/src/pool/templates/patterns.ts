@@ -1,4 +1,9 @@
 import type { RoutingTemplateRefusal } from "#types/api/refusal";
+
+type PatternRefusal = Extract<
+  RoutingTemplateRefusal,
+  { kind: "unknown-pattern-field" | "unknown-pattern-format" }
+>;
 import type { ItemId, SourceId, Timestamp } from "#types/domain/ids";
 import type { JsonObject, JsonValue } from "#types/json";
 
@@ -42,10 +47,8 @@ const PATTERN_FIELDS = [CAPTURED_AT, "item", "source"] as const;
  * delivery a week later — and so there is no second refusal at route time to
  * design, draw or explain.
  */
-export function checkPatterns(
-  args: JsonObject,
-): RoutingTemplateRefusal | undefined {
-  let refusal: RoutingTemplateRefusal | undefined;
+export function checkPatterns(args: JsonObject): PatternRefusal | undefined {
+  let refusal: PatternRefusal | undefined;
 
   walk(args, (text) => {
     for (const [whole, inside] of matches(text)) {
@@ -73,10 +76,7 @@ export function expandPatterns(
   ) as JsonObject;
 }
 
-function unwritable(
-  whole: string,
-  inside: string,
-): RoutingTemplateRefusal | undefined {
+function unwritable(whole: string, inside: string): PatternRefusal | undefined {
   const [field, format, ...rest] = inside.trim().split(":");
 
   if (field === undefined || !named(field) || rest.length > 0) {

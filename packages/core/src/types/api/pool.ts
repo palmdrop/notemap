@@ -97,8 +97,12 @@ import type {
   CompletionRefusal,
   DeliveryRefusal,
   DestinationDeletionRefusal,
+  DestinationCreationRefusal,
   DestinationRefusal,
   RoutingTemplateRefusal,
+  TemplateAsIsRefusal,
+  TemplateCreationRefusal,
+  TemplateDeletionRefusal,
   TemplateResolveRefusal,
   TemplateRoutingRefusal,
   EditRefusal,
@@ -241,7 +245,7 @@ export interface DestinationsApi {
 
   create(
     draft: DestinationDraft,
-  ): Promise<Result<Destination, DestinationRefusal>>;
+  ): Promise<Result<Destination, DestinationCreationRefusal>>;
   /**
    * Name, settings or both, in one transaction: two calls would leave an edit
    * half-applied. The kind is not among them, and a half that arrives
@@ -266,7 +270,7 @@ export interface TemplatesApi {
 
   create(
     draft: RoutingTemplateDraft,
-  ): Promise<Result<RoutingTemplate, RoutingTemplateRefusal>>;
+  ): Promise<Result<RoutingTemplate, TemplateCreationRefusal>>;
   /**
    * Every field a person supplied, in one transaction, on `destinations.edit`'s
    * terms. A `triggerTag` of `null` takes the tag off.
@@ -279,7 +283,7 @@ export interface TemplatesApi {
    * Deleted rather than retired: a record made from one keeps resolving without
    * it, since the record carries what it routed as.
    */
-  delete(id: RoutingTemplateId): Promise<Result<void, RoutingTemplateRefusal>>;
+  delete(id: RoutingTemplateId): Promise<Result<void, TemplateDeletionRefusal>>;
 
   /**
    * Whether its destination can support it *now*: the one call here that
@@ -299,7 +303,11 @@ export interface TemplatesApi {
   resolve(
     item: ItemId,
     id: RoutingTemplateId,
-    supplied?: SuppliedArguments,
+  ): Promise<Result<ResolvedTemplate, TemplateAsIsRefusal>>;
+  resolve(
+    item: ItemId,
+    id: RoutingTemplateId,
+    supplied: SuppliedArguments | undefined,
   ): Promise<Result<ResolvedTemplate, TemplateResolveRefusal>>;
 
   /**

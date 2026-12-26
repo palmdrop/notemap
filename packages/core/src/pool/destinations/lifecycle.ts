@@ -4,6 +4,7 @@ import { sameJson } from "#utils/json";
 import { ok, refused } from "#utils/result";
 import type { PoolPorts, PoolTx } from "#types/api/ports";
 import type {
+  DestinationCreationRefusal,
   DestinationDeletionRefusal,
   DestinationRefusal,
   RetireRefusal,
@@ -21,7 +22,7 @@ import type { ActionKind } from "#types/domain/action-log";
 import type { Result } from "#types/result";
 import { declaredKind } from "./usability";
 
-type Created = Result<Destination, DestinationRefusal>;
+type Created = Result<Destination, DestinationCreationRefusal>;
 type Edited = Result<Destination, DestinationRefusal>;
 type Retired = Result<Destination, RetireRefusal>;
 
@@ -32,7 +33,7 @@ export function create(
   const declared = declaredKind(ports, draft.kind);
   if (declared === undefined) {
     return Promise.resolve(
-      refused<Destination, DestinationRefusal>({
+      refused<Destination, DestinationCreationRefusal>({
         kind: "unknown-destination-kind",
         destinationKind: draft.kind,
       }),
@@ -45,7 +46,7 @@ export function create(
   );
   if (issues.length > 0) {
     return Promise.resolve(
-      refused<Destination, DestinationRefusal>({
+      refused<Destination, DestinationCreationRefusal>({
         kind: "invalid-destination-settings",
         issues,
       }),
@@ -68,7 +69,7 @@ export function create(
       destinationKind: stored.kind,
     });
 
-    return ok<Destination, DestinationRefusal>(stored);
+    return ok<Destination, DestinationCreationRefusal>(stored);
   });
 }
 
@@ -128,7 +129,7 @@ function unfit(
   ports: PoolPorts,
   held: Destination,
   settings: JsonObject,
-): DestinationRefusal | undefined {
+): DestinationCreationRefusal | undefined {
   const declared = declaredKind(ports, held.kind);
   if (declared === undefined) {
     return { kind: "unknown-destination-kind", destinationKind: held.kind };

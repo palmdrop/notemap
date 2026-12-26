@@ -1,7 +1,7 @@
 import { ASKABLE_GIVEN_FIELD } from "@notemap/core";
 import type { JsonSchema } from "@notemap/core";
 
-import type { DaemonRefusal } from "../types";
+import type { RefusalOf } from "../types";
 
 const GIVEN = /^given\[(.+)\]$/;
 
@@ -25,7 +25,7 @@ export function unmetGiven(
   capability: string,
   field: string,
   given: Readonly<Record<string, string>>,
-): DaemonRefusal | undefined {
+): RefusalOf<"given-missing" | "given-undeclared"> | undefined {
   const declared = declaredGiven(schema, field);
 
   const missing = declared.filter((name) => (given[name] ?? "") === "");

@@ -131,6 +131,11 @@ export type DestinationRefusal =
       readonly issues: readonly SchemaIssue[];
     };
 
+export type DestinationCreationRefusal = Exclude<
+  DestinationRefusal,
+  { readonly kind: "unknown-destination" }
+>;
+
 /** Retirement carries the instant it happened, which a second one would overwrite. */
 export type RetireRefusal =
   | {
@@ -195,6 +200,16 @@ export type RoutingTemplateRefusal =
     }
   /** A field that cannot be asked: unnamed, or the folder mode, which is core's. */
   | { readonly kind: "asked-invalid"; readonly field: string };
+
+export type TemplateCreationRefusal = Exclude<
+  RoutingTemplateRefusal,
+  { readonly kind: "unknown-template" }
+>;
+
+export type TemplateDeletionRefusal = Extract<
+  RoutingTemplateRefusal,
+  { readonly kind: "unknown-template" }
+>;
 
 /**
  * What a template is refused for when it is applied with arguments of its own.
@@ -297,6 +312,11 @@ export type TemplateResolveRefusal =
   | { readonly kind: "no-such-item"; readonly item: ItemId }
   | { readonly kind: "unknown-template"; readonly template: RoutingTemplateId }
   | Extract<SuppliedArgumentsRefusal, { readonly kind: "argument-not-asked" }>;
+
+export type TemplateAsIsRefusal = Exclude<
+  TemplateResolveRefusal,
+  { readonly kind: "argument-not-asked" }
+>;
 
 /**
  * Routing from a template is routing, plus what only a template can be refused
