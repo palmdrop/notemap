@@ -1,5 +1,3 @@
-import type { Context } from "hono";
-
 import type { ItemId, Pool } from "@notemap/core";
 
 import { archiveStatus, errorBody } from "../errors/refusals";
@@ -8,10 +6,11 @@ import {
   unarchiveRequestSchema,
 } from "../schemas/archive";
 import { readBody } from "../utils/body";
-import { json, refuse } from "../utils/responses";
+import type { archiveRoute, unarchiveRoute } from "./definitions";
+import type { Answer } from "./sending";
 
-export function archiveHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function archiveHandler(pool: Pool): Answer<typeof archiveRoute> {
+  return async (context, { send, refuse }) => {
     const body = await readBody(context, archiveRequestSchema);
     if (!body.ok) return refuse(body.refusal);
 
@@ -19,13 +18,13 @@ export function archiveHandler(pool: Pool) {
     const result = await pool.items.archive(id as ItemId, body.value.reason);
 
     return result.kind === "refused"
-      ? json(errorBody(result.refusal), archiveStatus(result.refusal))
-      : json(result.value, 200);
+      ? send(archiveStatus(result.refusal), errorBody(result.refusal))
+      : send(200, result.value);
   };
 }
 
-export function unarchiveHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function unarchiveHandler(pool: Pool): Answer<typeof unarchiveRoute> {
+  return async (context, { send, refuse }) => {
     const body = await readBody(context, unarchiveRequestSchema);
     if (!body.ok) return refuse(body.refusal);
 
@@ -33,7 +32,7 @@ export function unarchiveHandler(pool: Pool) {
     const result = await pool.items.unarchive(id as ItemId);
 
     return result.kind === "refused"
-      ? json(errorBody(result.refusal), archiveStatus(result.refusal))
-      : json(result.value, 200);
+      ? send(archiveStatus(result.refusal), errorBody(result.refusal))
+      : send(200, result.value);
   };
 }

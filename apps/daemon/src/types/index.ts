@@ -104,29 +104,51 @@ export type DaemonRefusal =
   | { readonly kind: "session-required" }
   | { readonly kind: "too-many-attempts"; readonly retryAfter: number };
 
+export type RefusalOf<K extends DaemonRefusal["kind"]> = Extract<
+  DaemonRefusal,
+  { readonly kind: K }
+>;
+
+export type BodyRefusal = RefusalOf<
+  "body-too-large" | "malformed-json" | "malformed-envelope"
+>;
+
 export type PageQuery =
   | {
       readonly ok: true;
       readonly limit: number;
       readonly after?: Position;
     }
-  | { readonly ok: false; readonly refusal: DaemonRefusal };
+  | {
+      readonly ok: false;
+      readonly refusal: RefusalOf<"bad-limit" | "limit-too-large" | "bad-position">;
+    };
+
+export type FilterRefusal = RefusalOf<
+  | "tag-invalid"
+  | "words-too-long"
+  | "bad-source"
+  | "bad-state"
+  | "bad-destination"
+  | "unsupported-parameter"
+>;
 
 export type FilterQuery<F> =
   | { readonly ok: true; readonly filter: F }
-  | { readonly ok: false; readonly refusal: DaemonRefusal };
+  | { readonly ok: false; readonly refusal: FilterRefusal };
 
 export type FeedFilterQuery = FilterQuery<FeedFilter>;
 export type SurfaceFilterQuery = FilterQuery<SurfaceFilter>;
 
 export type FeedKeyQuery =
   | { readonly ok: true; readonly by: FeedKey }
-  | { readonly ok: false; readonly refusal: DaemonRefusal };
+  | { readonly ok: false; readonly refusal: RefusalOf<"bad-by"> };
 
 export type PickKeyQuery =
   | { readonly ok: true; readonly by: PickKey }
-  | { readonly ok: false; readonly refusal: DaemonRefusal };
+  | { readonly ok: false; readonly refusal: RefusalOf<"bad-by"> };
 
 export type OrderedPageQuery =
   | (Extract<PageQuery, { ok: true }> & { readonly order: ReadOrder })
-  | { readonly ok: false; readonly refusal: DaemonRefusal };
+  | Extract<PageQuery, { ok: false }>
+  | { readonly ok: false; readonly refusal: RefusalOf<"bad-order"> };

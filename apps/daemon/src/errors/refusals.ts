@@ -289,7 +289,7 @@ export const OUTPUT_STATUS = {
   "blob-missing": 404,
 } as const satisfies Record<OutputRefusal["kind"], number>;
 
-export function outputStatus(refusal: OutputRefusal): number {
+export function outputStatus(refusal: OutputRefusal): (typeof OUTPUT_STATUS)[OutputRefusal["kind"]] {
   return OUTPUT_STATUS[refusal.kind];
 }
 
@@ -396,93 +396,93 @@ const DAEMON_STATUS = {
   ...AUTH_STATUS,
 } as const satisfies Record<DaemonRefusal["kind"], number>;
 
-export function captureStatus(refusal: CaptureRefusal): number {
+export function captureStatus(refusal: CaptureRefusal): (typeof CAPTURE_STATUS)[CaptureRefusal["kind"]] {
   return CAPTURE_STATUS[refusal.kind];
 }
 
-export function assetStatus(refusal: AssetRefusal): number {
+export function assetStatus(refusal: AssetRefusal): (typeof ASSET_STATUS)[AssetRefusal["kind"]] {
   return ASSET_STATUS[refusal.kind];
 }
 
-export function assetStoreStatus(refusal: AssetStoreRefusal): number {
+export function assetStoreStatus(refusal: AssetStoreRefusal): (typeof ASSET_STORE_STATUS)[AssetStoreRefusal["kind"]] {
   return ASSET_STORE_STATUS[refusal.kind];
 }
 
-export function archiveStatus(refusal: ArchiveRefusal): number {
+export function archiveStatus(refusal: ArchiveRefusal): (typeof ARCHIVE_STATUS)[ArchiveRefusal["kind"]] {
   return ARCHIVE_STATUS[refusal.kind];
 }
 
-export function tagStatus(refusal: TagRefusal): number {
+export function tagStatus(refusal: TagRefusal): (typeof TAG_STATUS)[TagRefusal["kind"]] {
   return TAG_STATUS[refusal.kind];
 }
 
-export function editStatus(refusal: EditRefusal): number {
+export function editStatus(refusal: EditRefusal): (typeof EDIT_STATUS)[EditRefusal["kind"]] {
   return EDIT_STATUS[refusal.kind];
 }
 
-export function routingStatus(refusal: RoutingRefusal): number {
+export function routingStatus(refusal: RoutingRefusal): (typeof ROUTING_STATUS)[RoutingRefusal["kind"]] {
   return ROUTING_STATUS[refusal.kind];
 }
 
-export function deliveryStatus(refusal: DeliveryRefusal): number {
+export function deliveryStatus(refusal: DeliveryRefusal): (typeof DELIVERY_STATUS)[DeliveryRefusal["kind"]] {
   return DELIVERY_STATUS[refusal.kind];
 }
 
-export function cancelStatus(refusal: CancelRefusal): number {
+export function cancelStatus(refusal: CancelRefusal): (typeof CANCEL_STATUS)[CancelRefusal["kind"]] {
   return CANCEL_STATUS[refusal.kind];
 }
 
-export function withdrawStatus(refusal: WithdrawRefusal): number {
+export function withdrawStatus(refusal: WithdrawRefusal): (typeof WITHDRAW_STATUS)[WithdrawRefusal["kind"]] {
   return WITHDRAW_STATUS[refusal.kind];
 }
 
-export function amendMarkStatus(refusal: AmendMarkRefusal): number {
+export function amendMarkStatus(refusal: AmendMarkRefusal): (typeof AMEND_MARK_STATUS)[AmendMarkRefusal["kind"]] {
   return AMEND_MARK_STATUS[refusal.kind];
 }
 
-export function reinstateStatus(refusal: ReinstateRefusal): number {
+export function reinstateStatus(refusal: ReinstateRefusal): (typeof REINSTATE_STATUS)[ReinstateRefusal["kind"]] {
   return REINSTATE_STATUS[refusal.kind];
 }
 
-export function locateStatus(refusal: LocateRefusal): number {
+export function locateStatus(refusal: LocateRefusal): (typeof LOCATE_STATUS)[LocateRefusal["kind"]] {
   return LOCATE_STATUS[refusal.kind];
 }
 
-export function destinationStatus(refusal: DestinationRefusal): number {
+export function destinationStatus(refusal: DestinationRefusal): (typeof DESTINATION_STATUS)[DestinationRefusal["kind"]] {
   return DESTINATION_STATUS[refusal.kind];
 }
 
-export function retireStatus(refusal: RetireRefusal): number {
+export function retireStatus(refusal: RetireRefusal): (typeof RETIRE_STATUS)[RetireRefusal["kind"]] {
   return RETIRE_STATUS[refusal.kind];
 }
 
 export function destinationDeletionStatus(
   refusal: DestinationDeletionRefusal,
-): number {
+): (typeof DESTINATION_DELETION_STATUS)[DestinationDeletionRefusal["kind"]] {
   return DESTINATION_DELETION_STATUS[refusal.kind];
 }
 
-export function templateStatus(refusal: RoutingTemplateRefusal): number {
+export function templateStatus(refusal: RoutingTemplateRefusal): (typeof TEMPLATE_STATUS)[RoutingTemplateRefusal["kind"]] {
   return TEMPLATE_STATUS[refusal.kind];
 }
 
-export function poolSettingStatus(refusal: PoolSettingRefusal): number {
+export function poolSettingStatus(refusal: PoolSettingRefusal): (typeof POOL_SETTING_STATUS)[PoolSettingRefusal["kind"]] {
   return POOL_SETTING_STATUS[refusal.kind];
 }
 
-export function templateRoutingStatus(refusal: TemplateRoutingRefusal): number {
+export function templateRoutingStatus(refusal: TemplateRoutingRefusal): (typeof TEMPLATE_ROUTING_STATUS)[TemplateRoutingRefusal["kind"]] {
   return TEMPLATE_ROUTING_STATUS[refusal.kind];
 }
 
-export function templateResolveStatus(refusal: TemplateResolveRefusal): number {
+export function templateResolveStatus(refusal: TemplateResolveRefusal): (typeof TEMPLATE_RESOLVE_STATUS)[TemplateResolveRefusal["kind"]] {
   return TEMPLATE_RESOLVE_STATUS[refusal.kind];
 }
 
-export function unfurlStatus(refusal: RouteUnfurlRefusal): number {
+export function unfurlStatus(refusal: RouteUnfurlRefusal): (typeof UNFURL_STATUS)[RouteUnfurlRefusal["kind"]] {
   return UNFURL_STATUS[refusal.kind];
 }
 
-export function accountStatus(refusal: AccountRefusal): number {
+export function accountStatus(refusal: AccountRefusal): (typeof ACCOUNT_STATUS)[AccountRefusal["kind"]] {
   return ACCOUNT_STATUS[refusal.kind];
 }
 
