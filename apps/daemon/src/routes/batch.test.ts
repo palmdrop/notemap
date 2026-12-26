@@ -299,8 +299,8 @@ describe("a batch marking Manual", () => {
     });
 
     expect(answer.values.map((each) => each.outcome)).toEqual([
-      "marked",
-      "marked",
+      "manual",
+      "manual",
     ]);
     const records = (await body(
       await host.app.request(`/v1/items/${one}/routing`),

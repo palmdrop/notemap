@@ -263,7 +263,7 @@ describe("cancelling many", () => {
 describe("a batch of Manual marks", () => {
   const markedNow = (id: string): BatchOutcome => ({
     id,
-    outcome: "marked",
+    outcome: "manual",
     record: `mark-${id}`,
     item: anItem(id, {
       processedAt: "2026-08-17T11:00:00.000Z",
@@ -300,8 +300,8 @@ describe("a batch of Manual marks", () => {
 
     expect(queued(client)).toEqual(["three"]);
     expect(read(client.batches).get(id)?.outcomes).toMatchObject([
-      { id: "one", outcome: "marked", record: "mark-one" },
-      { id: "two", outcome: "marked", record: "mark-two" },
+      { id: "one", outcome: "manual", record: "mark-one" },
+      { id: "two", outcome: "manual", record: "mark-two" },
     ]);
   });
 });

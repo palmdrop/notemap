@@ -305,7 +305,7 @@ describe("a batch marking Manual", () => {
     const first = await pool.items.batch(batch, [one, two], action);
     const again = await pool.items.batch(batch, [one, two], action);
 
-    expect(first.map((each) => each.outcome)).toEqual(["marked", "marked"]);
+    expect(first.map((each) => each.outcome)).toEqual(["manual", "manual"]);
     expect(again).toEqual(
       first.map((each) => ({
         ...each,

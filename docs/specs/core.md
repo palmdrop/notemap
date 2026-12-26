@@ -431,7 +431,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
 - **A batch is a person's**, as an archive is. A tag's arguments are the same for every item, and a
   mark's place and note.
 - **Each item answers one outcome**: `tagged`, `untagged`, `archived`, `unarchived`, `skipped`,
-  `reserved` or `marked` with its record, or `refused` with the refusal its own operation gave. Every outcome
+  `reserved` or `manual` with its record, or `refused` with the refusal its own operation gave. Every outcome
   but `refused` carries the item as it now stands.
 - **`skipped` is an item already as asked, or one a trigger tag reserved nothing on.** It already
   carried the tag, or did not carry it, or was archived already, or was not archived.
@@ -442,7 +442,7 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   fired, or, sent again with the tag already carried, the pending record whose `applied` carries
   this batch. A reservation an earlier tag made is not the batch's, and that item is skipped. One
   already delivered is skipped too.
-- **`marked` is the Manual mark this batch made on the item**: the one it made now, or, sent again,
+- **`manual` is the Manual mark this batch made on the item**: the one it made now, or, sent again,
   the one whose record carries this batch. A batch never marks an item twice: one that another
   Manual mark already holds is skipped. The check and the mark are one transaction. A single
   `markProcessed` refuses an item already marked, `already-marked`, by the same check.

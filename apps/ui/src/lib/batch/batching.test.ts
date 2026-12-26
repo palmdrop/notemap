@@ -137,7 +137,7 @@ test("counts a batch of marks by the rows it marked, under where they went", () 
       { kind: "mark", place: { words: "Apple Notes" } },
       "Apple Notes",
       [
-        { id: "a", outcome: "marked", item: anItem("a") },
+        { id: "a", outcome: "manual", item: anItem("a") },
         { id: "b", outcome: "skipped", item: anItem("b") },
       ],
       [],

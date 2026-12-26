@@ -1050,8 +1050,8 @@ test("a batch of marks is said once, where it went, with an undo that takes them
       return json(200, {
         batch,
         values: [
-          { id: "one", outcome: "marked", record: "m1", item: anItem("one") },
-          { id: "two", outcome: "marked", record: "m2", item: anItem("two") },
+          { id: "one", outcome: "manual", record: "m1", item: anItem("one") },
+          { id: "two", outcome: "manual", record: "m2", item: anItem("two") },
         ],
       });
     }

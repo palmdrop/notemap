@@ -8,7 +8,7 @@ import { itemCount } from "./batching";
 /** Taking back every Manual mark a batch made, in one request. */
 export function undoingMarks(batch: Batch): Offer | undefined {
   const records = (batch.outcomes ?? []).flatMap((one) =>
-    one.outcome === "marked" ? [one.record] : [],
+    one.outcome === "manual" ? [one.record] : [],
   );
   if (records.length === 0) return undefined;
 

@@ -359,7 +359,7 @@ export type BatchOutcome =
   /** The mark made on the item, which is what Undo cancels. */
   | {
       readonly id: ItemId;
-      readonly outcome: "marked";
+      readonly outcome: "manual";
       readonly record: RoutingRecordId;
       readonly item: Item;
     }

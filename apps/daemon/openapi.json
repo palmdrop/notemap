@@ -2753,7 +2753,7 @@
               "outcome": {
                 "type": "string",
                 "enum": [
-                  "marked"
+                  "manual"
                 ]
               },
               "record": {

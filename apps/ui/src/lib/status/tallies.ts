@@ -77,7 +77,7 @@ export const tallying = {
 
     const endings = new Map<string, Ending | undefined>();
     for (const outcome of batch.outcomes) {
-      if (outcome.outcome === "marked") {
+      if (outcome.outcome === "manual") {
         early.delete(outcome.record);
         byRecord.set(outcome.record, batch.id);
         continue;

@@ -6362,7 +6362,7 @@ export interface components {
         } | {
             id: string;
             /** @enum {string} */
-            outcome: "marked";
+            outcome: "manual";
             /** @description The Manual mark made on the item, which cancelling takes back. */
             record: string;
             item: components["schemas"]["Item"];

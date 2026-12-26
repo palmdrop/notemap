@@ -1685,7 +1685,7 @@ It answers `200`:
   is what cancelling the batch calls off. Sent again while the record is pending, the batch answers
   the same one, read back by its `batch`. A reservation an earlier tag made, outside this batch, is
   not the batch's: that item answers `skipped`.
-- **`marked`** carries the Manual mark the batch made on the item, which cancelling takes back.
+- **`manual`** carries the Manual mark the batch made on the item, which cancelling takes back.
 - **`tagged`, `untagged`, `archived` and `unarchived`** say what the batch did to the item.
 - **`skipped`** is an item nothing changed for: it already was as asked, a trigger tag's template
   had already filed it, or another Manual mark already held it. In the second case the tag still classifies, as it does on the single route.
@@ -1694,7 +1694,7 @@ It answers `200`:
 - Every outcome except `refused` carries the item as it now stands.
 - **Sending a batch again is safe.** What landed answers as it stands, and what did not land is
   attempted again. A reservation that has already been delivered answers `skipped`; a mark the
-  batch made the first time answers `marked` with the same record.
+  batch made the first time answers `manual` with the same record.
 
 ### An item's routing records
 

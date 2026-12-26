@@ -425,8 +425,8 @@ describe("a batch marking Manual", () => {
     });
 
     expect(answer).toEqual([
-      { id: A, outcome: "marked", record: mark(A).id, item: item(A) },
-      { id: B, outcome: "marked", record: mark(B).id, item: item(B) },
+      { id: A, outcome: "manual", record: mark(A).id, item: item(A) },
+      { id: B, outcome: "manual", record: mark(B).id, item: item(B) },
     ]);
     expect(calls.find((call) => call.kind === "mark")?.args).toEqual([
       A,

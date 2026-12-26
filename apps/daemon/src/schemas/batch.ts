@@ -84,7 +84,7 @@ const batchOutcomeSchema = z
     }),
     z.object({
       id: z.string(),
-      outcome: z.literal("marked"),
+      outcome: z.literal("manual"),
       record: z.string().openapi({
         description:
           "The Manual mark made on the item, which cancelling takes back.",

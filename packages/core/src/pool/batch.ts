@@ -171,7 +171,7 @@ async function marked(
   }
   return "skipped" in result.value
     ? { id, outcome: "skipped", item }
-    : { id, outcome: "marked", record: result.value.record.id, item };
+    : { id, outcome: "manual", record: result.value.record.id, item };
 }
 
 async function untagged(
