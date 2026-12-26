@@ -106,7 +106,7 @@ Depends on: Phase 1; decision 2.
       - a leased delivery landing afterwards appends `routed` and writes no record;
       - the mirror job is enqueued, and after a run the files are gone;
       - purging twice answers `item-purged`
-- [ ] Verify: `pnpm -r --no-sort --silent test --testTimeout=20000`, `pnpm -r typecheck`, `pnpm lint`;
+- [ ] Verify: `pnpm test:quiet`, `pnpm -r typecheck`, `pnpm lint`;
       `pnpm --filter @notemap/core mutation` over the purge module
 - [ ] `git commit`
 

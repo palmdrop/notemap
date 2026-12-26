@@ -45,8 +45,8 @@ Git
 Verification
 
 - Run `pnpm check` when you finish a feature or a larger test: typecheck, lint, then the tests as
-  `pnpm -r --no-sort --silent test --testTimeout=20000`, which prints nothing at all. On a non-zero
-  exit, re-run the failing package without `--silent` to see why.
+  `pnpm test:quiet`, which prints its own command and nothing else. On a non-zero exit, re-run the
+  failing package with `pnpm --filter <package> test` to see why.
 - You never see console output from passing tests: Vitest hides it in an agent session. To
   check for log noise, read the CI run's logs or run `env -u AI_AGENT -u CLAUDECODE pnpm test`.
 - `pnpm test:stack` is not part of finishing a feature. Run it after a change that crosses the
@@ -228,11 +228,12 @@ the client's transport, the config file — or when asked, and leave it alone ot
 on every pull request and on every push to `main`, which is what keeps it honest without anyone
 paying for it locally.
 
-Run the tests as `pnpm -r --no-sort --silent test --testTimeout=20000`. It prints nothing — not
-even the failures — and says what happened through its exit code alone, which is all a green run
-has to say and is worth the few lines a full run spends per package. When it exits non-zero, re-run the package that failed
-without `--silent`, or run `pnpm test` in full, and read it there. This is for agents, whose
-context the noise costs; run them however you like by hand.
+Run the tests as `pnpm test:quiet`: `pnpm test`, the recursive run, with pnpm's reporter silent.
+It prints its own command and nothing else — not even the failures — and says what happened
+through its exit code alone, which is all a green run has to say and is worth the few lines a
+full run spends per package. When it exits non-zero, re-run the package that failed with
+`pnpm --filter <package> test`, or run `pnpm test` in full, and read it there. This is for
+agents, whose context the noise costs; run them however you like by hand.
 
 `--no-sort` is what keeps the slow packages from queueing behind the fast ones. Recursive pnpm
 runs a script in dependency order by default, so `tests/integration` waits for `@notemap/core`
@@ -240,10 +241,10 @@ to finish *testing* — and no test needs that, because every package exports it
 source and nothing is built before a test run. A package that one day needs a built dependency
 breaks this, and would have to be given its own step.
 
-`--testTimeout=20000` is for the same parallel run. Several packages at once each start a worker per
-core, and a test that takes 300ms alone takes two seconds there on an idle machine, and past
-Vitest's default of five once a second checkout is testing beside it. A test that hangs still
-fails, a little later.
+`pnpm test` gives a test and a hook 20s, for the same parallel run. Several packages at once each
+start a worker per core, and a test that takes 300ms alone takes two seconds there on an idle
+machine, and past Vitest's default of five once a second checkout is testing beside it. A test
+that hangs still fails, a little later.
 
 ## Mutation testing
 

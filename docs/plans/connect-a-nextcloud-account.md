@@ -135,7 +135,7 @@ _Depends on phase 3._
 - [ ] `docs/specs/http-v1.md`, `shell.md` and `security.md`, each for what it describes. In
       `security.md`: the poll token never leaves the daemon, and flows are in-memory only.
 - [ ] `CONTEXT.md`: add a term only if the UI or the routes needed a word the glossary lacks.
-- [ ] **Verify**: `pnpm -r --no-sort --silent test --testTimeout=20000`, `pnpm -r --silent typecheck`, `pnpm -r --silent lint`,
+- [ ] **Verify**: `pnpm test:quiet`, `pnpm -r --silent typecheck`, `pnpm -r --silent lint`,
       then `pnpm test:stack`, since this crosses the HTTP surface.
 - [ ] `git commit`
 

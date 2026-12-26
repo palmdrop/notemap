@@ -91,10 +91,10 @@ failure has been seen, so this is only a note, and it doesn't need doing now.
 
 1. **Fixed.** `cli-tui.md`, `purge.md` and `connect-a-nextcloud-account.md` give the command with
    `--testTimeout=20000`. Done plans keep the command they were verified with.
-2. **Won't fix.** `check` needs the nested `--silent`, so it can't call `test`. The value is in
-   four places, each next to the others' reasoning.
+2. **Fixed.** The timeouts are written once, in the root `test` script. `test:quiet` runs it with
+   `pnpm_config_reporter=silent`, which silences the nested recursive run where an outer `-s`
+   does not. `check`, `AGENTS.md` and the open plans name `test:quiet`.
 3. **Fixed.** The paragraph wraps at about 95 columns again.
-4. **Fixed in part.** The PR title is `test(daemon,repo)`, and it becomes the squash commit. The
-   branch's commit keeps its message, rather than force-pushing for a scope.
-5. **Won't fix.** No hook has timed out; raising it before one does widens the change for nothing
-   seen.
+4. **Fixed.** The PR title is `test(daemon,repo)`, and the root-scripts commit is reworded to
+   `test(repo)`.
+5. **Fixed.** `pnpm test` passes `--hookTimeout=20000` as well.
