@@ -29,7 +29,7 @@ import {
   unretireDestinationRoute,
   updateDestinationRoute,
 } from "../definitions/destinations";
-import { editRoute } from "../definitions/edit";
+import { editRoute } from "../edit/routes";
 import { feedRoute } from "../definitions/feed";
 import { healthRoute } from "../definitions/health";
 import { itemRoute, itemsRoute } from "../items/routes";
@@ -80,7 +80,6 @@ import {
 import { unfurlRoute } from "../definitions/unfurl";
 
 export * from "../definitions/destinations";
-export * from "../definitions/edit";
 export * from "../definitions/feed";
 export * from "../definitions/health";
 export * from "../definitions/queue";

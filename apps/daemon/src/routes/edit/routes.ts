@@ -1,6 +1,7 @@
 import { createRoute } from "@hono/zod-openapi";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { BODY_STATUS, EDIT_STATUS } from "../shared/statuses";
+import { BODY_STATUS } from "../shared/statuses";
+import { EDIT_STATUS } from "./statuses";
 import { editEnvelopeSchema, editOutcomeSchema } from "../shared/schemas/item";
 import { errorResponse, itemId } from "../shared/responses";
 import { SIGNED_IN } from "../shared/security";

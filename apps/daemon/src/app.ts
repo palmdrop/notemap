@@ -20,7 +20,7 @@ import {
 import { archiveHandler, unarchiveHandler } from "./routes/archive/handlers";
 import { batchHandler, cancelManyHandler } from "./routes/batch/handlers";
 import { captureHandler } from "./routes/captures/handlers";
-import { editHandler } from "./routes/edit";
+import { editHandler } from "./routes/edit/handlers";
 import {
   archivedRoute,
   cancelDeliveryRoute,
@@ -45,7 +45,6 @@ import {
   templateReportRoute,
   templatesRoute,
   updateTemplateRoute,
-  editRoute,
   feedRoute,
   endAllSessionsRoute,
   healthRoute,
@@ -72,6 +71,7 @@ import {
   unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import { editRoute } from "./routes/edit/routes";
 import { countsRoute } from "./routes/counts/routes";
 import { captureRoute } from "./routes/captures/routes";
 import { cancelManyRoute, batchRoute } from "./routes/batch/routes";
