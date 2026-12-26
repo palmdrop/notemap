@@ -76,14 +76,14 @@ Depends on nothing.
 
 Depends on decision 1.
 
-- [ ] When wide, and where the row can be selected, the rail holds the circle's room whether or
+- [x] When wide, and where the row can be selected, the rail holds the circle's room whether or
   not it is hovered. Hover only shows the circle. Check that `--spacing-row` and its comment in
   `tokens.css` still say something true, and change or remove them.
-- [ ] Phone and marking are unchanged: the circle already shows there for every row while
+- [x] Phone and marking are unchanged: the circle already shows there for every row while
   marking.
-- [ ] Test in `Row`'s or `List`'s tests: a dated row that is not hovered already holds the
+- [x] Test in `Row`'s or `List`'s tests: a dated row that is not hovered already holds the
   circle's room. It must fail with the fix reverted.
-- [ ] `actions.md:198` says what holds the room, in words true for a two-line stamp.
+- [x] `actions.md:198` says what holds the room, in words true for a two-line stamp.
 - [ ] Verify: `pnpm check`. Then stage the branch, rerun the hover probe on a short dated row, and
   confirm its height does not change on hover.
 - [ ] `git commit`: `fix(ui): a dated row holds its circle's room, so hovering moves nothing`.
