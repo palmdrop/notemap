@@ -3,7 +3,7 @@ import {
   accountsRoute,
   putAccountRoute,
   removeAccountRoute,
-} from "../definitions/accounts";
+} from "../accounts/routes";
 import { actionsRoute } from "../definitions/actions";
 import { archiveRoute, unarchiveRoute } from "../definitions/archive";
 import {
@@ -79,7 +79,6 @@ import {
 } from "../definitions/tokens";
 import { unfurlRoute } from "../definitions/unfurl";
 
-export * from "../definitions/accounts";
 export * from "../definitions/actions";
 export * from "../definitions/archive";
 export * from "../definitions/assets";

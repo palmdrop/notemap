@@ -26,8 +26,6 @@ import {
   archivedRoute,
   archiveRoute,
   assetContentRoute,
-  accountKindsRoute,
-  accountsRoute,
   assetLimitsRoute,
   assetRoute,
   assetUploadRoute,
@@ -63,8 +61,6 @@ import {
   loginRoute,
   logoutRoute,
   mintTokenRoute,
-  putAccountRoute,
-  removeAccountRoute,
   revokeTokenRoute,
   sessionRoute,
   tokensRoute,
@@ -87,6 +83,12 @@ import {
   unfurlRoute,
   ROUTES,
 } from "./routes/shared/routes";
+import {
+  accountKindsRoute,
+  accountsRoute,
+  putAccountRoute,
+  removeAccountRoute,
+} from "./routes/accounts/routes";
 import { itemRoute, itemsRoute } from "./routes/items/routes";
 import { tagRoute, tagsInUseRoute, untagRoute } from "./routes/tags/routes";
 import {
@@ -172,7 +174,7 @@ import {
   accountsHandler,
   putAccountHandler,
   removeAccountHandler,
-} from "./routes/accounts";
+} from "./routes/accounts/handlers";
 import type { Logger } from "@notemap/log";
 import type { Storage } from "./storage";
 

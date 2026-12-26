@@ -170,19 +170,6 @@ export type RouteUnfurlRefusal =
   UnfurlRefusal | { readonly kind: "unfurl-off"; readonly setting: string };
 
 /**
- * An account held by the daemon. `409` is a destination still naming the one
- * being removed; retiring it, or declaring the account in config, is the way
- * through.
- */
-export const ACCOUNT_STATUS = {
-  "unknown-account-kind": 404,
-  "no-such-account": 404,
-  "invalid-account": 422,
-  "account-secret-missing": 422,
-  "account-in-use": 409,
-} as const satisfies Record<AccountRefusal["kind"], number>;
-
-/**
  * Saving a template. `404` is the id itself; `409` is a trigger tag another
  * template already claims, which is a conflict with what the pool holds; the
  * rest are `422`, the request having been understood and declined.
@@ -497,12 +484,6 @@ export function unfurlStatus<R extends RouteUnfurlRefusal>(
   refusal: R,
 ): (typeof UNFURL_STATUS)[R["kind"]] {
   return statusIn(UNFURL_STATUS, refusal);
-}
-
-export function accountStatus<R extends AccountRefusal>(
-  refusal: R,
-): (typeof ACCOUNT_STATUS)[R["kind"]] {
-  return statusIn(ACCOUNT_STATUS, refusal);
 }
 
 export type DaemonStatus<R extends DaemonRefusal> =

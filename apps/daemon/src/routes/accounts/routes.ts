@@ -1,14 +1,15 @@
 import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import { JSON_MEDIA_TYPE } from "../../constants";
-import { ACCOUNT_STATUS, AUTH_STATUS, BODY_STATUS } from "../shared/statuses";
+import { AUTH_STATUS, BODY_STATUS } from "../shared/statuses";
+import { ACCOUNT_STATUS } from "./statuses";
 import {
   accountKindsSchema,
   accountSchema,
   accountsSchema,
   putAccountRequestSchema,
   removedAccountSchema,
-} from "../../schemas/account";
+} from "./schemas";
 import { errorResponse } from "../shared/responses";
 import { SESSION } from "../shared/security";
 
