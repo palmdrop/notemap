@@ -68,15 +68,15 @@ These are settled. Do not reopen them while implementing.
 
 ### Phase 1 — core
 
-- [ ] Create branch `agent/contracts-beside-their-code`.
-- [ ] Record core's exports (`.`), as decided, to a file outside the repo.
-- [ ] Move one part per commit: `items/`, `views/`, `assets/`, then the interfaces of
+- [x] Create branch `agent/contracts-beside-their-code`. _(2026-12-26)_
+- [x] Record core's exports (`.`), as decided, to a file outside the repo. _(2026-12-26)_
+- [x] Move one part per commit: `items/`, `views/`, `assets/`, then the interfaces of
       `destinations/`, `templates/` and `routing/`, then the single-file APIs, then `Pool`. Each
       commit carries its refusals with it. Keep `index.ts`'s re-exports, so consumers do not
       change. After each, run `pnpm --filter @notemap/core typecheck`,
-      `pnpm --filter @notemap/core test` and `pnpm typecheck`, then `git commit`.
-- [ ] Delete `types/api/pool.ts` once it is empty.
-- [ ] Compare core's exports with the record. Nothing is gained or lost.
+      `pnpm --filter @notemap/core test` and `pnpm typecheck`, then `git commit`. _(2026-12-26)_
+- [x] Delete `types/api/pool.ts` once it is empty. _(2026-12-26)_
+- [x] Compare core's exports with the record. Nothing is gained or lost. _(2026-12-26)_
 
 **Verify**: `pnpm check` is green. The export comparison is empty. `git diff main --stat` shows no
 file outside `packages/core`.
