@@ -139,9 +139,9 @@ older code. Leave them for now; fold them together if (1) moves the retried rule
 
 ## Resolution
 
-1. **Fixed** in 14ba8c59, with one question parked. The plan's fallback is taken: `ROUTE_ENDINGS`
+1. **Still open**, as a question. The regression is fixed in 14ba8c59 by taking the plan's fallback: `ROUTE_ENDINGS`
    keeps `delivery-failed`, and `endsRoute(action)` leaves out one with the retried code, so a
-   `delivery-unprepared` failure closes its route as it did on `main`. Parked for the developer: on
+   `delivery-unprepared` failure closes its route as it did on `main`. What remains is for the developer: on
    `main` too, a retried `delivery-unprepared` is said as `Rejected by …, back in the queue` and
    closes its route while the pool goes on trying. Should the client's retried predicate cover
    every code the pool retries, or should core's `delivery-failed` say whether it will try again?
