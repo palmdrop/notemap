@@ -178,7 +178,12 @@ export const routeItemRoute = createRoute({
       400,
       BODY_STATUS,
     ),
-    404: errorResponse("No item has that id.", 404, ROUTING_STATUS),
+    404: errorResponse(
+      "No item has that id, or no template does.",
+      404,
+      ROUTING_STATUS,
+      TEMPLATE_ROUTING_STATUS,
+    ),
     409: errorResponse(
       "The destination is retired, or the running code cannot make sense of it. Nothing was written.",
       409,

@@ -4121,7 +4121,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description No item has that id. */
+                /** @description No item has that id, or no template does. */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -4131,7 +4131,7 @@ export interface paths {
                             /** @description The refusal's kind, with its facts beside it. */
                             error: {
                                 /** @enum {string} */
-                                code: "no-such-item" | "item-purged";
+                                code: "no-such-item" | "item-purged" | "unknown-template";
                             } & {
                                 [key: string]: unknown;
                             };

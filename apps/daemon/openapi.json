@@ -9346,7 +9346,7 @@
             }
           },
           "404": {
-            "description": "No item has that id.",
+            "description": "No item has that id, or no template does.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9359,7 +9359,8 @@
                           "type": "string",
                           "enum": [
                             "no-such-item",
-                            "item-purged"
+                            "item-purged",
+                            "unknown-template"
                           ]
                         }
                       },
