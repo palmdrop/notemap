@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { RefusedUpload } from "../errors/refused-upload";
+import { RefusedUpload } from "../routes/assets/refused-upload";
 
 export type UploadLimits = {
   readonly maxUploadBytes: number;

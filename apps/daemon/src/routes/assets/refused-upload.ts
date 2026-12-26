@@ -1,4 +1,4 @@
-import type { RefusalOf } from "../types";
+import type { RefusalOf } from "../../types";
 
 type UploadRefusal = RefusalOf<"asset-too-large" | "digest-mismatch">;
 

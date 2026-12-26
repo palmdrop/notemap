@@ -15,7 +15,7 @@ import { claimedDigest } from "../../assets/repr-digest";
 import { guarded, type UploadLimits } from "../../assets/upload";
 import { errorBody } from "../shared/statuses";
 import { assetStatus, assetStoreStatus } from "./statuses";
-import { RefusedUpload } from "../../errors/refused-upload";
+import { RefusedUpload } from "./refused-upload";
 import type {
   assetContentRoute,
   assetLimitsRoute,

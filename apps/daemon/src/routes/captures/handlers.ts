@@ -1,6 +1,6 @@
 import type { Pool } from "@notemap/core";
 
-import { toSchemaIssues } from "../../errors/envelope-issues";
+import { toSchemaIssues } from "../shared/envelope-issues";
 import { errorBody } from "../shared/statuses";
 import { captureStatus } from "./statuses";
 import { captureEnvelopeSchema, toEnvelope } from "../shared/schemas/envelope";
