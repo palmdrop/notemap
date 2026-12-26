@@ -68,7 +68,9 @@ restore that item. It carries
   words were the item's carries none. A record
   carries `pointers` where its delivery made several things, and `withdrawnAt` where a person
   withdrew it, which a rebuild restores as it restores the rest of the record
-  ([ADR 66](../adr/0066-a-delivered-record-may-be-withdrawn.md));
+  ([ADR 66](../adr/0066-a-delivered-record-may-be-withdrawn.md)). A Manual mark's target carries
+  its `place`, `{ "destination" }` or `{ "words" }`, and its `note`, each where it has one; a mark
+  written before marks had a place reads back as by hand. Amending a mark owes the item a write;
 - the item's `modified_at`, recorded for verification only and never restored.
 
 It does not carry suggestions, decided or pending; enrichment states; jobs, leases or the action

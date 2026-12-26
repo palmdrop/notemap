@@ -47,7 +47,8 @@ Settled:
   are served inline.
 - `GET /v1/actions`. The page at `/log` is the app's, which this spec does not describe.
 - `GET /v1/queue` and `GET /v1/archived`, both paginated by a capture-time position; archiving and
-  unarchiving an item; marking one processed by hand; and reading an item's routing records.
+  unarchiving an item; marking one processed by hand and amending the mark; and reading an item's
+  routing records.
 - `GET /v1/destinations`, `POST /v1/items/{id}/route` — whose response names a delivery that has
   not happened yet — and `POST /v1/routing/{record}/cancel`
   ([ADR 17](../adr/0017-delivery-is-asynchronous-and-retried-on-evidence.md)).
@@ -385,7 +386,8 @@ archive, a capture outcome, an edit outcome:
   reader of it asks for its length.
 - `to` is **distinct and in the order the records were made**, and names a destination by id: a
   client resolves the name from `GET /v1/destinations`, which it already reads, and a record's
-  capability, arguments and pointer are not here.
+  capability, arguments and pointer are not here. A Manual mark is `{ "kind": "user" }`, with the
+  `destination` its place names where it names one; words of the person's own are not here.
 - **`pending` is what has not landed**, on the same terms as a record's `state`. It is the whole of
   what a row can say about arrival; `GET /v1/items/{id}/routing` is what says which record.
 - **`templates` names the templates whose records stand**, distinct and in the
@@ -806,8 +808,9 @@ Both answer `200 OK` with the `Item` as it now stands.
 - **What a use is, per list.** For a tag, its being applied to an item, by anyone, at the moment
   it was applied. A revision carries its item's tags over, which is not applying them again, so a
   carried tag counts once. For a template, a routing record made from it, whether its tag fired it or a
-  person took it by hand. For a destination, a routing record naming it. For a remembered place, a
-  routing record that used the value. A record counts if it is delivered or pending, and not
+  person took it by hand. For a destination, a routing record naming it, a Manual mark whose place names it
+  included. For a remembered place, a routing record that used the value. For a mark's words, a
+  Manual mark that said them. A record counts if it is delivered or pending, and not
   withdrawn. A delivery given up on removes its record.
 - **`name` ignores case and accents**, reads a final sigma as a medial one, and a dash or an
   underscore as a space, as a search does. It breaks a tie by the exact name and then the id. So
@@ -941,11 +944,13 @@ the source making the edit, that source's own id for it, and the payload.
 ### Marking an item processed
 
 `POST /v1/items/{id}/mark-processed` — the user carried the content onward themselves. The body is
-optional:
+optional, and says where the item went and a note:
 
 ```json
-{ "note": "pasted into the fiction-a vault" }
+{ "place": { "words": "Apple Notes" }, "note": "margins of p.12" }
 ```
+
+`place` is `{ "destination": "<id>" }`, `{ "words": "..." }`, or absent, which is by hand.
 
 `200 OK` with the routing record that was appended:
 
@@ -953,7 +958,11 @@ optional:
 {
   "id": "0198f0c2-...",
   "item": "0198f0c2-...",
-  "target": { "kind": "user", "note": "pasted into the fiction-a vault" },
+  "target": {
+    "kind": "user",
+    "place": { "words": "Apple Notes" },
+    "note": "margins of p.12"
+  },
   "state": "delivered",
   "at": "2026-08-08T09:00:00.123Z"
 }
@@ -964,10 +973,34 @@ optional:
 - **`200` rather than `201`, although a record was created.** A routing record has no URL of its
   own — an item's records are read as one list — so there is no `Location` to name, and a `201`
   whose `Location` is absent says less than the record in the body already does.
+- **A place naming a destination delivers nothing there.** One that does not exist is
+  `422 unknown-destination`, and a retired one `409 destination-retired`. Such a mark counts for
+  the destination: the item's routing summary names it (`{ "kind": "user", "destination": ... }`),
+  `destination=` on the feed finds the item, and the destination cannot be deleted.
 - Marking an item processed twice appends two records and is not refused. Nothing about the first
   says the second did not happen, which is the difference between this and archiving.
 - An archived item may still be marked processed: archiving hides, and ends nothing.
 - An id no item has is `404 no-such-item`.
+
+`POST /v1/routing/{record}/amend` — says again where a Manual mark went, with the body
+`mark-processed` takes, which replaces the place and the note whole. `200 OK` with the record as it
+now stands, and `mark-amended` in the log carrying what it said before as `was`.
+
+- A record that is not a Manual mark is `409 not-a-mark`; an unknown one `404 no-such-record`.
+- The place is checked as a new mark's is, except that a destination the mark already named may be
+  kept after it was retired.
+
+`GET /v1/marks/words` — the words earlier marks gave as their place, each with how many marks said
+them and when the last was, in the shape a destination's remembered places answer, on the terms of
+[lists a person picks from](#lists-a-person-picks-from): by frecency, or `by=name`. Words are kept
+as typed, so two spellings are two entries.
+
+```json
+{
+  "places": [ { "value": "Apple Notes", "uses": 4, "lastAt": "2026-12-20T10:00:00.000Z" } ],
+  "truncated": false
+}
+```
 
 ### Destinations
 
@@ -1601,8 +1634,8 @@ have refused it with. More than 500 is `422 limit-too-large`.
 
 ### A batch of items
 
-`POST /v1/batches` does one thing to many items: adds a tag, takes one off, archives or unarchives
-([ADR 67](../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md),
+`POST /v1/batches` does one thing to many items: adds a tag, takes one off, archives, unarchives,
+or marks them Manual ([ADR 67](../adr/0067-a-batch-is-the-hosts-and-the-log-keeps-its-id.md),
 [ADR 84](../adr/0084-the-pool-runs-a-batch-item-by-item.md)).
 
 ```json
@@ -1619,6 +1652,7 @@ have refused it with. More than 500 is `422 limit-too-large`.
 - `{ "kind": "untag", "tag" }`
 - `{ "kind": "archive", "reason"? }`
 - `{ "kind": "unarchive" }`
+- `{ "kind": "mark", "place"?, "note"? }`, the body `mark-processed` takes, the same for every item
 
 **The pool runs the batch** ([core.md, a batch](core.md#a-batch)), and the daemon answers it.
 
@@ -1651,14 +1685,16 @@ It answers `200`:
   is what cancelling the batch calls off. Sent again while the record is pending, the batch answers
   the same one, read back by its `batch`. A reservation an earlier tag made, outside this batch, is
   not the batch's: that item answers `skipped`.
+- **`marked`** carries the Manual mark the batch made on the item, which cancelling takes back.
 - **`tagged`, `untagged`, `archived` and `unarchived`** say what the batch did to the item.
-- **`skipped`** is an item nothing changed for: it already was as asked, or a trigger tag's template
-  had already filed it. In the second case the tag still classifies, as it does on the single route.
+- **`skipped`** is an item nothing changed for: it already was as asked, a trigger tag's template
+  had already filed it, or it already held a Manual mark. In the second case the tag still classifies, as it does on the single route.
 - **`refused`** carries the error the single route would have answered, `no-such-item` and
   `trigger-tag-held` included.
 - Every outcome except `refused` carries the item as it now stands.
 - **Sending a batch again is safe.** What landed answers as it stands, and what did not land is
-  attempted again. A reservation that has already been delivered answers `skipped`.
+  attempted again. A reservation that has already been delivered answers `skipped`, and so does a
+  mark the batch made the first time.
 
 ### An item's routing records
 

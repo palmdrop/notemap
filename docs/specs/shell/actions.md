@@ -22,8 +22,9 @@ selected row.
 What an item offers falls in two groups.
 
 **The decisions**: **Route**, **Manual** and **Discard**. Route opens the quick route
-([routing](routing.md#the-quick-route)), whose More options leads to the route page. Manual and
-Discard need no destination and act at once. **Undiscard** is offered on a discarded item instead:
+([routing](routing.md#the-quick-route)), whose More options leads to the route page. Manual opens
+the same sheet in its Manual mode, which asks where the item went
+([routing](routing.md#manual)). Discard needs no destination and acts at once. **Undiscard** is offered on a discarded item instead:
 not processing — it puts the item back rather than sending it away.
 
 **Working with the item**: **Edit**, **Copy**, **Follow link**, and **Open** on a row or
@@ -34,7 +35,8 @@ Where each is drawn:
 - **On the item's own surface** the bar docked at its foot holds Discard, Manual and Route, at
   every width. A routed or discarded item is past Manual and Discard, and its bar holds Route alone,
   as **Route again** on a routed one. A discarded item says `Discarded` in a box over the bar, with
-  **Undiscard**; a manual mark says `Manual: processed by hand`, with **Undo**. The header's ⋯ menu
+  **Undiscard**; a manual mark says `Manual: processed by hand`, with **Undo**, and its record page
+offers **Change**, which opens the Manual sheet on what the mark says. The header's ⋯ menu
   holds Edit, Copy and History, each where the item offers it. Manual and Discard taken here move
   on to the next item in its list, and the line over the next item's bar says what was just done,
   with Undo.
@@ -53,7 +55,8 @@ Where each is drawn:
 - **On the selected row of the queue or the feed**, every command is reached by its key
   ([below](#a-command-is-what-a-key-and-a-button-both-reach)), and the row draws nothing for them.
 
-**Manual calls the pool at once**, with no note, and the status line says so with `undo`, which cancels the record the mark made.
+**Manual calls the pool once the sheet is answered**, and the status line says so with `undo`,
+which cancels the record the mark made.
 **Discard calls the pool at once too**, and the status line says so with `undo`, which
 unarchives. **Neither notice is an alarm, and neither stands**: both linger as a confirmation that
 offers something does ([the status line](../shell.md#the-status-line)), held while somebody is at
@@ -213,7 +216,7 @@ row's tags are drawn but are not controls.
 to end the mode, `n selected`, **All**, which marks every row the surface holds, up to 500 — what
 it has read, not what the pool holds — and, once 500 are marked, that this is the most one batch
 takes. Beside them are the batch's actions: **Discard**, where something marked is not discarded;
-**Undiscard**, where something is; **Tag**; and **Route**. When wide they sit in the header beside
+**Undiscard**, where something is; **Tag**; **Manual**; and **Route**. When wide they sit in the header beside
 the count; on a phone they dock at the foot, and the + stands aside.
 
 A row that leaves the surface, because a filter took it off or the queue let it go, is unmarked.
@@ -230,11 +233,20 @@ and its × takes it off every one, as a row's own tags do. A tag on only some of
 dashed with how many (`2/5`), and a press puts it on the rest. Trigger tags are left to Route.
 **Done** closes the sheet.
 
+**Manual** opens a sheet titled with how many, `manual · 3 items`, holding the Manual sheet's two
+fields, where it went and a note ([routing](routing.md#manual)). Marking sends one batch that marks
+every marked row with the same place and note, and leaves the mode; the sheet is what was asked,
+so no question follows. A row already marked Manual is skipped. The rows leave the queue once the
+pool answers, since the place it names can be refused. The status line says it once,
+`3 items marked`, **Apple Notes**, with `undo`, which cancels every mark the batch made in one
+`POST /v1/routing/cancel` and says `manual mark undone`, **3 items**.
+
 **Route** offers only templates with a trigger tag, each with where it files. One that asks asks
 once, for every item, its answers moving on as they are tapped and a typed one taken by Next.
 Routing a batch is applying that template's trigger tag to every marked row.
 
-**Only what processes is asked first**: a discard, and a trigger tag. The question is asked in the
+**Only what processes is asked first**: a discard, and a trigger tag. A batch of marks was asked in
+its sheet. The question is asked in the
 dialog every other question is asked in, its focus starting on **Back**. It counts the items, names
 the template, and says what its values put them under. Under the question it says what will not
 go as asked, counted from the rows this shell holds:

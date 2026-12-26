@@ -1,11 +1,11 @@
 # Manual says where it went
 
 **Date**: 2026-12-26
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/core.md`, `docs/specs/http-v1.md`, `docs/specs/mirror.md`,
 `docs/specs/shell/routing.md`, `docs/specs/shell/row.md`, `docs/specs/shell/actions.md`,
 `docs/specs/shell/log.md`, `CONTEXT.md`
-**Closed**:
+**Closed**: 2026-12-26
 
 ---
 
@@ -120,10 +120,10 @@ Verify: `pnpm --filter ui test`; on the stage, mark three rows by batch and undo
 
 ### Phase 5: docs
 
-- [ ] `CONTEXT.md`: **Place** and **Amend** widened as decided; **Processed** and **Routing
+- [x] `CONTEXT.md`: **Place** and **Amend** widened as decided; **Processed** and **Routing
       record** mention a Manual mark's place.
-- [ ] Every spec listed above. Remove the item from `docs/todo.md`.
-- [ ] Commit
+- [x] Every spec listed above. Remove the item from `docs/todo.md`.
+- [x] Commit
 
 ---
 

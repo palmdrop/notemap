@@ -84,6 +84,27 @@ the edit carries no sealed line until the window closes, and the delivery carrie
 saved. A save that reaches the pool after the delivery was claimed is a revision, and the item page
 follows it there ([An item has an address](row.md#an-item-has-an-address)).
 
+### Manual
+
+**`m` and every Manual button open the quick route sheet in its Manual mode**, titled `manual`,
+the item's words at its head. It asks two things: **where it went**, and a **note**.
+
+**Where it went is one line** with suggestions under it, a listbox walked by the arrows: the
+destinations that are not retired, then the words earlier marks gave, most used first
+([`GET /v1/marks/words`](../http-v1.md#marking-an-item-processed)), each narrowed by the line as it
+is typed. Words typed that no suggestion spells are offered as **your words**, after the close
+matches and before the loose ones. `⏎` or `⇥` takes the marked suggestion, or by hand where
+nothing is marked, and moves to the note; taken, the line folds to what it said with a button to
+change it. `ctrl`/`cmd` `⏎` marks from the line, taking what is marked. **`⏎` in the note marks
+it**, and so does **Mark** at the sheet's foot. A note left empty is none.
+
+Marking calls the pool at once, and the status line says `manual` with `undo`
+([Actions](actions.md#actions)). Refused — a destination retired meanwhile — the sheet stays open,
+saying why. While the pool is out of reach the sheet says so, and nothing can be marked.
+
+**Change**, on a mark's record page, opens the same sheet titled `change manual`, holding what the
+mark says, the caret in the note, and **Save** amends it: the status line says `manual changed`.
+
 ### The process surface
 
 **The route page**, `/items/{id}/process`, is where a route is made by hand, reached from the quick
@@ -193,8 +214,8 @@ a refusal of either, that lands after it was let go changes nothing about what i
 was picked since stays picked. A late refusal is still drawn beside what it refused. Taking the
 same template again is a new taking, and an answer to the one before is dropped too.
 
-**Manual and Discard act at once**, as they do on the item: no second step, the status line saying
-`manual` or `discarded` with `undo`, and the page moving on. Manual is drawn unavailable while the
+**Discard acts at once, and Manual once its sheet is answered** ([Manual](#manual)), as they do on
+the item: the status line saying `manual` or `discarded` with `undo`, and the page moving on. Manual is drawn unavailable while the
 pool is out of reach or where the item is already marked, Discard where it is already discarded —
 each saying why and staying in its place, since a list that changes shape according to what has
 happened to the item is one a person cannot learn.
