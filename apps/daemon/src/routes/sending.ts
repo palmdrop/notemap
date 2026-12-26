@@ -20,13 +20,14 @@ type JsonSchema<Response> = Response extends {
     : never
   : never;
 
-/** The statuses a route declares a JSON body for. */
-export type JsonStatus<R extends Declared> = {
-  [S in keyof Responses<R>]: JsonSchema<Responses<R>[S]> extends never
-    ? never
-    : S;
-}[keyof Responses<R>] &
-  number;
+/** The statuses a route declares a JSON body for; of several routes, those every one declares. */
+export type JsonStatus<R extends Declared> = keyof Responses<R> extends infer S
+  ? S extends keyof Responses<R> & number
+    ? [JsonSchema<Responses<R>[S]>] extends [never]
+      ? never
+      : S
+    : never
+  : never;
 
 /**
  * Readonly all the way down, so what core holds as readonly arrays is

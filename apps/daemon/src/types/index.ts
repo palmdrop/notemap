@@ -121,7 +121,9 @@ export type PageQuery =
     }
   | {
       readonly ok: false;
-      readonly refusal: RefusalOf<"bad-limit" | "limit-too-large" | "bad-position">;
+      readonly refusal: RefusalOf<
+        "bad-limit" | "limit-too-large" | "bad-position"
+      >;
     };
 
 export type FilterRefusal = RefusalOf<
