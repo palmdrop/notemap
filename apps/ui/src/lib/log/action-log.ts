@@ -2,6 +2,7 @@ import {
   endsRoute,
   failureOf,
   hasRetriedCode,
+  isRetrying,
   type Action,
   type ActionsSince,
 } from "@notemap/client";
@@ -49,13 +50,14 @@ export const REJECTED = "Rejected by";
 export const NOT_DELIVERED = "Not delivered to";
 
 function rejected(
+  what: string,
   at: string | undefined,
   told: string | undefined,
   code: string | undefined,
   record: string | undefined,
 ): { readonly what: string; readonly subject: string; readonly why?: string } {
   return {
-    what: REJECTED,
+    what,
     subject: at ?? "the destination",
     ...joined([
       told ?? code,
@@ -79,7 +81,7 @@ function place(
 
 /** A delivery the pool will attempt again is still pending, and can still be called off. */
 function retried(kind: string, detail: Record<string, unknown>): boolean {
-  return kind === "delivery-failed" && hasRetriedCode(detail);
+  return kind === "delivery-failed" && isRetrying(detail);
 }
 
 /** Whether the tag filed this, rather than a person taking the template themselves. */
@@ -290,8 +292,10 @@ export function noticeOf(
   if (action.kind === "delivery-failed") {
     const again = retried(action.kind, detail);
     if (!again) {
+      // Over with a code the pool retries: its attempts ran out, and nobody turned it down.
+      const over = hasRetriedCode(detail) ? NOT_DELIVERED : REJECTED;
       return {
-        ...rejected(at, told, code, record),
+        ...rejected(over, at, told, code, record),
         ...where,
         alarm: true,
         ...(record === undefined ? {} : { strip: true }),

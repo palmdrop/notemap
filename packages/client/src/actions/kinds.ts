@@ -22,11 +22,11 @@ export function isRouteEnding(kind: ActionKind): boolean {
   return (ROUTE_ENDINGS as readonly ActionKind[]).includes(kind);
 }
 
-/** A failure with the retried code is not over, though its kind is an ending. */
+/** A failure the pool will try again is not over, though its kind is an ending. */
 export function endsRoute(action: Pick<Action, "kind" | "detail">): boolean {
   return (
     isRouteEnding(action.kind) &&
-    !(action.kind === "delivery-failed" && hasRetriedCode(action.detail))
+    !(action.kind === "delivery-failed" && isRetrying(action.detail))
   );
 }
 
@@ -60,9 +60,19 @@ export function failureOf(detail: Action["detail"]): {
   };
 }
 
-/** The code a shell reads as the pool trying again, until a delivery's attempts run out. */
-const RETRIED_CODE = "unreachable";
+/** The failures the pool tries again, until a delivery's attempts run out. */
+const RETRIED_CODES: readonly string[] = ["unreachable", "delivery-unprepared"];
 
 export function hasRetriedCode(detail: Action["detail"]): boolean {
-  return failureOf(detail).code === RETRIED_CODE;
+  const code = failureOf(detail).code;
+  return code !== undefined && RETRIED_CODES.includes(code);
+}
+
+/**
+ * Whether the pool said it will try again. An entry written before it said so
+ * is read by its code.
+ */
+export function isRetrying(detail: Action["detail"]): boolean {
+  const said = detail["retrying"];
+  return typeof said === "boolean" ? said : hasRetriedCode(detail);
 }

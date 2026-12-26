@@ -413,14 +413,16 @@ the pool's kinds has a predicate over one:
 
 - **The failures**: `delivery-failed`, `work-failed`, `work-abandoned`.
 - **The route endings**: `routed`, `delivery-cancelled`, `delivery-failed`, `work-abandoned`.
-  Whether one action ends its route reads its detail as well: a `delivery-failed` with the retried
-  code is not over. A failure that is over has the `work-abandoned` the pool writes beside it in the
+  Whether one action ends its route reads its detail as well: a `delivery-failed` the pool will try
+  again is not over. A failure that is over has the `work-abandoned` the pool writes beside it in the
   same change, and the second ending of one record changes nothing.
 - **The routing kinds**, those about a routing record: `routed`, `delivery-failed`,
   `delivery-cancelled`, `delivery-withdrawn`, `delivery-reinstated`.
 - **A failure's code and words**, read from an action's detail.
-- **The retried code**, `unreachable`: what a shell reads as the pool trying again, until a
-  delivery's attempts run out.
+- **Whether the pool will try again**, read from a `delivery-failed`'s own `retrying`. An entry
+  written before the pool said so is read by its code: `unreachable` and `delivery-unprepared` are
+  the failures the pool retries, until a delivery's attempts run out. Those two codes are also how a
+  shell tells a delivery given up on after its retries from one the destination turned down.
 
 **The log is also how a client learns what it did not ask about**. `watch()` answers what the pool
 has done since this client started looking, in the order it happened, so a delivery that fails

@@ -277,6 +277,7 @@ async function concluded(
         ...templateDetail(record),
         attempt: ended.attempt,
         failure: ended.failure,
+        retrying: !ended.giveUp,
       },
     });
   } else if (!ended.giveUp) {

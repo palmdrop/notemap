@@ -372,6 +372,7 @@ describe("routing to a destination that refuses", () => {
       detail: {
         attempt: 1,
         failure: { code: "rejected-by-destination", detail: "not a vault" },
+        retrying: false,
       },
     });
   });

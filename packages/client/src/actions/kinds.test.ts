@@ -7,6 +7,7 @@ import {
   FAILURE_KINDS,
   hasRetriedCode,
   isFailure,
+  isRetrying,
   isRouteEnding,
   isRouting,
   ROUTE_ENDINGS,
@@ -63,6 +64,21 @@ describe("what ends a route", () => {
         detail: { failure: { code: "unreachable" } },
       }),
     ).toBe(false);
+    expect(
+      endsRoute({
+        kind: "delivery-failed",
+        detail: { failure: { code: "delivery-unprepared" }, retrying: true },
+      }),
+    ).toBe(false);
+  });
+
+  it("is the last failure once the pool's attempts run out", () => {
+    expect(
+      endsRoute({
+        kind: "delivery-failed",
+        detail: { failure: { code: "unreachable" }, retrying: false },
+      }),
+    ).toBe(true);
   });
 
   /** Its attempts ran out, and the abandon beside it is giving up. */
@@ -104,12 +120,15 @@ describe("a failure", () => {
   });
 });
 
-describe("the retried code", () => {
-  it("is a destination out of reach", () => {
+describe("the retried codes", () => {
+  it("are a destination out of reach, and a delivery that could not be prepared", () => {
     expect(hasRetriedCode({ failure: { code: "unreachable" } })).toBe(true);
+    expect(hasRetriedCode({ failure: { code: "delivery-unprepared" } })).toBe(
+      true,
+    );
   });
 
-  it("is no other code", () => {
+  it("are no other code", () => {
     expect(
       hasRetriedCode({ failure: { code: "rejected-by-destination" } }),
     ).toBe(false);
@@ -118,10 +137,36 @@ describe("the retried code", () => {
     ).toBe(false);
   });
 
-  it("is nothing where the detail carries no failure", () => {
+  it("are nothing where the detail carries no failure", () => {
     expect(hasRetriedCode({})).toBe(false);
     expect(hasRetriedCode({ failure: null })).toBe(false);
     expect(hasRetriedCode({ failure: "unreachable" })).toBe(false);
     expect(hasRetriedCode({ code: "unreachable" })).toBe(false);
+  });
+});
+
+describe("whether the pool will try again", () => {
+  it("is what the entry says, whatever its code", () => {
+    expect(
+      isRetrying({ failure: { code: "unreachable" }, retrying: false }),
+    ).toBe(false);
+    expect(
+      isRetrying({
+        failure: { code: "rejected-by-destination" },
+        retrying: true,
+      }),
+    ).toBe(true);
+  });
+
+  /** Entries from before the pool said so. */
+  it("is read by its code where the entry does not say", () => {
+    expect(isRetrying({ failure: { code: "unreachable" } })).toBe(true);
+    expect(isRetrying({ failure: { code: "delivery-unprepared" } })).toBe(true);
+    expect(isRetrying({ failure: { code: "rejected-by-destination" } })).toBe(
+      false,
+    );
+    expect(
+      isRetrying({ failure: { code: "unreachable" }, retrying: "no" }),
+    ).toBe(true);
   });
 });

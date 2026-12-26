@@ -718,7 +718,10 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   one. What `maxAttempts` limits is the number of times a destination is handed one item's material,
   which for something that cannot be repeated safely is the number worth bounding. So the count a
   person reads on the abandoned surface is the count that was made.
-- **Every failed attempt at a delivery appends the same kind of entry**, numbered in one sequence. A person reading an item's history is reading one run of
+- **Every failed attempt at a delivery appends the same kind of entry**, `delivery-failed`, numbered
+  in one sequence and saying whether the pool will try again: `attempt`, `failure`, and `retrying`,
+  true until it gives up, so a reader never has to infer it from a code. Entries written before
+  `retrying` existed do not carry it. A person reading an item's history is reading one run of
   attempts on one destination; splitting it by which side of the queue it happened on would be
   recording an implementation detail as though it were a fact about the item. Giving up appends
   `work-abandoned` beside the last of them, which is what every kind of work lands on, naming the

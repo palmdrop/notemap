@@ -63,6 +63,61 @@ test("a delivery the pool will try again says it is retrying, without the accent
   expect(said?.key).toBe("failed:r1");
 });
 
+/** Nothing was attempted, so the pool tries again, as it does a destination out of reach. */
+test("a delivery that could not be prepared says it is retrying, and leaves its route in flight", () => {
+  const unprepared = (more: Record<string, unknown>) =>
+    anAction("delivery-failed", {
+      record: "r1",
+      destination: "vault",
+      attempt: 1,
+      failure: { code: "delivery-unprepared", detail: "the store was busy" },
+      ...more,
+    });
+
+  for (const entry of [unprepared({}), unprepared({ retrying: true })]) {
+    const said = noticeOf(entry, reading);
+    expect(said?.what).toBe("retrying: the store was busy");
+    expect(said?.alarm).toBeUndefined();
+    expect(said?.strip).toBeUndefined();
+    expect(firingOf(entry, reading)).toEqual({ retrying: "r1" });
+    expect(endingOf(entry)).toEqual({ record: "r1" });
+  }
+});
+
+/** The pool said it gave up, so the code it would have retried is the last word. */
+test("a delivery whose attempts ran out is not delivered, and ends its route", () => {
+  const entry = anAction("delivery-failed", {
+    record: "r1",
+    destination: "vault",
+    attempt: 5,
+    failure: { code: "unreachable", detail: "ECONNREFUSED" },
+    retrying: false,
+  });
+
+  expect(noticeOf(entry, reading)).toMatchObject({
+    what: "Not delivered to",
+    subject: "Vault",
+    why: "ECONNREFUSED, back in the queue",
+    alarm: true,
+    strip: true,
+  });
+  expect(firingOf(entry, reading)).toEqual({ closed: "r1" });
+  expect(endingOf(entry)).toEqual({ record: "r1", ending: "failed" });
+});
+
+/** A rejection the pool says it will try again is not over either. */
+test("a failure the pool says it will try again is retrying whatever its code", () => {
+  const entry = anAction("delivery-failed", {
+    record: "r1",
+    destination: "vault",
+    failure: { code: "rejected-by-destination", detail: "busy" },
+    retrying: true,
+  });
+
+  expect(noticeOf(entry, reading)?.what).toBe("retrying: busy");
+  expect(firingOf(entry, reading)).toEqual({ retrying: "r1" });
+});
+
 /** The line has room for a few words: what happened, in the destination's own words. */
 test("a delivery refused says why on the line, and the rest in the panel", () => {
   const said = noticeOf(

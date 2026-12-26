@@ -213,6 +213,34 @@ describe("a destination that never comes back", () => {
     ).toEqual([]);
   });
 
+  it("says on every failure whether the pool will try again", async () => {
+    const opened = await pending();
+
+    for (let minute = 1; minute <= 4; minute += 1) {
+      minutesLater(opened, minute);
+      await opened.deliver();
+    }
+
+    const logged = await opened.pool.actions.read(
+      { item: opened.item },
+      {
+        limit: 50,
+        order: "oldest-first",
+      },
+    );
+    const attempts = logged.values.filter(
+      (action) => action.kind === "delivery-failed",
+    );
+
+    expect(attempts.map((each) => each.detail["retrying"])).toEqual([
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
+  });
+
   it("records the abandonment against the item, which is what a person reads", async () => {
     const opened = await pending();
     for (let minute = 1; minute <= 6; minute += 1) {
