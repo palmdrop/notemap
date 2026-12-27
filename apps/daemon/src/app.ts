@@ -7,40 +7,45 @@ import { docsPage } from "./docs/page";
 import { requireJsonBody } from "./middleware/content-type";
 import { methodsFor, notFound } from "./middleware/not-found";
 import { openApiDocument } from "./openapi";
-import { ResponseMismatch } from "./routes/checking";
-import { openPaths, serving } from "./routes/serve";
-import { actionsHandler } from "./routes/actions";
+import { ROUTES } from "./routes/routes";
+import { ResponseMismatch } from "./routes/shared/checking";
+import { openPaths, serving } from "./routes/shared/serve";
+import {
+  accountKindsRoute,
+  accountsRoute,
+  putAccountRoute,
+  removeAccountRoute,
+} from "./routes/accounts/routes";
+import {
+  accountKindsHandler,
+  accountsHandler,
+  putAccountHandler,
+  removeAccountHandler,
+} from "./routes/accounts/handlers";
+import { actionsRoute } from "./routes/actions/routes";
+import { actionsHandler } from "./routes/actions/handlers";
+import { archiveRoute, unarchiveRoute } from "./routes/archive/routes";
+import { archiveHandler, unarchiveHandler } from "./routes/archive/handlers";
+import {
+  assetContentRoute,
+  assetLimitsRoute,
+  assetRoute,
+  assetUploadRoute,
+} from "./routes/assets/routes";
 import {
   assetContentHandler,
   assetHandler,
   assetLimitsHandler,
   assetUploadHandler,
   type UploadLimits,
-} from "./routes/assets";
-import { archiveHandler, unarchiveHandler } from "./routes/archive";
-import { batchHandler, cancelManyHandler } from "./routes/batch";
-import { captureHandler } from "./routes/captures";
-import { editHandler } from "./routes/edit";
+} from "./routes/assets/handlers";
+import { cancelManyRoute, batchRoute } from "./routes/batch/routes";
+import { batchHandler, cancelManyHandler } from "./routes/batch/handlers";
+import { captureRoute } from "./routes/captures/routes";
+import { captureHandler } from "./routes/captures/handlers";
+import { countsRoute } from "./routes/counts/routes";
+import { countsHandler } from "./routes/counts/handlers";
 import {
-  actionsRoute,
-  archivedRoute,
-  archiveRoute,
-  assetContentRoute,
-  accountKindsRoute,
-  accountsRoute,
-  assetLimitsRoute,
-  assetRoute,
-  assetUploadRoute,
-  cancelDeliveryRoute,
-  cancelManyRoute,
-  batchRoute,
-  deliveryPresenceRoute,
-  reinstateDeliveryRoute,
-  withdrawDeliveryRoute,
-  amendMarkRoute,
-  markWordsRoute,
-  routingOutputRoute,
-  captureRoute,
   createDestinationRoute,
   deleteDestinationRoute,
   destinationCandidatesRoute,
@@ -50,48 +55,10 @@ import {
   destinationKindsRoute,
   destinationProbeRoute,
   destinationsRoute,
-  createTemplateRoute,
-  deleteTemplateRoute,
-  resolveTemplateRoute,
-  templateReportRoute,
-  templatesRoute,
-  updateTemplateRoute,
-  editRoute,
-  feedRoute,
-  endAllSessionsRoute,
-  healthRoute,
-  loginRoute,
-  logoutRoute,
-  mintTokenRoute,
-  putAccountRoute,
-  removeAccountRoute,
-  revokeTokenRoute,
-  sessionRoute,
-  tokensRoute,
-  itemRoute,
-  itemsRoute,
-  markProcessedRoute,
-  poolSettingsRoute,
-  queueRoute,
-  countsRoute,
-  storageRoute,
-  measureStorageRoute,
-  reclaimRoute,
   retireDestinationRoute,
-  previewRouteRoute,
-  routeItemRoute,
-  routingRecordsRoute,
-  tagRoute,
-  sourcesInUseRoute,
-  tagsInUseRoute,
-  unarchiveRoute,
   unretireDestinationRoute,
-  untagRoute,
   updateDestinationRoute,
-  updatePoolSettingsRoute,
-  unfurlRoute,
-  ROUTES,
-} from "./routes/definitions";
+} from "./routes/destinations/routes";
 import {
   createDestinationHandler,
   deleteDestinationHandler,
@@ -104,33 +71,30 @@ import {
   destinationsHandler,
   retireDestinationHandler,
   updateDestinationHandler,
-} from "./routes/destinations";
+} from "./routes/destinations/handlers";
+import { editRoute } from "./routes/edit/routes";
+import { editHandler } from "./routes/edit/handlers";
+import { feedRoute } from "./routes/feed/routes";
+import { feedHandler } from "./routes/feed/handlers";
+import { healthRoute } from "./routes/health/routes";
+import { healthHandler } from "./routes/health/handlers";
+import { itemRoute, itemsRoute } from "./routes/items/routes";
+import { itemHandler, itemsHandler } from "./routes/items/handlers";
+import { archivedRoute, queueRoute } from "./routes/queue/routes";
+import { itemViewHandler } from "./routes/queue/handlers";
 import {
-  createTemplateHandler,
-  deleteTemplateHandler,
-  resolveTemplateHandler,
-  templateReportHandler,
-  templatesHandler,
-  updateTemplateHandler,
-} from "./routes/templates";
-import { feedHandler } from "./routes/feed";
-import { healthHandler } from "./routes/health";
-import { itemHandler, itemsHandler } from "./routes/items";
-import { itemViewHandler } from "./routes/queue";
-import {
-  poolSettingsHandler,
-  updatePoolSettingsHandler,
-} from "./routes/settings";
-import { unfurlHandler } from "./routes/unfurl";
-import type { Unfurler } from "./unfurl";
-import { countsHandler } from "./routes/counts";
-import {
-  measureStorageHandler,
-  reclaimHandler,
-  storageHandler,
-} from "./routes/storage";
-import { sourcesInUseHandler } from "./routes/sources";
-import { tagHandler, tagsInUseHandler, untagHandler } from "./routes/tags";
+  cancelDeliveryRoute,
+  deliveryPresenceRoute,
+  reinstateDeliveryRoute,
+  withdrawDeliveryRoute,
+  amendMarkRoute,
+  markWordsRoute,
+  routingOutputRoute,
+  markProcessedRoute,
+  previewRouteRoute,
+  routeItemRoute,
+  routingRecordsRoute,
+} from "./routes/routing/routes";
 import {
   cancelDeliveryHandler,
   presenceHandler,
@@ -143,18 +107,74 @@ import {
   routeHandler,
   routingOutputHandler,
   routingRecordsHandler,
-} from "./routes/routing";
+} from "./routes/routing/handlers";
+import {
+  endAllSessionsRoute,
+  loginRoute,
+  logoutRoute,
+  sessionRoute,
+} from "./routes/session/routes";
 import {
   endAllSessionsHandler,
   loginHandler,
   logoutHandler,
   sessionHandler,
-} from "./routes/session";
+} from "./routes/session/handlers";
+import {
+  poolSettingsRoute,
+  updatePoolSettingsRoute,
+} from "./routes/settings/routes";
+import {
+  poolSettingsHandler,
+  updatePoolSettingsHandler,
+} from "./routes/settings/handlers";
+import { sourcesInUseRoute } from "./routes/sources/routes";
+import { sourcesInUseHandler } from "./routes/sources/handlers";
+import {
+  storageRoute,
+  measureStorageRoute,
+  reclaimRoute,
+} from "./routes/storage/routes";
+import {
+  measureStorageHandler,
+  reclaimHandler,
+  storageHandler,
+} from "./routes/storage/handlers";
+import { tagRoute, tagsInUseRoute, untagRoute } from "./routes/tags/routes";
+import {
+  tagHandler,
+  tagsInUseHandler,
+  untagHandler,
+} from "./routes/tags/handlers";
+import {
+  createTemplateRoute,
+  deleteTemplateRoute,
+  resolveTemplateRoute,
+  templateReportRoute,
+  templatesRoute,
+  updateTemplateRoute,
+} from "./routes/templates/routes";
+import {
+  createTemplateHandler,
+  deleteTemplateHandler,
+  resolveTemplateHandler,
+  templateReportHandler,
+  templatesHandler,
+  updateTemplateHandler,
+} from "./routes/templates/handlers";
+import {
+  mintTokenRoute,
+  revokeTokenRoute,
+  tokensRoute,
+} from "./routes/tokens/routes";
 import {
   mintTokenHandler,
   revokeTokenHandler,
   tokensHandler,
-} from "./routes/tokens";
+} from "./routes/tokens/handlers";
+import { unfurlRoute } from "./routes/unfurl/routes";
+import { unfurlHandler } from "./routes/unfurl/handlers";
+import type { Unfurler } from "./unfurl";
 import { serveUi } from "./ui/serve";
 import { json, refuse } from "./utils/responses";
 import type { CookieOptions } from "./auth/sessions/config";
@@ -166,12 +186,6 @@ import { noticeOrigin } from "./middleware/origin";
 import { logRequests } from "./middleware/request-log";
 import type { Throttle } from "./auth/throttle";
 import type { Accounts } from "./accounts";
-import {
-  accountKindsHandler,
-  accountsHandler,
-  putAccountHandler,
-  removeAccountHandler,
-} from "./routes/accounts";
 import type { Logger } from "@notemap/log";
 import type { Storage } from "./storage";
 
@@ -210,6 +224,7 @@ export function createApp(pool: Pool, options: AppOptions): Hono<AppEnv> {
 
   const { serve, check } = serving(
     app,
+    ROUTES,
     auth,
     options.cookies,
     options.checkResponses,

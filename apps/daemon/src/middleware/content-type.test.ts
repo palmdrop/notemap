@@ -2,7 +2,7 @@ import type { Hono } from "hono";
 import type { AppEnv } from "../types";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { ROUTES } from "../routes/definitions";
+import { ROUTES } from "../routes/routes";
 
 import {
   captureMany,

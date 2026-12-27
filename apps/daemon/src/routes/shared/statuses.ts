@@ -1,0 +1,211 @@
+import type {
+  AmendMarkRefusal,
+  ArchiveRefusal,
+  AssetRefusal,
+  AssetStoreRefusal,
+  CancelRefusal,
+  LocateRefusal,
+  ReinstateRefusal,
+  WithdrawRefusal,
+  CaptureRefusal,
+  DeliveryRefusal,
+  DestinationDeletionRefusal,
+  DestinationRefusal,
+  EditRefusal,
+  OutputRefusal,
+  PoolSettingRefusal,
+  RetireRefusal,
+  RoutingRefusal,
+  RoutingTemplateRefusal,
+  TaggingRefusal,
+  TemplateRoutingRefusal,
+  UntaggingRefusal,
+} from "@notemap/core";
+
+import type { AccountRefusal } from "../../accounts";
+import type { DaemonRefusal, ErrorBody, RouteUnfurlRefusal } from "../../types";
+
+export type StatusMap = Readonly<Record<string, number>>;
+
+/** Anything wrong with the request body itself. */
+export const BODY_STATUS = {
+  "malformed-json": 400,
+  "malformed-envelope": 400,
+  "unsupported-media-type": 415,
+  "body-too-large": 413,
+} as const;
+
+/**
+ * What the daemon itself refuses about an upload. `413`, here and for a JSON
+ * body over its cap, is the one status outside the rule the rest of the table
+ * follows, and deliberately: a size limit is a fact the transport layer already
+ * acts on, and hiding it inside a `422` costs a client the chance to stop early.
+ */
+export const UPLOAD_STATUS = {
+  "missing-filename": 422,
+  "bad-digest": 422,
+  "digest-mismatch": 422,
+  "asset-too-large": 413,
+} as const;
+
+/** Anything wrong with a paging parameter. */
+export const PARAMETER_STATUS = {
+  "limit-too-large": 422,
+  "bad-limit": 422,
+  "bad-order": 422,
+  "bad-position": 422,
+} as const;
+
+/** The counts' one parameter: a time that is not one. */
+export const SINCE_STATUS = { "bad-since": 422 } as const;
+
+/** The log's own parameter, which no surface takes. */
+export const KIND_FILTER_STATUS = { "bad-kind": 422 } as const;
+
+/** A surface's own parameter, which the log does not take. */
+export const TAG_FILTER_STATUS = { "tag-invalid": 422 } as const;
+
+/** The queue's, the feed's and the archive's: words past a search's length. */
+export const WORDS_FILTER_STATUS = { "words-too-long": 422 } as const;
+
+/** Every surface reading items takes a source. */
+export const SOURCE_FILTER_STATUS = { "bad-source": 422 } as const;
+
+/** The key a list is read by: the feed's instant, or how a list a person picks from is ranked. */
+export const KEY_STATUS = { "bad-by": 422 } as const;
+
+/** What only the feed is filtered by. */
+export const FEED_FILTER_STATUS = {
+  "bad-state": 422,
+  "bad-destination": 422,
+} as const;
+
+/** One of the feed's own parameters, sent to a surface that does not take it. */
+export const UNSUPPORTED_PARAMETER_STATUS = {
+  "unsupported-parameter": 422,
+} as const;
+
+export const SUBJECT_STATUS = { "no-such-item": 404 } as const;
+
+/** Reading several items, which names them rather than paging. */
+export const ITEMS_READ_STATUS = {
+  "id-required": 422,
+  "limit-too-large": 422,
+} as const;
+
+/** What a batch is refused for whole, before any item in it is reached. */
+export const BATCH_STATUS = {
+  "limit-too-large": 422,
+} as const;
+
+/**
+ * The routes' own check on `GET /v1/destinations/{id}/candidates` and on
+ * `/named`, on the same terms `capability-undeclared` is refused when routing
+ * an item: the request was understood and declined before the destination was
+ * asked anything.
+ */
+export const CANDIDATES_REQUEST_STATUS = {
+  "capability-undeclared": 422,
+  "field-not-askable": 422,
+} as const;
+
+/** `/candidates` alone: what a field's answer depends on, carried or not. */
+export const GIVEN_STATUS = {
+  "given-missing": 422,
+  "given-undeclared": 422,
+} as const;
+
+const ADDRESS_STATUS = {
+  "unknown-route": 404,
+  "method-not-allowed": 405,
+} as const;
+
+export const AUTH_STATUS = {
+  unauthenticated: 401,
+  /** Authenticated, and by something that is not a session to end. */
+  "not-a-session": 422,
+  /** Authenticated, and by something not trusted to do this. */
+  "session-required": 403,
+  "too-many-attempts": 429,
+} as const;
+
+/** Split by concern so a route can document only the codes it can answer with. */
+export const DAEMON_STATUS = {
+  ...BODY_STATUS,
+  ...PARAMETER_STATUS,
+  ...SINCE_STATUS,
+  ...KIND_FILTER_STATUS,
+  ...TAG_FILTER_STATUS,
+  ...WORDS_FILTER_STATUS,
+  ...SOURCE_FILTER_STATUS,
+  ...KEY_STATUS,
+  ...FEED_FILTER_STATUS,
+  ...UNSUPPORTED_PARAMETER_STATUS,
+  ...UPLOAD_STATUS,
+  ...SUBJECT_STATUS,
+  ...ITEMS_READ_STATUS,
+  ...BATCH_STATUS,
+  ...CANDIDATES_REQUEST_STATUS,
+  ...GIVEN_STATUS,
+  ...ADDRESS_STATUS,
+  ...AUTH_STATUS,
+} as const satisfies Record<DaemonRefusal["kind"], number>;
+
+export function statusIn<
+  M extends StatusMap,
+  R extends { readonly kind: keyof M },
+>(map: M, refusal: R): M[R["kind"]] {
+  const kind: R["kind"] = refusal.kind;
+  return map[kind];
+}
+
+export type DaemonStatus<R extends DaemonRefusal> =
+  (typeof DAEMON_STATUS)[R["kind"]];
+
+export function errorBody(
+  refusal:
+    | AccountRefusal
+    | AmendMarkRefusal
+    | ArchiveRefusal
+    | AssetRefusal
+    | AssetStoreRefusal
+    | CancelRefusal
+    | CaptureRefusal
+    | DaemonRefusal
+    | DeliveryRefusal
+    | DestinationDeletionRefusal
+    | DestinationRefusal
+    | EditRefusal
+    | LocateRefusal
+    | OutputRefusal
+    | ReinstateRefusal
+    | WithdrawRefusal
+    | PoolSettingRefusal
+    | RetireRefusal
+    | RoutingRefusal
+    | RoutingTemplateRefusal
+    | TaggingRefusal
+    | UntaggingRefusal
+    | TemplateRoutingRefusal
+    | RouteUnfurlRefusal,
+): ErrorBody {
+  const { kind, ...facts } = refusal;
+  return { error: { code: kind, ...facts } };
+}
+
+/** The codes a route answers with at one status, read off the mapping itself. */
+export function codesFor(
+  status: number,
+  ...maps: readonly StatusMap[]
+): [string, ...string[]] {
+  const codes = maps
+    .flatMap((map) => Object.entries(map))
+    .filter(([, mapped]) => mapped === status)
+    .map(([code]) => code);
+
+  const [first, ...rest] = codes;
+  if (first === undefined) {
+    throw new Error(`no refusal maps to ${status}`);
+  }
+  return [first, ...rest];
+}

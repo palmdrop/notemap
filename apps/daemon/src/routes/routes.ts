@@ -1,0 +1,144 @@
+import {
+  accountKindsRoute,
+  accountsRoute,
+  putAccountRoute,
+  removeAccountRoute,
+} from "./accounts/routes";
+import { actionsRoute } from "./actions/routes";
+import { archiveRoute, unarchiveRoute } from "./archive/routes";
+import {
+  assetContentRoute,
+  assetLimitsRoute,
+  assetRoute,
+  assetUploadRoute,
+} from "./assets/routes";
+import { batchRoute, cancelManyRoute } from "./batch/routes";
+import { captureRoute } from "./captures/routes";
+import { countsRoute } from "./counts/routes";
+import {
+  createDestinationRoute,
+  deleteDestinationRoute,
+  destinationCandidatesRoute,
+  destinationDescriptionRoute,
+  destinationKindsRoute,
+  destinationNamedRoute,
+  destinationProbeRoute,
+  destinationRememberedRoute,
+  destinationsRoute,
+  retireDestinationRoute,
+  unretireDestinationRoute,
+  updateDestinationRoute,
+} from "./destinations/routes";
+import { editRoute } from "./edit/routes";
+import { feedRoute } from "./feed/routes";
+import { healthRoute } from "./health/routes";
+import { itemRoute, itemsRoute } from "./items/routes";
+import { archivedRoute, queueRoute } from "./queue/routes";
+import {
+  cancelDeliveryRoute,
+  deliveryPresenceRoute,
+  markProcessedRoute,
+  amendMarkRoute,
+  markWordsRoute,
+  previewRouteRoute,
+  reinstateDeliveryRoute,
+  routeItemRoute,
+  routingOutputRoute,
+  routingRecordsRoute,
+  withdrawDeliveryRoute,
+} from "./routing/routes";
+import {
+  endAllSessionsRoute,
+  loginRoute,
+  logoutRoute,
+  sessionRoute,
+} from "./session/routes";
+import { poolSettingsRoute, updatePoolSettingsRoute } from "./settings/routes";
+import { sourcesInUseRoute } from "./sources/routes";
+import {
+  measureStorageRoute,
+  reclaimRoute,
+  storageRoute,
+} from "./storage/routes";
+import { tagRoute, tagsInUseRoute, untagRoute } from "./tags/routes";
+import {
+  createTemplateRoute,
+  deleteTemplateRoute,
+  resolveTemplateRoute,
+  templateReportRoute,
+  templatesRoute,
+  updateTemplateRoute,
+} from "./templates/routes";
+import { mintTokenRoute, revokeTokenRoute, tokensRoute } from "./tokens/routes";
+import { unfurlRoute } from "./unfurl/routes";
+
+export const ROUTES = [
+  healthRoute,
+  loginRoute,
+  sessionRoute,
+  logoutRoute,
+  endAllSessionsRoute,
+  tokensRoute,
+  mintTokenRoute,
+  revokeTokenRoute,
+  accountKindsRoute,
+  accountsRoute,
+  putAccountRoute,
+  removeAccountRoute,
+  captureRoute,
+  feedRoute,
+  queueRoute,
+  archivedRoute,
+  countsRoute,
+  storageRoute,
+  measureStorageRoute,
+  reclaimRoute,
+  itemsRoute,
+  itemRoute,
+  archiveRoute,
+  unarchiveRoute,
+  tagRoute,
+  untagRoute,
+  tagsInUseRoute,
+  sourcesInUseRoute,
+  editRoute,
+  markProcessedRoute,
+  amendMarkRoute,
+  markWordsRoute,
+  routingRecordsRoute,
+  destinationsRoute,
+  createDestinationRoute,
+  destinationKindsRoute,
+  destinationDescriptionRoute,
+  destinationCandidatesRoute,
+  destinationNamedRoute,
+  destinationProbeRoute,
+  destinationRememberedRoute,
+  updateDestinationRoute,
+  retireDestinationRoute,
+  unretireDestinationRoute,
+  deleteDestinationRoute,
+  templatesRoute,
+  createTemplateRoute,
+  templateReportRoute,
+  updateTemplateRoute,
+  deleteTemplateRoute,
+  resolveTemplateRoute,
+  routeItemRoute,
+  previewRouteRoute,
+  cancelDeliveryRoute,
+  cancelManyRoute,
+  batchRoute,
+  withdrawDeliveryRoute,
+  reinstateDeliveryRoute,
+  deliveryPresenceRoute,
+  routingOutputRoute,
+  actionsRoute,
+  assetUploadRoute,
+  assetLimitsRoute,
+  assetRoute,
+  assetContentRoute,
+  poolSettingsRoute,
+  updatePoolSettingsRoute,
+  unfurlRoute,
+] as const;

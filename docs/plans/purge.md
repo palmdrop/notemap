@@ -130,8 +130,8 @@ Depends on: Phase 2; decision 1.
 Depends on: Phase 2; decision 5.
 
 - [ ] Route per decision 5, answering the tombstone; `item-purged` and `no-such-item` at `404`
-- [ ] Remove the "purge is not built" line from `apps/daemon/src/errors/refusals.ts`. Update
-      `http-v1.md`'s refusal table and its "Still stub" paragraph
+- [ ] Remove the "purge is not built" line from `apps/daemon/src/routes/archive/statuses.ts`.
+      Update `http-v1.md`'s refusal table and its "Still stub" paragraph
 - [ ] `todo.md:231`: `GET /v1/items/:id/routing` reads the item and then its records in two reads.
       Make it one core read, or state the window as accepted
 - [ ] Regenerate `packages/client/src/api/generated.d.ts`

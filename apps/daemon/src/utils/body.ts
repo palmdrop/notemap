@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import type { z } from "zod";
 
 import { MAX_JSON_BODY_BYTES } from "../constants";
-import { toSchemaIssues } from "../errors/envelope-issues";
+import { toSchemaIssues } from "../routes/shared/envelope-issues";
 import type { BodyRefusal } from "../types";
 
 export type ReadBody<T> =

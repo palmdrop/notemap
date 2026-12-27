@@ -11,6 +11,7 @@ import type {
 } from "@notemap/core";
 
 import type { Identity } from "../auth/types";
+import type { UnfurlRefusal } from "../unfurl";
 
 /** Set by the authenticating middleware, and absent where nothing was presented. */
 export type AppEnv = {
@@ -108,6 +109,9 @@ export type RefusalOf<K extends DaemonRefusal["kind"]> = Extract<
   DaemonRefusal,
   { readonly kind: K }
 >;
+
+export type RouteUnfurlRefusal =
+  UnfurlRefusal | { readonly kind: "unfurl-off"; readonly setting: string };
 
 export type BodyRefusal = RefusalOf<
   "body-too-large" | "malformed-json" | "malformed-envelope"

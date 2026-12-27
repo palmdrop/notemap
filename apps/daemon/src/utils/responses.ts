@@ -1,5 +1,5 @@
 import { JSON_TYPE } from "../constants";
-import { daemonStatus, errorBody } from "../errors/refusals";
+import { DAEMON_STATUS, errorBody, statusIn } from "../routes/shared/statuses";
 import type { DaemonRefusal } from "../types";
 
 export function json(
@@ -17,5 +17,5 @@ export function refuse(
   refusal: DaemonRefusal,
   headers: Record<string, string> = {},
 ): Response {
-  return json(errorBody(refusal), daemonStatus(refusal), headers);
+  return json(errorBody(refusal), statusIn(DAEMON_STATUS, refusal), headers);
 }

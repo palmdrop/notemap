@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import type { Timestamp } from "@notemap/core";
 
 import type { Token, TokenId } from "../auth/types";
-import { instant, toTimestamp } from "../schemas/timestamp";
+import { instant, toTimestamp } from "../routes/shared/schemas/timestamp";
 import { withAuth } from "./open";
 
 const NEVER = "never";

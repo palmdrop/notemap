@@ -2,8 +2,8 @@ import { fileURLToPath } from "node:url";
 
 import { OpenAPIHono } from "@hono/zod-openapi";
 
-import { ROUTES } from "./routes/definitions";
-import { SECURITY_SCHEMES } from "./routes/definitions/security";
+import { ROUTES } from "./routes/routes";
+import { SECURITY_SCHEMES } from "./routes/shared/security";
 
 export const OPENAPI_FILE = fileURLToPath(
   new URL("../openapi.json", import.meta.url),
