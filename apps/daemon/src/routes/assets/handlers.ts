@@ -12,10 +12,10 @@ import {
 } from "../../assets/content-disposition";
 import { dispositionFor } from "../../assets/disposition";
 import { claimedDigest } from "../../assets/repr-digest";
+import { RefusedUpload } from "../../assets/refused-upload";
 import { guarded, type UploadLimits } from "../../assets/upload";
 import { errorBody, statusIn } from "../shared/statuses";
 import { ASSET_STATUS, ASSET_STORE_STATUS } from "./statuses";
-import { RefusedUpload } from "./refused-upload";
 import type {
   assetContentRoute,
   assetLimitsRoute,
