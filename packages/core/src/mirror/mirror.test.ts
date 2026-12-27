@@ -592,6 +592,31 @@ describe("parsing", () => {
     );
   });
 
+  it("refuses a tag by notemap", () => {
+    const record = JSON.parse(
+      serialiseMirrorRecord(
+        bare(
+          anItem({
+            tags: [
+              {
+                name: "kind/quote" as Item["tags"][number]["name"],
+                by: { kind: "person" },
+                addedAt: at("2026-08-11T09:00:00.000Z"),
+              },
+            ],
+          }),
+        ),
+      ),
+    ) as { item: { tags: { by: { kind: string } }[] } };
+    const tag = record.item.tags[0];
+    if (tag === undefined) throw new Error("expected a tag");
+    tag.by.kind = "notemap";
+
+    expect(() => parseMirrorRecord(JSON.stringify(record))).toThrow(
+      /item\.tags\[0\]\.by\.kind is not a tag's agent/,
+    );
+  });
+
   it("refuses a record that is not an object", () => {
     expect(() => parseMirrorRecord("42")).toThrow(
       /the record is not an object/,

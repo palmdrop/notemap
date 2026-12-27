@@ -1,5 +1,4 @@
 import type {
-  Agent,
   CapabilityName,
   DestinationId,
   Item,
@@ -10,6 +9,7 @@ import type {
   RoutingRecord,
   SourceId,
   FeedFilter,
+  TagAgent,
   Timestamp,
 } from "@notemap/core";
 import { tagFilter } from "@notemap/core";
@@ -649,7 +649,7 @@ describe("the queue and the archive", () => {
 });
 
 describe("a tag filter", () => {
-  const PERSON: Agent = { kind: "person" };
+  const PERSON: TagAgent = { kind: "person" };
 
   function tagged(id: string, names: readonly string[], minute: number) {
     const at = `2026-08-03T09:0${minute}:00.000Z`;

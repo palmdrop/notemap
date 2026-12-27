@@ -1,6 +1,6 @@
 import { canonicalJson } from "#utils/json";
 import type { JsonObject } from "#types/json";
-import type { Agent } from "#types/domain/agent";
+import type { Agent, TagAgent } from "#types/domain/agent";
 import type { Asset, AssetRef } from "#types/domain/asset";
 import type { Artifact } from "#types/domain/enrichment";
 import type {
@@ -197,7 +197,7 @@ function readTag(value: unknown, at: string): Tag {
   const row = object(value, at);
   return {
     name: text(row["name"], `${at}.name`) as TagName,
-    by: readAgent(row["by"], `${at}.by`),
+    by: readTagAgent(row["by"], `${at}.by`),
     addedAt: stamp(row["addedAt"], `${at}.addedAt`),
   };
 }
@@ -208,6 +208,12 @@ function readArchive(value: unknown, at: string): ArchiveState {
     archivedAt: stamp(row["archivedAt"], `${at}.archivedAt`),
     ...present("reason", row, at, text),
   };
+}
+
+function readTagAgent(value: unknown, at: string): TagAgent {
+  const agent = readAgent(value, at);
+  if (agent.kind === "notemap") reject(`${at}.kind`, "a tag's agent");
+  return agent;
 }
 
 function readAgent(value: unknown, at: string): Agent {

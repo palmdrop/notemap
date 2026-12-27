@@ -8,7 +8,7 @@ import type {
   Slice,
 } from "../result";
 import type { Action, ActionQuery } from "../domain/action-log";
-import type { Agent } from "../domain/agent";
+import type { Agent, TagAgent } from "../domain/agent";
 import type {
   Asset,
   AssetMeta,
@@ -134,13 +134,13 @@ export interface ItemsApi {
   tag(
     id: ItemId,
     tag: TagName,
-    by: Agent,
+    by: TagAgent,
     options?: Tagging,
   ): Promise<Result<Tagged, TaggingRefusal>>;
   untag(
     id: ItemId,
     tag: TagName,
-    by: Agent,
+    by: TagAgent,
     batch?: BatchId,
   ): Promise<Result<Tagged, UntaggingRefusal>>;
   archive(

@@ -1,7 +1,7 @@
 import fc from "fast-check";
 
 import type { JsonObject } from "#types/json";
-import type { Agent } from "#types/domain/agent";
+import type { Agent, TagAgent } from "#types/domain/agent";
 import type { Asset, AssetRef } from "#types/domain/asset";
 import type { Destination } from "#types/domain/destination";
 import type { Artifact } from "#types/domain/enrichment";
@@ -58,19 +58,21 @@ function oneZero(value: unknown): unknown {
   return value;
 }
 
-const agent = (): fc.Arbitrary<Agent> =>
+const tagAgent = (): fc.Arbitrary<TagAgent> =>
   fc.oneof(
-    fc.constant<Agent>({ kind: "notemap" }),
-    fc.constant<Agent>({ kind: "person" }),
-    branded<string>().map<Agent>((provider) => ({
+    fc.constant<TagAgent>({ kind: "person" }),
+    branded<string>().map<TagAgent>((provider) => ({
       kind: "provider",
       provider: provider as never,
     })),
-    branded<string>().map<Agent>((source) => ({
+    branded<string>().map<TagAgent>((source) => ({
       kind: "source",
       source: source as never,
     })),
   );
+
+const agent = (): fc.Arbitrary<Agent> =>
+  fc.oneof(fc.constant<Agent>({ kind: "notemap" }), tagAgent());
 
 const assetRef = (): fc.Arbitrary<AssetRef> =>
   fc.record({ slot: name(), asset: branded() });
@@ -144,7 +146,7 @@ const item = (): fc.Arbitrary<Item> =>
       sourceItemId: name(),
       payload: payload(),
       tags: fc.uniqueArray(
-        fc.record({ name: branded<never>(), by: agent(), addedAt: stamp() }),
+        fc.record({ name: branded<never>(), by: tagAgent(), addedAt: stamp() }),
         { maxLength: 3, selector: (tag) => tag.name },
       ),
       createdAt: stamp(),

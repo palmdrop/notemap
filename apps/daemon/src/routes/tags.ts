@@ -1,4 +1,4 @@
-import type { Agent, ItemId, Pool, TagName } from "@notemap/core";
+import type { ItemId, Pool, TagAgent, TagName } from "@notemap/core";
 
 import { errorBody, tagStatus, untagStatus } from "../errors/refusals";
 import { tagRequestSchema } from "../schemas/tags";
@@ -7,7 +7,7 @@ import { readPickKey } from "../utils/query";
 import type { tagRoute, tagsInUseRoute, untagRoute } from "./definitions";
 import type { Answer } from "./sending";
 
-const by: Agent = { kind: "person" };
+const by: TagAgent = { kind: "person" };
 
 export function tagHandler(pool: Pool): Answer<typeof tagRoute> {
   return async (context, { send, refuse }) => {

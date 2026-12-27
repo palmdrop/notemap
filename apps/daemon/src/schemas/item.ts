@@ -25,7 +25,6 @@ export const payloadSchema = z.object({
 const tag = z.object({
   name: z.string(),
   by: z.union([
-    z.object({ kind: z.literal("notemap") }),
     z.object({ kind: z.literal("person") }),
     z.object({ kind: z.literal("provider"), provider: z.string() }),
     z.object({ kind: z.literal("source"), source: z.string() }),

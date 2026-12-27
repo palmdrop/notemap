@@ -21,7 +21,7 @@ import type {
   ItemRow,
   ItemTagRow,
 } from "#schema/rows";
-import { parseJson, toAgent, toMillis, toTimestamp } from "#sql/values";
+import { parseJson, toMillis, toTagAgent, toTimestamp } from "#sql/values";
 
 import { toAsset } from "../assets/mapping";
 
@@ -90,7 +90,7 @@ export function toItem(
     },
     tags: tagRows.map((tag) => ({
       name: tag.name as TagName,
-      by: toAgent(tag),
+      by: toTagAgent(tag),
       addedAt: toTimestamp(tag.added_at),
     })),
     createdAt: toTimestamp(row.created_at),

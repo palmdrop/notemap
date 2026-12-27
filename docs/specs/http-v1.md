@@ -1921,9 +1921,8 @@ sandbox already covers.
 
 - `at` is when the pool applied the action, which for a capture is its arrival and not the
   `capturedAt` its source reported.
-- `by` is the agent, and may be `{ "kind": "notemap" }` — work core drives on nobody's behalf. A
-  tag's `by` has the same shape, since core's tag carries any agent, though nothing in core tags
-  as `notemap`.
+- `by` is the agent, and unlike a tag's it may be `{ "kind": "notemap" }` — work core drives on
+  nobody's behalf.
 - `detail` is open JSON whose shape follows the kind. It carries facts and never a sentence, the
   same as an error body.
 - `batch`, where present, is the id of the [batch](#a-batch-of-items) the entry was written by,

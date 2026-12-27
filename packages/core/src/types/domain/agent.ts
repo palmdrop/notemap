@@ -6,3 +6,5 @@ export type Agent =
   | { readonly kind: "person" }
   | { readonly kind: "provider"; readonly provider: ProviderName }
   | { readonly kind: "source"; readonly source: SourceId };
+
+export type TagAgent = Exclude<Agent, { readonly kind: "notemap" }>;

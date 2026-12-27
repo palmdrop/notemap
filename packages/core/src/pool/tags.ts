@@ -10,7 +10,7 @@ import type {
   TaggingRefusal,
   UntaggingRefusal,
 } from "#types/api/refusal";
-import type { Agent } from "#types/domain/agent";
+import type { TagAgent } from "#types/domain/agent";
 import type {
   BatchId,
   ItemId,
@@ -63,7 +63,7 @@ export async function tag(
   ports: PoolPorts,
   id: ItemId,
   name: TagName,
-  by: Agent,
+  by: TagAgent,
   options: Tagging = {},
 ): Promise<TagResult> {
   const tag = normalised(name);
@@ -81,7 +81,7 @@ async function tagOnce(
   ports: PoolPorts,
   id: ItemId,
   tag: TagName,
-  by: Agent,
+  by: TagAgent,
   options: Tagging,
   firingRequired: true,
 ): Promise<TagResult>;
@@ -90,7 +90,7 @@ async function tagOnce(
   ports: PoolPorts,
   id: ItemId,
   tag: TagName,
-  by: Agent,
+  by: TagAgent,
   options: Tagging,
   firingRequired: boolean,
 ): Promise<TagResult | undefined>;
@@ -99,7 +99,7 @@ async function tagOnce(
   ports: PoolPorts,
   id: ItemId,
   tag: TagName,
-  by: Agent,
+  by: TagAgent,
   options: Tagging,
   firingRequired: boolean,
 ): Promise<TagResult | undefined> {
@@ -194,7 +194,7 @@ export async function untag(
   ports: PoolPorts,
   id: ItemId,
   name: TagName,
-  by: Agent,
+  by: TagAgent,
   batch?: BatchId,
 ): Promise<Result<Tagged, UntaggingRefusal>> {
   const tag = normalised(name);

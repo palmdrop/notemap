@@ -1,4 +1,4 @@
-import type { Agent } from "./agent";
+import type { TagAgent } from "./agent";
 import type { Asset } from "./asset";
 import type {
   DestinationId,
@@ -12,7 +12,7 @@ import type { Payload } from "./payload";
 
 export type Tag = {
   readonly name: TagName;
-  readonly by: Agent;
+  readonly by: TagAgent;
   readonly addedAt: Timestamp;
 };
 

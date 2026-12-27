@@ -1,4 +1,4 @@
-import type { Agent, ItemId, TagName } from "@notemap/core";
+import type { ItemId, TagAgent, TagName } from "@notemap/core";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
@@ -25,7 +25,7 @@ afterEach(async () => {
 });
 
 describe("the tags in use", () => {
-  const PERSON: Agent = { kind: "person" };
+  const PERSON: TagAgent = { kind: "person" };
 
   function tagged(id: string, names: readonly string[], addedAt: string) {
     return capture({

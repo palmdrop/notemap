@@ -1,4 +1,4 @@
-import type { Action, ItemId, Tag } from "#api/types";
+import type { Action, Agent, ItemId, Tag } from "#api/types";
 
 import { reclassifies } from "#outbox/registry";
 import { waiting } from "#outbox/undrained";
@@ -18,6 +18,11 @@ const PROCESSING: ReadonlySet<string> = new Set([
   "revised",
   "purged",
 ]);
+
+/** A tag's agent is never notemap, which tags nothing. */
+function tagAgent(by: Agent): Tag["by"] | undefined {
+  return by.kind === "notemap" ? undefined : by;
+}
 
 /** Whether this client has a change to this tag of this item still to send. */
 function reclassifying(state: ClientState, id: string, tag: string): boolean {
@@ -45,7 +50,9 @@ function reclassifiedBy(state: ClientState, action: Action): ClientState {
   if (action.kind === "untagged" && has) {
     tags = held.filter((each) => each.name !== tag);
   } else if (action.kind === "tagged" && !has) {
-    tags = [...held, { name: tag, by: action.by, addedAt: action.at }];
+    const by = tagAgent(action.by);
+    if (by !== undefined)
+      tags = [...held, { name: tag, by, addedAt: action.at }];
   }
   if (tags === undefined) return state;
 
