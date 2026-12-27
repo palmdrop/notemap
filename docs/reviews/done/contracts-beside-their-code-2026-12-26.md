@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-26
 **Status**: Resolved
-**Scope**: `git diff origin/agent/responses-match-their-schemas...HEAD` on `agent/contracts-beside-their-code` (PR #192, stacked on #191), at `29867c6f`: `packages/core/src/pool/`, `packages/core/src/types/api/`, `packages/core/stryker.config.mjs`, `packages/client/src/`
+**Scope**: `git diff origin/agent/responses-match-their-schemas...HEAD` on `agent/contracts-beside-their-code` (PR #192, stacked on #191), at `7f472788`: `packages/core/src/pool/`, `packages/core/src/types/api/`, `packages/core/stryker.config.mjs`, `packages/client/src/`
 **Plan**: `docs/plans/done/contracts-beside-their-code.md`
 
 ---
@@ -83,13 +83,25 @@ excluding it.
 
 ## Resolution
 
-1. **Fixed** in 58bd006e. `settings.ts`, `work.ts`, `mirror.ts`, `storage.ts` and `maintenance.ts`
+1. **Fixed** in 0e890af1. `settings.ts`, `work.ts`, `mirror.ts`, `storage.ts` and `maintenance.ts`
    each end with a `<part>Api(...)` builder, and `createPool` only composes. The calls and their
-   arguments are the ones `createPool` made. The functions only a builder calls are no longer
-   exported, and no builder is exported from the package entry. The export comparison is empty.
-2. **Fixed** in d75ea9c2. The exclusion names `pool.ts` and the five pure-delegate `index.ts` files.
+   arguments are the ones `createPool` made. No builder is exported from the package entry, and
+   the export comparison is empty. Since 40b6cfa1 each of the five is a folder like the others,
+   with its builder in `index.ts`, so the functions a builder calls are exported to it again.
+2. **Fixed** in 1477a87b. The exclusion names `pool.ts` and the five pure-delegate `index.ts` files.
    `views/index.ts` is mutated again: its order defaults are killed, and its delegates survive,
-   because only the daemon and client suites call them. Each single-file builder sits between
-   Stryker disable comments, so its mutants are ignored rather than scored, as they were in
-   `createPool`. The comment no longer claims a count, and it says why `views/index.ts` is
-   mutated.
+   because only the daemon and client suites call them. The comment no longer claims a count,
+   and it says why `views/index.ts` is mutated. The Stryker disable comments this put around
+   each single-file builder are gone since 40b6cfa1: the config leaves out `src/pool/*/index.ts`
+   by glob and names `views/index.ts` back in after it.
+
+The PR's open questions, and two follow-ups the developer asked for after this review:
+
+- **`LeaseRefusal` stays in `types/api/refusal.ts`.** The developer decided it: the ports'
+  contract uses it as well as `work`.
+- **The builders keep the name `<part>Api`.** The developer decided it.
+- **The Stryker disable comments around the single-file builders: fixed** in 40b6cfa1, as above.
+- **`destinations/`, `routing/` and `templates/` re-exported every module with `export *`: fixed**
+  in 84227abc. Each `index.ts` names what the rest of core takes from it, and `items/batch.ts`
+  imports `markInBatch` by name rather than the routing namespace. Core's export list is
+  unchanged.
