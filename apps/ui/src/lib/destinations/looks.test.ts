@@ -34,10 +34,9 @@ describe("how a kind is drawn", () => {
     ).toEqual(["folder", "cloud", "grid", "link"]);
   });
 
-  it("draws a kind the cache does not hold by its name, as a thing, with the generic icon", () => {
+  it("draws a kind the cache does not hold by its name, with the generic icon, and names no unit", () => {
     expect(lookOf([KANBAN], "abacus")).toEqual({
       label: "abacus",
-      unit: "thing",
       icon: "file",
       byPath: false,
     });
@@ -56,7 +55,6 @@ describe("how a kind is drawn", () => {
   it("draws the same fallback before any kind is cached", () => {
     expect(lookOf(undefined, "kanban")).toEqual({
       label: "kanban",
-      unit: "thing",
       icon: "file",
       byPath: false,
     });

@@ -14,7 +14,8 @@ export function askingToWithdraw(
 ): string {
   if (presence?.kind === "present") {
     if (!look.byPath && presence.of > 1) {
-      return `${String(presence.found)} of ${String(presence.of)} ${look.unit}s are still there. Withdraw anyway?`;
+      const counted = look.unit === undefined ? "" : ` ${look.unit}s`;
+      return `${String(presence.found)} of ${String(presence.of)}${counted} are still there. Withdraw anyway?`;
     }
     return `${thing(look, pointer)} is still there. Withdraw anyway?`;
   }
@@ -27,6 +28,7 @@ export function askingToWithdraw(
 }
 
 function thing(look: Look, pointer: string | undefined): string {
+  if (look.unit === undefined) return "It";
   if (!look.byPath) return `The ${look.unit}`;
   const name = pointer
     ?.split("/")

@@ -75,17 +75,27 @@ describe("what withdrawing asks", () => {
     ).toBe("2 of 4 cards are still there. Withdraw anyway?");
   });
 
-  it("says a thing where the kind is not one the cache holds", () => {
+  it("names nothing where the kind is not one the cache holds", () => {
+    expect(
+      askingToWithdraw({ kind: "absent" }, look("gone"), "inbox/a-thought.md"),
+    ).toBe("It is not there any more. Withdraw?");
+    expect(
+      askingToWithdraw(
+        { kind: "present", found: 1, of: 1 },
+        lookOf(undefined, "vault"),
+        "x.md",
+      ),
+    ).toBe("It is still there. Withdraw anyway?");
+  });
+
+  it("counts without a unit where the kind is not one the cache holds", () => {
     expect(
       askingToWithdraw(
         { kind: "present", found: 2, of: 3 },
         look("gone"),
         "inbox/a-thought.md",
       ),
-    ).toBe("2 of 3 things are still there. Withdraw anyway?");
-    expect(
-      askingToWithdraw({ kind: "absent" }, lookOf(undefined, "vault"), "x.md"),
-    ).toBe("The thing is not there any more. Withdraw?");
+    ).toBe("2 of 3 are still there. Withdraw anyway?");
   });
 
   it("asks plainly where nothing could be said", () => {

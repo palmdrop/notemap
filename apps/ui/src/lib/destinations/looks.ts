@@ -18,14 +18,14 @@ const FORMS: Readonly<Record<Form, { icon: IconName; byPath: boolean }>> = {
 /** How a destination of one kind is drawn. */
 export type Look = {
   readonly label: string;
-  readonly unit: string;
+  readonly unit?: string;
   readonly icon: IconName;
   readonly byPath: boolean;
 };
 
 /**
  * Read off the kinds last cached. A kind they do not hold, or not yet, is
- * drawn by its name, as a thing, with the generic icon.
+ * drawn by its name, with the generic icon, and names no unit.
  */
 export function lookOf(
   kinds: readonly DestinationKind[] | undefined,
@@ -33,7 +33,7 @@ export function lookOf(
 ): Look {
   const kind = kinds?.find((one) => one.name === name);
   if (kind === undefined) {
-    return { label: name ?? "", unit: "thing", icon: "file", byPath: false };
+    return { label: name ?? "", icon: "file", byPath: false };
   }
   // A cache outlives versions, and may hold a form a newer daemon wrote.
   const form = FORMS[kind.form] as (typeof FORMS)[Form] | undefined;
