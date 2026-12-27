@@ -1,7 +1,7 @@
 import type { ItemId, Pool } from "@notemap/core";
 
-import { errorBody } from "../shared/statuses";
-import { editStatus } from "./statuses";
+import { errorBody, statusIn } from "../shared/statuses";
+import { EDIT_STATUS } from "./statuses";
 import { toEditEnvelope } from "../shared/schemas/envelope";
 import { editEnvelopeSchema } from "../shared/schemas/item";
 import { readBody } from "../../utils/body";
@@ -22,7 +22,7 @@ export function editHandler(pool: Pool): Answer<typeof editRoute> {
     );
 
     return result.kind === "refused"
-      ? send(editStatus(result.refusal), errorBody(result.refusal))
+      ? send(statusIn(EDIT_STATUS, result.refusal), errorBody(result.refusal))
       : send(200, result.value);
   };
 }

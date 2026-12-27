@@ -13,8 +13,8 @@ import {
 import { dispositionFor } from "../../assets/disposition";
 import { claimedDigest } from "../../assets/repr-digest";
 import { guarded, type UploadLimits } from "../../assets/upload";
-import { errorBody } from "../shared/statuses";
-import { assetStatus, assetStoreStatus } from "./statuses";
+import { errorBody, statusIn } from "../shared/statuses";
+import { ASSET_STATUS, ASSET_STORE_STATUS } from "./statuses";
 import { RefusedUpload } from "./refused-upload";
 import type {
   assetContentRoute,
@@ -65,7 +65,7 @@ export function assetUploadHandler(
     }
 
     if (stored.kind === "refused") {
-      const status = assetStoreStatus(stored.refusal);
+      const status = statusIn(ASSET_STORE_STATUS, stored.refusal);
       return send(
         status,
         errorBody(stored.refusal),
@@ -113,7 +113,10 @@ export function assetContentHandler(
 
     const opened = await pool.assets.open(asset.id, context.req.raw.signal);
     if (opened.kind === "refused") {
-      return send(assetStatus(opened.refusal), errorBody(opened.refusal));
+      return send(
+        statusIn(ASSET_STATUS, opened.refusal),
+        errorBody(opened.refusal),
+      );
     }
 
     // No `Content-Length`: it would come from the row, and a read never rehashes,

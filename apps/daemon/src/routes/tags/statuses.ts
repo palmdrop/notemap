@@ -1,7 +1,5 @@
 import type { TaggingRefusal, UntaggingRefusal } from "@notemap/core";
 
-import { statusIn } from "../shared/statuses";
-
 /**
  * Both halves absorb a call for what the item already says, so nothing else
  * declines about the tag itself. `trigger-refused` is `422` by the table's own
@@ -28,15 +26,3 @@ export const UNTAG_STATUS = {
   "tag-invalid": 422,
   "trigger-tag-held": 409,
 } as const satisfies Record<UntaggingRefusal["kind"], number>;
-
-export function tagStatus<R extends TaggingRefusal>(
-  refusal: R,
-): (typeof TAG_STATUS)[R["kind"]] {
-  return statusIn(TAG_STATUS, refusal);
-}
-
-export function untagStatus<R extends UntaggingRefusal>(
-  refusal: R,
-): (typeof UNTAG_STATUS)[R["kind"]] {
-  return statusIn(UNTAG_STATUS, refusal);
-}

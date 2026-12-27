@@ -130,7 +130,7 @@ export const AUTH_STATUS = {
 } as const;
 
 /** Split by concern so a route can document only the codes it can answer with. */
-const DAEMON_STATUS = {
+export const DAEMON_STATUS = {
   ...BODY_STATUS,
   ...PARAMETER_STATUS,
   ...SINCE_STATUS,
@@ -161,12 +161,6 @@ export function statusIn<
 
 export type DaemonStatus<R extends DaemonRefusal> =
   (typeof DAEMON_STATUS)[R["kind"]];
-
-export function daemonStatus<R extends DaemonRefusal>(
-  refusal: R,
-): DaemonStatus<R> {
-  return statusIn(DAEMON_STATUS, refusal);
-}
 
 export function errorBody(
   refusal:

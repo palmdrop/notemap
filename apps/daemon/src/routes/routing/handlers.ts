@@ -13,19 +13,19 @@ import type {
   RoutingTemplateId,
 } from "@notemap/core";
 
-import { errorBody } from "../shared/statuses";
+import { errorBody, statusIn } from "../shared/statuses";
 import {
-  amendMarkStatus,
-  cancelStatus,
-  deliveryStatus,
-  locateStatus,
-  outputStatus,
-  reinstateStatus,
-  withdrawStatus,
-  routingStatus,
-  templateRoutingStatus,
+  AMEND_MARK_STATUS,
+  CANCEL_STATUS,
+  DELIVERY_STATUS,
+  LOCATE_STATUS,
+  OUTPUT_STATUS,
+  REINSTATE_STATUS,
+  WITHDRAW_STATUS,
+  ROUTING_STATUS,
+  TEMPLATE_ROUTING_STATUS,
 } from "./statuses";
-import { templateResolveStatus } from "../templates/statuses";
+import { TEMPLATE_RESOLVE_STATUS } from "../templates/statuses";
 import { markProcessedRequestSchema, routeRequestSchema } from "./schemas";
 import { contentDisposition } from "../../assets/content-disposition";
 import { MAX_PREVIEW_BYTES } from "../../constants";
@@ -73,7 +73,10 @@ export function markProcessedHandler(
     );
 
     return result.kind === "refused"
-      ? send(routingStatus(result.refusal), errorBody(result.refusal))
+      ? send(
+          statusIn(ROUTING_STATUS, result.refusal),
+          errorBody(result.refusal),
+        )
       : send(200, result.value);
   };
 }
@@ -90,7 +93,10 @@ export function amendMarkHandler(pool: Pool): Answer<typeof amendMarkRoute> {
     );
 
     return result.kind === "refused"
-      ? send(amendMarkStatus(result.refusal), errorBody(result.refusal))
+      ? send(
+          statusIn(AMEND_MARK_STATUS, result.refusal),
+          errorBody(result.refusal),
+        )
       : send(200, result.value);
   };
 }
@@ -157,7 +163,7 @@ export function routeHandler(pool: Pool): Answer<typeof routeItemRoute> {
 
       return applied.kind === "refused"
         ? send(
-            templateRoutingStatus(applied.refusal),
+            statusIn(TEMPLATE_ROUTING_STATUS, applied.refusal),
             errorBody(applied.refusal),
           )
         : send(200, applied.value);
@@ -171,7 +177,10 @@ export function routeHandler(pool: Pool): Answer<typeof routeItemRoute> {
     });
 
     return result.kind === "refused"
-      ? send(deliveryStatus(result.refusal), errorBody(result.refusal))
+      ? send(
+          statusIn(DELIVERY_STATUS, result.refusal),
+          errorBody(result.refusal),
+        )
       : send(200, result.value);
   };
 }
@@ -197,7 +206,7 @@ export function previewHandler(pool: Pool): Answer<typeof previewRouteRoute> {
       );
       if (from.kind === "refused") {
         return send(
-          templateResolveStatus(from.refusal),
+          statusIn(TEMPLATE_RESOLVE_STATUS, from.refusal),
           errorBody(from.refusal),
         );
       }
@@ -219,7 +228,10 @@ export function previewHandler(pool: Pool): Answer<typeof previewRouteRoute> {
     );
 
     if (result.kind === "refused") {
-      return send(deliveryStatus(result.refusal), errorBody(result.refusal));
+      return send(
+        statusIn(DELIVERY_STATUS, result.refusal),
+        errorBody(result.refusal),
+      );
     }
 
     const report = result.value;
@@ -296,7 +308,10 @@ export function routingOutputHandler(
     );
 
     if (opened.kind === "refused") {
-      return send(outputStatus(opened.refusal), errorBody(opened.refusal));
+      return send(
+        statusIn(OUTPUT_STATUS, opened.refusal),
+        errorBody(opened.refusal),
+      );
     }
 
     const { blob, mediaType, bytes } = opened.value;
@@ -329,7 +344,7 @@ export function cancelDeliveryHandler(
     const result = await pool.routing.cancelDelivery(record as RoutingRecordId);
 
     return result.kind === "refused"
-      ? send(cancelStatus(result.refusal), errorBody(result.refusal))
+      ? send(statusIn(CANCEL_STATUS, result.refusal), errorBody(result.refusal))
       : new Response(null, { status: 204 });
   };
 }
@@ -342,7 +357,10 @@ export function withdrawHandler(
     const result = await pool.routing.withdraw(record as RoutingRecordId);
 
     return result.kind === "refused"
-      ? send(withdrawStatus(result.refusal), errorBody(result.refusal))
+      ? send(
+          statusIn(WITHDRAW_STATUS, result.refusal),
+          errorBody(result.refusal),
+        )
       : send(200, result.value);
   };
 }
@@ -355,7 +373,10 @@ export function reinstateHandler(
     const result = await pool.routing.reinstate(record as RoutingRecordId);
 
     return result.kind === "refused"
-      ? send(reinstateStatus(result.refusal), errorBody(result.refusal))
+      ? send(
+          statusIn(REINSTATE_STATUS, result.refusal),
+          errorBody(result.refusal),
+        )
       : send(200, result.value);
   };
 }
@@ -371,7 +392,7 @@ export function presenceHandler(
     );
 
     return result.kind === "refused"
-      ? send(locateStatus(result.refusal), errorBody(result.refusal))
+      ? send(statusIn(LOCATE_STATUS, result.refusal), errorBody(result.refusal))
       : send(200, result.value);
   };
 }

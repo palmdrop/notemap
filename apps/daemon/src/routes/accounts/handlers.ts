@@ -1,8 +1,8 @@
 import type { Pool } from "@notemap/core";
 
 import type { Accounts, KnownAccount } from "../../accounts";
-import { errorBody } from "../shared/statuses";
-import { accountStatus } from "./statuses";
+import { errorBody, statusIn } from "../shared/statuses";
+import { ACCOUNT_STATUS } from "./statuses";
 import { putAccountRequestSchema } from "./schemas";
 import { readBody } from "../../utils/body";
 import type {
@@ -50,7 +50,10 @@ export function putAccountHandler(
       ...(body.value.secret === undefined ? {} : { secret: body.value.secret }),
     });
     if (!put.ok) {
-      return send(accountStatus(put.refusal), errorBody(put.refusal));
+      return send(
+        statusIn(ACCOUNT_STATUS, put.refusal),
+        errorBody(put.refusal),
+      );
     }
 
     return send(200, await view(accounts, put.value, false));
@@ -94,13 +97,16 @@ export function removeAccountHandler(
           kind: "account-in-use",
           destinations: naming,
         } as const;
-        return send(accountStatus(refusal), errorBody(refusal));
+        return send(statusIn(ACCOUNT_STATUS, refusal), errorBody(refusal));
       }
     }
 
     const removed = await accounts.remove(kind, name);
     if (!removed.ok) {
-      return send(accountStatus(removed.refusal), errorBody(removed.refusal));
+      return send(
+        statusIn(ACCOUNT_STATUS, removed.refusal),
+        errorBody(removed.refusal),
+      );
     }
 
     const { revealed } = removed.value;

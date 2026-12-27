@@ -1,7 +1,7 @@
 import type { ItemId, Pool } from "@notemap/core";
 
-import { errorBody } from "../shared/statuses";
-import { archiveStatus } from "./statuses";
+import { errorBody, statusIn } from "../shared/statuses";
+import { ARCHIVE_STATUS } from "./statuses";
 import { archiveRequestSchema, unarchiveRequestSchema } from "./schemas";
 import { readBody } from "../../utils/body";
 import type { archiveRoute, unarchiveRoute } from "./routes";
@@ -16,7 +16,10 @@ export function archiveHandler(pool: Pool): Answer<typeof archiveRoute> {
     const result = await pool.items.archive(id as ItemId, body.value.reason);
 
     return result.kind === "refused"
-      ? send(archiveStatus(result.refusal), errorBody(result.refusal))
+      ? send(
+          statusIn(ARCHIVE_STATUS, result.refusal),
+          errorBody(result.refusal),
+        )
       : send(200, result.value);
   };
 }
@@ -30,7 +33,10 @@ export function unarchiveHandler(pool: Pool): Answer<typeof unarchiveRoute> {
     const result = await pool.items.unarchive(id as ItemId);
 
     return result.kind === "refused"
-      ? send(archiveStatus(result.refusal), errorBody(result.refusal))
+      ? send(
+          statusIn(ARCHIVE_STATUS, result.refusal),
+          errorBody(result.refusal),
+        )
       : send(200, result.value);
   };
 }

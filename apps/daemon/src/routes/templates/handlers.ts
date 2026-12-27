@@ -9,8 +9,8 @@ import type {
   TagName,
 } from "@notemap/core";
 
-import { errorBody } from "../shared/statuses";
-import { templateResolveStatus, templateStatus } from "./statuses";
+import { errorBody, statusIn } from "../shared/statuses";
+import { TEMPLATE_RESOLVE_STATUS, TEMPLATE_STATUS } from "./statuses";
 import {
   createTemplateRequestSchema,
   toAsked,
@@ -81,7 +81,10 @@ export function createTemplateHandler(
     });
 
     return created.kind === "refused"
-      ? send(templateStatus(created.refusal), errorBody(created.refusal))
+      ? send(
+          statusIn(TEMPLATE_STATUS, created.refusal),
+          errorBody(created.refusal),
+        )
       : send(201, declared(created.value), {
           location: `/v1/templates/${created.value.id}`,
         });
@@ -119,7 +122,10 @@ export function updateTemplateHandler(
     });
 
     return edited.kind === "refused"
-      ? send(templateStatus(edited.refusal), errorBody(edited.refusal))
+      ? send(
+          statusIn(TEMPLATE_STATUS, edited.refusal),
+          errorBody(edited.refusal),
+        )
       : send(200, declared(edited.value));
   };
 }
@@ -133,7 +139,10 @@ export function deleteTemplateHandler(
     const result = await pool.templates.delete(id);
 
     return result.kind === "refused"
-      ? send(templateStatus(result.refusal), errorBody(result.refusal))
+      ? send(
+          statusIn(TEMPLATE_STATUS, result.refusal),
+          errorBody(result.refusal),
+        )
       : new Response(null, { status: 204 });
   };
 }
@@ -166,7 +175,7 @@ export function resolveTemplateHandler(
     const resolved = await pool.templates.resolve(item, template);
     return resolved.kind === "refused"
       ? send(
-          templateResolveStatus(resolved.refusal),
+          statusIn(TEMPLATE_RESOLVE_STATUS, resolved.refusal),
           errorBody(resolved.refusal),
         )
       : send(200, resolved.value);

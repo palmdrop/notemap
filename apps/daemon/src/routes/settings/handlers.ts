@@ -1,7 +1,7 @@
 import type { JsonValue, Pool, PoolSettingName } from "@notemap/core";
 
-import { errorBody } from "../shared/statuses";
-import { poolSettingStatus } from "./statuses";
+import { errorBody, statusIn } from "../shared/statuses";
+import { POOL_SETTING_STATUS } from "./statuses";
 import { updatePoolSettingsRequestSchema } from "./schemas";
 import { readBody } from "../../utils/body";
 import type { poolSettingsRoute, updatePoolSettingsRoute } from "./routes";
@@ -28,7 +28,10 @@ export function updatePoolSettingsHandler(
       value as JsonValue,
     );
     if (result.kind === "refused") {
-      return send(poolSettingStatus(result.refusal), errorBody(result.refusal));
+      return send(
+        statusIn(POOL_SETTING_STATUS, result.refusal),
+        errorBody(result.refusal),
+      );
     }
 
     return send(200, { values: await pool.settings.list() });

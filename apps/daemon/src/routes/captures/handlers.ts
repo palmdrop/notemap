@@ -1,8 +1,8 @@
 import type { Pool } from "@notemap/core";
 
 import { toSchemaIssues } from "../shared/envelope-issues";
-import { errorBody } from "../shared/statuses";
-import { captureStatus } from "./statuses";
+import { errorBody, statusIn } from "../shared/statuses";
+import { CAPTURE_STATUS } from "./statuses";
 import { captureEnvelopeSchema, toEnvelope } from "../shared/schemas/envelope";
 import { readText } from "../../utils/body";
 import type { captureRoute } from "./routes";
@@ -33,7 +33,10 @@ export function captureHandler(pool: Pool): Answer<typeof captureRoute> {
       context.req.raw.signal,
     );
     if (result.kind === "refused") {
-      return send(captureStatus(result.refusal), errorBody(result.refusal));
+      return send(
+        statusIn(CAPTURE_STATUS, result.refusal),
+        errorBody(result.refusal),
+      );
     }
 
     const outcome = result.value;

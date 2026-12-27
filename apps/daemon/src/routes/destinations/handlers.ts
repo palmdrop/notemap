@@ -10,11 +10,11 @@ import type {
   Pool,
 } from "@notemap/core";
 
-import { errorBody } from "../shared/statuses";
+import { errorBody, statusIn } from "../shared/statuses";
 import {
-  destinationDeletionStatus,
-  destinationStatus,
-  retireStatus,
+  DESTINATION_DELETION_STATUS,
+  DESTINATION_STATUS,
+  RETIRE_STATUS,
 } from "./statuses";
 import {
   createDestinationRequestSchema,
@@ -292,7 +292,10 @@ export function createDestinationHandler(
     });
 
     return created.kind === "refused"
-      ? send(destinationStatus(created.refusal), errorBody(created.refusal))
+      ? send(
+          statusIn(DESTINATION_STATUS, created.refusal),
+          errorBody(created.refusal),
+        )
       : send(201, declared(created.value), {
           location: `/v1/destinations/${created.value.id}`,
         });
@@ -315,7 +318,10 @@ export function updateDestinationHandler(
     });
 
     return edited.kind === "refused"
-      ? send(destinationStatus(edited.refusal), errorBody(edited.refusal))
+      ? send(
+          statusIn(DESTINATION_STATUS, edited.refusal),
+          errorBody(edited.refusal),
+        )
       : send(200, declared(edited.value));
   };
 }
@@ -331,7 +337,7 @@ export function retireDestinationHandler(
       : await pool.destinations.retire(id);
 
     return result.kind === "refused"
-      ? send(retireStatus(result.refusal), errorBody(result.refusal))
+      ? send(statusIn(RETIRE_STATUS, result.refusal), errorBody(result.refusal))
       : send(200, declared(result.value));
   };
 }
@@ -346,7 +352,7 @@ export function deleteDestinationHandler(
 
     return result.kind === "refused"
       ? send(
-          destinationDeletionStatus(result.refusal),
+          statusIn(DESTINATION_DELETION_STATUS, result.refusal),
           errorBody(result.refusal),
         )
       : new Response(null, { status: 204 });

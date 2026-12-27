@@ -10,8 +10,6 @@ import type {
   WithdrawRefusal,
 } from "@notemap/core";
 
-import { statusIn } from "../shared/statuses";
-
 export const ROUTING_STATUS = {
   "no-such-item": 404,
   "item-purged": 404,
@@ -95,57 +93,3 @@ export const OUTPUT_STATUS = {
   "no-output": 404,
   "blob-missing": 404,
 } as const satisfies Record<OutputRefusal["kind"], number>;
-
-export function outputStatus<R extends OutputRefusal>(
-  refusal: R,
-): (typeof OUTPUT_STATUS)[R["kind"]] {
-  return statusIn(OUTPUT_STATUS, refusal);
-}
-
-export function routingStatus<R extends RoutingRefusal>(
-  refusal: R,
-): (typeof ROUTING_STATUS)[R["kind"]] {
-  return statusIn(ROUTING_STATUS, refusal);
-}
-
-export function deliveryStatus<R extends DeliveryRefusal>(
-  refusal: R,
-): (typeof DELIVERY_STATUS)[R["kind"]] {
-  return statusIn(DELIVERY_STATUS, refusal);
-}
-
-export function cancelStatus<R extends CancelRefusal>(
-  refusal: R,
-): (typeof CANCEL_STATUS)[R["kind"]] {
-  return statusIn(CANCEL_STATUS, refusal);
-}
-
-export function withdrawStatus<R extends WithdrawRefusal>(
-  refusal: R,
-): (typeof WITHDRAW_STATUS)[R["kind"]] {
-  return statusIn(WITHDRAW_STATUS, refusal);
-}
-
-export function amendMarkStatus<R extends AmendMarkRefusal>(
-  refusal: R,
-): (typeof AMEND_MARK_STATUS)[R["kind"]] {
-  return statusIn(AMEND_MARK_STATUS, refusal);
-}
-
-export function reinstateStatus<R extends ReinstateRefusal>(
-  refusal: R,
-): (typeof REINSTATE_STATUS)[R["kind"]] {
-  return statusIn(REINSTATE_STATUS, refusal);
-}
-
-export function locateStatus<R extends LocateRefusal>(
-  refusal: R,
-): (typeof LOCATE_STATUS)[R["kind"]] {
-  return statusIn(LOCATE_STATUS, refusal);
-}
-
-export function templateRoutingStatus<R extends TemplateRoutingRefusal>(
-  refusal: R,
-): (typeof TEMPLATE_ROUTING_STATUS)[R["kind"]] {
-  return statusIn(TEMPLATE_ROUTING_STATUS, refusal);
-}

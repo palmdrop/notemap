@@ -3,8 +3,6 @@ import type {
   TemplateResolveRefusal,
 } from "@notemap/core";
 
-import { statusIn } from "../shared/statuses";
-
 /**
  * Saving a template. `404` is the id itself; `409` is a trigger tag another
  * template already claims, which is a conflict with what the pool holds; the
@@ -27,15 +25,3 @@ export const TEMPLATE_RESOLVE_STATUS = {
   "unknown-template": 404,
   "argument-not-asked": 422,
 } as const satisfies Record<TemplateResolveRefusal["kind"], number>;
-
-export function templateStatus<R extends RoutingTemplateRefusal>(
-  refusal: R,
-): (typeof TEMPLATE_STATUS)[R["kind"]] {
-  return statusIn(TEMPLATE_STATUS, refusal);
-}
-
-export function templateResolveStatus<R extends TemplateResolveRefusal>(
-  refusal: R,
-): (typeof TEMPLATE_RESOLVE_STATUS)[R["kind"]] {
-  return statusIn(TEMPLATE_RESOLVE_STATUS, refusal);
-}

@@ -1,7 +1,5 @@
 import type { AssetRefusal, AssetStoreRefusal } from "@notemap/core";
 
-import { statusIn } from "../shared/statuses";
-
 /** Reading an asset. Both are `404`, distinguished by code: a read never rehashes, so drift cannot arise. */
 export const ASSET_STATUS = {
   "no-such-asset": 404,
@@ -17,15 +15,3 @@ export const ASSET_STORE_STATUS = {
   "asset-id-conflict": 409,
   "blob-reclaimed": 503,
 } as const satisfies Record<AssetStoreRefusal["kind"], number>;
-
-export function assetStatus<R extends AssetRefusal>(
-  refusal: R,
-): (typeof ASSET_STATUS)[R["kind"]] {
-  return statusIn(ASSET_STATUS, refusal);
-}
-
-export function assetStoreStatus<R extends AssetStoreRefusal>(
-  refusal: R,
-): (typeof ASSET_STORE_STATUS)[R["kind"]] {
-  return statusIn(ASSET_STORE_STATUS, refusal);
-}

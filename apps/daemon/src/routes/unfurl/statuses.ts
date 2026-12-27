@@ -1,7 +1,5 @@
 import type { RouteUnfurlRefusal } from "../../types";
 
-import { statusIn } from "../shared/statuses";
-
 /**
  * Asking what a link points at. `422` is a request that is wrong on its face —
  * an address that is not `http` or `https`, or one the guard will not fetch;
@@ -13,9 +11,3 @@ export const UNFURL_STATUS = {
   "address-refused": 422,
   "unfurl-off": 409,
 } as const satisfies Record<RouteUnfurlRefusal["kind"], number>;
-
-export function unfurlStatus<R extends RouteUnfurlRefusal>(
-  refusal: R,
-): (typeof UNFURL_STATUS)[R["kind"]] {
-  return statusIn(UNFURL_STATUS, refusal);
-}

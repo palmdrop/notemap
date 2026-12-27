@@ -1,7 +1,7 @@
 import type { ItemId, Pool, TagAgent, TagName } from "@notemap/core";
 
-import { errorBody } from "../shared/statuses";
-import { tagStatus, untagStatus } from "./statuses";
+import { errorBody, statusIn } from "../shared/statuses";
+import { TAG_STATUS, UNTAG_STATUS } from "./statuses";
 import { tagRequestSchema } from "./schemas";
 import { readBody } from "../../utils/body";
 import { readPickKey } from "../../utils/query";
@@ -31,7 +31,7 @@ export function tagHandler(pool: Pool): Answer<typeof tagRoute> {
     );
 
     return result.kind === "refused"
-      ? send(tagStatus(result.refusal), errorBody(result.refusal))
+      ? send(statusIn(TAG_STATUS, result.refusal), errorBody(result.refusal))
       : send(200, result.value.item);
   };
 }
@@ -49,7 +49,7 @@ export function untagHandler(pool: Pool): Answer<typeof untagRoute> {
     );
 
     return result.kind === "refused"
-      ? send(untagStatus(result.refusal), errorBody(result.refusal))
+      ? send(statusIn(UNTAG_STATUS, result.refusal), errorBody(result.refusal))
       : send(200, result.value.item);
   };
 }

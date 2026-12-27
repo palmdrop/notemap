@@ -3,7 +3,12 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { z } from "zod";
 
 import { JSON_TYPE, type JSON_MEDIA_TYPE } from "../../constants";
-import { daemonStatus, errorBody, type DaemonStatus } from "./statuses";
+import {
+  DAEMON_STATUS,
+  errorBody,
+  type DaemonStatus,
+  statusIn,
+} from "./statuses";
 import type { AppEnv, DaemonRefusal } from "../../types";
 import { json } from "../../utils/responses";
 
@@ -94,6 +99,6 @@ export function sending<R extends Declared>(
         ...headers,
       }),
     refuse: (refusal, headers) =>
-      send(daemonStatus(refusal), errorBody(refusal), headers),
+      send(statusIn(DAEMON_STATUS, refusal), errorBody(refusal), headers),
   };
 }

@@ -1,7 +1,5 @@
 import type { EditRefusal } from "@notemap/core";
 
-import { statusIn } from "../shared/statuses";
-
 /**
  * `source-item-changed` is `409` on capture's terms: the envelope's identity
  * names an item the pool already holds and did not revise from this one.
@@ -17,9 +15,3 @@ export const EDIT_STATUS = {
   "payload-type-changed": 422,
   "unknown-asset": 422,
 } as const satisfies Record<EditRefusal["kind"], number>;
-
-export function editStatus<R extends EditRefusal>(
-  refusal: R,
-): (typeof EDIT_STATUS)[R["kind"]] {
-  return statusIn(EDIT_STATUS, refusal);
-}
