@@ -104,8 +104,8 @@ rule should cover helpers as well as tables.
 2. Fixed in 8f7e6588. The item now names a resource's `routes.ts`. A second grep of the docs for
    `routes/definitions`, `schemas/` and `errors/` (outside done plans, reviews and the exploration)
    finds nothing else.
-3. Left: this predates the PR. The plan has no rule for a helper two resources share, and moving
-   one is its own change.
+3. Fixed in d2d81225, by the developer's decision. `manualMark` is in `routes/shared/manual-mark.ts`,
+   typed from the shared `ManualPlace` schema, and batch no longer imports routing's handlers.
 
 Decided in the session, beyond the numbered findings:
 
