@@ -4,8 +4,10 @@
  * end, failing if these and the migrations disagree on any column.
  */
 
-export type AgentColumns = {
-  readonly by_kind: "notemap" | "person" | "provider" | "source";
+import type { Agent, TagAgent } from "@notemap/core";
+
+export type AgentColumns<Kind = Agent["kind"]> = {
+  readonly by_kind: Kind;
   readonly by_ref: string | null;
 };
 
@@ -34,7 +36,7 @@ export type ItemRow = {
   readonly words: string;
 };
 
-export type ItemTagRow = AgentColumns & {
+export type ItemTagRow = AgentColumns<TagAgent["kind"]> & {
   readonly item_id: string;
   readonly name: string;
   readonly added_at: number;

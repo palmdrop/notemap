@@ -159,6 +159,7 @@ describe("serving the routes", () => {
         },
       ),
       { secure: false, prefixed: false },
+      false,
     );
     for (const route of ROUTES) {
       if (route !== healthRoute)

@@ -3,6 +3,7 @@ import type {
   JsonObject,
   ProviderName,
   SourceId,
+  TagAgent,
   Timestamp,
 } from "@notemap/core";
 
@@ -37,9 +38,14 @@ export function agentColumns(
 }
 
 export function toAgent(row: AgentColumns): Agent {
+  const { by_kind, by_ref } = row;
+  return by_kind === "notemap"
+    ? { kind: "notemap" }
+    : toTagAgent({ by_kind, by_ref });
+}
+
+export function toTagAgent(row: AgentColumns<TagAgent["kind"]>): TagAgent {
   switch (row.by_kind) {
-    case "notemap":
-      return { kind: "notemap" };
     case "person":
       return { kind: "person" };
     case "provider":

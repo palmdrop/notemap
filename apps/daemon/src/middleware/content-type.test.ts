@@ -2,6 +2,8 @@ import type { Hono } from "hono";
 import type { AppEnv } from "../types";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { ROUTES } from "../routes/definitions";
+
 import {
   captureMany,
   createVault,
@@ -140,5 +142,17 @@ describe("the media type a body arrives under", () => {
     expect(await body(response)).toEqual({
       error: { code: "unsupported-media-type", contentType: "text/plain" },
     });
+  });
+});
+
+describe("the routes the media type is asked of", () => {
+  it("each list the 415 it can answer", () => {
+    const unlisted = ROUTES.filter(
+      (route) =>
+        ["post", "put", "patch"].includes(route.method) &&
+        !(415 in route.responses),
+    ).map((route) => `${route.method.toUpperCase()} ${route.path}`);
+
+    expect(unlisted).toEqual([]);
   });
 });

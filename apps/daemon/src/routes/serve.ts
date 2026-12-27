@@ -1,4 +1,4 @@
-import type { Handler, Hono, MiddlewareHandler } from "hono";
+import type { Hono, MiddlewareHandler } from "hono";
 
 import type { CookieOptions } from "../auth/sessions/config";
 import type { Auth } from "../auth/types";
@@ -6,6 +6,8 @@ import { identify, requireSession } from "../middleware/authenticate";
 import type { AppEnv } from "../types";
 import { honoPath, ROUTES } from "./definitions";
 import { doorOf } from "./definitions/security";
+import { checking } from "./checking";
+import { sending, type Answer } from "./sending";
 
 type Route = (typeof ROUTES)[number];
 
@@ -30,10 +32,16 @@ export function openPaths(routes: readonly Route[]): string[] {
 
 /**
  * Serves each route by its definition: its method, its path, and what its door
- * asks beyond the one every `/v1` path is behind. `check` throws when a route
- * in `ROUTES` was never served.
+ * asks beyond the one every `/v1` path is behind. The last handler is given a
+ * sender typed by the route. `check` throws when a route in `ROUTES` was never
+ * served.
  */
-export function serving(app: Hono<AppEnv>, auth: Auth, cookies: CookieOptions) {
+export function serving(
+  app: Hono<AppEnv>,
+  auth: Auth,
+  cookies: CookieOptions,
+  checkResponses: boolean,
+) {
   const served = new Set<Route>();
 
   const guards: Record<
@@ -46,9 +54,9 @@ export function serving(app: Hono<AppEnv>, auth: Auth, cookies: CookieOptions) {
   };
 
   return {
-    serve(
-      route: Route,
-      ...handlers: (MiddlewareHandler<AppEnv> | Handler<AppEnv>)[]
+    serve<R extends Route>(
+      route: R,
+      ...handlers: [...MiddlewareHandler<AppEnv>[], Answer<R>]
     ): void {
       if (served.has(route)) {
         throw new Error(
@@ -56,11 +64,15 @@ export function serving(app: Hono<AppEnv>, auth: Auth, cookies: CookieOptions) {
         );
       }
       served.add(route);
+      const before = handlers.slice(0, -1) as MiddlewareHandler<AppEnv>[];
+      const answer = handlers.at(-1) as Answer<R>;
       app.on(
         route.method.toUpperCase(),
         [honoPath(route.path)],
+        ...(checkResponses ? [checking(route)] : []),
         ...guards[doorOf(route)],
-        ...handlers,
+        ...before,
+        (context) => answer(context, sending<R>(context)),
       );
     },
     check(): void {

@@ -88,8 +88,9 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
       edit: (id, changes) => templates.edit(ports, id, changes),
       delete: (id) => templates.remove(ports, id),
       report: (id, signal) => templates.report(ports, id, signal),
-      resolve: (item, id, supplied) =>
-        templates.resolve(config, ports, item, id, supplied),
+      resolve: (item, id) => templates.resolve(config, ports, item, id),
+      resolveWith: (item, id, supplied) =>
+        templates.resolveWith(config, ports, item, id, supplied),
       route: (item, id, options) =>
         templates.routeFrom(config, ports, item, id, options),
     },

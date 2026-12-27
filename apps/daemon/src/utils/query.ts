@@ -16,8 +16,8 @@ import {
 
 import { DEFAULT_LIMIT, MAX_LIMIT, READ_ORDERS } from "../constants";
 import type {
-  DaemonRefusal,
   FeedFilterQuery,
+  FilterRefusal,
   FeedKeyQuery,
   OrderedPageQuery,
   PageQuery,
@@ -95,13 +95,13 @@ export function readPickKey(url: URL): PickKeyQuery {
 
 type Read<T> =
   | { readonly ok: true; readonly values: readonly T[] }
-  | { readonly ok: false; readonly refusal: DaemonRefusal };
+  | { readonly ok: false; readonly refusal: FilterRefusal };
 
 /** Every value a parameter repeats, each once, or the refusal of the first one `refuse` names. */
 function repeated<T extends string>(
   url: URL,
   name: string,
-  refuse: (value: string) => DaemonRefusal | undefined,
+  refuse: (value: string) => FilterRefusal | undefined,
 ): Read<T> {
   const values: T[] = [];
   for (const value of url.searchParams.getAll(name)) {
@@ -114,10 +114,10 @@ function repeated<T extends string>(
 
 const notEmpty =
   (kind: "bad-destination" | "bad-source") =>
-  (value: string): DaemonRefusal | undefined =>
+  (value: string): FilterRefusal | undefined =>
     value === "" ? { kind, value } : undefined;
 
-const aState = (value: string): DaemonRefusal | undefined =>
+const aState = (value: string): FilterRefusal | undefined =>
   ITEM_STATES.includes(value as ItemState)
     ? undefined
     : { kind: "bad-state", value, allowed: ITEM_STATES };

@@ -5,6 +5,7 @@ import type { PoolPorts } from "#types/api/ports";
 import type { TemplateRouting } from "#types/api/pool";
 import type {
   SuppliedArgumentsRefusal,
+  TemplateAsIsRefusal,
   TemplateResolveRefusal,
   TemplateRoutingRefusal,
 } from "#types/api/refusal";
@@ -27,45 +28,65 @@ export type ResolvedTemplate = DeliveryRequest;
  * The expansion, and nothing else. What the composer draws before the commit
  * and what `route/resolve` answers: one expander, drawn rather than
  * reimplemented on the other side of the wire.
- *
- * Asked arguments are taken as far as they are supplied, and a missing one is
- * not refused: the question is what the decision says so far, not whether it
- * is complete.
  */
 export async function resolve(
   config: PoolConfig,
   ports: PoolPorts,
   item: ItemId,
   id: RoutingTemplateId,
-  supplied: SuppliedArguments = {},
+): Promise<Result<ResolvedTemplate, TemplateAsIsRefusal>> {
+  const found = await lookUp(ports, item, id);
+  if (found.kind === "refused") return found;
+
+  return ok(requestFor(config, found.value.item, found.value.template));
+}
+
+/**
+ * Asked arguments are taken as far as they are supplied, and a missing one is
+ * not refused: the question is what the decision says so far, not whether it
+ * is complete.
+ */
+export async function resolveWith(
+  config: PoolConfig,
+  ports: PoolPorts,
+  item: ItemId,
+  id: RoutingTemplateId,
+  supplied: SuppliedArguments,
 ): Promise<Result<ResolvedTemplate, TemplateResolveRefusal>> {
+  const found = await lookUp(ports, item, id);
+  if (found.kind === "refused") return found;
+  const { template } = found.value;
+
+  const fixed = notAsked(template, supplied);
+  if (fixed !== undefined) return refused(fixed);
+
+  const request = requestFor(config, found.value.item, template);
+  return ok({
+    ...request,
+    arguments: merged(template, request.arguments, supplied),
+  });
+}
+
+async function lookUp(
+  ports: PoolPorts,
+  item: ItemId,
+  id: RoutingTemplateId,
+): Promise<
+  Result<
+    { readonly item: Item; readonly template: RoutingTemplate },
+    TemplateAsIsRefusal
+  >
+> {
   const [held, template] = await Promise.all([
     ports.store.item(item),
     ports.store.routingTemplate(id),
   ]);
-  if (held === undefined) {
-    return refused<ResolvedTemplate, TemplateResolveRefusal>({
-      kind: "no-such-item",
-      item,
-    });
-  }
+  if (held === undefined) return refused({ kind: "no-such-item", item });
   if (template === undefined) {
-    return refused<ResolvedTemplate, TemplateResolveRefusal>({
-      kind: "unknown-template",
-      template: id,
-    });
+    return refused({ kind: "unknown-template", template: id });
   }
 
-  const fixed = notAsked(template, supplied);
-  if (fixed !== undefined) {
-    return refused<ResolvedTemplate, TemplateResolveRefusal>(fixed);
-  }
-
-  const request = requestFor(config, held, template);
-  return ok<ResolvedTemplate, TemplateResolveRefusal>({
-    ...request,
-    arguments: merged(template, request.arguments, supplied),
-  });
+  return ok({ item: held, template });
 }
 
 /**

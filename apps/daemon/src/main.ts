@@ -191,6 +191,7 @@ async function start(): Promise<void> {
           fetch: pinnedFetch,
           now: Date.now,
         }),
+        checkResponses: false,
       }).fetch,
       hostname: config.host,
       port: config.port,

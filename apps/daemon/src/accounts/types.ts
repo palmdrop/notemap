@@ -55,9 +55,14 @@ export type AccountRefusal =
   | { readonly kind: "account-secret-missing" }
   | { readonly kind: "account-in-use"; readonly destinations: number };
 
-export type AccountResult<T> =
+type AccountRefusalOf<K extends AccountRefusal["kind"]> = Extract<
+  AccountRefusal,
+  { readonly kind: K }
+>;
+
+export type AccountResult<T, R extends AccountRefusal = AccountRefusal> =
   | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly refusal: AccountRefusal };
+  | { readonly ok: false; readonly refusal: R };
 
 export type Accounts = {
   /** Each kind that holds an account, with what its accounts must carry besides the secret. */
@@ -76,10 +81,24 @@ export type Accounts = {
   /** Whether the secret could be presented now. Answers the question, never the secret. */
   secretSet(account: KnownAccount): Promise<boolean>;
   /** Creates or replaces a stored account, checked against its kind first. */
-  put(account: AccountInput): Promise<AccountResult<KnownAccount>>;
+  put(
+    account: AccountInput,
+  ): Promise<
+    AccountResult<
+      KnownAccount,
+      AccountRefusalOf<
+        "unknown-account-kind" | "invalid-account" | "account-secret-missing"
+      >
+    >
+  >;
   /** Forgets a stored account, answering the config one it no longer shadows. */
   remove(
     kind: string,
     name: string,
-  ): Promise<AccountResult<{ readonly revealed?: KnownAccount }>>;
+  ): Promise<
+    AccountResult<
+      { readonly revealed?: KnownAccount },
+      AccountRefusalOf<"unknown-account-kind" | "no-such-account">
+    >
+  >;
 };

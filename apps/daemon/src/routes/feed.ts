@@ -1,5 +1,3 @@
-import type { Context } from "hono";
-
 import type { Pool } from "@notemap/core";
 
 import { pageUrl } from "../utils/positions";
@@ -9,10 +7,11 @@ import {
   readFeedKey,
   readPageQuery,
 } from "../utils/query";
-import { json, refuse } from "../utils/responses";
+import type { feedRoute } from "./definitions";
+import type { Answer } from "./sending";
 
-export function feedHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function feedHandler(pool: Pool): Answer<typeof feedRoute> {
+  return async (context, { send, refuse }) => {
     const url = new URL(context.req.url);
     const query = readPageQuery(url);
     if (!query.ok) return refuse(query.refusal);
@@ -31,25 +30,22 @@ export function feedHandler(pool: Pool) {
       filter.filter,
     );
 
-    return json(
-      {
-        values: slice.values,
-        ...(slice.next === undefined
-          ? {}
-          : {
-              next: pageUrl(
-                "/v1/feed",
-                {
-                  order: query.order,
-                  by: key.by,
-                  limit: String(query.limit),
-                  ...filterParameters(filter.filter),
-                },
-                slice.next,
-              ),
-            }),
-      },
-      200,
-    );
+    return send(200, {
+      values: slice.values,
+      ...(slice.next === undefined
+        ? {}
+        : {
+            next: pageUrl(
+              "/v1/feed",
+              {
+                order: query.order,
+                by: key.by,
+                limit: String(query.limit),
+                ...filterParameters(filter.filter),
+              },
+              slice.next,
+            ),
+          }),
+    });
   };
 }

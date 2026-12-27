@@ -235,6 +235,7 @@ export function daemon(
     log: silentLogger(),
     storage,
     unfurler: options.unfurler ?? unreachable,
+    checkResponses: true,
   });
   const answered = trackResponses(app);
 

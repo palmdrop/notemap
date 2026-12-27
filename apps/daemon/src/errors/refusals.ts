@@ -17,9 +17,10 @@ import type {
   RetireRefusal,
   RoutingRefusal,
   RoutingTemplateRefusal,
-  TagRefusal,
+  TaggingRefusal,
   TemplateResolveRefusal,
   TemplateRoutingRefusal,
+  UntaggingRefusal,
 } from "@notemap/core";
 
 import type { AccountRefusal } from "../accounts";
@@ -95,8 +96,7 @@ export const TAG_STATUS = {
   "item-purged": 404,
   "tag-invalid": 422,
   "trigger-refused": 422,
-  "trigger-tag-held": 409,
-} as const satisfies Record<TagRefusal["kind"], number>;
+} as const satisfies Record<TaggingRefusal["kind"], number>;
 
 /**
  * Untagging fires nothing, so `trigger-refused` cannot arise on that half and
@@ -110,7 +110,7 @@ export const UNTAG_STATUS = {
   "item-purged": 404,
   "tag-invalid": 422,
   "trigger-tag-held": 409,
-} as const;
+} as const satisfies Record<UntaggingRefusal["kind"], number>;
 
 /**
  * `source-item-changed` is `409` on capture's terms: the envelope's identity
@@ -289,8 +289,10 @@ export const OUTPUT_STATUS = {
   "blob-missing": 404,
 } as const satisfies Record<OutputRefusal["kind"], number>;
 
-export function outputStatus(refusal: OutputRefusal): number {
-  return OUTPUT_STATUS[refusal.kind];
+export function outputStatus<R extends OutputRefusal>(
+  refusal: R,
+): (typeof OUTPUT_STATUS)[R["kind"]] {
+  return statusIn(OUTPUT_STATUS, refusal);
 }
 
 /** Anything wrong with a paging parameter. */
@@ -396,98 +398,159 @@ const DAEMON_STATUS = {
   ...AUTH_STATUS,
 } as const satisfies Record<DaemonRefusal["kind"], number>;
 
-export function captureStatus(refusal: CaptureRefusal): number {
-  return CAPTURE_STATUS[refusal.kind];
+function statusIn<M extends StatusMap, R extends { readonly kind: keyof M }>(
+  map: M,
+  refusal: R,
+): M[R["kind"]] {
+  const kind: R["kind"] = refusal.kind;
+  return map[kind];
 }
 
-export function assetStatus(refusal: AssetRefusal): number {
-  return ASSET_STATUS[refusal.kind];
+export function captureStatus<R extends CaptureRefusal>(
+  refusal: R,
+): (typeof CAPTURE_STATUS)[R["kind"]] {
+  return statusIn(CAPTURE_STATUS, refusal);
 }
 
-export function assetStoreStatus(refusal: AssetStoreRefusal): number {
-  return ASSET_STORE_STATUS[refusal.kind];
+export function assetStatus<R extends AssetRefusal>(
+  refusal: R,
+): (typeof ASSET_STATUS)[R["kind"]] {
+  return statusIn(ASSET_STATUS, refusal);
 }
 
-export function archiveStatus(refusal: ArchiveRefusal): number {
-  return ARCHIVE_STATUS[refusal.kind];
+export function assetStoreStatus<R extends AssetStoreRefusal>(
+  refusal: R,
+): (typeof ASSET_STORE_STATUS)[R["kind"]] {
+  return statusIn(ASSET_STORE_STATUS, refusal);
 }
 
-export function tagStatus(refusal: TagRefusal): number {
-  return TAG_STATUS[refusal.kind];
+export function archiveStatus<R extends ArchiveRefusal>(
+  refusal: R,
+): (typeof ARCHIVE_STATUS)[R["kind"]] {
+  return statusIn(ARCHIVE_STATUS, refusal);
 }
 
-export function editStatus(refusal: EditRefusal): number {
-  return EDIT_STATUS[refusal.kind];
+export function tagStatus<R extends TaggingRefusal>(
+  refusal: R,
+): (typeof TAG_STATUS)[R["kind"]] {
+  return statusIn(TAG_STATUS, refusal);
 }
 
-export function routingStatus(refusal: RoutingRefusal): number {
-  return ROUTING_STATUS[refusal.kind];
+export function untagStatus<R extends UntaggingRefusal>(
+  refusal: R,
+): (typeof UNTAG_STATUS)[R["kind"]] {
+  return statusIn(UNTAG_STATUS, refusal);
 }
 
-export function deliveryStatus(refusal: DeliveryRefusal): number {
-  return DELIVERY_STATUS[refusal.kind];
+export function editStatus<R extends EditRefusal>(
+  refusal: R,
+): (typeof EDIT_STATUS)[R["kind"]] {
+  return statusIn(EDIT_STATUS, refusal);
 }
 
-export function cancelStatus(refusal: CancelRefusal): number {
-  return CANCEL_STATUS[refusal.kind];
+export function routingStatus<R extends RoutingRefusal>(
+  refusal: R,
+): (typeof ROUTING_STATUS)[R["kind"]] {
+  return statusIn(ROUTING_STATUS, refusal);
 }
 
-export function withdrawStatus(refusal: WithdrawRefusal): number {
-  return WITHDRAW_STATUS[refusal.kind];
+export function deliveryStatus<R extends DeliveryRefusal>(
+  refusal: R,
+): (typeof DELIVERY_STATUS)[R["kind"]] {
+  return statusIn(DELIVERY_STATUS, refusal);
 }
 
-export function amendMarkStatus(refusal: AmendMarkRefusal): number {
-  return AMEND_MARK_STATUS[refusal.kind];
+export function cancelStatus<R extends CancelRefusal>(
+  refusal: R,
+): (typeof CANCEL_STATUS)[R["kind"]] {
+  return statusIn(CANCEL_STATUS, refusal);
 }
 
-export function reinstateStatus(refusal: ReinstateRefusal): number {
-  return REINSTATE_STATUS[refusal.kind];
+export function withdrawStatus<R extends WithdrawRefusal>(
+  refusal: R,
+): (typeof WITHDRAW_STATUS)[R["kind"]] {
+  return statusIn(WITHDRAW_STATUS, refusal);
 }
 
-export function locateStatus(refusal: LocateRefusal): number {
-  return LOCATE_STATUS[refusal.kind];
+export function amendMarkStatus<R extends AmendMarkRefusal>(
+  refusal: R,
+): (typeof AMEND_MARK_STATUS)[R["kind"]] {
+  return statusIn(AMEND_MARK_STATUS, refusal);
 }
 
-export function destinationStatus(refusal: DestinationRefusal): number {
-  return DESTINATION_STATUS[refusal.kind];
+export function reinstateStatus<R extends ReinstateRefusal>(
+  refusal: R,
+): (typeof REINSTATE_STATUS)[R["kind"]] {
+  return statusIn(REINSTATE_STATUS, refusal);
 }
 
-export function retireStatus(refusal: RetireRefusal): number {
-  return RETIRE_STATUS[refusal.kind];
+export function locateStatus<R extends LocateRefusal>(
+  refusal: R,
+): (typeof LOCATE_STATUS)[R["kind"]] {
+  return statusIn(LOCATE_STATUS, refusal);
 }
 
-export function destinationDeletionStatus(
-  refusal: DestinationDeletionRefusal,
-): number {
-  return DESTINATION_DELETION_STATUS[refusal.kind];
+export function destinationStatus<R extends DestinationRefusal>(
+  refusal: R,
+): (typeof DESTINATION_STATUS)[R["kind"]] {
+  return statusIn(DESTINATION_STATUS, refusal);
 }
 
-export function templateStatus(refusal: RoutingTemplateRefusal): number {
-  return TEMPLATE_STATUS[refusal.kind];
+export function retireStatus<R extends RetireRefusal>(
+  refusal: R,
+): (typeof RETIRE_STATUS)[R["kind"]] {
+  return statusIn(RETIRE_STATUS, refusal);
 }
 
-export function poolSettingStatus(refusal: PoolSettingRefusal): number {
-  return POOL_SETTING_STATUS[refusal.kind];
+export function destinationDeletionStatus<R extends DestinationDeletionRefusal>(
+  refusal: R,
+): (typeof DESTINATION_DELETION_STATUS)[R["kind"]] {
+  return statusIn(DESTINATION_DELETION_STATUS, refusal);
 }
 
-export function templateRoutingStatus(refusal: TemplateRoutingRefusal): number {
-  return TEMPLATE_ROUTING_STATUS[refusal.kind];
+export function templateStatus<R extends RoutingTemplateRefusal>(
+  refusal: R,
+): (typeof TEMPLATE_STATUS)[R["kind"]] {
+  return statusIn(TEMPLATE_STATUS, refusal);
 }
 
-export function templateResolveStatus(refusal: TemplateResolveRefusal): number {
-  return TEMPLATE_RESOLVE_STATUS[refusal.kind];
+export function poolSettingStatus<R extends PoolSettingRefusal>(
+  refusal: R,
+): (typeof POOL_SETTING_STATUS)[R["kind"]] {
+  return statusIn(POOL_SETTING_STATUS, refusal);
 }
 
-export function unfurlStatus(refusal: RouteUnfurlRefusal): number {
-  return UNFURL_STATUS[refusal.kind];
+export function templateRoutingStatus<R extends TemplateRoutingRefusal>(
+  refusal: R,
+): (typeof TEMPLATE_ROUTING_STATUS)[R["kind"]] {
+  return statusIn(TEMPLATE_ROUTING_STATUS, refusal);
 }
 
-export function accountStatus(refusal: AccountRefusal): number {
-  return ACCOUNT_STATUS[refusal.kind];
+export function templateResolveStatus<R extends TemplateResolveRefusal>(
+  refusal: R,
+): (typeof TEMPLATE_RESOLVE_STATUS)[R["kind"]] {
+  return statusIn(TEMPLATE_RESOLVE_STATUS, refusal);
 }
 
-export function daemonStatus(refusal: DaemonRefusal): number {
-  return DAEMON_STATUS[refusal.kind];
+export function unfurlStatus<R extends RouteUnfurlRefusal>(
+  refusal: R,
+): (typeof UNFURL_STATUS)[R["kind"]] {
+  return statusIn(UNFURL_STATUS, refusal);
+}
+
+export function accountStatus<R extends AccountRefusal>(
+  refusal: R,
+): (typeof ACCOUNT_STATUS)[R["kind"]] {
+  return statusIn(ACCOUNT_STATUS, refusal);
+}
+
+export type DaemonStatus<R extends DaemonRefusal> =
+  (typeof DAEMON_STATUS)[R["kind"]];
+
+export function daemonStatus<R extends DaemonRefusal>(
+  refusal: R,
+): DaemonStatus<R> {
+  return statusIn(DAEMON_STATUS, refusal);
 }
 
 export function errorBody(
@@ -512,7 +575,8 @@ export function errorBody(
     | RetireRefusal
     | RoutingRefusal
     | RoutingTemplateRefusal
-    | TagRefusal
+    | TaggingRefusal
+    | UntaggingRefusal
     | TemplateRoutingRefusal
     | RouteUnfurlRefusal,
 ): ErrorBody {

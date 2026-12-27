@@ -6,7 +6,11 @@ import { checkPatterns } from "./patterns";
 import { sameJson } from "#utils/json";
 import { ok, refused } from "#utils/result";
 import type { PoolPorts, PoolTx } from "#types/api/ports";
-import type { RoutingTemplateRefusal } from "#types/api/refusal";
+import type {
+  RoutingTemplateRefusal,
+  TemplateCreationRefusal,
+  TemplateDeletionRefusal,
+} from "#types/api/refusal";
 import type { ActionKind } from "#types/domain/action-log";
 import type { RoutingTemplateId, TagName, Timestamp } from "#types/domain/ids";
 import type {
@@ -22,6 +26,14 @@ import type { PickKey, Result } from "#types/result";
 import { ranking } from "../ranking";
 
 type Written = Result<RoutingTemplate, RoutingTemplateRefusal>;
+
+type TriggerTagRefusal = Extract<
+  RoutingTemplateRefusal,
+  {
+    kind:
+      "trigger-tag-invalid" | "trigger-tag-unreserved" | "trigger-tag-taken";
+  }
+>;
 
 export function list(
   ports: PoolPorts,
@@ -40,10 +52,10 @@ export function read(
 export function create(
   ports: PoolPorts,
   draft: RoutingTemplateDraft,
-): Promise<Written> {
+): Promise<Result<RoutingTemplate, TemplateCreationRefusal>> {
   return ports.store.transaction(async (tx) => {
     if ((await tx.destination(draft.destination)) === undefined) {
-      return refused<RoutingTemplate, RoutingTemplateRefusal>({
+      return refused<RoutingTemplate, TemplateCreationRefusal>({
         kind: "unknown-destination",
         destination: draft.destination,
       });
@@ -51,12 +63,12 @@ export function create(
 
     const unwritable = checkPatterns(draft.arguments);
     if (unwritable !== undefined) {
-      return refused<RoutingTemplate, RoutingTemplateRefusal>(unwritable);
+      return refused<RoutingTemplate, TemplateCreationRefusal>(unwritable);
     }
 
     const unaskable = checkAsked(draft.asked);
     if (unaskable !== undefined) {
-      return refused<RoutingTemplate, RoutingTemplateRefusal>(unaskable);
+      return refused<RoutingTemplate, TemplateCreationRefusal>(unaskable);
     }
 
     const trigger = await triggerTag(tx, draft.triggerTag, undefined);
@@ -83,7 +95,7 @@ export function create(
       ...(stored.triggerTag === undefined ? {} : { tag: stored.triggerTag }),
     });
 
-    return ok<RoutingTemplate, RoutingTemplateRefusal>(stored);
+    return ok<RoutingTemplate, TemplateCreationRefusal>(stored);
   });
 }
 
@@ -195,11 +207,11 @@ export function edit(
 export function remove(
   ports: PoolPorts,
   id: RoutingTemplateId,
-): Promise<Result<void, RoutingTemplateRefusal>> {
+): Promise<Result<void, TemplateDeletionRefusal>> {
   return ports.store.transaction(async (tx) => {
     const held = await tx.routingTemplate(id);
     if (held === undefined) {
-      return refused<void, RoutingTemplateRefusal>({
+      return refused<void, TemplateDeletionRefusal>({
         kind: "unknown-template",
         template: id,
       });
@@ -215,7 +227,7 @@ export function remove(
       at,
     );
 
-    return ok<void, RoutingTemplateRefusal>(undefined);
+    return ok<void, TemplateDeletionRefusal>(undefined);
   });
 }
 
@@ -228,20 +240,20 @@ async function triggerTag(
   tx: PoolTx,
   wanted: TagName | undefined,
   own: RoutingTemplateId | undefined,
-): Promise<Result<TagName | undefined, RoutingTemplateRefusal>> {
+): Promise<Result<TagName | undefined, TriggerTagRefusal>> {
   if (wanted === undefined) {
-    return ok<TagName | undefined, RoutingTemplateRefusal>(undefined);
+    return ok<TagName | undefined, TriggerTagRefusal>(undefined);
   }
 
   const tag = normalised(wanted);
   if (tag === undefined) {
-    return refused<TagName | undefined, RoutingTemplateRefusal>({
+    return refused<TagName | undefined, TriggerTagRefusal>({
       kind: "trigger-tag-invalid",
       tag: wanted,
     });
   }
   if (!tag.startsWith(TRIGGER_TAG_NAMESPACE) || tag === TRIGGER_TAG_NAMESPACE) {
-    return refused<TagName | undefined, RoutingTemplateRefusal>({
+    return refused<TagName | undefined, TriggerTagRefusal>({
       kind: "trigger-tag-unreserved",
       tag,
     });
@@ -249,14 +261,14 @@ async function triggerTag(
 
   const claimed = await tx.routingTemplateByTriggerTag(tag);
   if (claimed !== undefined && claimed.id !== own) {
-    return refused<TagName | undefined, RoutingTemplateRefusal>({
+    return refused<TagName | undefined, TriggerTagRefusal>({
       kind: "trigger-tag-taken",
       tag,
       template: claimed.id,
     });
   }
 
-  return ok<TagName | undefined, RoutingTemplateRefusal>(tag);
+  return ok<TagName | undefined, TriggerTagRefusal>(tag);
 }
 
 function unchanged(
@@ -281,7 +293,7 @@ function unchanged(
  */
 function checkAsked(
   asked: AskedArguments | undefined,
-): RoutingTemplateRefusal | undefined {
+): Extract<RoutingTemplateRefusal, { kind: "asked-invalid" }> | undefined {
   const field = Object.keys(asked ?? {}).find(
     (name) => name.trim() === "" || name === FOLDER_ARGUMENT,
   );

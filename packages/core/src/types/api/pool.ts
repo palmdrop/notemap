@@ -8,7 +8,7 @@ import type {
   Slice,
 } from "../result";
 import type { Action, ActionQuery } from "../domain/action-log";
-import type { Agent } from "../domain/agent";
+import type { Agent, TagAgent } from "../domain/agent";
 import type {
   Asset,
   AssetMeta,
@@ -97,8 +97,12 @@ import type {
   CompletionRefusal,
   DeliveryRefusal,
   DestinationDeletionRefusal,
+  DestinationCreationRefusal,
   DestinationRefusal,
   RoutingTemplateRefusal,
+  TemplateAsIsRefusal,
+  TemplateCreationRefusal,
+  TemplateDeletionRefusal,
   TemplateResolveRefusal,
   TemplateRoutingRefusal,
   EditRefusal,
@@ -109,6 +113,8 @@ import type {
   RetireRefusal,
   RoutingRefusal,
   TagRefusal,
+  TaggingRefusal,
+  UntaggingRefusal,
 } from "./refusal";
 
 export interface ItemsApi {
@@ -128,15 +134,15 @@ export interface ItemsApi {
   tag(
     id: ItemId,
     tag: TagName,
-    by: Agent,
+    by: TagAgent,
     options?: Tagging,
-  ): Promise<Result<Tagged, TagRefusal>>;
+  ): Promise<Result<Tagged, TaggingRefusal>>;
   untag(
     id: ItemId,
     tag: TagName,
-    by: Agent,
+    by: TagAgent,
     batch?: BatchId,
-  ): Promise<Result<Tagged, TagRefusal>>;
+  ): Promise<Result<Tagged, UntaggingRefusal>>;
   archive(
     id: ItemId,
     reason?: string,
@@ -239,7 +245,7 @@ export interface DestinationsApi {
 
   create(
     draft: DestinationDraft,
-  ): Promise<Result<Destination, DestinationRefusal>>;
+  ): Promise<Result<Destination, DestinationCreationRefusal>>;
   /**
    * Name, settings or both, in one transaction: two calls would leave an edit
    * half-applied. The kind is not among them, and a half that arrives
@@ -264,7 +270,7 @@ export interface TemplatesApi {
 
   create(
     draft: RoutingTemplateDraft,
-  ): Promise<Result<RoutingTemplate, RoutingTemplateRefusal>>;
+  ): Promise<Result<RoutingTemplate, TemplateCreationRefusal>>;
   /**
    * Every field a person supplied, in one transaction, on `destinations.edit`'s
    * terms. A `triggerTag` of `null` takes the tag off.
@@ -277,7 +283,7 @@ export interface TemplatesApi {
    * Deleted rather than retired: a record made from one keeps resolving without
    * it, since the record carries what it routed as.
    */
-  delete(id: RoutingTemplateId): Promise<Result<void, RoutingTemplateRefusal>>;
+  delete(id: RoutingTemplateId): Promise<Result<void, TemplateDeletionRefusal>>;
 
   /**
    * Whether its destination can support it *now*: the one call here that
@@ -297,7 +303,12 @@ export interface TemplatesApi {
   resolve(
     item: ItemId,
     id: RoutingTemplateId,
-    supplied?: SuppliedArguments,
+  ): Promise<Result<ResolvedTemplate, TemplateAsIsRefusal>>;
+  /** As `resolve`, with the asked arguments filled in as far as they are supplied. */
+  resolveWith(
+    item: ItemId,
+    id: RoutingTemplateId,
+    supplied: SuppliedArguments,
   ): Promise<Result<ResolvedTemplate, TemplateResolveRefusal>>;
 
   /**

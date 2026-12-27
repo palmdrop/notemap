@@ -1,5 +1,3 @@
-import type { Context } from "hono";
-
 import type {
   AssetId,
   AssetOutcome,
@@ -17,13 +15,22 @@ import { claimedDigest } from "../assets/repr-digest";
 import { guarded, type UploadLimits } from "../assets/upload";
 import { assetStatus, assetStoreStatus, errorBody } from "../errors/refusals";
 import { RefusedUpload } from "../errors/refused-upload";
-import { json, refuse } from "../utils/responses";
+import type {
+  assetContentRoute,
+  assetLimitsRoute,
+  assetRoute,
+  assetUploadRoute,
+} from "./definitions";
+import type { Answer } from "./sending";
 import { webStream } from "../utils/stream";
 
 export type { UploadLimits };
 
-export function assetUploadHandler(pool: Pool, limits: UploadLimits) {
-  return async (context: Context): Promise<Response> => {
+export function assetUploadHandler(
+  pool: Pool,
+  limits: UploadLimits,
+): Answer<typeof assetUploadRoute> {
+  return async (context, { send, refuse }) => {
     const mime = context.req.header("content-type")?.trim() ?? "";
     if (mime === "") {
       return refuse({ kind: "unsupported-media-type", contentType: mime });
@@ -58,9 +65,9 @@ export function assetUploadHandler(pool: Pool, limits: UploadLimits) {
 
     if (stored.kind === "refused") {
       const status = assetStoreStatus(stored.refusal);
-      return json(
-        errorBody(stored.refusal),
+      return send(
         status,
+        errorBody(stored.refusal),
         status === 503 ? { "retry-after": "1" } : undefined,
       );
     }
@@ -69,39 +76,43 @@ export function assetUploadHandler(pool: Pool, limits: UploadLimits) {
 
     // No `Location` on a replay: the caller minted the id and knows where it is.
     return stored.value.kind === "stored"
-      ? json(asset, 201, {
+      ? send(201, asset, {
           location: `/v1/assets/${encodeURIComponent(asset.id)}`,
         })
-      : json(asset, 200);
+      : send(200, asset);
   };
 }
 
-export function assetLimitsHandler(limits: UploadLimits) {
-  return (): Response => json({ maxUpload: limits.maxUploadBytes }, 200);
+export function assetLimitsHandler(
+  limits: UploadLimits,
+): Answer<typeof assetLimitsRoute> {
+  return (_, { send }) => send(200, { maxUpload: limits.maxUploadBytes });
 }
 
-export function assetHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function assetHandler(pool: Pool): Answer<typeof assetRoute> {
+  return async (context, { send }) => {
     const id = (context.req.param("id") ?? "") as AssetId;
     const asset = await pool.assets.get(id);
 
     return asset === undefined
-      ? json(errorBody({ kind: "no-such-asset", asset: id }), 404)
-      : json(asset, 200);
+      ? send(404, errorBody({ kind: "no-such-asset", asset: id }))
+      : send(200, asset);
   };
 }
 
-export function assetContentHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function assetContentHandler(
+  pool: Pool,
+): Answer<typeof assetContentRoute> {
+  return async (context, { send }) => {
     const id = (context.req.param("id") ?? "") as AssetId;
     const asset = await pool.assets.get(id);
     if (asset === undefined) {
-      return json(errorBody({ kind: "no-such-asset", asset: id }), 404);
+      return send(404, errorBody({ kind: "no-such-asset", asset: id }));
     }
 
     const opened = await pool.assets.open(asset.id, context.req.raw.signal);
     if (opened.kind === "refused") {
-      return json(errorBody(opened.refusal), assetStatus(opened.refusal));
+      return send(assetStatus(opened.refusal), errorBody(opened.refusal));
     }
 
     // No `Content-Length`: it would come from the row, and a read never rehashes,

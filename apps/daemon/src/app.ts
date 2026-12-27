@@ -7,6 +7,7 @@ import { docsPage } from "./docs/page";
 import { requireJsonBody } from "./middleware/content-type";
 import { methodsFor, notFound } from "./middleware/not-found";
 import { openApiDocument } from "./openapi";
+import { ResponseMismatch } from "./routes/checking";
 import { openPaths, serving } from "./routes/serve";
 import { actionsHandler } from "./routes/actions";
 import {
@@ -129,7 +130,7 @@ import {
   storageHandler,
 } from "./routes/storage";
 import { sourcesInUseHandler } from "./routes/sources";
-import { tagHandler, tagsInUseHandler } from "./routes/tags";
+import { tagHandler, tagsInUseHandler, untagHandler } from "./routes/tags";
 import {
   cancelDeliveryHandler,
   presenceHandler,
@@ -186,6 +187,8 @@ export type AppOptions = {
   readonly unfurler: Unfurler;
   /** What the pool and its neighbours take on disk, and the reclaim a person can fire. */
   readonly storage: Storage;
+  /** Throws on a response its route does not declare, which fails the test that drew it. */
+  readonly checkResponses: boolean;
 };
 
 export function createApp(pool: Pool, options: AppOptions): Hono<AppEnv> {
@@ -205,7 +208,12 @@ export function createApp(pool: Pool, options: AppOptions): Hono<AppEnv> {
   app.use("/v1/*", requireJsonBody);
   app.use("/v1/*", except(open, authenticate(auth, options.cookies)));
 
-  const { serve, check } = serving(app, auth, options.cookies);
+  const { serve, check } = serving(
+    app,
+    auth,
+    options.cookies,
+    options.checkResponses,
+  );
 
   serve(healthRoute, healthHandler(pool, auth));
 
@@ -239,8 +247,8 @@ export function createApp(pool: Pool, options: AppOptions): Hono<AppEnv> {
   serve(itemRoute, itemHandler(pool));
   serve(archiveRoute, archiveHandler(pool));
   serve(unarchiveRoute, unarchiveHandler(pool));
-  serve(tagRoute, tagHandler(pool, "tag"));
-  serve(untagRoute, tagHandler(pool, "untag"));
+  serve(tagRoute, tagHandler(pool));
+  serve(untagRoute, untagHandler(pool));
   serve(tagsInUseRoute, tagsInUseHandler(pool));
   serve(sourcesInUseRoute, sourcesInUseHandler(pool));
   serve(editRoute, editHandler(pool));
@@ -313,6 +321,7 @@ export function createApp(pool: Pool, options: AppOptions): Hono<AppEnv> {
   // An unexpected throw is a bug. Answering it in the refusal grammar would
   // teach clients to trust a fiction.
   app.onError((error, context) => {
+    if (error instanceof ResponseMismatch) throw error;
     log.error(
       { err: error, method: context.req.method, path: context.req.path },
       "a request threw",

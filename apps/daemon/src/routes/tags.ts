@@ -1,44 +1,62 @@
-import type { Context } from "hono";
+import type { ItemId, Pool, TagAgent, TagName } from "@notemap/core";
 
-import type { Agent, ItemId, Pool, TagName } from "@notemap/core";
-
-import { errorBody, tagStatus } from "../errors/refusals";
+import { errorBody, tagStatus, untagStatus } from "../errors/refusals";
 import { tagRequestSchema } from "../schemas/tags";
 import { readBody } from "../utils/body";
 import { readPickKey } from "../utils/query";
-import { json, refuse } from "../utils/responses";
+import type { tagRoute, tagsInUseRoute, untagRoute } from "./definitions";
+import type { Answer } from "./sending";
 
-export function tagHandler(pool: Pool, half: "tag" | "untag") {
-  return async (context: Context): Promise<Response> => {
+const by: TagAgent = { kind: "person" };
+
+export function tagHandler(pool: Pool): Answer<typeof tagRoute> {
+  return async (context, { send, refuse }) => {
     const body = await readBody(context, tagRequestSchema);
     if (!body.ok) return refuse(body.refusal);
 
     const id = context.req.param("id") ?? "";
-    const tag = body.value.tag as TagName;
-    const by: Agent = { kind: "person" };
-
     // Only the tagging half can reach a destination, and so only it is given
     // the signal: untagging is store work and finishes.
-    const result =
-      half === "tag"
-        ? await pool.items.tag(id as ItemId, tag, by, {
-            signal: context.req.raw.signal,
-            ...(body.value.arguments === undefined
-              ? {}
-              : { arguments: body.value.arguments }),
-          })
-        : await pool.items.untag(id as ItemId, tag, by);
+    const result = await pool.items.tag(
+      id as ItemId,
+      body.value.tag as TagName,
+      by,
+      {
+        signal: context.req.raw.signal,
+        ...(body.value.arguments === undefined
+          ? {}
+          : { arguments: body.value.arguments }),
+      },
+    );
 
     return result.kind === "refused"
-      ? json(errorBody(result.refusal), tagStatus(result.refusal))
-      : json(result.value.item, 200);
+      ? send(tagStatus(result.refusal), errorBody(result.refusal))
+      : send(200, result.value.item);
   };
 }
 
-export function tagsInUseHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function untagHandler(pool: Pool): Answer<typeof untagRoute> {
+  return async (context, { send, refuse }) => {
+    const body = await readBody(context, tagRequestSchema);
+    if (!body.ok) return refuse(body.refusal);
+
+    const id = context.req.param("id") ?? "";
+    const result = await pool.items.untag(
+      id as ItemId,
+      body.value.tag as TagName,
+      by,
+    );
+
+    return result.kind === "refused"
+      ? send(untagStatus(result.refusal), errorBody(result.refusal))
+      : send(200, result.value.item);
+  };
+}
+
+export function tagsInUseHandler(pool: Pool): Answer<typeof tagsInUseRoute> {
+  return async (context, { send, refuse }) => {
     const key = readPickKey(new URL(context.req.url));
     if (!key.ok) return refuse(key.refusal);
-    return json({ values: await pool.tags.inUse(key.by) }, 200);
+    return send(200, { values: await pool.tags.inUse(key.by) });
   };
 }

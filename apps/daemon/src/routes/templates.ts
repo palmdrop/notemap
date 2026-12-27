@@ -1,5 +1,3 @@
-import type { Context } from "hono";
-
 import type {
   CapabilityName,
   DestinationId,
@@ -23,7 +21,15 @@ import {
 } from "../schemas/template";
 import { readBody } from "../utils/body";
 import { readPickKey } from "../utils/query";
-import { json, refuse } from "../utils/responses";
+import type {
+  createTemplateRoute,
+  deleteTemplateRoute,
+  resolveTemplateRoute,
+  templateReportRoute,
+  templatesRoute,
+  updateTemplateRoute,
+} from "./definitions";
+import type { Answer } from "./sending";
 
 /** What a template is on the wire, which is what it is in the pool. */
 function declared(template: RoutingTemplate) {
@@ -46,19 +52,20 @@ function declared(template: RoutingTemplate) {
 }
 
 /** A read of pool state: it answers at once, cannot fail, and asks nothing. */
-export function templatesHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function templatesHandler(pool: Pool): Answer<typeof templatesRoute> {
+  return async (context, { send, refuse }) => {
     const key = readPickKey(new URL(context.req.url));
     if (!key.ok) return refuse(key.refusal);
-    return json(
-      { values: (await pool.templates.list(key.by)).map(declared) },
-      200,
-    );
+    return send(200, {
+      values: (await pool.templates.list(key.by)).map(declared),
+    });
   };
 }
 
-export function createTemplateHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function createTemplateHandler(
+  pool: Pool,
+): Answer<typeof createTemplateRoute> {
+  return async (context, { send, refuse }) => {
     const body = await readBody(context, createTemplateRequestSchema);
     if (!body.ok) return refuse(body.refusal);
 
@@ -77,15 +84,17 @@ export function createTemplateHandler(pool: Pool) {
     });
 
     return created.kind === "refused"
-      ? json(errorBody(created.refusal), templateStatus(created.refusal))
-      : json(declared(created.value), 201, {
+      ? send(templateStatus(created.refusal), errorBody(created.refusal))
+      : send(201, declared(created.value), {
           location: `/v1/templates/${created.value.id}`,
         });
   };
 }
 
-export function updateTemplateHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function updateTemplateHandler(
+  pool: Pool,
+): Answer<typeof updateTemplateRoute> {
+  return async (context, { send, refuse }) => {
     const body = await readBody(context, updateTemplateRequestSchema);
     if (!body.ok) return refuse(body.refusal);
 
@@ -113,32 +122,36 @@ export function updateTemplateHandler(pool: Pool) {
     });
 
     return edited.kind === "refused"
-      ? json(errorBody(edited.refusal), templateStatus(edited.refusal))
-      : json(declared(edited.value), 200);
+      ? send(templateStatus(edited.refusal), errorBody(edited.refusal))
+      : send(200, declared(edited.value));
   };
 }
 
 /** `204`: the row is gone, so there is nothing to answer with. */
-export function deleteTemplateHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function deleteTemplateHandler(
+  pool: Pool,
+): Answer<typeof deleteTemplateRoute> {
+  return async (context, { send }) => {
     const id = (context.req.param("id") ?? "") as RoutingTemplateId;
     const result = await pool.templates.delete(id);
 
     return result.kind === "refused"
-      ? json(errorBody(result.refusal), templateStatus(result.refusal))
+      ? send(templateStatus(result.refusal), errorBody(result.refusal))
       : new Response(null, { status: 204 });
   };
 }
 
 /** The one call here that reaches the outside world, and so the one that can hang. */
-export function templateReportHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function templateReportHandler(
+  pool: Pool,
+): Answer<typeof templateReportRoute> {
+  return async (context, { send }) => {
     const id = (context.req.param("id") ?? "") as RoutingTemplateId;
     const report = await pool.templates.report(id, context.req.raw.signal);
 
     return report === undefined
-      ? json(errorBody({ kind: "unknown-template", template: id }), 404)
-      : json(report, 200);
+      ? send(404, errorBody({ kind: "unknown-template", template: id }))
+      : send(200, report);
   };
 }
 
@@ -146,17 +159,19 @@ export function templateReportHandler(pool: Pool) {
  * What a template would route this item as, reserving nothing. A different
  * question from a preview, which answers bytes.
  */
-export function resolveTemplateHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function resolveTemplateHandler(
+  pool: Pool,
+): Answer<typeof resolveTemplateRoute> {
+  return async (context, { send }) => {
     const item = (context.req.param("id") ?? "") as ItemId;
     const template = (context.req.query("template") ?? "") as RoutingTemplateId;
 
     const resolved = await pool.templates.resolve(item, template);
     return resolved.kind === "refused"
-      ? json(
-          errorBody(resolved.refusal),
+      ? send(
           templateResolveStatus(resolved.refusal),
+          errorBody(resolved.refusal),
         )
-      : json(resolved.value, 200);
+      : send(200, resolved.value);
   };
 }

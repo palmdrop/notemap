@@ -2,6 +2,7 @@ import { createRoute } from "@hono/zod-openapi";
 import { JSON_MEDIA_TYPE } from "../../constants";
 import { reclaimedSchema, storageSchema } from "../../schemas/storage";
 import { SIGNED_IN } from "./security";
+import { notJson } from "./shared";
 
 export const storageRoute = createRoute({
   method: "get",
@@ -30,6 +31,7 @@ export const measureStorageRoute = createRoute({
       description: "What it takes, measured just now.",
       content: { [JSON_MEDIA_TYPE]: { schema: storageSchema } },
     },
+    415: notJson,
   },
 });
 
@@ -45,5 +47,6 @@ export const reclaimRoute = createRoute({
       description: "What it took. Zeroes where there was nothing to take.",
       content: { [JSON_MEDIA_TYPE]: { schema: reclaimedSchema } },
     },
+    415: notJson,
   },
 });

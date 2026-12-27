@@ -3,15 +3,15 @@ import type { z } from "zod";
 
 import { MAX_JSON_BODY_BYTES } from "../constants";
 import { toSchemaIssues } from "../errors/envelope-issues";
-import type { DaemonRefusal } from "../types";
+import type { BodyRefusal } from "../types";
 
 export type ReadBody<T> =
   | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly refusal: DaemonRefusal };
+  | { readonly ok: false; readonly refusal: BodyRefusal };
 
 export type ReadText =
   | { readonly ok: true; readonly text: string }
-  | { readonly ok: false; readonly refusal: DaemonRefusal };
+  | { readonly ok: false; readonly refusal: BodyRefusal };
 
 /**
  * The size is counted as the bytes arrive: `Content-Length` is a claim, and a
@@ -19,7 +19,7 @@ export type ReadText =
  * without one, the cap plus one chunk is read before the rest is abandoned.
  */
 export async function readText(context: Context): Promise<ReadText> {
-  const refusal: DaemonRefusal = {
+  const refusal: BodyRefusal = {
     kind: "body-too-large",
     max: MAX_JSON_BODY_BYTES,
   };

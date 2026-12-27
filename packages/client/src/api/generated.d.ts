@@ -1327,6 +1327,23 @@ export interface paths {
                         "application/json": components["schemas"]["Storage"];
                     };
                 };
+                /** @description The request did not declare `application/json`. */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "unsupported-media-type";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
             };
         };
         delete?: never;
@@ -1364,6 +1381,23 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["Reclaimed"];
+                    };
+                };
+                /** @description The request did not declare `application/json`. */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "unsupported-media-type";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
                     };
                 };
             };
@@ -3507,6 +3541,23 @@ export interface paths {
                         };
                     };
                 };
+                /** @description The request did not declare `application/json`. */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "unsupported-media-type";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
             };
         };
         delete?: never;
@@ -3573,6 +3624,23 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "already-retired" | "not-retired";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description The request did not declare `application/json`. */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "unsupported-media-type";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -4121,7 +4189,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description No item has that id. */
+                /** @description No item has that id, or no template does. */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -4131,7 +4199,7 @@ export interface paths {
                             /** @description The refusal's kind, with its facts beside it. */
                             error: {
                                 /** @enum {string} */
-                                code: "no-such-item" | "item-purged";
+                                code: "no-such-item" | "item-purged" | "unknown-template";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -4424,6 +4492,23 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "not-pending" | "delivery-in-flight";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description The request did not declare `application/json`. */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "unsupported-media-type";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -4733,6 +4818,23 @@ export interface paths {
                         };
                     };
                 };
+                /** @description The request did not declare `application/json`. */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "unsupported-media-type";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
             };
         };
         delete?: never;
@@ -4804,6 +4906,23 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "not-withdrawn" | "edited-since-withdrawal" | "superseded";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description The request did not declare `application/json`. */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The refusal's kind, with its facts beside it. */
+                            error: {
+                                /** @enum {string} */
+                                code: "unsupported-media-type";
                             } & {
                                 [key: string]: unknown;
                             };

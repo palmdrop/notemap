@@ -267,6 +267,17 @@ describe("asking who this is", () => {
     });
   });
 
+  it("leaves a cookie that does not check out alone on the open routes", async () => {
+    const { app } = await guarded();
+    const headers = { cookie: "session=not-a-session" };
+
+    for (const path of ["/v1/session", "/v1/health"]) {
+      const response = await app.request(path, { headers });
+      expect(response.status, path).toBe(200);
+      expect(response.headers.get("set-cookie"), path).toBeNull();
+    }
+  });
+
   it("names the session once one is signed in", async () => {
     const { app } = await guarded();
     const cookie = cookieFrom(await login(app));

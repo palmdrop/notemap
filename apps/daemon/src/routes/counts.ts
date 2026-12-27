@@ -1,18 +1,17 @@
-import type { Context } from "hono";
-
 import type { Pool } from "@notemap/core";
 
 import { instant, toTimestamp } from "../schemas/timestamp";
-import { json, refuse } from "../utils/responses";
+import type { countsRoute } from "./definitions";
+import type { Answer } from "./sending";
 
-export function countsHandler(pool: Pool) {
-  return async (context: Context): Promise<Response> => {
+export function countsHandler(pool: Pool): Answer<typeof countsRoute> {
+  return async (context, { send, refuse }) => {
     const since = context.req.query("since");
-    if (since === undefined) return json(await pool.views.counts(), 200);
+    if (since === undefined) return send(200, await pool.views.counts());
 
     if (!instant.safeParse(since).success) {
       return refuse({ kind: "bad-since", since });
     }
-    return json(await pool.views.counts(toTimestamp(since)), 200);
+    return send(200, await pool.views.counts(toTimestamp(since)));
   };
 }

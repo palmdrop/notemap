@@ -7,7 +7,6 @@ import type {
   Action,
   ActionId,
   ActionKind,
-  Agent,
   Asset,
   AssetId,
   BlobHash,
@@ -33,6 +32,7 @@ import type {
   RoutingTemplateId,
   RoutingTemplateRecord,
   SourceId,
+  TagAgent,
   TagName,
   Timestamp,
 } from "@notemap/core";
@@ -160,7 +160,7 @@ type CaptureOverrides = {
   readonly text?: string;
   readonly createdAt?: string;
   readonly contentUpdatedAt?: string;
-  readonly tags?: readonly { name: string; by: Agent; addedAt: string }[];
+  readonly tags?: readonly { name: string; by: TagAgent; addedAt: string }[];
   readonly assets?: readonly { slot: string; asset: string }[];
   readonly revisionOf?: string;
 };

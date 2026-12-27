@@ -1,38 +1,44 @@
-import type { Context } from "hono";
-
 import type { Pool } from "@notemap/core";
 
-import type { AccountRefusal, Accounts, KnownAccount } from "../accounts";
+import type { Accounts, KnownAccount } from "../accounts";
 import { accountStatus, errorBody } from "../errors/refusals";
-import type { AppEnv } from "../types";
 import { putAccountRequestSchema } from "../schemas/account";
 import { readBody } from "../utils/body";
-import { json, refuse } from "../utils/responses";
+import type {
+  accountKindsRoute,
+  accountsRoute,
+  putAccountRoute,
+  removeAccountRoute,
+} from "./definitions";
+import type { Answer } from "./sending";
 
-export function accountKindsHandler(accounts: Accounts) {
-  return (): Response => json({ values: accounts.kinds() }, 200);
+export function accountKindsHandler(
+  accounts: Accounts,
+): Answer<typeof accountKindsRoute> {
+  return (_, { send }) => send(200, { values: accounts.kinds() });
 }
 
-export function accountsHandler(accounts: Accounts) {
-  return async (): Promise<Response> => {
+export function accountsHandler(
+  accounts: Accounts,
+): Answer<typeof accountsRoute> {
+  return async (_, { send }) => {
     const listed = [
       ...accounts.list().map((each) => ({ each, shadowed: false })),
       ...accounts.shadowed().map((each) => ({ each, shadowed: true })),
     ];
 
-    return json(
-      {
-        values: await Promise.all(
-          listed.map(({ each, shadowed }) => view(accounts, each, shadowed)),
-        ),
-      },
-      200,
-    );
+    return send(200, {
+      values: await Promise.all(
+        listed.map(({ each, shadowed }) => view(accounts, each, shadowed)),
+      ),
+    });
   };
 }
 
-export function putAccountHandler(accounts: Accounts) {
-  return async (context: Context<AppEnv>): Promise<Response> => {
+export function putAccountHandler(
+  accounts: Accounts,
+): Answer<typeof putAccountRoute> {
+  return async (context, { send, refuse }) => {
     const body = await readBody(context, putAccountRequestSchema);
     if (!body.ok) return refuse(body.refusal);
 
@@ -42,9 +48,11 @@ export function putAccountHandler(accounts: Accounts) {
       fields: body.value.fields as KnownAccount["fields"],
       ...(body.value.secret === undefined ? {} : { secret: body.value.secret }),
     });
-    if (!put.ok) return refused(put.refusal);
+    if (!put.ok) {
+      return send(accountStatus(put.refusal), errorBody(put.refusal));
+    }
 
-    return json(await view(accounts, put.value, false), 200);
+    return send(200, await view(accounts, put.value, false));
   };
 }
 
@@ -53,8 +61,11 @@ export function putAccountHandler(accounts: Accounts) {
  * removal waits for it to be retired — unless a config account of the same
  * kind and name takes over, in which case nothing is stranded.
  */
-export function removeAccountHandler(accounts: Accounts, pool: Pool) {
-  return async (context: Context<AppEnv>): Promise<Response> => {
+export function removeAccountHandler(
+  accounts: Accounts,
+  pool: Pool,
+): Answer<typeof removeAccountRoute> {
+  return async (context, { send }) => {
     const kind = context.req.param("kind") ?? "";
     const name = context.req.param("name") ?? "";
 
@@ -78,19 +89,25 @@ export function removeAccountHandler(accounts: Accounts, pool: Pool) {
         );
 
       if (stored && naming > 0) {
-        return refused({ kind: "account-in-use", destinations: naming });
+        const refusal = {
+          kind: "account-in-use",
+          destinations: naming,
+        } as const;
+        return send(accountStatus(refusal), errorBody(refusal));
       }
     }
 
     const removed = await accounts.remove(kind, name);
-    if (!removed.ok) return refused(removed.refusal);
+    if (!removed.ok) {
+      return send(accountStatus(removed.refusal), errorBody(removed.refusal));
+    }
 
     const { revealed } = removed.value;
-    return json(
+    return send(
+      200,
       revealed === undefined
         ? {}
         : { revealed: await view(accounts, revealed, false) },
-      200,
     );
   };
 }
@@ -105,8 +122,4 @@ async function view(
     shadowed,
     secretSet: await accounts.secretSet(account),
   };
-}
-
-function refused(refusal: AccountRefusal): Response {
-  return json(errorBody(refusal), accountStatus(refusal));
 }
