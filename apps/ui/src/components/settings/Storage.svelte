@@ -116,7 +116,7 @@
   /**
    * One figure however many roots share it: config can put the mirror on a
    * mount of its own, and two rows is what says it did. Saying 52 GB three
-   * times says nothing three times — and `statfs` answers no id for the disk, so
+   * times says nothing three times — and `statfs` answers no filesystem id, so
    * roots are grouped by the figure itself rather than by a disk.
    *
    * Which roots a figure covers is said only where there is more than one of
