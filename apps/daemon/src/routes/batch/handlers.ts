@@ -12,7 +12,7 @@ import type {
 
 import { MAX_BATCH } from "../../constants";
 import { errorBody } from "../shared/statuses";
-import { manualMark } from "../routing/handlers";
+import { manualMark } from "../shared/manual-mark";
 import { batchRequestSchema, cancelManyRequestSchema } from "./schemas";
 import { readBody } from "../../utils/body";
 import type { batchRoute, cancelManyRoute } from "./routes";

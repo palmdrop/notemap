@@ -1,18 +1,16 @@
-import type { z } from "zod";
-
 import type {
   CapabilityName,
   DeliveryRequest,
   DestinationId,
   ItemId,
   JsonObject,
-  ManualMark,
   Pool,
   PreviewReport,
   RoutingRecordId,
   RoutingTemplateId,
 } from "@notemap/core";
 
+import { manualMark } from "../shared/manual-mark";
 import { errorBody, statusIn } from "../shared/statuses";
 import {
   AMEND_MARK_STATUS,
@@ -107,20 +105,6 @@ export function markWordsHandler(pool: Pool): Answer<typeof markWordsRoute> {
     if (!key.ok) return refuse(key.refusal);
 
     return send(200, await pool.routing.markWords(key.by));
-  };
-}
-
-export function manualMark(
-  body: z.infer<typeof markProcessedRequestSchema>,
-): ManualMark {
-  const { place, note } = body;
-  return {
-    ...(place === undefined
-      ? {}
-      : "destination" in place
-        ? { place: { destination: place.destination as DestinationId } }
-        : { place: { words: place.words } }),
-    ...(note === undefined ? {} : { note }),
   };
 }
 
