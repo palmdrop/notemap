@@ -4,19 +4,28 @@ import type { CookieOptions } from "../../auth/sessions/config";
 import type { Auth } from "../../auth/types";
 import { identify, requireSession } from "../../middleware/authenticate";
 import type { AppEnv } from "../../types";
-import { honoPath, ROUTES } from "./routes";
 import { doorOf } from "./security";
 import { checking } from "./checking";
 import { sending, type Answer } from "./sending";
 
-type Route = (typeof ROUTES)[number];
+type Declared = {
+  readonly method: string;
+  readonly path: string;
+  readonly security?: unknown;
+  readonly responses: object;
+};
+
+/** OpenAPI writes a path parameter `{id}`; Hono matches it as `:id`. */
+function honoPath(path: string): string {
+  return path.replace(/\{([^}]+)\}/g, ":$1");
+}
 
 /**
  * The paths the door leaves open. A path is open for every method on it, so
  * one that holds a route behind the door as well is refused here rather than
  * opened.
  */
-export function openPaths(routes: readonly Route[]): string[] {
+export function openPaths(routes: readonly Declared[]): string[] {
   const open = new Set(
     routes.filter((route) => doorOf(route) === "open").map(({ path }) => path),
   );
@@ -33,11 +42,12 @@ export function openPaths(routes: readonly Route[]): string[] {
 /**
  * Serves each route by its definition: its method, its path, and what its door
  * asks beyond the one every `/v1` path is behind. The last handler is given a
- * sender typed by the route. `check` throws when a route in `ROUTES` was never
+ * sender typed by the route. `check` throws when a route in `routes` was never
  * served.
  */
-export function serving(
+export function serving<Route extends Declared>(
   app: Hono<AppEnv>,
+  routes: readonly Route[],
   auth: Auth,
   cookies: CookieOptions,
   checkResponses: boolean,
@@ -76,7 +86,7 @@ export function serving(
       );
     },
     check(): void {
-      const unserved = ROUTES.filter((route) => !served.has(route));
+      const unserved = routes.filter((route) => !served.has(route));
       if (unserved.length > 0) {
         throw new Error(
           `never served: ${unserved.map((route) => `${route.method.toUpperCase()} ${route.path}`).join(", ")}`,

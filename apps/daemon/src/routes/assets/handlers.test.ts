@@ -11,7 +11,7 @@ import type { Timestamp } from "@notemap/core";
 import { createAuth } from "../../auth";
 import { createSqliteAuthStore } from "../../auth/store";
 import { CHEAP_HASHING } from "../../testing/hashing";
-import { ROUTES } from "../shared/routes";
+import { ROUTES } from "../routes";
 import { assetUploadRoute } from "./routes";
 import { daemon, put, type Daemon } from "../../testing/fixture";
 

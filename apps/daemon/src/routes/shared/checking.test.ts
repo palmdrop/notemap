@@ -1,15 +1,37 @@
+import { createRoute } from "@hono/zod-openapi";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it } from "vitest";
+import { z } from "zod";
 
 import type { Auth } from "../../auth/types";
+import { JSON_MEDIA_TYPE } from "../../constants";
 import { captureMany, daemon, type Daemon } from "../../testing/fixture";
 import type { AppEnv } from "../../types";
 import { ResponseMismatch, undeclared } from "./checking";
-import { healthRoute } from "../health/routes";
+import { OPEN } from "./security";
 import type { Answer } from "./sending";
 import { serving } from "./serve";
 
 const open = { requiresCredentials: async () => false } as Auth;
+
+const healthRoute = createRoute({
+  method: "get",
+  path: "/v1/health",
+  security: OPEN,
+  responses: {
+    200: {
+      description: "Up.",
+      content: {
+        [JSON_MEDIA_TYPE]: {
+          schema: z.object({
+            pool: z.string().optional(),
+            version: z.string(),
+          }),
+        },
+      },
+    },
+  },
+});
 
 function health(
   answer: Answer<typeof healthRoute>,
@@ -18,6 +40,7 @@ function health(
   const app = new Hono<AppEnv>();
   const { serve } = serving(
     app,
+    [healthRoute],
     open,
     { secure: false, prefixed: false },
     checkResponses,

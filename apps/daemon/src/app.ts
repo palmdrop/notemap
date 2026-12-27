@@ -7,7 +7,7 @@ import { docsPage } from "./docs/page";
 import { requireJsonBody } from "./middleware/content-type";
 import { methodsFor, notFound } from "./middleware/not-found";
 import { openApiDocument } from "./openapi";
-import { ROUTES } from "./routes/shared/routes";
+import { ROUTES } from "./routes/routes";
 import { ResponseMismatch } from "./routes/shared/checking";
 import { openPaths, serving } from "./routes/shared/serve";
 import {
@@ -224,6 +224,7 @@ export function createApp(pool: Pool, options: AppOptions): Hono<AppEnv> {
 
   const { serve, check } = serving(
     app,
+    ROUTES,
     auth,
     options.cookies,
     options.checkResponses,

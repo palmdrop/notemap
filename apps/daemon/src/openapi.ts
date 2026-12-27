@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { OpenAPIHono } from "@hono/zod-openapi";
 
-import { ROUTES } from "./routes/shared/routes";
+import { ROUTES } from "./routes/routes";
 import { SECURITY_SCHEMES } from "./routes/shared/security";
 
 export const OPENAPI_FILE = fileURLToPath(

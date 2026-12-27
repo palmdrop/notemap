@@ -3,18 +3,18 @@ import {
   accountsRoute,
   putAccountRoute,
   removeAccountRoute,
-} from "../accounts/routes";
-import { actionsRoute } from "../actions/routes";
-import { archiveRoute, unarchiveRoute } from "../archive/routes";
+} from "./accounts/routes";
+import { actionsRoute } from "./actions/routes";
+import { archiveRoute, unarchiveRoute } from "./archive/routes";
 import {
   assetContentRoute,
   assetLimitsRoute,
   assetRoute,
   assetUploadRoute,
-} from "../assets/routes";
-import { batchRoute, cancelManyRoute } from "../batch/routes";
-import { captureRoute } from "../captures/routes";
-import { countsRoute } from "../counts/routes";
+} from "./assets/routes";
+import { batchRoute, cancelManyRoute } from "./batch/routes";
+import { captureRoute } from "./captures/routes";
+import { countsRoute } from "./counts/routes";
 import {
   createDestinationRoute,
   deleteDestinationRoute,
@@ -28,12 +28,12 @@ import {
   retireDestinationRoute,
   unretireDestinationRoute,
   updateDestinationRoute,
-} from "../destinations/routes";
-import { editRoute } from "../edit/routes";
-import { feedRoute } from "../feed/routes";
-import { healthRoute } from "../health/routes";
-import { itemRoute, itemsRoute } from "../items/routes";
-import { archivedRoute, queueRoute } from "../queue/routes";
+} from "./destinations/routes";
+import { editRoute } from "./edit/routes";
+import { feedRoute } from "./feed/routes";
+import { healthRoute } from "./health/routes";
+import { itemRoute, itemsRoute } from "./items/routes";
+import { archivedRoute, queueRoute } from "./queue/routes";
 import {
   cancelDeliveryRoute,
   deliveryPresenceRoute,
@@ -46,21 +46,21 @@ import {
   routingOutputRoute,
   routingRecordsRoute,
   withdrawDeliveryRoute,
-} from "../routing/routes";
+} from "./routing/routes";
 import {
   endAllSessionsRoute,
   loginRoute,
   logoutRoute,
   sessionRoute,
-} from "../session/routes";
-import { poolSettingsRoute, updatePoolSettingsRoute } from "../settings/routes";
-import { sourcesInUseRoute } from "../sources/routes";
+} from "./session/routes";
+import { poolSettingsRoute, updatePoolSettingsRoute } from "./settings/routes";
+import { sourcesInUseRoute } from "./sources/routes";
 import {
   measureStorageRoute,
   reclaimRoute,
   storageRoute,
-} from "../storage/routes";
-import { tagRoute, tagsInUseRoute, untagRoute } from "../tags/routes";
+} from "./storage/routes";
+import { tagRoute, tagsInUseRoute, untagRoute } from "./tags/routes";
 import {
   createTemplateRoute,
   deleteTemplateRoute,
@@ -68,13 +68,9 @@ import {
   templateReportRoute,
   templatesRoute,
   updateTemplateRoute,
-} from "../templates/routes";
-import {
-  mintTokenRoute,
-  revokeTokenRoute,
-  tokensRoute,
-} from "../tokens/routes";
-import { unfurlRoute } from "../unfurl/routes";
+} from "./templates/routes";
+import { mintTokenRoute, revokeTokenRoute, tokensRoute } from "./tokens/routes";
+import { unfurlRoute } from "./unfurl/routes";
 
 export const ROUTES = [
   healthRoute,
@@ -146,8 +142,3 @@ export const ROUTES = [
   updatePoolSettingsRoute,
   unfurlRoute,
 ] as const;
-
-/** OpenAPI writes a path parameter `{id}`; Hono matches it as `:id`. */
-export function honoPath(path: string): string {
-  return path.replace(/\{([^}]+)\}/g, ":$1");
-}
