@@ -1,7 +1,7 @@
 # Review: Routes in a folder each
 
 **Date**: 2026-12-27
-**Status**: Partially addressed
+**Status**: Resolved
 **Scope**: `git diff -M origin/agent/kinds-say-what-they-are...HEAD` (PR #194): `apps/daemon/src/routes/`, `app.ts`, `openapi.ts`, `AGENTS.md`, `apps/daemon/README.md`, `docs/plans/purge.md`
 **Plan**: `docs/plans/done/routes-in-a-folder-each.md`
 
@@ -80,9 +80,10 @@ rule should cover helpers as well as tables.
 - **`app.ts` now imports each resource's routes and handlers in pairs, as well as `ROUTES`.** The
   explicit `serve(…)` list is a settled decision, and the barrel it replaced was `export *`.
 - **`routes/routes.test.ts` stays at `routes/`.** It drives several resources through the daemon,
-  so it doesn't belong to any one of them.
+  so it doesn't belong to any one of them. The developer decided otherwise; see the Resolution.
 - **`refused-upload.ts` and `marks.test.ts` sit beside the four standard files.** Each has one
-  reader (assets, routing). The plan records both moves.
+  reader (assets, routing). The plan records both moves. The developer moved `refused-upload.ts`
+  beside what throws it; see the Resolution.
 - **`utils/body.ts` imports `routes/shared/envelope-issues.ts`.** `utils/` stays put by decision,
   and the envelope's issues have two readers.
 - **No spec changes.** No spec names the daemon's source layout, and `/v1` is unchanged, as the
@@ -93,15 +94,27 @@ rule should cover helpers as well as tables.
 
 ## Resolution
 
-1. Still open in part: one half is fixed and the other is parked for the developer.
-   - `RouteUnfurlRefusal`: fixed in fe37b6b3. It sits in `types/` with `DaemonRefusal`, and
-     `shared/statuses.ts` and `unfurl/statuses.ts` both import it from there. Outside its tests,
-     `shared/` reads no resource except for building `ROUTES`. `serve.test.ts` and
-     `checking.test.ts` still use `healthRoute` as their fixture.
-   - `ROUTES`: parked. The plan decided `ROUTES` lives in `routes/shared/`. Moving it up to
-     `routes/`, and handing it to `serving()`, is the developer's call.
-2. Fixed in 90d0bfcf. The item now names a resource's `routes.ts`. A second grep of the docs for
+1. Fixed.
+   - `RouteUnfurlRefusal`: fixed in 9c904e67. It sits in `types/` with `DaemonRefusal`, and
+     `shared/statuses.ts` and `unfurl/statuses.ts` both import it from there.
+   - `ROUTES`: fixed in ed05e329, by the developer's decision. `ROUTES` is in `routes/routes.ts`,
+     and `serving()` takes the list it checks. `serve.test.ts` and `checking.test.ts` use routes of
+     their own instead of `healthRoute`, and the doors suite, which drives `ROUTES` through the
+     app, is in `app.test.ts`. Nothing under `routes/shared/` imports a resource.
+2. Fixed in 8f7e6588. The item now names a resource's `routes.ts`. A second grep of the docs for
    `routes/definitions`, `schemas/` and `errors/` (outside done plans, reviews and the exploration)
    finds nothing else.
 3. Left: this predates the PR. The plan has no rule for a helper two resources share, and moving
    one is its own change.
+
+Decided in the session, beyond the numbered findings:
+
+- The routing schemas several resources read (`ManualPlace`, `SuppliedArguments`, `Capability`)
+  stay in `routes/shared/schemas/`. Accepted by the developer.
+- `RefusedUpload` moved to `src/assets/`, beside the upload that throws it, in 5051709d.
+- `routes/routes.test.ts` is split in 71da7f9b: captures, items, feed and actions take their
+  suites, and addressing, `OPTIONS` and the JSON body cap go to `app.test.ts`.
+- The one-line status wrappers (`tagStatus` and the rest) are gone in 092802fc: a handler calls
+  `statusIn` with the map. Raised on #191 and decided by the developer; it lands here.
+- The doc edits on the branch (AGENTS.md, the daemon's README, the purge plan) stay. The README
+  now names `routes/routes.ts` and how a handler reads a status, in a02b816f.
