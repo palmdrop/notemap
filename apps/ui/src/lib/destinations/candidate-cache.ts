@@ -7,7 +7,7 @@ type Answered = Extract<DestinationCandidates, { kind: "answered" }>;
  * The last answer a destination gave for one field, kept for the life of the
  * page so that opening the composer a second time draws what it drew the first
  * time **while** it asks again. Asking is a round trip to somebody else's
- * server — an are.na account's channels, a vault over WebDAV — and staring at
+ * server — an account's channels, a vault on a remote folder — and staring at
  * the asking mark for an answer that has not changed since a minute ago is the
  * whole of what this avoids.
  *

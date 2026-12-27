@@ -22,7 +22,7 @@
     described,
     readingHeld,
   } from "$lib/destinations/described.svelte";
-  import { templateIcon } from "$lib/destinations/looks";
+  import { lookOf, templateIcon } from "$lib/destinations/looks";
   import { nameFor } from "$lib/destinations/names.svelte";
   import { resolve } from "$lib/destinations/naming";
   import { placeOf } from "$lib/templates/templates";
@@ -37,6 +37,7 @@
 
   const templates = client.templates.all;
   const destinations = client.destinations.all;
+  const kinds = client.destinations.allKinds;
   const pool = reachable();
 
   /** The list, one template on its own page, or a form: read off the address. */
@@ -280,7 +281,7 @@
               ? undefined
               : whereOf(each)}
           <LinkRow
-            icon={templateIcon(each, destination?.kind)}
+            icon={templateIcon(each, lookOf($kinds, destination?.kind))}
             title={each.name}
             label={each.name}
             line={destination === undefined

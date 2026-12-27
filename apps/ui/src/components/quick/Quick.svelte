@@ -19,7 +19,7 @@
   import { slide } from "$lib/motion/motion";
   import { reachable } from "$lib/client/reachable.svelte";
   import { steady } from "$lib/list/steady";
-  import { templateIcon, whereOf } from "$lib/destinations/looks";
+  import { lookOf, templateIcon, whereOf } from "$lib/destinations/looks";
   import type { QuickMode } from "$lib/routing/quicking.svelte";
 
   import Manual from "./Manual.svelte";
@@ -41,6 +41,7 @@
   const pool = reachable();
   const templates = client.templates.all;
   const destinations = client.destinations.all;
+  const kinds = client.destinations.allKinds;
 
   /** In the order the sheet opened with, for as long as it stays open. */
   const keep = steady<RoutingTemplate>((template) => template.id);
@@ -67,7 +68,10 @@
   function iconOf(template: RoutingTemplate): IconName {
     return templateIcon(
       template,
-      $destinations.find((one) => one.id === template.destination)?.kind,
+      lookOf(
+        $kinds,
+        $destinations.find((one) => one.id === template.destination)?.kind,
+      ),
     );
   }
 

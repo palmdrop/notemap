@@ -1236,6 +1236,9 @@ again. Neither touches a delivery already decided.
 `GET /v1/destination-kinds` — every kind the daemon has an adapter for, each with a
 `settingsSchema` a client builds its form from. The same arrangement as `argumentsSchema`, one
 level up: the daemon publishes what a kind needs and holds no opinion about how it is asked for.
+Each kind also carries `label`, the name a person knows it by; `unit`, what one delivery leaves
+there, singular and in lower case; and `form`, one of `folder`, `remote-folder`, `board` and
+`bookmarks`, which a shell draws ([core.md](core.md)).
 
 - Settings are validated against the kind's schema on create and on edit, and a failure is
   `422` carrying the schema issues — the same shape bad arguments get.

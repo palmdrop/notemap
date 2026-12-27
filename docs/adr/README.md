@@ -94,3 +94,4 @@ A new ADR adds its row here, and adds its number to the **Changed by** of every 
 | 83 | [A spec describes the system as it is, and what shipped is git history](0083-what-shipped-is-git-history-not-the-specs.md) | Accepted |  |
 | 84 | [The pool runs a batch, item by item](0084-the-pool-runs-a-batch-item-by-item.md) | Accepted |  |
 | 85 | [A band heads a day, a month or a year, by how recent](0085-a-band-heads-a-day-a-month-or-a-year-by-how-recent.md) | Accepted |  |
+| 86 | [A kind says which form it takes, from a closed list](0086-a-kind-says-which-form-it-takes-from-a-closed-list.md) | Accepted |  |

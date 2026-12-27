@@ -19,7 +19,7 @@
   import { byName } from "$lib/list/by-name";
   import { client } from "$lib/client/client";
   import { alarming, standingOf } from "$lib/destinations/destination-state";
-  import { kindIcon, kindName } from "$lib/destinations/looks";
+  import { lookOf } from "$lib/destinations/looks";
   import { reachable } from "$lib/client/reachable.svelte";
   import { timeOf } from "$lib/time/stamp";
 
@@ -28,7 +28,10 @@
   const destinations = client.destinations.all;
   const pool = reachable();
 
+  /** The daemon's answer, which a form is built from: a schema follows the accounts it holds. */
   let kinds = $state<readonly DestinationKind[]>([]);
+  /** What a row is drawn by, offline included. */
+  const allKinds = client.destinations.allKinds;
   /** The list, one destination on its own page, or a form: read off the address. */
   const opened = $derived(page.url.searchParams.get("open") ?? undefined);
   const editing = $derived(page.url.searchParams.has("edit"));
@@ -55,8 +58,10 @@
 
   async function read() {
     try {
-      [kinds] = [await client.destinations.kinds()];
-      await client.destinations.load();
+      [kinds] = await Promise.all([
+        client.destinations.kinds(),
+        client.destinations.load(),
+      ]);
     } catch (error) {
       said = saidBy(error);
     }
@@ -207,10 +212,10 @@
           asking[each.id] === true || reaching[each.id] === true,
         )}
         <LinkRow
-          icon={kindIcon(each.kind)}
+          icon={lookOf($allKinds ?? kinds, each.kind).icon}
           title={each.name}
           label={each.name}
-          line={kindName(each.kind)}
+          line={lookOf($allKinds ?? kinds, each.kind).label}
           end={pool.yes || pool.at === undefined
             ? standing.word
             : `${standing.word}, as of ${timeOf(pool.at)}`}

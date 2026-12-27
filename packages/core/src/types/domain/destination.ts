@@ -24,9 +24,24 @@ export type Destination = DestinationRecord & {
   readonly modifiedAt: Timestamp;
 };
 
+/** What shape a kind takes, for a shell to draw. A name, never a look. */
+export const DESTINATION_FORMS = [
+  "folder",
+  "remote-folder",
+  "board",
+  "bookmarks",
+] as const;
+
+export type DestinationForm = (typeof DESTINATION_FORMS)[number];
+
 /** Core holds no list of kinds: it validates against whatever the port publishes. */
 export type DestinationKind = {
   readonly name: DestinationKindName;
+  /** What a person knows the kind by. */
+  readonly label: string;
+  /** What one delivery leaves there, singular and in lower case. */
+  readonly unit: string;
+  readonly form: DestinationForm;
   readonly settingsSchema: JsonSchema;
 };
 

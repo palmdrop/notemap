@@ -1,25 +1,55 @@
-import type { RoutingTemplate } from "@notemap/client";
+import type { DestinationKind, RoutingTemplate } from "@notemap/client";
 
 import type { IconName } from "$components/primitives/icon/Icon.svelte";
 
 import { nameOf } from "./destinations";
 import { placeOf } from "../templates/templates";
 
-/** A destination's icon, by its kind. */
-export function kindIcon(kind: string | undefined): IconName {
-  if (kind === "webdav") return "cloud";
-  if (kind === "arena") return "grid";
-  if (kind === "karakeep") return "link";
-  if (kind === "filesystem") return "folder";
-  return "file";
+type Form = DestinationKind["form"];
+
+/** How each form is drawn, and whether a delivery's pointer is a path whose last part names what it left. */
+const FORMS: Readonly<Record<Form, { icon: IconName; byPath: boolean }>> = {
+  folder: { icon: "folder", byPath: true },
+  "remote-folder": { icon: "cloud", byPath: true },
+  board: { icon: "grid", byPath: false },
+  bookmarks: { icon: "link", byPath: false },
+};
+
+/** How a destination of one kind is drawn. */
+export type Look = {
+  readonly label: string;
+  readonly unit?: string;
+  readonly icon: IconName;
+  readonly byPath: boolean;
+};
+
+/**
+ * Read off the kinds last cached. A kind they do not hold, or not yet, is
+ * drawn by its name, with the generic icon, and names no unit.
+ */
+export function lookOf(
+  kinds: readonly DestinationKind[] | undefined,
+  name: string | undefined,
+): Look {
+  const kind = kinds?.find((one) => one.name === name);
+  if (kind === undefined) {
+    return { label: name ?? "", icon: "file", byPath: false };
+  }
+  // A cache outlives versions, and may hold a form a newer daemon wrote.
+  const form = FORMS[kind.form] as (typeof FORMS)[Form] | undefined;
+  return {
+    label: kind.label,
+    unit: kind.unit,
+    ...(form ?? { icon: "file", byPath: false }),
+  };
 }
 
 /** A template's icon: a note it appends to, or where it files. */
 export function templateIcon(
   template: Pick<RoutingTemplate, "capability">,
-  kind: string | undefined,
+  look: Look,
 ): IconName {
-  return template.capability === "append" ? "file" : kindIcon(kind);
+  return template.capability === "append" ? "file" : look.icon;
 }
 
 /** Where a template files, said under its name: "todo.md in Vault". */
@@ -28,16 +58,4 @@ export function whereOf(template: RoutingTemplate): string {
   return place === "" || place === "—"
     ? nameOf(template.destination)
     : `${place} in ${nameOf(template.destination)}`;
-}
-
-const KIND_NAMES: Readonly<Record<string, string>> = {
-  filesystem: "markdown folder",
-  webdav: "webdav",
-  arena: "are.na",
-  karakeep: "karakeep",
-};
-
-/** A destination's kind, in the words a person knows it by. */
-export function kindName(kind: string): string {
-  return KIND_NAMES[kind] ?? kind;
 }

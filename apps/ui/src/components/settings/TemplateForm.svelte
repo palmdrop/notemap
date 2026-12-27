@@ -20,7 +20,7 @@
   import { client } from "$lib/client/client";
   import { headed } from "$lib/frame/heading.svelte";
   import { trailTo } from "./href";
-  import { kindName } from "$lib/destinations/looks";
+  import { lookOf } from "$lib/destinations/looks";
   import { actionOf, labelFor, wordFor } from "$lib/routing/vocabulary";
 
   import FormBar from "./form/FormBar.svelte";
@@ -55,6 +55,7 @@
   } = $props();
 
   const id = $props.id();
+  const kinds = client.destinations.allKinds;
 
   /** Where an asked field says it has no default, for the inputs that ask it to be read out. */
   const undefaulted = (field: Field): string | undefined =>
@@ -396,7 +397,7 @@
     options={destinations.map((one) => ({
       value: one.id,
       word: one.name,
-      line: `${kindName(one.kind)}${one.retired === true ? ", disabled" : ""}`,
+      line: `${lookOf($kinds, one.kind).label}${one.retired === true ? ", disabled" : ""}`,
     }))}
     onchoose={(one) => (destination = one)}
   />

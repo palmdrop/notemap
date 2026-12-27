@@ -170,6 +170,9 @@ function memoryKind(
 
   return {
     name: MEMORY,
+    label: "memory",
+    unit: "file",
+    form: "folder",
     settingsSchema: { type: "object" },
     describe: () =>
       Promise.resolve({

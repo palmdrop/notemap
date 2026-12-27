@@ -38,6 +38,9 @@ export function createWebdavDestination(
 
   return {
     name: WEBDAV,
+    label: "webdav",
+    unit: "file",
+    form: "remote-folder",
     // Asked each time: an account may be added while the daemon runs.
     get settingsSchema() {
       return webdavSettings(config.accounts?.() ?? []);

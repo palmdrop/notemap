@@ -37,7 +37,7 @@ destinations › Vault › edit destination`. On a phone the head stays a back a
 alone, since a whole trail does not fit.
 
 **A fact is a ruled row**: a small grey label in a `6.5rem` column beside its value. A row in a
-list carries an icon — by kind for a destination, the plus for an add — its name, a line under it
+list carries an icon — by its kind's form for a destination, the plus for an add — its name, a line under it
 saying where or what, its state at the right and a chevron where it leads on; a link that leaves
 the app is marked `↗`. Red is for what a person has to act on.
 
@@ -78,13 +78,18 @@ did not reach the destination reads **`unavailable`**, and
 token` and then `Create`. The pool setting `unfurl` reads **`show link previews`**; a pool setting
 this shell has no words for is shown by its name.
 
-**Destinations** lists every destination the pool holds, by name: its kind's icon, its kind on the
-line under the name, and where it stands at the right — `available`, `misconfigured`,
+**Destinations** lists every destination the pool holds, by name: its kind's icon, its kind's label on
+the line under the name, and where it stands at the right — `available`, `misconfigured`,
 `unavailable`, `unusable`, `disabled`, `checking` or `not checked`, the three that need acting on in
 red. A disabled one is
 drawn muted. Out of reach, the state adds when it was read: `available, as of 12:31`, and a line
 over the list says destinations can be read but not changed; Templates and Accounts say the same
 of theirs.
+
+**A kind's label and icon come from the kind** ([core.md](../core.md)), as the client last cached
+them, so they are drawn offline. The shell names no kind: each form has its icon, and a kind the
+client has not read is drawn by its name with a file's icon, as is a form this shell does not draw.
+The fields a form is built from are the daemon's, asked as the page opens, and never the cache's.
 
 A destination's page draws `actions`, what its kind can do in the one vocabulary, then each setting
 it holds (no id among them), then `templates`, a link to each template that files there. Its band, **disable or
@@ -102,9 +107,9 @@ cannot be asked — is not asked again, and only one that could not be reached i
 the pool comes back into reach. A disabled destination is offered to nothing new, so nothing asks
 it anything.
 
-**A destination's form** holds its name, its kind as a segmented row — fixed once made, with the
-line that a record could not tell which destination it meant — and, under a band named for the
-kind, the fields its `settingsSchema` declares. A field the kind published values for is a choice
+**A destination's form** holds its name, its kind as a segmented row of labels — fixed once made,
+with the line that a record could not tell which destination it meant — and, under a band named
+for the kind, the fields its `settingsSchema` declares. A field the kind published values for is a choice
 among them; anything else is typed. A root this kind of destination has not used before is said
 under the fields — `notemap has not used … before` — and Save uses it as typed.
 
@@ -162,7 +167,8 @@ that the rewrite stays with its item, since a template files each item's own wor
 cannot be found, or is not one to save, is said in one line, and the section draws as usual. Saved
 or cancelled, the address lets go of the record.
 
-**Accounts** are the logins the daemon holds on other systems, under a band per kind. Each is one
+**Accounts** are the logins the daemon holds on other systems, under a band per kind, named with the
+label of the destination kind of the same name. Each is one
 row: its name, then on the line under it its fields, `secret set` or `no secret` and where it came
 from — `stored <date>` or `config` — and, for a config one, `config file` at the right. A config
 account a stored one replaces is drawn muted and cannot be opened, reading `config — ignored, a

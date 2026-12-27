@@ -257,10 +257,11 @@ export const destinationKindsRoute = createRoute({
   security: SIGNED_IN,
   summary: "Read the destination kinds this daemon has an adapter for",
   description:
-    "Each with the `settingsSchema` a destination of that kind must satisfy, which is what a client builds its form from. The same arrangement as a capability's `argumentsSchema`, one level up: the daemon publishes what a kind needs and holds no opinion about how it is asked for.",
+    "Each with the `settingsSchema` a destination of that kind must satisfy, which is what a client builds its form from. The same arrangement as a capability's `argumentsSchema`, one level up: the daemon publishes what a kind needs and holds no opinion about how it is asked for. Each also says how a person knows it: its `label`, the `unit` one delivery leaves there, and the `form` it takes, from a closed list a shell draws.",
   responses: {
     200: {
-      description: "Every kind, with the schema its settings must satisfy.",
+      description:
+        "Every kind, with what it is called, what it makes, the form it takes and the schema its settings must satisfy.",
       content: { [JSON_MEDIA_TYPE]: { schema: destinationKindsSchema } },
     },
   },

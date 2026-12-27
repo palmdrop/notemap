@@ -1,5 +1,7 @@
 import type { Presence } from "@notemap/client";
 
+import type { Look } from "../destinations/looks";
+
 /**
  * What withdrawing asks, given what the destination found. It says whether the
  * thing is there and never what is in it: a file still there may have been
@@ -7,36 +9,30 @@ import type { Presence } from "@notemap/client";
  */
 export function askingToWithdraw(
   presence: Presence | undefined,
-  kind: string | undefined,
+  look: Look,
   pointer: string | undefined,
 ): string {
-  const unit = UNITS[kind ?? ""];
-
   if (presence?.kind === "present") {
-    if (unit !== undefined && presence.of > 1) {
-      return `${String(presence.found)} of ${String(presence.of)} ${unit}s are still there. Withdraw anyway?`;
+    if (!look.byPath && presence.of > 1) {
+      const counted = look.unit === undefined ? "" : ` ${look.unit}s`;
+      return `${String(presence.found)} of ${String(presence.of)}${counted} are still there. Withdraw anyway?`;
     }
-    return `${thing(unit, pointer)} is still there. Withdraw anyway?`;
+    return `${thing(look, pointer)} is still there. Withdraw anyway?`;
   }
 
   if (presence?.kind === "absent") {
-    return `${thing(unit, pointer)} is not there any more. Withdraw?`;
+    return `${thing(look, pointer)} is not there any more. Withdraw?`;
   }
 
   return "Withdraw?";
 }
 
-/** What a kind that does not write files makes, by kind. */
-const UNITS: Readonly<Record<string, string>> = {
-  arena: "block",
-  karakeep: "bookmark",
-};
-
-function thing(unit: string | undefined, pointer: string | undefined): string {
-  if (unit !== undefined) return `The ${unit}`;
+function thing(look: Look, pointer: string | undefined): string {
+  if (look.unit === undefined) return "It";
+  if (!look.byPath) return `The ${look.unit}`;
   const name = pointer
     ?.split("/")
     .filter((part) => part !== "")
     .at(-1);
-  return name === undefined ? "The file" : `The file ${name}`;
+  return name === undefined ? `The ${look.unit}` : `The ${look.unit} ${name}`;
 }

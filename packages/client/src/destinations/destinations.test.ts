@@ -73,10 +73,14 @@ describe("reading destinations", () => {
     );
 
     await client.destinations.load();
-    expect(asked(transport)).toEqual(["GET /v1/destinations"]);
+    expect(asked(transport)).toEqual([
+      "GET /v1/destination-kinds",
+      "GET /v1/destinations",
+    ]);
 
     await client.destinations.describe(aDestination().id);
     expect(asked(transport)).toEqual([
+      "GET /v1/destination-kinds",
       "GET /v1/destinations",
       `GET /v1/destinations/${aDestination().id}/description`,
     ]);

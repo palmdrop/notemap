@@ -1,6 +1,7 @@
 import type {
   AssetId,
   Destination,
+  DestinationKind,
   PoolSetting,
   RoutingTemplate,
   Item,
@@ -37,6 +38,7 @@ export function createMemoryStore(
   let destinations: readonly Destination[] = [];
   let templates: readonly RoutingTemplate[] = [];
   let poolSettings: readonly PoolSetting[] | undefined;
+  let destinationKinds: readonly DestinationKind[] | undefined;
   let pool: PoolIdentity | undefined;
 
   return {
@@ -89,6 +91,12 @@ export function createMemoryStore(
 
     async writePoolSettings(written) {
       poolSettings = written;
+    },
+
+    readDestinationKinds: async () => destinationKinds,
+
+    async writeDestinationKinds(written) {
+      destinationKinds = written;
     },
 
     readPoolIdentity: async () => pool,

@@ -86,6 +86,13 @@ export function persist(
     ),
     whole(
       state,
+      (current) => current.destinationKinds,
+      (kinds) => store.writeDestinationKinds(kinds),
+      hydrated,
+      queued(),
+    ),
+    whole(
+      state,
       (current) => current.pool,
       async (pool) => {
         if (pool !== undefined) await store.writePoolIdentity(pool);

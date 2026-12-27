@@ -35,6 +35,7 @@
   import { resolve } from "$lib/destinations/naming";
   import { notices } from "$lib/status/notices.svelte";
   import { askingToWithdraw } from "$lib/routing/presence";
+  import { lookOf } from "$lib/destinations/looks";
   import { reachable } from "$lib/client/reachable.svelte";
   import { recordsOf } from "$lib/routing/records.svelte";
   import { quick } from "$lib/routing/quicking.svelte";
@@ -68,6 +69,7 @@
     () => pool.yes,
   );
   const destinations = client.destinations.all;
+  const kinds = client.destinations.allKinds;
   const templates = client.templates.all;
   const heldItem = $derived(client.held(item));
 
@@ -107,10 +109,13 @@
       ? nameOf(target.destination)
       : (markPlace(target?.place, nameOf) ?? "by hand"),
   );
-  const kind = $derived(
-    target?.kind === "destination"
-      ? $destinations.find((one) => one.id === target.destination)?.kind
-      : undefined,
+  const look = $derived(
+    lookOf(
+      $kinds,
+      target?.kind === "destination"
+        ? $destinations.find((one) => one.id === target.destination)?.kind
+        : undefined,
+    ),
   );
 
   $effect(() => {
@@ -411,7 +416,7 @@
     {#if looking}
       <Asking subject={to} />
     {:else}
-      <p class="m-0">{askingToWithdraw(presence, kind, held?.pointer)}</p>
+      <p class="m-0">{askingToWithdraw(presence, look, held?.pointer)}</p>
     {/if}
   </Dialog>
 {/if}

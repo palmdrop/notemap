@@ -659,6 +659,19 @@ and has since gone offline goes on honouring what it last read, on the destinati
 terms. Fail-closed therefore bites only on a genuinely cold client, where the cost of being wrong is
 an outbound request nobody asked for.
 
+**The destination kinds are cached on the pool settings' terms.** `client.destinations.allKinds`
+is the observable a screen draws a destination by: its kind's label, unit and form
+([core.md](core.md)). It answers `undefined` until the daemon has said which kinds it has, never an
+empty guess. The kinds are persisted and hydrated with the rest of the cache, so a client opened
+cold against an unreachable pool still draws each destination as its kind says, and they are
+dropped with the rest when the pool identity changes or the device signs out. Every
+`destinations.load()` reads them again beside the destinations, without waiting on them: a read of
+the kinds that fails keeps the kinds last read, and costs nobody the destinations.
+`destinations.kinds()` asks the daemon every time and writes what it answers to the cache: a
+kind's settings schema follows the accounts the daemon holds, so a form is built from the daemon's
+answer and never from the cache, and a read that fails is refused rather than answered from it.
+One read is in flight at a time, so a load and a `kinds()` asked together share it.
+
 **`client.unfurl(url)` reads what a link points at** ([ADR
 51](../adr/0051-an-unfurl-is-the-daemons-and-is-not-enrichment.md)), straight off `/v1`: outside the
 cache, the outbox and hydration, since an unfurl is indicative and the daemon already holds it for
@@ -782,8 +795,8 @@ about. A pool out of reach answers nothing rather than a figure from before: a m
 reported with its instant or not at all. Firing a reclaim is a decision about now, like routing, and
 cannot be replayed from an outbox later.
 
-**The read caches are read back on start**. The store holds the tags, the destinations and the
-routing templates as it holds the items and the outbox, written whole as each list is answered, so a
+**The read caches are read back on start**. The store holds the tags, the destinations, their
+kinds, the pool settings and the routing templates as it holds the items and the outbox, written whole as each list is answered, so a
 client opened cold against an unreachable pool completes from what it last read, can still name
 where things go, and can still offer the templates that file things there ([the
 ports](#the-ports--the-seam-for-offline)).

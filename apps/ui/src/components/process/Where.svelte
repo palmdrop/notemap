@@ -6,7 +6,7 @@
   import LinkRow from "$components/primitives/rows/LinkRow.svelte";
   import DestinationLine from "$components/routing/DestinationLine.svelte";
   import { nameOf } from "$lib/destinations/destinations";
-  import { kindIcon, templateIcon, whereOf } from "$lib/destinations/looks";
+  import { templateIcon, whereOf } from "$lib/destinations/looks";
   import { slide } from "$lib/motion/motion";
   import { DISCARD, HAND, MANUAL } from "$lib/routing/processing";
 
@@ -59,7 +59,7 @@
         <Band>templates</Band>
         {#each choosing.templatesShown as one (one.id)}
           <LinkRow
-            icon={templateIcon(one, choosing.kindOf(one.destination))}
+            icon={templateIcon(one, choosing.lookOf(one.destination))}
             title={one.name}
             label={one.name}
             line={whereOf(one)}
@@ -78,7 +78,7 @@
         <Band>destinations</Band>
         {#each choosing.destinationsShown as one (one.id)}
           <LinkRow
-            icon={kindIcon(one.kind)}
+            icon={choosing.lookOf(one.id).icon}
             title={one.name}
             label={one.name}
             why={choosing.unusable[one.id]}
@@ -118,8 +118,8 @@
     >
       <Icon
         name={template === undefined
-          ? kindIcon(choosing.kindOf(decision.held.chosen))
-          : templateIcon(template, choosing.kindOf(template.destination))}
+          ? choosing.lookOf(decision.held.chosen).icon
+          : templateIcon(template, choosing.lookOf(template.destination))}
       />
       <span class="min-w-0">
         <span class="block font-semibold">

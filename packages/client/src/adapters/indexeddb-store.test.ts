@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { createIndexedDbStore } from "./indexeddb-store";
 import {
+  aDestination,
   aFile,
   anItem,
   anOperation,
@@ -89,6 +90,61 @@ describe("the IndexedDB store", () => {
     expect(await store.blobs()).toEqual([
       { asset: "asset-old", at: "1970-01-01T00:00:00.000Z" },
     ]);
+  });
+
+  it("opens a database at version 4 with everything it held kept, and the destination kinds not yet read", async () => {
+    await new Promise<void>((ok, no) => {
+      const ask = indexedDB.open(database, 4);
+      ask.onupgradeneeded = () => {
+        for (const store of [
+          "blobs",
+          "tags",
+          "destinations",
+          "templates",
+          "poolSettings",
+          "pool",
+        ]) {
+          ask.result.createObjectStore(store);
+        }
+        ask.result.createObjectStore("outbox", { keyPath: "id" });
+        ask.result.createObjectStore("items", { keyPath: "id" });
+      };
+      ask.onsuccess = () => {
+        const held = ask.result;
+        const tx = held.transaction(
+          ["outbox", "items", "destinations"],
+          "readwrite",
+        );
+        tx.objectStore("outbox").put(anOperation("a"));
+        tx.objectStore("items").put(anItem("one"));
+        tx.objectStore("destinations").put([aDestination("vault")], "held");
+        tx.oncomplete = () => {
+          held.close();
+          ok();
+        };
+        tx.onerror = () => no(tx.error);
+      };
+      ask.onerror = () => no(ask.error);
+    });
+
+    const store = reopen();
+
+    expect((await store.readOutbox()).map((held) => held.id)).toEqual(["a"]);
+    expect((await store.readItems()).map((item) => item.id)).toEqual(["one"]);
+    expect((await store.readDestinations()).map((held) => held.id)).toEqual([
+      "vault",
+    ]);
+    expect(await store.readDestinationKinds()).toBeUndefined();
+
+    const names = await new Promise<DOMStringList>((ok, no) => {
+      const ask = indexedDB.open(database);
+      ask.onsuccess = () => {
+        ok(ask.result.objectStoreNames);
+        ask.result.close();
+      };
+      ask.onerror = () => no(ask.error);
+    });
+    expect(names.contains("destinationKinds")).toBe(true);
   });
 
   it("does not open the database until something is asked of it", async () => {
