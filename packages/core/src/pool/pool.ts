@@ -1,18 +1,7 @@
 import type { PoolConfig } from "#types/api/config";
 import type { Pool } from "#types/api/pool";
 import type { PoolPorts } from "#types/api/ports";
-import type {
-  TemplateAsIsRefusal,
-  TemplateResolveRefusal,
-} from "#types/api/refusal";
-import type { ItemId, RoutingTemplateId } from "#types/domain/ids";
-import type { SuppliedArguments } from "#types/domain/template";
-import type {
-  OrderedPage,
-  PageRequest,
-  ReadOrder,
-  Result,
-} from "#types/result";
+import type { OrderedPage, PageRequest, ReadOrder } from "#types/result";
 
 import * as archive from "./archive";
 import * as assets from "./assets";
@@ -38,23 +27,6 @@ function ordered<P>(page: PageRequest<P>, fallback: ReadOrder): OrderedPage<P> {
 export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
   const ports = observed(wired);
   const { store } = ports;
-
-  function resolve(
-    item: ItemId,
-    id: RoutingTemplateId,
-  ): Promise<Result<templates.ResolvedTemplate, TemplateAsIsRefusal>>;
-  function resolve(
-    item: ItemId,
-    id: RoutingTemplateId,
-    supplied: SuppliedArguments | undefined,
-  ): Promise<Result<templates.ResolvedTemplate, TemplateResolveRefusal>>;
-  function resolve(
-    item: ItemId,
-    id: RoutingTemplateId,
-    supplied?: SuppliedArguments,
-  ): Promise<Result<templates.ResolvedTemplate, TemplateResolveRefusal>> {
-    return templates.resolve(config, ports, item, id, supplied);
-  }
 
   return {
     identity: () => store.identity(),
@@ -116,7 +88,9 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
       edit: (id, changes) => templates.edit(ports, id, changes),
       delete: (id) => templates.remove(ports, id),
       report: (id, signal) => templates.report(ports, id, signal),
-      resolve,
+      resolve: (item, id) => templates.resolve(config, ports, item, id),
+      resolveWith: (item, id, supplied) =>
+        templates.resolveWith(config, ports, item, id, supplied),
       route: (item, id, options) =>
         templates.routeFrom(config, ports, item, id, options),
     },

@@ -1579,7 +1579,7 @@ describe("a template that asks for an argument", () => {
     ).toEqual({ path: "todo.md" });
     expect(
       succeeded(
-        await pool.templates.resolve(item.id, template.id, {
+        await pool.templates.resolveWith(item.id, template.id, {
           heading: "Next",
         }),
       ).arguments,
@@ -1590,12 +1590,27 @@ describe("a template that asks for an argument", () => {
     const { pool, item, template } = await asking();
 
     expect(
-      await pool.templates.resolve(item.id, template.id, {
+      await pool.templates.resolveWith(item.id, template.id, {
         path: "elsewhere.md",
       }),
     ).toEqual({
       kind: "refused",
       refusal: { kind: "argument-not-asked", field: "path" },
+    });
+  });
+
+  it("refuses to resolve with arguments a template that is not there", async () => {
+    const { pool, item } = await asking();
+
+    expect(
+      await pool.templates.resolveWith(
+        item.id,
+        "tpl-nobody" as RoutingTemplateId,
+        { heading: "Next" },
+      ),
+    ).toEqual({
+      kind: "refused",
+      refusal: { kind: "unknown-template", template: "tpl-nobody" },
     });
   });
 

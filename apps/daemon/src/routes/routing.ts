@@ -193,10 +193,10 @@ export function previewHandler(pool: Pool): Answer<typeof previewRouteRoute> {
     // previewing one costs nothing the composer does not already ask for.
     let resolved: DeliveryRequest;
     if ("template" in body.value) {
-      const from = await pool.templates.resolve(
+      const from = await pool.templates.resolveWith(
         id as ItemId,
         body.value.template as RoutingTemplateId,
-        body.value.arguments,
+        body.value.arguments ?? {},
       );
       if (from.kind === "refused") {
         return send(

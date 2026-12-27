@@ -304,10 +304,11 @@ export interface TemplatesApi {
     item: ItemId,
     id: RoutingTemplateId,
   ): Promise<Result<ResolvedTemplate, TemplateAsIsRefusal>>;
-  resolve(
+  /** As `resolve`, with the asked arguments filled in as far as they are supplied. */
+  resolveWith(
     item: ItemId,
     id: RoutingTemplateId,
-    supplied: SuppliedArguments | undefined,
+    supplied: SuppliedArguments,
   ): Promise<Result<ResolvedTemplate, TemplateResolveRefusal>>;
 
   /**
