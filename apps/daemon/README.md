@@ -271,8 +271,9 @@ sits at the depth the bundle does. The tests import sources and cannot see this 
   the responses its route declares, which fights an API answering every refusal through one helper,
   in one envelope. Each handler is served by the definition the document is built from, which gives
   it its method, Hono path and door (`routes/shared/serve.ts`), and the daemon will not start while
-  a definition goes unserved. The per-status error codes are derived from the status maps in each
-  resource's `statuses.ts` and in `routes/shared/statuses.ts`. Neither can drift.
+  a definition listed in `routes/routes.ts`, the list the document is built from, goes unserved. A
+  handler reads a refusal's status from the map its codes are documented from, in its resource's
+  `statuses.ts` or in `routes/shared/statuses.ts`. Neither can drift.
 - **Schemas import `z` from `zod`, not from `@hono/zod-openapi`.** The re-exported one collapses
   `z.infer` to `any` under this tsconfig, which silently disables every type check written
   against it. `.openapi()` still works on plain zod schemas — the package augments the
