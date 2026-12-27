@@ -1,7 +1,7 @@
 import { dequal } from "dequal";
 
 import { recordAction } from "../actions";
-import { enqueueMirrorWrite } from "../mirror";
+import { enqueueMirrorWrite } from "../mirror/mirror";
 import { headOf, lineSourceOf } from "./lines";
 import {
   canonicalPayload,

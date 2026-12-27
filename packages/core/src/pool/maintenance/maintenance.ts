@@ -3,12 +3,6 @@ import type { PoolPorts } from "#types/api/ports";
 import type { ActionId, AssetId, Timestamp } from "#types/domain/ids";
 import type { ReclaimOutcome } from "#types/domain/storage";
 
-export interface MaintenanceApi {
-  sweepUnreferencedAssets(): Promise<readonly AssetId[]>;
-  /** Answers what it took; stopped, what it had taken by then. */
-  reclaimUnnamedBlobs(signal?: AbortSignal): Promise<ReclaimOutcome>;
-}
-
 /**
  * How many assets one run takes. The store holds a write lock for the length of
  * a transaction, so a large backlog is given up over several runs rather than
@@ -21,7 +15,7 @@ const PER_RUN = 500;
  * capture arriving in between would make the delete fail against the foreign
  * key and take the whole run with it.
  */
-async function sweepUnreferencedAssets(
+export async function sweepUnreferencedAssets(
   config: PoolConfig,
   ports: PoolPorts,
 ): Promise<readonly AssetId[]> {
@@ -105,15 +99,3 @@ function graceBefore(config: PoolConfig, at: Timestamp): Timestamp {
     Date.parse(at) - config.sweep.grace,
   ).toISOString() as Timestamp;
 }
-
-// Stryker disable all: one-line delegates, left out as createPool is
-export function maintenanceApi(
-  config: PoolConfig,
-  ports: PoolPorts,
-): MaintenanceApi {
-  return {
-    sweepUnreferencedAssets: () => sweepUnreferencedAssets(config, ports),
-    reclaimUnnamedBlobs: (signal) => reclaimUnnamedBlobs(config, ports, signal),
-  };
-}
-// Stryker restore all

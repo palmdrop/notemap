@@ -3,16 +3,11 @@ import {
   projectMirrorRecord,
   projectPoolSettingRecord,
   projectTemplateRecord,
-} from "../mirror/record";
+} from "../../mirror/record";
 import type { PoolPorts, PoolTx } from "#types/api/ports";
 import type { Asset } from "#types/domain/asset";
 import type { AssetId, JobId, Timestamp } from "#types/domain/ids";
 import type { MirrorRecord, MirrorSubject } from "#types/domain/mirror";
-
-export interface MirrorApi {
-  /** What the mirror would write for this now, or nothing if it has gone. */
-  recordFor(subject: MirrorSubject): Promise<MirrorRecord | undefined>;
-}
 
 export async function enqueueMirrorWrite(
   ports: PoolPorts,
@@ -59,7 +54,7 @@ export async function enqueueMirrorRemove(
  * moment it writes. Absent means the subject has gone, and removing its files
  * is the other job's.
  */
-async function recordFor(
+export async function recordFor(
   ports: PoolPorts,
   subject: MirrorSubject,
 ): Promise<MirrorRecord | undefined> {
@@ -133,9 +128,3 @@ async function itemRecord(
 
   return projectMirrorRecord(item, assets, artifacts, routing);
 }
-
-// Stryker disable all: one-line delegates, left out as createPool is
-export function mirrorApi(ports: PoolPorts): MirrorApi {
-  return { recordFor: (subject) => recordFor(ports, subject) };
-}
-// Stryker restore all

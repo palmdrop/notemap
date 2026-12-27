@@ -1,5 +1,5 @@
 import { recordAction } from "../actions";
-import { enqueueMirrorRemove, enqueueMirrorWrite } from "../mirror";
+import { enqueueMirrorRemove, enqueueMirrorWrite } from "../mirror/mirror";
 import { normalised } from "../items/tags";
 import { FOLDER_ARGUMENT } from "../destinations/vocabulary";
 import { checkPatterns } from "./patterns";

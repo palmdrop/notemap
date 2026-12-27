@@ -1,5 +1,5 @@
 import { recordAction } from "../actions";
-import { enqueueMirrorRemove, enqueueMirrorWrite } from "../mirror";
+import { enqueueMirrorRemove, enqueueMirrorWrite } from "../mirror/mirror";
 import { sameJson } from "#utils/json";
 import { ok, refused } from "#utils/result";
 import type { PoolPorts, PoolTx } from "#types/api/ports";

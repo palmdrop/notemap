@@ -1,5 +1,5 @@
-import { recordAction } from "./actions";
-import { enqueueMirrorWrite } from "./mirror";
+import { recordAction } from "../actions";
+import { enqueueMirrorWrite } from "../mirror/mirror";
 import { ok, refused } from "#utils/result";
 import type { PoolConfig } from "#types/api/config";
 import type { PoolPorts } from "#types/api/ports";
@@ -12,16 +12,6 @@ import type {
   PoolSettingType,
 } from "#types/domain/pool-setting";
 import type { Result } from "#types/result";
-
-export interface PoolSettingsApi {
-  /** Every known pool setting, with its effective value — unset reads as its default. */
-  list(): Promise<readonly PoolSetting[]>;
-  /** One at a time, so two callers changing two settings never clobber each other. */
-  change(
-    name: PoolSettingName,
-    value: JsonValue,
-  ): Promise<Result<PoolSetting, PoolSettingRefusal>>;
-}
 
 /** Facts and no sentence, on the table `http-v1.md` already states. */
 export type PoolSettingRefusal =
@@ -124,15 +114,3 @@ export function change(
     return ok<PoolSetting, PoolSettingRefusal>({ name, value: settled });
   });
 }
-
-// Stryker disable all: one-line delegates, left out as createPool is
-export function settingsApi(
-  config: PoolConfig,
-  ports: PoolPorts,
-): PoolSettingsApi {
-  return {
-    list: () => list(config, ports),
-    change: (name, value) => change(config, ports, name, value),
-  };
-}
-// Stryker restore all

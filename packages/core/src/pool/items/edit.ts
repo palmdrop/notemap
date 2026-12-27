@@ -1,6 +1,6 @@
 import { recordAction } from "../actions";
 import { headOf, keptWord, lineSourceOf } from "./lines";
-import { enqueueMirrorWrite } from "../mirror";
+import { enqueueMirrorWrite } from "../mirror/mirror";
 import { checkAssets, checkPayload, samePayload } from "./payload";
 import { triggersAmong } from "./tags";
 import { ok, refused } from "#utils/result";

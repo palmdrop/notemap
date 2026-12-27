@@ -1,14 +1,14 @@
-import { recordAction } from "./actions";
-import { enqueueMirrorWrite } from "./mirror";
+import { recordAction } from "../actions";
+import { enqueueMirrorWrite } from "../mirror/mirror";
 import {
   DELIVERY_FAILURE,
   batchOf,
   destinationDetail,
   templateDetail,
-} from "./routing/delivery";
-import { landingFor, stillHeld, type Landed } from "./routing/output";
-import { established } from "./templates/establish";
-import { releaseTriggerTag } from "./templates/fire";
+} from "../routing/delivery";
+import { landingFor, stillHeld, type Landed } from "../routing/output";
+import { established } from "../templates/establish";
+import { releaseTriggerTag } from "../templates/fire";
 import { later } from "#utils/time";
 import { ok, refused } from "#utils/result";
 import type { PoolConfig } from "#types/api/config";
@@ -34,41 +34,6 @@ import type {
 import type { Page, Result, Slice } from "#types/result";
 import type { JsonObject } from "#types/json";
 
-export interface WorkApi {
-  claim(request: ClaimRequest): Promise<readonly Lease[]>;
-  complete(
-    lease: LeaseId,
-    outcome: WorkOutcome,
-  ): Promise<Result<void, CompletionRefusal>>;
-  extend(lease: LeaseId, by: Duration): Promise<Result<Lease, LeaseRefusal>>;
-  /**
-   * Hands the job back as though never claimed. A delivery's lease is released
-   * only where nothing was asked for under it: a delivery nobody has tried
-   * leaves its item amendable, so releasing one that was read would let an
-   * edit change words already on their way.
-   */
-  release(lease: LeaseId): Promise<Result<void, LeaseRefusal>>;
-
-  /**
-   * How long until the next job of these kinds waiting on a time comes due — a
-   * fired template's window, a retry's backoff — so a host can wake for it
-   * rather than for its next poll. Nothing where none is waiting.
-   *
-   * `since` is when the host last claimed, read from the pool's clock: a job
-   * that came due after it is one that claim may have missed, and answers
-   * zero. One due by then is left out, as one the claim passed over.
-   */
-  dueIn(
-    kinds: readonly JobKind[],
-    since?: Timestamp,
-  ): Promise<Duration | undefined>;
-
-  /** Everything core has stopped retrying, of every kind, in one list. */
-  abandoned(
-    page: Page<AbandonedPosition>,
-  ): Promise<Slice<AbandonedWork, AbandonedPosition>>;
-}
-
 /**
  * `wrong-outcome` is a caller reporting something the job cannot have produced:
  * a delivery's outcome for a mirror write. Refused rather than
@@ -91,7 +56,7 @@ const MAX_DOUBLINGS = 32;
  * cannot, because nothing downstream could tell the duplicate from a second
  * decision. So a claim that finds one ends it instead of handing it out.
  */
-async function claim(
+export async function claim(
   ports: PoolPorts,
   request: ClaimRequest,
 ): Promise<readonly Lease[]> {
@@ -125,7 +90,7 @@ async function claim(
   return claimed;
 }
 
-function extend(
+export function extend(
   ports: PoolPorts,
   lease: LeaseId,
   by: Duration,
@@ -133,7 +98,7 @@ function extend(
   return ports.work.extendLease(lease, later(ports.clock.now(), by));
 }
 
-function release(
+export function release(
   ports: PoolPorts,
   lease: LeaseId,
 ): Promise<Result<void, LeaseRefusal>> {
@@ -144,7 +109,7 @@ function release(
  * Measured on the pool's own clock, so a host waiting on it never compares a
  * time the store judged against one it read itself.
  */
-async function dueIn(
+export async function dueIn(
   ports: PoolPorts,
   kinds: readonly JobKind[],
   since?: Timestamp,
@@ -156,14 +121,14 @@ async function dueIn(
     : (Math.max(Date.parse(due) - Date.parse(now), 0) as Duration);
 }
 
-function abandoned(
+export function abandoned(
   ports: PoolPorts,
   page: Page<AbandonedPosition>,
 ): Promise<Slice<AbandonedWork, AbandonedPosition>> {
   return ports.work.abandonedWork(page);
 }
 
-async function complete(
+export async function complete(
   config: PoolConfig,
   ports: PoolPorts,
   lease: LeaseId,
@@ -420,16 +385,3 @@ function backoff(policy: RetryPolicy, attempt: number): Duration {
     policy.maxBackoff,
   ) as Duration;
 }
-
-// Stryker disable all: one-line delegates, left out as createPool is
-export function workApi(config: PoolConfig, ports: PoolPorts): WorkApi {
-  return {
-    claim: (request) => claim(ports, request),
-    complete: (lease, outcome) => complete(config, ports, lease, outcome),
-    extend: (lease, by) => extend(ports, lease, by),
-    release: (lease) => release(ports, lease),
-    abandoned: (page) => abandoned(ports, page),
-    dueIn: (kinds, since) => dueIn(ports, kinds, since),
-  };
-}
-// Stryker restore all
