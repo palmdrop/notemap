@@ -30,14 +30,12 @@ import type {
 } from "#types/domain/routing";
 import type { PickKey, Result } from "#types/result";
 
-export * from "./candidates";
-export * from "./naming";
-export * from "./lifecycle";
-export * from "./probe";
-export * from "./registry";
-export * from "./remembered";
-export * from "./reports";
-export * from "./usability";
+export type {
+  DestinationCreationRefusal,
+  DestinationDeletionRefusal,
+  DestinationRefusal,
+  RetireRefusal,
+} from "./lifecycle";
 
 export interface DestinationsApi {
   /**

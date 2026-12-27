@@ -26,11 +26,17 @@ import type {
 import type { JsonObject } from "#types/json";
 import type { PickKey, Result } from "#types/result";
 
-export * from "./apply";
-export * from "./establish";
-export * from "./lifecycle";
-export * from "./patterns";
-export * from "./report";
+export type {
+  SuppliedArgumentsRefusal,
+  TemplateAsIsRefusal,
+  TemplateResolveRefusal,
+  TemplateRoutingRefusal,
+} from "./apply";
+export type {
+  RoutingTemplateRefusal,
+  TemplateCreationRefusal,
+  TemplateDeletionRefusal,
+} from "./lifecycle";
 
 export interface TemplatesApi {
   /** Instant and asking nothing: what the pool holds, by frecency unless asked by name. */

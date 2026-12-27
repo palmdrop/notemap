@@ -1,6 +1,6 @@
 import * as archiving from "./archive";
-import * as routing from "../routing";
-import type { RoutingRefusal } from "../routing";
+import { markInBatch } from "../routing";
+import type { BatchMark, RoutingRefusal } from "../routing";
 import * as tagging from "./tags";
 import type { ArchiveRefusal } from "./archive";
 import type { Tagged, TagRefusal } from "./tags";
@@ -87,7 +87,7 @@ export type BatchSteps = {
     id: ItemId,
     mark: ManualMark,
     batch: BatchId,
-  ) => Promise<Result<routing.BatchMark, RoutingRefusal>>;
+  ) => Promise<Result<BatchMark, RoutingRefusal>>;
   readonly item: (id: ItemId) => Promise<Item | undefined>;
   /** Whether the tag is one a template declares. */
   readonly triggers: (tag: TagName) => Promise<boolean>;
@@ -111,7 +111,7 @@ export function stepsOver(config: PoolConfig, ports: PoolPorts): BatchSteps {
     untag: (id, tag, batch) => tagging.untag(ports, id, tag, PERSON, batch),
     archive: (id, reason, batch) => archiving.archive(ports, id, reason, batch),
     unarchive: (id, batch) => archiving.unarchive(ports, id, batch),
-    mark: (id, mark, batch) => routing.markInBatch(ports, id, mark, batch),
+    mark: (id, mark, batch) => markInBatch(ports, id, mark, batch),
     item: (id) => store.item(id),
     triggers: async (tag) => {
       const name = tagging.normalised(tag);

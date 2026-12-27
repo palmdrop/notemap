@@ -28,14 +28,19 @@ import type {
 } from "#types/domain/routing";
 import type { PickKey, Result } from "#types/result";
 
-export * from "./delivery";
-export * from "./locate";
-export * from "./output";
-export * from "./prepare";
-export * from "./preview";
-export * from "./records";
-export * from "./route";
-export * from "./withdraw";
+export type { LocateRefusal } from "./locate";
+export type { OutputRefusal } from "./output";
+export type { PreparationRefusal } from "./prepare";
+export type { PreviewRefusal } from "./preview";
+export { markInBatch } from "./records";
+export type {
+  AmendMarkRefusal,
+  BatchMark,
+  NamedDestinationRefusal,
+  RoutingRefusal,
+} from "./records";
+export type { CancelRefusal, DeliveryRefusal, DescribeFailure } from "./route";
+export type { ReinstateRefusal, WithdrawRefusal } from "./withdraw";
 
 export interface RoutingApi {
   /** The record it answers is pending: its delivery comes due at `until`, and lands later. */
