@@ -1,17 +1,30 @@
-import { recordAction } from "./actions";
-import { enqueueMirrorWrite } from "./mirror";
+import { recordAction } from "../actions";
+import { enqueueMirrorWrite } from "../mirror/mirror";
 import { ok, refused } from "#utils/result";
 import type { PoolConfig } from "#types/api/config";
 import type { PoolPorts } from "#types/api/ports";
-import type { PoolSettingRefusal } from "#types/api/refusal";
 import type { PoolSettingName } from "#types/domain/ids";
 import type { JsonValue } from "#types/json";
 import type {
   PoolSetting,
   PoolSettingDescriptor,
   PoolSettingRecord,
+  PoolSettingType,
 } from "#types/domain/pool-setting";
 import type { Result } from "#types/result";
+
+/** Facts and no sentence, on the table `http-v1.md` already states. */
+export type PoolSettingRefusal =
+  | {
+      readonly kind: "unknown-pool-setting";
+      readonly setting: PoolSettingName;
+      readonly allowed: readonly PoolSettingName[];
+    }
+  | {
+      readonly kind: "pool-setting-invalid";
+      readonly setting: PoolSettingName;
+      readonly expected: PoolSettingType;
+    };
 
 export const POOL_SETTINGS: readonly PoolSettingDescriptor[] = [
   { name: "unfurl" as PoolSettingName, type: "boolean", default: true },

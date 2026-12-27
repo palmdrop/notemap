@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Action } from "#api/types";
-import type { ActionsPage } from "../types";
+import type { ActionsPage } from "./actions";
 import { watching, type ActionsSince } from "./watching";
 
 const EVERY = 10_000;

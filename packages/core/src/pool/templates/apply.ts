@@ -1,14 +1,8 @@
 import { route } from "../routing/route";
+import type { DeliveryRefusal } from "../routing/route";
 import { ok, refused } from "#utils/result";
 import type { PoolConfig } from "#types/api/config";
 import type { PoolPorts } from "#types/api/ports";
-import type { TemplateRouting } from "#types/api/pool";
-import type {
-  SuppliedArgumentsRefusal,
-  TemplateAsIsRefusal,
-  TemplateResolveRefusal,
-  TemplateRoutingRefusal,
-} from "#types/api/refusal";
 import type { ItemId, RoutingTemplateId } from "#types/domain/ids";
 import type { Item } from "#types/domain/item";
 import type { DeliveryRequest, RoutedRecord } from "#types/domain/routing";
@@ -20,9 +14,41 @@ import type { JsonObject } from "#types/json";
 import type { Result } from "#types/result";
 import { FOLDER_ARGUMENT } from "../destinations/vocabulary";
 import { expandPatterns } from "./patterns";
+import type { TemplateRouting } from ".";
 
 /** What a template would route as, without reserving anything. */
 export type ResolvedTemplate = DeliveryRequest;
+
+/**
+ * What a template is refused for when it is applied with arguments of its own.
+ * Whether the values fit the capability is the schema's to say, as it is for any
+ * route.
+ */
+export type SuppliedArgumentsRefusal =
+  /** A value for a field the template fixes, which applying it cannot change. */
+  | { readonly kind: "argument-not-asked"; readonly field: string }
+  /** An asked field with no value given and no default to fall back on. */
+  | { readonly kind: "argument-missing"; readonly field: string };
+
+/** What resolving a template refuses: never a value missing, since it answers as far as it was given. */
+export type TemplateResolveRefusal =
+  | { readonly kind: "no-such-item"; readonly item: ItemId }
+  | { readonly kind: "unknown-template"; readonly template: RoutingTemplateId }
+  | Extract<SuppliedArgumentsRefusal, { readonly kind: "argument-not-asked" }>;
+
+export type TemplateAsIsRefusal = Exclude<
+  TemplateResolveRefusal,
+  { readonly kind: "argument-not-asked" }
+>;
+
+/**
+ * Routing from a template is routing, plus what only a template can be refused
+ * for. Nothing about the patterns is here: what saved expands.
+ */
+export type TemplateRoutingRefusal =
+  | DeliveryRefusal
+  | SuppliedArgumentsRefusal
+  | { readonly kind: "unknown-template"; readonly template: RoutingTemplateId };
 
 /**
  * The expansion, and nothing else. What the composer draws before the commit

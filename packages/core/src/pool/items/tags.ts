@@ -1,27 +1,83 @@
-import { recordAction } from "./actions";
-import { enqueueMirrorWrite } from "./mirror";
-import { alreadyApplied, fire, firingFor } from "./templates/fire";
+import { recordAction } from "../actions";
+import { enqueueMirrorWrite } from "../mirror/mirror";
+import { alreadyApplied, fire, firingFor } from "../templates/fire";
 import { ok, refused } from "#utils/result";
 import type { PoolConfig } from "#types/api/config";
-import type { Tagged, Tagging } from "#types/api/pool";
 import type { PoolPorts, PoolReads, PoolTx } from "#types/api/ports";
-import type {
-  TagRefusal,
-  TaggingRefusal,
-  UntaggingRefusal,
-} from "#types/api/refusal";
+import type { SubjectRefusal } from "#types/api/refusal";
 import type { TagAgent } from "#types/domain/agent";
 import type {
   BatchId,
   ItemId,
   RoutingRecordId,
+  RoutingTemplateId,
   TagName,
 } from "#types/domain/ids";
-import type { Tag } from "#types/domain/item";
+import type { Item, Tag } from "#types/domain/item";
 import { TRIGGER_TAG_NAMESPACE } from "#types/domain/template";
-import type { RoutingTemplate } from "#types/domain/template";
+import type {
+  RoutingTemplate,
+  SuppliedArguments,
+} from "#types/domain/template";
 import type { Result } from "#types/result";
-import type { Firing } from "./templates/fire";
+import type { Firing } from "../templates/fire";
+
+/**
+ * What a tag or an untag did. `changed` is false where it was absorbed: the
+ * item already carried the tag, or did not. `fired` is the reservation a
+ * trigger tag made, where it made one.
+ */
+export type Tagged = {
+  readonly item: Item;
+  readonly changed: boolean;
+  readonly fired?: RoutingRecordId;
+};
+
+export type Tagging = {
+  readonly signal?: AbortSignal;
+  /** Values for the asked arguments of the template the tag fires. */
+  readonly arguments?: SuppliedArguments;
+  readonly batch?: BatchId;
+};
+
+export type TagRefusal =
+  | SubjectRefusal
+  | { readonly kind: "tag-invalid"; readonly tag: string }
+  /**
+   * The tag is a trigger tag and its template could not route: nothing is
+   * written and the tag does not land. A tag that filed nothing would be spent
+   * — re-applying it is a no-op — and the person is the only one who can go and
+   * fix what the template says. A destination that merely could not be reached
+   * is not this: that is the delivery's business, and the reservation waits.
+   */
+  | {
+      readonly kind: "trigger-refused";
+      readonly tag: TagName;
+      readonly template: RoutingTemplateId;
+      readonly detail: string;
+    }
+  /**
+   * The tag filed this item and what it filed still stands, so it is not the
+   * person's to take off: putting it back would file a second copy rather than
+   * undo the first. Cancelling the record is the way back, and it gives the tag
+   * with it. Only `/untag` can raise this.
+   */
+  | {
+      readonly kind: "trigger-tag-held";
+      readonly tag: TagName;
+      readonly template: RoutingTemplateId;
+      readonly record: RoutingRecordId;
+    };
+
+export type TaggingRefusal = Exclude<
+  TagRefusal,
+  { readonly kind: "trigger-tag-held" }
+>;
+
+export type UntaggingRefusal = Exclude<
+  TagRefusal,
+  { readonly kind: "trigger-refused" }
+>;
 
 type TagResult = Result<Tagged, TaggingRefusal>;
 

@@ -1,6 +1,20 @@
 import { acknowledged, answered, type Api } from "#api/http";
-import type { MintTokenRequest, MintedToken, Token } from "#api/types";
-import type { TokensApi } from "../types";
+import type { MintedToken, MintTokenRequest, Token } from "#api/types";
+
+/**
+ * The credentials handed to things that are not browsers. A session is required
+ * to reach any of this: without that rule a leaked token would mint its own
+ * replacement, and revoking the one you know about would leave the one you do
+ * not.
+ */
+export interface TokensApi {
+  /** Names, times and last use. No secret is ever listed. */
+  list(): Promise<readonly Token[]>;
+  /** The one answer carrying the token string, which is not stored anywhere. */
+  mint(request: MintTokenRequest): Promise<MintedToken>;
+  /** Takes effect on the next request. Revoking one already gone is not a failure. */
+  revoke(id: string): Promise<void>;
+}
 
 export type TokensDeps = {
   readonly api: Api;

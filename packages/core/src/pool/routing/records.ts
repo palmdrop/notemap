@@ -1,12 +1,8 @@
 import { recordAction } from "../actions";
-import { enqueueMirrorWrite } from "../mirror";
+import { enqueueMirrorWrite } from "../mirror/mirror";
 import { ok, refused } from "#utils/result";
 import type { PoolPorts, PoolTx } from "#types/api/ports";
-import type {
-  AmendMarkRefusal,
-  NamedDestinationRefusal,
-  RoutingRefusal,
-} from "#types/api/refusal";
+import type { SubjectRefusal } from "#types/api/refusal";
 import type {
   BatchId,
   DestinationId,
@@ -22,6 +18,29 @@ import type {
 } from "#types/domain/routing";
 import type { PickKey, Result } from "#types/result";
 import { ranking } from "../ranking";
+
+/** A destination a Manual mark names is one a person could still pick. */
+export type NamedDestinationRefusal =
+  | {
+      readonly kind: "unknown-destination";
+      readonly destination: DestinationId;
+    }
+  | {
+      readonly kind: "destination-retired";
+      readonly destination: DestinationId;
+    };
+
+export type RoutingRefusal =
+  | SubjectRefusal
+  | NamedDestinationRefusal
+  /** A second Manual mark says nothing the first does not: `amendMark` says it again. */
+  | { readonly kind: "already-marked"; readonly item: ItemId };
+
+/** Only a Manual mark is amended: a delivery is withdrawn instead. */
+export type AmendMarkRefusal =
+  | { readonly kind: "no-such-record"; readonly record: RoutingRecordId }
+  | { readonly kind: "not-a-mark"; readonly record: RoutingRecordId }
+  | NamedDestinationRefusal;
 
 type UserTarget = Extract<RoutingTarget, { kind: "user" }>;
 

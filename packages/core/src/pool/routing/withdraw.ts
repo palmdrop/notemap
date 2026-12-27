@@ -1,8 +1,7 @@
 import { recordAction } from "../actions";
-import { enqueueMirrorWrite } from "../mirror";
+import { enqueueMirrorWrite } from "../mirror/mirror";
 import { ok, refused } from "#utils/result";
 import type { PoolPorts, PoolTx } from "#types/api/ports";
-import type { ReinstateRefusal, WithdrawRefusal } from "#types/api/refusal";
 import type { RoutingRecordId, TagName, Timestamp } from "#types/domain/ids";
 import type { RoutingRecord } from "#types/domain/routing";
 import type { Result } from "#types/result";
@@ -12,6 +11,31 @@ import {
   releaseTriggerTag,
   returnTriggerTag,
 } from "../templates/fire";
+
+/** A pending delivery is cancelled and a mark by hand is cancelled: neither is withdrawn. */
+export type WithdrawRefusal =
+  | { readonly kind: "no-such-record"; readonly record: RoutingRecordId }
+  | { readonly kind: "not-delivered"; readonly record: RoutingRecordId }
+  | { readonly kind: "marked-by-hand"; readonly record: RoutingRecordId }
+  | { readonly kind: "already-withdrawn"; readonly record: RoutingRecordId };
+
+/**
+ * An item edited since the withdrawal no longer holds the words the record
+ * says went, so the record cannot stand for it again. Nor can it beside a
+ * decision its template has made since.
+ */
+export type ReinstateRefusal =
+  | { readonly kind: "no-such-record"; readonly record: RoutingRecordId }
+  | { readonly kind: "not-withdrawn"; readonly record: RoutingRecordId }
+  | {
+      readonly kind: "edited-since-withdrawal";
+      readonly record: RoutingRecordId;
+    }
+  | {
+      readonly kind: "superseded";
+      readonly record: RoutingRecordId;
+      readonly by: RoutingRecordId;
+    };
 
 export function withdraw(
   ports: PoolPorts,

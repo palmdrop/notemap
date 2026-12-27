@@ -1,16 +1,29 @@
 import { ok, refused } from "#utils/result";
 import type { PoolPorts, PoolTx } from "#types/api/ports";
-import type { AssetRefusal, AssetStoreRefusal } from "#types/api/refusal";
 import type {
   Asset,
   AssetMeta,
   AssetOutcome,
   BlobIntegrity,
 } from "#types/domain/asset";
-import type { AssetId } from "#types/domain/ids";
+import type { AssetId, BlobHash } from "#types/domain/ids";
 import type { Result } from "#types/result";
 
 import { isPicture, keepingHead, measure } from "./pictures";
+
+export type AssetRefusal =
+  | { readonly kind: "no-such-asset"; readonly asset: AssetId }
+  | { readonly kind: "blob-missing"; readonly blob: BlobHash };
+
+export type AssetStoreRefusal =
+  /**
+   * The id is the uploader's, so two uploads can claim one. Refused only where
+   * they disagree: identical bytes under the same name and media type are the
+   * same asset arriving twice.
+   */
+  | { readonly kind: "asset-id-conflict"; readonly asset: AssetId }
+  /** Not a no: the bytes were reused, a reclaim took them, and sending them again stores them. */
+  | { readonly kind: "blob-reclaimed"; readonly blob: BlobHash };
 
 type StoreResult = Result<AssetOutcome, AssetStoreRefusal>;
 

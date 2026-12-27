@@ -1,7 +1,6 @@
 import { ok, refused } from "#utils/result";
 import type { PoolPorts } from "#types/api/ports";
-import type { OutputRefusal } from "#types/api/refusal";
-import type { RoutingRecordId } from "#types/domain/ids";
+import type { BlobHash, RoutingRecordId } from "#types/domain/ids";
 import type {
   DeliveredOutput,
   DeliveryLanding,
@@ -9,6 +8,12 @@ import type {
   StoredOutput,
 } from "#types/domain/routing";
 import type { Result } from "#types/result";
+
+/** A record with no output is ordinary, and not an error condition anywhere else. */
+export type OutputRefusal =
+  | { readonly kind: "no-such-record"; readonly record: RoutingRecordId }
+  | { readonly kind: "no-output"; readonly record: RoutingRecordId }
+  | { readonly kind: "blob-missing"; readonly blob: BlobHash };
 
 /**
  * The bytes have already arrived at the destination by the time this runs, so

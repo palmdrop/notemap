@@ -1,7 +1,17 @@
 import { answered, type Api } from "#api/http";
 import type { TagUse } from "#api/types";
-import type { TagsApi } from "../types";
 import type { Observable } from "rxjs";
+
+/**
+ * What a person is offered while they type, never a gate on what may be
+ * written: classification is an outbox operation and tagging works offline.
+ */
+export interface TagsApi {
+  /** By frecency, as the pool last read it. Empty until `load` has run. */
+  readonly inUse: Observable<readonly TagUse[]>;
+  /** Fills the set `inUse` answers from, and answers the same list. */
+  load(): Promise<readonly TagUse[]>;
+}
 
 export type TagsDeps = {
   readonly api: Api;

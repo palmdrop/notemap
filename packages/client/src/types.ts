@@ -1,54 +1,11 @@
 import type {
-  Account,
-  AccountKind,
-  PutAccountRequest,
-  RemovedAccount,
-  Action,
-  ActionId,
-  ActionKind,
   AssetId,
   BatchAction,
-  CancelManyAnswer,
-  CandidatesRequest,
-  Counts,
-  CreateDestinationRequest,
-  Destination,
-  DestinationCandidates,
-  DestinationDescription,
-  DestinationProbe,
-  DestinationId,
-  DestinationKind,
-  DestinationNamed,
-  DestinationRemembered,
-  ManualMark,
-  MarkWords,
   Item,
   ItemId,
-  MintTokenRequest,
-  MintedToken,
-  NamingRequest,
   Payload,
-  PoolSetting,
   Unfurl,
-  RememberedRequest,
-  ResolvedRoutingTemplate,
-  RouteRequest,
-  RoutingPreview,
-  Presence,
-  RoutedRecord,
-  RoutingRecord,
-  RoutingTemplate,
-  RoutingTemplateId,
-  RoutingTemplateReport,
-  CreateRoutingTemplateRequest,
-  Reclaimed,
-  SourceUse,
-  Storage,
   SuppliedArguments,
-  TagUse,
-  Token,
-  UpdateDestinationRequest,
-  UpdateRoutingTemplateRequest,
 } from "#api/types";
 import type { Observable } from "rxjs";
 
@@ -59,7 +16,6 @@ import type { SessionState } from "./session/session";
 import type { Batch } from "#state/batches";
 import type { Filter, FilterNamed, Surface } from "#state/filters";
 
-import type { ActionsSince } from "./actions/watching";
 import type {
   Drained,
   OperationId,
@@ -68,6 +24,18 @@ import type {
 import type { Reach } from "./pool/reachability";
 import type { ClientStore } from "#ports/store";
 import type { Transport } from "#ports/transport";
+
+import type { AccountsApi } from "./accounts/accounts";
+import type { ActionsApi } from "./actions/actions";
+import type { CountsApi } from "./counts/counts";
+import type { DestinationsApi } from "./destinations/destinations";
+import type { RoutingApi } from "./routing/routing";
+import type { PoolSettingsApi } from "./settings/settings";
+import type { SourcesApi } from "./sources/sources";
+import type { StorageApi } from "./storage/storage";
+import type { TagsApi } from "./tags/tags";
+import type { TemplatesApi } from "./templates/templates";
+import type { TokensApi } from "./tokens/tokens";
 
 /**
  * Which end of a surface a reader starts from. Oldest first is why the queue is
@@ -129,309 +97,6 @@ export type CaptureInput = {
   /** By trigger tag among `tags`: values for what its template asks. */
   readonly arguments?: Readonly<Record<string, SuppliedArguments>>;
 };
-
-/**
- * The outbox's second exception, on routing's terms: whether a root exists, and
- * whether settings satisfy the kind registry the daemon is actually running,
- * are questions only the daemon can answer. A shell disables these rather than
- * queuing them, and reads the cached list meanwhile.
- */
-export interface TemplatesApi {
-  /** What was last read, for a screen to render while the pool is unreachable. */
-  readonly all: Observable<readonly RoutingTemplate[]>;
-  /** The same cache, read now: a composer naming one is a question with an answer. */
-  readonly held: readonly RoutingTemplate[];
-
-  /** Fills the cache `all` answers from, and answers the same list. */
-  load(): Promise<readonly RoutingTemplate[]>;
-  /**
-   * Whether its destination can still support it, asked now and kept by
-   * nothing: a folder that was there a minute ago is not a fact about now.
-   */
-  report(id: RoutingTemplateId): Promise<RoutingTemplateReport>;
-  /**
-   * What it would route this item as, expanded, reserving nothing. What a
-   * composer draws before the commit.
-   */
-  resolve(
-    item: ItemId,
-    template: RoutingTemplateId,
-  ): Promise<ResolvedRoutingTemplate>;
-
-  create(request: CreateRoutingTemplateRequest): Promise<RoutingTemplate>;
-  update(
-    id: RoutingTemplateId,
-    changes: UpdateRoutingTemplateRequest,
-  ): Promise<RoutingTemplate>;
-  delete(id: RoutingTemplateId): Promise<void>;
-}
-
-export interface DestinationsApi {
-  /** What was last read, for a screen to render while the pool is unreachable. */
-  readonly all: Observable<readonly Destination[]>;
-  /**
-   * The same cache, read now. For the callers that are not a rendered screen
-   * and have no subscription to hang on: naming a destination in a line of
-   * text is a question with an answer, not a thing to redraw.
-   */
-  readonly held: readonly Destination[];
-
-  /** Fills the cache `all` answers from, and answers the same list. */
-  load(): Promise<readonly Destination[]>;
-  /** Every kind the daemon has an adapter for, with the schema a form is built from. */
-  kinds(): Promise<readonly DestinationKind[]>;
-  /** What one can do, asked now. Answered from a declared shape, so it reaches nothing. */
-  describe(id: DestinationId): Promise<DestinationDescription>;
-  /**
-   * Whether it is really there, asked now and kept by nothing: what a probe
-   * found is true of a moment, and a cached one would say a vault is fine long
-   * after somebody unplugged it.
-   */
-  probe(id: DestinationId): Promise<DestinationProbe>;
-  /**
-   * What one field of one capability's arguments could hold, asked now and
-   * never cached: a vault's contents are somebody else's state, stale the
-   * moment somebody else writes a file. Held only for as long as whoever
-   * asked keeps the answer.
-   */
-  candidates(
-    id: DestinationId,
-    request: CandidatesRequest,
-  ): Promise<DestinationCandidates>;
-  /**
-   * What one value that field holds is called. The other direction of
-   * `candidates`, and asked separately because a browse is a capped sample:
-   * the value a surface is already holding is exactly the one a truncated
-   * answer may never mention. Asked now and kept by nothing, on the same
-   * terms — a title is somebody else's state and changes without notice.
-   */
-  named(id: DestinationId, request: NamingRequest): Promise<DestinationNamed>;
-  /**
-   * The same question, answered from the pool rather than the destination:
-   * what this field has already held here. Nothing goes and looks, so it
-   * answers whether or not the destination can be reached — which is what
-   * keeps a place typeable against a vault that is not there.
-   */
-  remembered(
-    id: DestinationId,
-    request: RememberedRequest,
-  ): Promise<DestinationRemembered>;
-
-  create(request: CreateDestinationRequest): Promise<Destination>;
-  update(
-    id: DestinationId,
-    changes: UpdateDestinationRequest,
-  ): Promise<Destination>;
-  retire(id: DestinationId): Promise<Destination>;
-  unretire(id: DestinationId): Promise<Destination>;
-  /** Refused by the pool where a routing record has ever named it. */
-  delete(id: DestinationId): Promise<void>;
-}
-
-/**
- * Not an outbox operation: a change checked against a cached list of names
- * would hand back an acceptance the pool may refuse.
- */
-export interface PoolSettingsApi {
-  /** What was last read, for a screen to render while the pool is unreachable. */
-  readonly all: Observable<readonly PoolSetting[] | undefined>;
-  /** The same cache, read now. Absent until read, never filled with a default. */
-  readonly held: readonly PoolSetting[] | undefined;
-  /**
-   * One setting's value as last read, absent where it has not been — so a
-   * caller that must fail closed writes `value(name) === true`.
-   */
-  value(name: string): boolean | undefined;
-
-  /** Fills the cache `all` answers from, and answers the same list. */
-  load(): Promise<readonly PoolSetting[]>;
-  /** One setting at a time, on the wire's own terms. Answers every setting, as it now stands. */
-  change(name: string, value: boolean): Promise<readonly PoolSetting[]>;
-}
-
-/**
- * What a person is offered while they type, never a gate on what may be
- * written: classification is an outbox operation and tagging works offline.
- */
-export interface TagsApi {
-  /** By frecency, as the pool last read it. Empty until `load` has run. */
-  readonly inUse: Observable<readonly TagUse[]>;
-  /** Fills the set `inUse` answers from, and answers the same list. */
-  load(): Promise<readonly TagUse[]>;
-}
-
-/**
- * How much the pool holds, as it last answered. The client reads it again on
- * its own whenever something it can see may have changed it: its own work
- * draining, or the log showing the pool did something. Reading it when the
- * pool comes into reach is the caller's, as it is for the other reads a
- * surface needs on every screen.
- */
-export interface CountsApi {
-  /** The items the queue holds. Absent until the pool has answered once. */
-  readonly queue: Observable<number | undefined>;
-  /** The items captured since this device's midnight. Absent until the pool has answered once. */
-  readonly capturedToday: Observable<number | undefined>;
-  load(): Promise<Counts>;
-}
-
-/**
- * Not cached and not held: a settings screen reads this to notice a source that
- * has stopped capturing, and the answer to *has it stopped* is about now.
- */
-export interface SourcesApi {
-  /** Most recently captured first, whole and unnarrowed, as tags are. */
-  inUse(): Promise<readonly SourceUse[]>;
-}
-
-/**
- * What the pool and its neighbours take on disk. Nothing here is cached and
- * none of it is an outbox operation: the cheap half is a fact about a disk this
- * moment, the daemon holds the measurement and says when it took it, and firing
- * a reclaim is a decision about now, which cannot be replayed later.
- */
-export interface StorageApi {
-  /** Read fresh every time. The daemon walks nothing answering this. */
-  read(): Promise<Storage>;
-  /**
-   * Asks the daemon to walk the blob store and the mirror, and answers the same
-   * reading with the fresh measurement in it. A walk already in flight there is
-   * joined rather than started again.
-   */
-  measure(): Promise<Storage>;
-  /**
-   * Takes every blob nothing names past the grace window, and answers what it
-   * took — exactly what the last measurement called reclaimable. The figures a
-   * caller holds are stale afterwards until it measures again.
-   */
-  reclaim(): Promise<Reclaimed>;
-}
-
-/** Where a read of the log continues from: the sort key of the last row it handed out. */
-export type ActionPosition = {
-  readonly at: string;
-  /** Absent bounds the read on the instant alone, and may skip rows sharing it. */
-  readonly id?: ActionId;
-};
-
-export type ActionsRequest = {
-  readonly order: Order;
-  /** Narrows the read to one subject. Never validated: the log outlives the material. */
-  readonly item?: ItemId;
-  /** Narrows the read to the entries one batch wrote, read in pages as large as the pool answers. */
-  readonly batch?: string;
-  /** Narrows the read to entries of any of these kinds. */
-  readonly kinds?: readonly ActionKind[];
-  readonly after?: ActionPosition;
-};
-
-export type ActionsPage = {
-  readonly values: readonly Action[];
-  /** Where the next read continues from; absent on the last page. */
-  readonly after?: ActionPosition;
-};
-
-/**
- * Everything the pool has done. Not a surface with a held page and not in the
- * store: the log is read for diagnosis rather than drained, so what has been
- * walked belongs to whoever is looking and nothing about it survives them.
- */
-export interface ActionsApi {
-  read(request: ActionsRequest): Promise<ActionsPage>;
-  /**
-   * What the pool has done since this client started looking, in the order it
-   * happened. Asked for on its own tempo while the client is watched and the
-   * pool answers; the first read is the mark it counts from and says nothing.
-   */
-  watch(): Observable<ActionsSince>;
-  /**
-   * Has the watcher read now rather than on its tempo, for a shell that knows
-   * when something is due — a fired template's window closing. Nothing where
-   * nobody is watching.
-   */
-  ask(): void;
-}
-
-/**
- * Routing reaches the pool directly and is never an outbox operation: a
- * decision to deliver cannot be replayed from a client that was offline when it
- * was made. A shell disables these rather than queuing them.
- */
-export interface RoutingApi {
-  /** Pending until it lands, which the log says: nothing is attempted before `until`. */
-  route(item: ItemId, request: RouteRequest): Promise<RoutedRecord>;
-  /**
-   * Indicative rather than binding: the delivery converts again when it runs.
-   * Not an outbox operation and not cached.
-   */
-  preview(item: ItemId, request: RouteRequest): Promise<RoutingPreview>;
-  /** A mark saying nothing is a mark by hand. */
-  markProcessed(item: ItemId, mark?: ManualMark): Promise<RoutingRecord>;
-  /** Replaces what a Manual mark says, whole; the log keeps what it said before. */
-  amend(
-    record: RoutingRecord["id"],
-    item: ItemId,
-    mark: ManualMark,
-  ): Promise<RoutingRecord>;
-  /** The words earlier marks went to, by frecency. Not cached: a picker reads it as it opens. */
-  markWords(): Promise<MarkWords>;
-  recordsFor(item: ItemId): Promise<readonly RoutingRecord[]>;
-  /**
-   * Withdraws a decision whose delivery has not happened yet. Takes the item as
-   * well as the record, because whether it is work again depends on the records
-   * it still holds and the pool answers nothing on a cancel.
-   */
-  cancel(record: RoutingRecord["id"], item: ItemId): Promise<void>;
-  /**
-   * Many at once, as a batch is called off: each record answered on its own,
-   * with the item it gave back, which is what the client then holds.
-   */
-  cancelMany(
-    records: readonly RoutingRecord["id"][],
-  ): Promise<CancelManyAnswer>;
-  /**
-   * Says a delivery no longer stands. The record stays and stops counting, so
-   * the item may be work again, and a trigger tag that made it comes off.
-   */
-  withdraw(record: RoutingRecord["id"], item: ItemId): Promise<RoutingRecord>;
-  /** Undoes a withdrawal, putting the trigger tag back without firing it. */
-  reinstate(record: RoutingRecord["id"], item: ItemId): Promise<RoutingRecord>;
-  /** Asks the destination, every time. Not cached: the answer is about now. */
-  presence(record: RoutingRecord["id"]): Promise<Presence>;
-  /** As text; the record says what the bytes are, and one carrying none refuses. */
-  output(record: RoutingRecord["id"]): Promise<string>;
-}
-
-/**
- * The credentials handed to things that are not browsers. A session is required
- * to reach any of this: without that rule a leaked token would mint its own
- * replacement, and revoking the one you know about would leave the one you do
- * not.
- */
-export interface TokensApi {
-  /** Names, times and last use. No secret is ever listed. */
-  list(): Promise<readonly Token[]>;
-  /** The one answer carrying the token string, which is not stored anywhere. */
-  mint(request: MintTokenRequest): Promise<MintedToken>;
-  /** Takes effect on the next request. Revoking one already gone is not a failure. */
-  revoke(id: string): Promise<void>;
-}
-
-/**
- * The accounts the daemon reaches other systems with. A session is required,
- * as for tokens: whoever writes one can aim the daemon at any address with a
- * password attached. No answer carries a secret.
- */
-export interface AccountsApi {
-  /** Each kind that holds an account, with the schema its form is built from. */
-  kinds(): Promise<readonly AccountKind[]>;
-  /** Config and stored alike, a shadowed config one among them. */
-  list(): Promise<readonly Account[]>;
-  /** Creates or replaces a stored account. No secret keeps the one already held. */
-  put(kind: string, name: string, request: PutAccountRequest): Promise<Account>;
-  /** Forgets a stored account, answering the config one now used in its place. */
-  remove(kind: string, name: string): Promise<RemovedAccount>;
-}
 
 export interface Client {
   /**

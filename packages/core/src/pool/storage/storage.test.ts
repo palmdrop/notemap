@@ -5,7 +5,7 @@ import type { PoolPorts } from "#types/api/ports";
 import type { BlobHash, Timestamp } from "#types/domain/ids";
 import type { MirrorFootprint } from "#types/domain/storage";
 
-import { reclaimUnnamedBlobs } from "./maintenance";
+import { reclaimUnnamedBlobs } from "../maintenance/maintenance";
 import { measure, recorded } from "./storage";
 
 const NOW = "2026-10-12T12:00:00.000Z" as Timestamp;

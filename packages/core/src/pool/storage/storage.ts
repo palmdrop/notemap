@@ -6,7 +6,7 @@ import type {
   Tally,
 } from "#types/domain/storage";
 
-import { pastGrace } from "./maintenance";
+import { pastGrace } from "../maintenance/maintenance";
 
 const NOTHING: Tally = { count: 0, bytes: 0 };
 

@@ -1,11 +1,20 @@
-import { recordAction } from "./actions";
-import { enqueueMirrorWrite } from "./mirror";
+import { recordAction } from "../actions";
+import { enqueueMirrorWrite } from "../mirror/mirror";
 import { ok, refused } from "#utils/result";
 import type { PoolPorts } from "#types/api/ports";
-import type { ArchiveRefusal } from "#types/api/refusal";
-import type { BatchId, ItemId } from "#types/domain/ids";
+import type { SubjectRefusal } from "#types/api/refusal";
+import type { BatchId, ItemId, Timestamp } from "#types/domain/ids";
 import type { Item } from "#types/domain/item";
 import type { Result } from "#types/result";
+
+export type ArchiveRefusal =
+  | SubjectRefusal
+  | {
+      readonly kind: "already-archived";
+      readonly item: ItemId;
+      readonly at: Timestamp;
+    }
+  | { readonly kind: "not-archived"; readonly item: ItemId };
 
 type ArchiveResult = Result<Item, ArchiveRefusal>;
 

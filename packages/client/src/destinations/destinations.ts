@@ -14,8 +14,69 @@ import type {
   RememberedRequest,
   UpdateDestinationRequest,
 } from "#api/types";
-import type { DestinationsApi } from "../types";
 import type { Observable } from "rxjs";
+
+export interface DestinationsApi {
+  /** What was last read, for a screen to render while the pool is unreachable. */
+  readonly all: Observable<readonly Destination[]>;
+  /**
+   * The same cache, read now. For the callers that are not a rendered screen
+   * and have no subscription to hang on: naming a destination in a line of
+   * text is a question with an answer, not a thing to redraw.
+   */
+  readonly held: readonly Destination[];
+
+  /** Fills the cache `all` answers from, and answers the same list. */
+  load(): Promise<readonly Destination[]>;
+  /** Every kind the daemon has an adapter for, with the schema a form is built from. */
+  kinds(): Promise<readonly DestinationKind[]>;
+  /** What one can do, asked now. Answered from a declared shape, so it reaches nothing. */
+  describe(id: DestinationId): Promise<DestinationDescription>;
+  /**
+   * Whether it is really there, asked now and kept by nothing: what a probe
+   * found is true of a moment, and a cached one would say a vault is fine long
+   * after somebody unplugged it.
+   */
+  probe(id: DestinationId): Promise<DestinationProbe>;
+  /**
+   * What one field of one capability's arguments could hold, asked now and
+   * never cached: a vault's contents are somebody else's state, stale the
+   * moment somebody else writes a file. Held only for as long as whoever
+   * asked keeps the answer.
+   */
+  candidates(
+    id: DestinationId,
+    request: CandidatesRequest,
+  ): Promise<DestinationCandidates>;
+  /**
+   * What one value that field holds is called. The other direction of
+   * `candidates`, and asked separately because a browse is a capped sample:
+   * the value a surface is already holding is exactly the one a truncated
+   * answer may never mention. Asked now and kept by nothing, on the same
+   * terms — a title is somebody else's state and changes without notice.
+   */
+  named(id: DestinationId, request: NamingRequest): Promise<DestinationNamed>;
+  /**
+   * The same question, answered from the pool rather than the destination:
+   * what this field has already held here. Nothing goes and looks, so it
+   * answers whether or not the destination can be reached — which is what
+   * keeps a place typeable against a vault that is not there.
+   */
+  remembered(
+    id: DestinationId,
+    request: RememberedRequest,
+  ): Promise<DestinationRemembered>;
+
+  create(request: CreateDestinationRequest): Promise<Destination>;
+  update(
+    id: DestinationId,
+    changes: UpdateDestinationRequest,
+  ): Promise<Destination>;
+  retire(id: DestinationId): Promise<Destination>;
+  unretire(id: DestinationId): Promise<Destination>;
+  /** Refused by the pool where a routing record has ever named it. */
+  delete(id: DestinationId): Promise<void>;
+}
 
 export type DestinationsDeps = {
   readonly api: Api;

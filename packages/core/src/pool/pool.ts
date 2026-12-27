@@ -1,27 +1,61 @@
-import type { PoolConfig } from "#types/api/config";
-import type { Pool } from "#types/api/pool";
-import type { PoolPorts } from "#types/api/ports";
-import type { OrderedPage, PageRequest, ReadOrder } from "#types/result";
-
-import * as archive from "./archive";
-import * as assets from "./assets";
-import { runBatch, stepsOver } from "./batch";
-import * as destinations from "./destinations";
-import * as templates from "./templates";
-import { capture } from "./capture";
-import { edit } from "./edit";
-import * as maintenance from "./maintenance";
-import * as mirror from "./mirror";
+import { assetsApi, type AssetsApi } from "./assets";
+import { destinationsApi, type DestinationsApi } from "./destinations";
+import { itemsApi, type CaptureRefusal, type ItemsApi } from "./items";
+import { capture } from "./items/capture";
+import { maintenanceApi, type MaintenanceApi } from "./maintenance";
+import { mirrorApi, type MirrorApi } from "./mirror";
 import { observed } from "./observe";
-import * as routing from "./routing";
-import * as settings from "./settings";
-import * as storage from "./storage";
-import { ranking } from "./ranking";
-import * as tags from "./tags";
-import * as work from "./work";
+import { routingApi, type RoutingApi } from "./routing";
+import { settingsApi, type PoolSettingsApi } from "./settings";
+import { storageApi, type StorageApi } from "./storage";
+import { templatesApi, type TemplatesApi } from "./templates";
+import {
+  actionsApi,
+  sourcesApi,
+  tagsApi,
+  viewsApi,
+  type ActionsApi,
+  type SourcesApi,
+  type TagsApi,
+  type ViewsApi,
+} from "./views";
+import { workApi, type WorkApi } from "./work";
+import type { PoolConfig } from "#types/api/config";
+import type { PoolPorts } from "#types/api/ports";
+import type { CaptureEnvelope, CaptureOutcome } from "#types/domain/capture";
+import type { PoolIdentity } from "#types/domain/ids";
+import type { Result } from "#types/result";
 
-function ordered<P>(page: PageRequest<P>, fallback: ReadOrder): OrderedPage<P> {
-  return { ...page, order: page.order ?? fallback };
+export interface Pool {
+  identity(): Promise<PoolIdentity>;
+
+  /**
+   * The signal is the caller's: a capture carrying a trigger tag asks the
+   * template's destination what it can do, which is the one thing here that
+   * reaches beyond this machine and the one thing that can hang.
+   */
+  capture(
+    envelope: CaptureEnvelope,
+    signal?: AbortSignal,
+  ): Promise<Result<CaptureOutcome, CaptureRefusal>>;
+
+  readonly items: ItemsApi;
+  readonly views: ViewsApi;
+  readonly tags: TagsApi;
+  readonly sources: SourcesApi;
+  readonly destinations: DestinationsApi;
+  readonly templates: TemplatesApi;
+  readonly settings: PoolSettingsApi;
+  readonly routing: RoutingApi;
+  readonly assets: AssetsApi;
+  readonly work: WorkApi;
+  readonly mirror: MirrorApi;
+  readonly actions: ActionsApi;
+  readonly storage: StorageApi;
+  readonly maintenance: MaintenanceApi;
+
+  /** Disposes the pool, releasing every port that holds something open. */
+  close(): Promise<void>;
 }
 
 export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
@@ -33,126 +67,31 @@ export function createPool(config: PoolConfig, wired: PoolPorts): Pool {
 
     capture: (envelope, signal) => capture(config, ports, envelope, signal),
 
-    items: {
-      get: (id) => store.item(id),
-      many: (ids) => store.items(ids),
-      edit: (id, envelope, by) => edit(config, ports, id, envelope, by),
-      tag: (id, name, by, options) =>
-        tags.tag(config, ports, id, name, by, options),
-      untag: (id, name, by, batch) => tags.untag(ports, id, name, by, batch),
-      archive: (id, reason, batch) => archive.archive(ports, id, reason, batch),
-      unarchive: (id, batch) => archive.unarchive(ports, id, batch),
-      batch: (batch, items, action) =>
-        runBatch(stepsOver(config, ports), batch, items, action),
-    },
+    items: itemsApi(config, ports),
 
-    views: {
-      feed: (page, filter) =>
-        store.feed(
-          { ...ordered(page, "newest-first"), by: page.by ?? "capture" },
-          filter,
-        ),
-      queue: (page, filter) =>
-        store.queue(ordered(page, "oldest-first"), filter),
-      archived: (page, filter) =>
-        store.archived(ordered(page, "oldest-first"), filter),
-      counts: (since) => store.counts(since),
-    },
+    views: viewsApi(ports),
+    tags: tagsApi(ports),
+    sources: sourcesApi(ports),
 
-    tags: { inUse: (by) => store.tagsInUse(ranking(ports, by)) },
+    destinations: destinationsApi(ports),
 
-    sources: { inUse: () => store.sourcesInUse() },
+    templates: templatesApi(config, ports),
 
-    destinations: {
-      list: (by) => destinations.list(ports, by),
-      describe: (id, signal) => destinations.describe(ports, id, signal),
-      candidates: (id, request, signal) =>
-        destinations.candidates(ports, id, request, signal),
-      naming: (id, request, signal) =>
-        destinations.naming(ports, id, request, signal),
-      probe: (id, signal) => destinations.probe(ports, id, signal),
-      remembered: (id, request, by) =>
-        destinations.remembered(ports, id, request, by),
-      kinds: () => ports.destinations.kinds(),
-      create: (draft) => destinations.create(ports, draft),
-      edit: (id, changes) => destinations.edit(ports, id, changes),
-      retire: (id) => destinations.retire(ports, id),
-      unretire: (id) => destinations.unretire(ports, id),
-      delete: (id) => destinations.remove(ports, id),
-    },
+    settings: settingsApi(config, ports),
 
-    templates: {
-      list: (by) => templates.list(ports, by),
-      get: (id) => templates.read(ports, id),
-      create: (draft) => templates.create(ports, draft),
-      edit: (id, changes) => templates.edit(ports, id, changes),
-      delete: (id) => templates.remove(ports, id),
-      report: (id, signal) => templates.report(ports, id, signal),
-      resolve: (item, id) => templates.resolve(config, ports, item, id),
-      resolveWith: (item, id, supplied) =>
-        templates.resolveWith(config, ports, item, id, supplied),
-      route: (item, id, options) =>
-        templates.routeFrom(config, ports, item, id, options),
-    },
+    routing: routingApi(config, ports),
 
-    settings: {
-      list: () => settings.list(config, ports),
-      change: (name, value) => settings.change(config, ports, name, value),
-    },
+    assets: assetsApi(ports),
 
-    routing: {
-      route: (item, delivery, signal) =>
-        routing.route(config, ports, item, delivery, signal),
-      deliveryFor: (record, attempt) =>
-        routing.deliveryFor(ports, record, attempt),
-      preview: (item, delivery, signal) =>
-        routing.preview(config, ports, item, delivery, signal),
-      cancelDelivery: (record) => routing.cancelDelivery(ports, record),
-      withdraw: (record) => routing.withdraw(ports, record),
-      locate: (record, signal) => routing.locate(ports, record, signal),
-      reinstate: (record) => routing.reinstate(ports, record),
-      markProcessed: (item, mark) => routing.markProcessed(ports, item, mark),
-      amendMark: (record, mark) => routing.amendMark(ports, record, mark),
-      recordsFor: (item) => routing.recordsFor(ports, item),
-      markWords: (by) => routing.markWords(ports, by),
-      openOutput: (record, signal) => routing.openOutput(ports, record, signal),
-    },
+    work: workApi(config, ports),
 
-    assets: {
-      store: (id, bytes, meta) => assets.store(ports, id, bytes, meta),
-      get: (id) => assets.get(ports, id),
-      open: (id, signal) => assets.open(ports, id, signal),
-      verify: (id) => assets.verify(ports, id),
-    },
+    mirror: mirrorApi(ports),
 
-    work: {
-      claim: (request) => work.claim(ports, request),
-      complete: (lease, outcome) =>
-        work.complete(config, ports, lease, outcome),
-      extend: (lease, by) => work.extend(ports, lease, by),
-      release: (lease) => work.release(ports, lease),
-      abandoned: (page) => work.abandoned(ports, page),
-      dueIn: (kinds, since) => work.dueIn(ports, kinds, since),
-    },
+    actions: actionsApi(ports),
 
-    mirror: { recordFor: (subject) => mirror.recordFor(ports, subject) },
+    storage: storageApi(config, ports),
 
-    actions: {
-      read: (query, page) =>
-        store.actions(query, ordered(page, "newest-first")),
-    },
-
-    storage: {
-      recorded: () => storage.recorded(ports),
-      measure: (signal) => storage.measure(config, ports, signal),
-    },
-
-    maintenance: {
-      sweepUnreferencedAssets: () =>
-        maintenance.sweepUnreferencedAssets(config, ports),
-      reclaimUnnamedBlobs: (signal) =>
-        maintenance.reclaimUnnamedBlobs(config, ports, signal),
-    },
+    maintenance: maintenanceApi(config, ports),
 
     close: () => store.close(),
   };

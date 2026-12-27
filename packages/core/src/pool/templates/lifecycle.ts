@@ -1,18 +1,18 @@
 import { recordAction } from "../actions";
-import { enqueueMirrorRemove, enqueueMirrorWrite } from "../mirror";
-import { normalised } from "../tags";
+import { enqueueMirrorRemove, enqueueMirrorWrite } from "../mirror/mirror";
+import { normalised } from "../items/tags";
 import { FOLDER_ARGUMENT } from "../destinations/vocabulary";
 import { checkPatterns } from "./patterns";
 import { sameJson } from "#utils/json";
 import { ok, refused } from "#utils/result";
 import type { PoolPorts, PoolTx } from "#types/api/ports";
-import type {
-  RoutingTemplateRefusal,
-  TemplateCreationRefusal,
-  TemplateDeletionRefusal,
-} from "#types/api/refusal";
 import type { ActionKind } from "#types/domain/action-log";
-import type { RoutingTemplateId, TagName, Timestamp } from "#types/domain/ids";
+import type {
+  DestinationId,
+  RoutingTemplateId,
+  TagName,
+  Timestamp,
+} from "#types/domain/ids";
 import type {
   AskedArguments,
   RoutingTemplate,
@@ -24,6 +24,54 @@ import { TRIGGER_TAG_NAMESPACE } from "#types/domain/template";
 import type { JsonObject } from "#types/json";
 import type { PickKey, Result } from "#types/result";
 import { ranking } from "../ranking";
+
+/**
+ * Everything a template can be refused for before anything is attempted. The
+ * arguments are not among them: a pattern is checked when it is written
+ * (statically total, so it expands for every item), and whether the capability
+ * still accepts them is a live question the report answers.
+ */
+export type RoutingTemplateRefusal =
+  | {
+      readonly kind: "unknown-template";
+      readonly template: RoutingTemplateId;
+    }
+  | {
+      readonly kind: "unknown-destination";
+      readonly destination: DestinationId;
+    }
+  /** Not a tag at all — empty, or nothing but space. */
+  | { readonly kind: "trigger-tag-invalid"; readonly tag: string }
+  /** A tag, but outside the reserved namespace a trigger tag must live in. */
+  | { readonly kind: "trigger-tag-unreserved"; readonly tag: string }
+  | {
+      readonly kind: "trigger-tag-taken";
+      readonly tag: TagName;
+      readonly template: RoutingTemplateId;
+    }
+  /** A pattern naming something no item has. Refused when it is written. */
+  | {
+      readonly kind: "unknown-pattern-field";
+      readonly pattern: string;
+      readonly field: string;
+    }
+  | {
+      readonly kind: "unknown-pattern-format";
+      readonly pattern: string;
+      readonly format: string;
+    }
+  /** A field that cannot be asked: unnamed, or the folder mode, which is core's. */
+  | { readonly kind: "asked-invalid"; readonly field: string };
+
+export type TemplateCreationRefusal = Exclude<
+  RoutingTemplateRefusal,
+  { readonly kind: "unknown-template" }
+>;
+
+export type TemplateDeletionRefusal = Extract<
+  RoutingTemplateRefusal,
+  { readonly kind: "unknown-template" }
+>;
 
 type Written = Result<RoutingTemplate, RoutingTemplateRefusal>;
 

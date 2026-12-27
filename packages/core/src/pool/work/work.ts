@@ -1,19 +1,19 @@
-import { recordAction } from "./actions";
-import { enqueueMirrorWrite } from "./mirror";
+import { recordAction } from "../actions";
+import { enqueueMirrorWrite } from "../mirror/mirror";
 import {
   DELIVERY_FAILURE,
   batchOf,
   destinationDetail,
   templateDetail,
-} from "./routing/delivery";
-import { landingFor, stillHeld, type Landed } from "./routing/output";
-import { established } from "./templates/establish";
-import { releaseTriggerTag } from "./templates/fire";
+} from "../routing/delivery";
+import { landingFor, stillHeld, type Landed } from "../routing/output";
+import { established } from "../templates/establish";
+import { releaseTriggerTag } from "../templates/fire";
 import { later } from "#utils/time";
 import { ok, refused } from "#utils/result";
 import type { PoolConfig } from "#types/api/config";
 import type { PoolPorts, PoolTx } from "#types/api/ports";
-import type { CompletionRefusal, LeaseRefusal } from "#types/api/refusal";
+import type { LeaseRefusal } from "#types/api/refusal";
 import type { FailureDetail } from "#types/domain/enrichment";
 import type {
   Duration,
@@ -33,6 +33,19 @@ import type {
 } from "#types/domain/work";
 import type { Page, Result, Slice } from "#types/result";
 import type { JsonObject } from "#types/json";
+
+/**
+ * `wrong-outcome` is a caller reporting something the job cannot have produced:
+ * a delivery's outcome for a mirror write. Refused rather than
+ * ignored, because the outcome that was dropped is the one the work was for.
+ */
+export type CompletionRefusal =
+  | LeaseRefusal
+  | {
+      readonly kind: "wrong-outcome";
+      readonly lease: LeaseId;
+      readonly work: JobKind;
+    };
 
 /** Mirror attempts have no ceiling, so the doubling needs one before it reaches Infinity. */
 const MAX_DOUBLINGS = 32;

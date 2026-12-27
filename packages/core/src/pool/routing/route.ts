@@ -1,9 +1,9 @@
 import { recordAction } from "../actions";
-import { enqueueMirrorWrite } from "../mirror";
+import { enqueueMirrorWrite } from "../mirror/mirror";
 import { ok, refused } from "#utils/result";
 import type { PoolConfig } from "#types/api/config";
 import type { PoolPorts, PoolTx } from "#types/api/ports";
-import type { CancelRefusal, DeliveryRefusal } from "#types/api/refusal";
+import type { PreparationRefusal } from "./prepare";
 import type { Item } from "#types/domain/item";
 import type {
   ItemId,
@@ -23,6 +23,20 @@ import { batchOf, destinationDetail, templateDetail } from "./delivery";
 import { releaseTriggerTag } from "../templates/fire";
 import { checkFor } from "./prepare";
 import { reserve } from "./reserve";
+
+/** Asking the destination to describe itself is the one check that can fail to reach it. */
+export type DescribeFailure = {
+  readonly kind: "unreachable";
+  readonly detail: string;
+};
+
+export type DeliveryRefusal = PreparationRefusal | DescribeFailure;
+
+/** Whoever holds a lease may be halfway through the attempt, and its outcome is not the canceller's to decide. */
+export type CancelRefusal =
+  | { readonly kind: "no-such-record"; readonly record: RoutingRecordId }
+  | { readonly kind: "not-pending"; readonly record: RoutingRecordId }
+  | { readonly kind: "delivery-in-flight"; readonly record: RoutingRecordId };
 
 type Routed = Result<RoutedRecord, DeliveryRefusal>;
 

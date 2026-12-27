@@ -3,7 +3,7 @@ import {
   projectMirrorRecord,
   projectPoolSettingRecord,
   projectTemplateRecord,
-} from "../mirror/record";
+} from "../../mirror/record";
 import type { PoolPorts, PoolTx } from "#types/api/ports";
 import type { Asset } from "#types/domain/asset";
 import type { AssetId, JobId, Timestamp } from "#types/domain/ids";

@@ -4,11 +4,18 @@ import { Unusable } from "../destinations/usability";
 import { ok, refused } from "#utils/result";
 import type { PoolConfig } from "#types/api/config";
 import type { PoolPorts } from "#types/api/ports";
-import type { PreviewRefusal } from "#types/api/refusal";
+import type { PreparationRefusal } from "./prepare";
 import type { ItemId } from "#types/domain/ids";
 import type { DeliveryRequest, PreviewReport } from "#types/domain/routing";
 import type { Result } from "#types/result";
 import { prepare } from "./prepare";
+
+/**
+ * A preview is refused for the reasons a route is refused, minus the ones about
+ * an attempt: nothing is attempted. Being unable to reach the destination is
+ * reported rather than refused, since it stops the seeing and not the deciding.
+ */
+export type PreviewRefusal = PreparationRefusal;
 
 /**
  * Indicative, never binding, and reserving nothing: no record, no job, no

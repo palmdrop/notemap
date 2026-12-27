@@ -1,18 +1,36 @@
-import { recordAction } from "./actions";
+import { recordAction } from "../actions";
 import { headOf, keptWord, lineSourceOf } from "./lines";
-import { enqueueMirrorWrite } from "./mirror";
+import { enqueueMirrorWrite } from "../mirror/mirror";
 import { checkAssets, checkPayload, samePayload } from "./payload";
 import { triggersAmong } from "./tags";
 import { ok, refused } from "#utils/result";
 import type { PoolConfig } from "#types/api/config";
 import type { Agent } from "#types/domain/agent";
 import type { PoolPorts, PoolTx } from "#types/api/ports";
-import type { EditRefusal } from "#types/api/refusal";
+import type { SubjectRefusal } from "#types/api/refusal";
 import type { EditEnvelope } from "#types/domain/capture";
-import type { ItemId } from "#types/domain/ids";
+import type { AssetId, ItemId, PayloadTypeName } from "#types/domain/ids";
 import type { EditOutcome, Item } from "#types/domain/item";
 import type { Payload } from "#types/domain/payload";
+import type { SchemaIssue } from "#types/json";
 import type { Result } from "#types/result";
+
+/**
+ * Everything a capture's payload is refused for, less `unknown-payload-type`: the
+ * type an edit carries is the item's own, and one that differs is a change.
+ */
+export type EditRefusal =
+  | SubjectRefusal
+  | {
+      readonly kind: "payload-invalid";
+      readonly issues: readonly SchemaIssue[];
+    }
+  | { readonly kind: "payload-type-changed"; readonly from: PayloadTypeName }
+  | { readonly kind: "unknown-asset"; readonly asset: AssetId }
+  /** The envelope's identity already names an item that is not a revision of this one. */
+  | { readonly kind: "source-item-changed"; readonly existing: ItemId }
+  /** The item has been revised or continued since, and only the head of a line is revised. */
+  | { readonly kind: "not-head"; readonly head: ItemId };
 
 type EditResult = Result<EditOutcome, EditRefusal>;
 
