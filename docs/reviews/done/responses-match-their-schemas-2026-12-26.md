@@ -1,7 +1,7 @@
 # Review: Responses match their schemas
 
 **Date**: 2026-12-26
-**Status**: Partially addressed
+**Status**: Resolved
 **Scope**: `git diff origin/main...HEAD` on `agent/responses-match-their-schemas` (PR #191)
 **Plan**: `docs/plans/done/responses-match-their-schemas.md`
 **Spec**: `docs/specs/http-v1.md`
@@ -136,8 +136,9 @@ that asserts nothing about the status would pass silently. One fixture-level tes
 
 ## Resolution
 
-1. Still open — parked for the developer. The plan settled widening the schema; whether to narrow
-   core's `Tag["by"]` instead is theirs to decide.
+1. Fixed in 627d01b8; the developer decided to narrow the type rather than widen the wire. Core's
+   `Tag["by"]` is a `TagAgent`, the mirror's parse refuses a tag by notemap, and the tag schema,
+   openapi.json, generated.d.ts and the client's catching-up are back as they were on `main`.
 2. Fixed in b536edcf. `send` and `refuse` build a fresh Response again, so a cookie clear the door
    stages stays off the open routes as before; signing in sends through `sendStaged`, which
    carries the session cookie. A test in `session.test.ts` sends a stale cookie to
@@ -148,9 +149,11 @@ that asserts nothing about the status would pass silently. One fixture-level tes
    app-wide would also hold the door's `401`, which routes do not list. http-v1 says the check
    covers a route's own chain and that the `401` and the `415` are outside it.
 4. Left: a lint rule would be its own change; the runtime check catches what reaches it.
-5. Left: pushed history is not rewritten. Correction: 56d353be's claim that the daemon's response
-   check holds the `resolve` overload is wrong. No daemon test can reach `argument-not-asked`
-   without supplied arguments, so nothing holds the overload but `notAsked`'s reading today.
+5. Fixed in ca4ca8ff; the developer decided to split the method. `templates.resolve(item, id)`
+   answers a `TemplateAsIsRefusal` and `templates.resolveWith(item, id, supplied)` a
+   `TemplateResolveRefusal`, and the as-is path never reaches `notAsked`, so the compiler holds the
+   narrower type. 56d353be's message still claims the daemon's response check held the overload,
+   which it never did; pushed history is not rewritten.
 6. Fixed in 9cd32991.
 7. Fixed in 3344dc2f. A test through the fixture's app patches the pool to answer an item with a
    field the schema does not name, and expects the request to reject with `ResponseMismatch`; it
