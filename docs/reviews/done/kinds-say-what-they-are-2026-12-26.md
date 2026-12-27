@@ -76,7 +76,8 @@ line. This probably will not fire.
 ## Non-issues
 
 - **A folder destination whose kind is not cached yet reads "The thing is still there"**, not "The
-  file a-thought.md". This is the fallback the plan settled, and row.md says so.
+  file a-thought.md". This is the fallback the plan settled, and row.md says so. The developer
+  later took "The thing" out: see [after the review](#after-the-review).
 - **`load()` does not wait for the kinds.** It is intended and specified (client.md): a failed
   kinds read keeps the last read and costs nobody the destinations.
 - **Sign-out drops the kinds**, though they describe the daemon rather than the pool's contents.
@@ -96,7 +97,7 @@ line. This probably will not fire.
 
 ## Resolution
 
-1. **Fixed** in 09d18f92. `destinations.kinds()` asks the daemon every time again, writes its answer
+1. **Fixed** in 9fcc3cc1. `destinations.kinds()` asks the daemon every time again, writes its answer
    to the cache, and rejects when the read fails. Only one read is in flight at a time. The
    Destinations page asks `kinds()` and `load()` together, so they share that one read. It builds
    its forms and a destination's page from the daemon's answer, as it did before the cache, and an
@@ -106,6 +107,20 @@ line. This probably will not fire.
    `shell/settings.md` say the form is built from the daemon's answer.
 2. **Left**. Every unit declared today takes a plain "s" in the plural. An irregular unit would add
    a plural to the kind, and that is its own change.
-3. **Fixed** in 112bbd77. A form this shell has no entry for draws the generic `file` icon and is
+3. **Fixed** in 9a5c7ced. A form this shell has no entry for draws the generic `file` icon and is
    not read by its path, with its own label and unit. A test with a form a newer daemon might write
    fails with the fallback removed.
+
+### After the review
+
+Settled with the developer:
+
+- **`allKinds`** keeps its name.
+- **Refreshes that ignore a failure**, `load()`'s kinds read among them, are accepted as they are.
+- **"The thing"** is gone: fixed in c8118f98. A kind the shell has not read is named by no noun,
+  `It is not there any more. Withdraw?`, and counted bare, `2 of 3 are still there. Withdraw
+  anyway?`. Its look carries no unit rather than the word `thing`. The four tests for it fail with
+  the old fallback restored.
+- **Edits beyond the plan**: row.md's withdraw question is kept and reworded for the above. The
+  `statfs` comment in `Storage.svelte` says "no filesystem id" again, restored in 434a7d92, so the
+  plan's grep matches that comment outside tests. The other rewordings are kept.
