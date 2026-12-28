@@ -291,7 +291,8 @@ export interface Client {
   /**
    * Whether anyone is looking at what this client draws. The probe runs while
    * they are and pauses while they are not, so an unwatched shell costs the
-   * pool nothing and asks once when it is looked at again.
+   * pool nothing and asks once when it is looked at again. Looked at again on
+   * another day than the count it holds, it reads today's count afresh.
    */
   watched(yes: boolean): void;
 

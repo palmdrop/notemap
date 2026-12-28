@@ -180,6 +180,45 @@ describe("the pool's counts", () => {
       expect(read(night.client.counts.capturedToday)).toBe(1);
     });
 
+    it("reads from the new midnight when looked at again past it, before the timer fires", async () => {
+      const night = overnight();
+      await loaded(night, 5);
+
+      night.clock.set(morning);
+      night.client.watched(true);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(night.asked).toEqual([midnightOf(evening), midnightOf(morning)]);
+      expect(read(night.client.counts.capturedToday)).toBeUndefined();
+
+      night.answer(1);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(read(night.client.counts.capturedToday)).toBe(1);
+    });
+
+    it("reads nothing when looked at again before it has ever read", async () => {
+      const night = overnight();
+
+      night.clock.set(morning);
+      night.client.watched(true);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(night.asked).toEqual([]);
+    });
+
+    it("leaves nothing armed once closed, though looked at again while a read was out", async () => {
+      const night = overnight();
+      void night.client.counts.load().catch(() => undefined);
+      await vi.advanceTimersByTimeAsync(0);
+
+      night.clock.set(morning);
+      night.client.watched(true);
+      night.client.watched(false);
+      await night.client.close();
+
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
     it("leaves nothing armed for midnight once closed", async () => {
       const night = overnight();
       await loaded(night, 5);

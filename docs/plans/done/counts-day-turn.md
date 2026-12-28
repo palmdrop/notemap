@@ -38,11 +38,11 @@ These are settled. Do not reopen them while implementing.
 
 ## Unknowns
 
-- **A suspended device.** The design leans on an overdue timer firing at resume. Browsers schedule
-  timers on a monotonic clock that, on Linux, macOS and Android, does not advance while the device
-  sleeps, so a timer armed before a night's sleep can fire hours after wake. Fallback, not in this
-  plan: also check the day when the shell is looked at again (`client.watched(true)`), or keep the
-  timer no longer than a minute. Left to the developer; not implemented here.
+- **A suspended device.** Browsers schedule timers on a monotonic clock that, on Linux, macOS and
+  Android, does not advance while the device sleeps, so a timer armed before a night's sleep can
+  fire hours after wake. Settled: being watched again (`client.watched(true)`, which the web shell
+  calls when the tab becomes visible) looks at the clock and turns the day if it has. No
+  once-a-minute poll.
 
 ## Tasks
 
@@ -60,6 +60,9 @@ These are settled. Do not reopen them while implementing.
 - [x] `docs/specs/client.md`, `docs/specs/shell.md`: when the count is read again, and what it reads
       across the turn _(2026-12-28)_
 - [x] `pnpm check`; commit _(2026-12-28)_
+- [x] `watched(true)` on another day than the held count's turns it at once, and re-arms the timer;
+      nothing before the first read; tests fail with the fix reverted; `client.md` says what covers
+      a sleeping device _(2026-12-28)_
 
 ---
 

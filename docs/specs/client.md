@@ -293,7 +293,8 @@ processed — routed or archived — which the pool decides, not the scroll.
   changes the clock still turns at midnight; each read arms it and `close()` clears it. From the
   turn until the pool answers for the new day, `capturedToday` is `undefined` rather than the day
   before's, and the queue's count stays as it was. A device asleep at midnight holds the timer
-  back, and until it fires the count held is the day before's.
+  back, so **being watched again looks at the clock too**: `watched(true)` on another day than the
+  one the count was read for turns it there and then, as the timer would have.
 
 ### A filtered surface
 

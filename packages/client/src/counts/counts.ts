@@ -47,6 +47,11 @@ type Answered = { readonly counts: Counts; readonly since: string };
 export type HeldCounts = CountsApi & {
   /** Reads again, once however often it is asked while a read is out. */
   stale(): void;
+  /**
+   * Looks at the clock now rather than waiting on the timer, which a device
+   * asleep at midnight holds back. Does nothing before the first read.
+   */
+  looked(): void;
   /** Arms no turn of the day from here on, and clears the one armed. */
   stop(): void;
 };
@@ -71,6 +76,7 @@ export function createCounts(deps: CountsDeps): HeldCounts {
   }
 
   function turn(): void {
+    clearTimeout(turning);
     turning = undefined;
     const now = midnight(deps.now());
     if (now === today.get()) {
@@ -120,6 +126,9 @@ export function createCounts(deps: CountsDeps): HeldCounts {
     ),
     load,
     stale,
+    looked() {
+      if (turning !== undefined) turn();
+    },
     stop() {
       stopped = true;
       clearTimeout(turning);
