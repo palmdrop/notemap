@@ -344,7 +344,10 @@ export interface Client {
 export type ClientConfig = {
   readonly transport: Transport;
   readonly store: ClientStore;
-  /** The clock that stamps an operation-time. A port, so a test can hold it still. */
+  /**
+   * The clock that stamps an operation-time and says which day it is. A port,
+   * so a test can hold it still.
+   */
   readonly now?: () => string;
   /**
    * Minutes east of UTC, asked at the moment of capture so a capture carries the

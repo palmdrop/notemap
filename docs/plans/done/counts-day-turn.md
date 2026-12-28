@@ -1,9 +1,9 @@
 # The client reads today's count again when the day turns
 
 **Date**: 2026-12-28
-**Status**: Todo
+**Status**: Done
 **Spec**: `docs/specs/client.md`, `docs/specs/shell.md`
-**Closed**:
+**Closed**: 2026-12-28
 
 ---
 
@@ -42,24 +42,24 @@ These are settled. Do not reopen them while implementing.
   timers on a monotonic clock that, on Linux, macOS and Android, does not advance while the device
   sleeps, so a timer armed before a night's sleep can fire hours after wake. Fallback, not in this
   plan: also check the day when the shell is looked at again (`client.watched(true)`), or keep the
-  timer no longer than a minute. Raised with the developer; not implemented here.
+  timer no longer than a minute. Left to the developer; not implemented here.
 
 ## Tasks
 
-- [ ] Branch `agent/counts-day-turn`
-- [ ] `counts.ts`: hold the midnight beside the answer; `capturedToday` reads `undefined` once it
+- [x] Branch `agent/counts-day-turn` _(2026-12-28)_
+- [x] `counts.ts`: hold the midnight beside the answer; `capturedToday` reads `undefined` once it
       is not the device's; arm a timer for the next local midnight after each read; at the turn,
-      move the held day and read again; `stop()` clears the timer and arms no more
-- [ ] `client.ts`: pass the client's clock to the counts; stop them on `close()`; `ClientConfig.now`
-      says what else it is the clock for
-- [ ] `counts.test.ts`, with a held clock and fake timers crossing midnight: the re-read asks with
+      move the held day and read again; `stop()` clears the timer and arms no more _(2026-12-28)_
+- [x] `client.ts`: pass the client's clock to the counts; stop them on `close()`; `ClientConfig.now`
+      says what else it is the clock for _(2026-12-28)_
+- [x] `counts.test.ts`, with a held clock and fake timers crossing midnight: the re-read asks with
       the new midnight as `since`; `capturedToday` is `undefined` between the turn and the answer;
-      nothing is read after `close()`. Each fails with its fix reverted
-- [ ] `Glance.svelte`: drop the day-turn effect; `frame.test.ts` keeps the date turning and no longer
-      expects Glance to load
-- [ ] `docs/specs/client.md`, `docs/specs/shell.md`: when the count is read again, and what it reads
-      across the turn
-- [ ] `pnpm check`; commit
+      nothing is read after `close()`. Each fails with its fix reverted _(2026-12-28)_
+- [x] `Glance.svelte`: drop the day-turn effect; `frame.test.ts` keeps the date turning and no longer
+      expects Glance to load _(2026-12-28)_
+- [x] `docs/specs/client.md`, `docs/specs/shell.md`: when the count is read again, and what it reads
+      across the turn _(2026-12-28)_
+- [x] `pnpm check`; commit _(2026-12-28)_
 
 ---
 

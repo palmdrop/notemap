@@ -10,15 +10,6 @@
 
   const now = $derived(new Date(today.now));
 
-  let counted = new Date().toDateString();
-  $effect(() => {
-    const day = now.toDateString();
-    // A new day is a new count: the one held is yesterday's.
-    if (day === counted) return;
-    counted = day;
-    void client.counts.load().catch(() => undefined);
-  });
-
   const month = $derived(now.toLocaleDateString(undefined, { month: "long" }));
 </script>
 

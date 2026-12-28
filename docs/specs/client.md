@@ -288,8 +288,12 @@ processed — routed or archived — which the pool decides, not the scroll.
 - **How much was captured today is read with it**. The read asks `GET /v1/counts?since=` this
   device's midnight, and `counts.capturedToday` holds the answer's `captured` on the same terms as
   the queue's count: `undefined` until answered, kept while the pool is out of reach, never
-  persisted. The day is the device's, so the pool is told the instant. A shell reads it again when
-  its own day turns.
+  persisted. The day is the device's, so the pool is told the instant. **The client reads it again
+  at the device's next midnight**, found by the calendar rather than 24 hours on, so a day that
+  changes the clock still turns at midnight; each read arms it and `close()` clears it. From the
+  turn until the pool answers for the new day, `capturedToday` is `undefined` rather than the day
+  before's, and the queue's count stays as it was. A device asleep at midnight holds the timer
+  back, and until it fires the count held is the day before's.
 
 ### A filtered surface
 
