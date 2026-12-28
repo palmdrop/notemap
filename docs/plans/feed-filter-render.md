@@ -65,11 +65,11 @@ reads lay the page out again behind the row before it.
 `heard` asks `getAnimations({ subtree: true })` per entry, which walks every animation in the
 document, the routed rows' breathing skeletons among them.
 
-- [ ] `grow` holds each growth it starts in a module-level map until it finishes or is cancelled.
+- [x] `grow` holds each growth it starts in a module-level map until it finishes or is cancelled.
       `settle`, `growingWithin` and `grown` answer from it.
-- [ ] Test doubles in `motion.test.ts`, `ManualFields.test.ts` and `TagSet.test.ts` hand back an
+- [x] Test doubles in `motion.test.ts`, `ManualFields.test.ts` and `TagSet.test.ts` hand back an
       animation from `animate`, rather than nothing.
-- [ ] Verify, commit.
+- [x] Verify, commit. _(2026-12-28)_
 
 ### Phase 4: markdown is parsed once per text
 

@@ -5,6 +5,7 @@ import { expect, onTestFinished, test, vi } from "vitest";
 import { json, routeOf } from "@notemap/client/testing";
 
 import { asked, client, pool } from "$testing/pool";
+import { grow } from "$lib/motion/motion";
 import ManualFields from "./ManualFields.svelte";
 
 const VAULT = "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a77";
@@ -278,16 +279,20 @@ test("in place, the fields are brought into view as they open", async () => {
 test("in place, the offer hangs only once what holds the fields has grown to hold them", async () => {
   let done!: () => void;
   const growing = {
-    id: "growing",
+    cancel: () => undefined,
     finished: new Promise<void>((resolve) => (done = resolve)),
   };
-  Object.defineProperty(document.body, "getAnimations", {
+  Object.defineProperty(document.body, "animate", {
     configurable: true,
-    value: () => [growing],
+    value: () => growing,
   });
   onTestFinished(() => {
-    Reflect.deleteProperty(document.body, "getAnimations");
+    Reflect.deleteProperty(document.body, "animate");
   });
+  const root = document.documentElement;
+  root.style.setProperty("--duration-short", "150ms");
+  grow(document.body, 0, 100);
+  root.style.removeProperty("--duration-short");
 
   await fields();
   await new Promise((frame) => setTimeout(frame, 50));
