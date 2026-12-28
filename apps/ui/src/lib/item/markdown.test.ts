@@ -1,6 +1,17 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { links, rendered } from "./markdown";
+
+const parsed = vi.hoisted(() => ({ texts: [] as string[] }));
+vi.mock("micromark", async (actual) => {
+  const { micromark } = await actual<typeof import("micromark")>();
+  return {
+    micromark: (...given: Parameters<typeof micromark>) => {
+      parsed.texts.push(String(given[0]));
+      return micromark(...given);
+    },
+  };
+});
 
 function drawn(text: string): HTMLElement {
   const holder = document.createElement("div");
@@ -104,6 +115,25 @@ test("lists the links a reader could follow, each once", () => {
       "see https://a.example/one and [again](https://a.example/one), then www.b.example, `https://c.example` and [no](javascript:alert(1))",
     ),
   ).toEqual(["https://a.example/one", "http://www.b.example"]);
+});
+
+test("parses a text once however often it is drawn, and its links with it", () => {
+  const text = "once, see https://once.example";
+  const drawn = rendered(text);
+  const listed = links(text);
+
+  expect(rendered(text)).toBe(drawn);
+  expect(links(text)).toBe(listed);
+  expect(parsed.texts.filter((one) => one === text)).toHaveLength(1);
+});
+
+test("lets go of the oldest text past what it keeps", () => {
+  const first = "the first of many";
+  rendered(first);
+  for (let at = 0; at < 2000; at += 1) rendered(`text ${String(at)}`);
+
+  rendered(first);
+  expect(parsed.texts.filter((one) => one === first)).toHaveLength(2);
 });
 
 test("draws a task list item as a box, ticked where it is done", () => {

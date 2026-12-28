@@ -6,6 +6,22 @@ import {
 
 import { followable } from "./link";
 
+/** Enough for every row a long walk of the feed draws. */
+const KEPT = 2000;
+
+/** `answer` for each of the last `KEPT` texts asked about, the oldest let go of first. */
+function remembered<T>(answer: (text: string) => T): (text: string) => T {
+  const held = new Map<string, T>();
+  return (text) => {
+    if (held.has(text)) return held.get(text) as T;
+    const made = answer(text);
+    held.set(text, made);
+    const oldest = held.keys().next();
+    if (held.size > KEPT && oldest.done !== true) held.delete(oldest.value);
+    return made;
+  };
+}
+
 /**
  * What a person wrote, as CommonMark, ready to be put into the page. Raw HTML in
  * the source is escaped rather than passed through, and a link is kept only
@@ -15,7 +31,9 @@ import { followable } from "./link";
  * never drawn: its address would be fetched by whoever opens the row, so it is
  * a link to that address instead.
  */
-export function rendered(text: string): string {
+export const rendered = remembered(render);
+
+function render(text: string): string {
   const holder = document.createElement("template");
   holder.innerHTML = micromark(text, {
     extensions: [gfmAutolinkLiteral()],
@@ -91,11 +109,11 @@ export function rendered(text: string): string {
  * the order written. An image's is left out: it is for following, never for
  * previewing, which would fetch it.
  */
-export function links(text: string): string[] {
+export const links = remembered((text): readonly string[] => {
   const holder = document.createElement("template");
   holder.innerHTML = rendered(text);
   const hrefs = [
     ...holder.content.querySelectorAll("a[href]:not([data-image])"),
   ].map((link) => link.getAttribute("href") ?? "");
   return [...new Set(hrefs)];
-}
+});

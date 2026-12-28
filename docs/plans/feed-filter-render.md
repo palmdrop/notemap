@@ -73,9 +73,9 @@ document, the routed rows' breathing skeletons among them.
 
 ### Phase 4: markdown is parsed once per text
 
-- [ ] `rendered` and `links` remember what they answered for the last couple of thousand texts.
-- [ ] Test: the same text is parsed once; the oldest is let go of past the bound.
-- [ ] Verify, commit.
+- [x] `rendered` and `links` remember what they answered for the last couple of thousand texts.
+- [x] Test: the same text is parsed once; the oldest is let go of past the bound.
+- [x] Verify, commit. _(2026-12-28)_
 
 ### Phase 5: the press paints first
 
