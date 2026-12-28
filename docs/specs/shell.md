@@ -918,7 +918,9 @@ side; `fade`, the veil behind a sheet or a dialog, the line over a bar; `rise`, 
 `leave`, a row going out sideways while the rows below close up behind it, half the time each.
 **A control fades into its state**: every button, link and option — chosen, taken, pressed,
 hovered, the page being read — changes colour over the short duration rather than snapping, a
-selected row's tint and a filter's box with it; and **a segmented choice's fill slides** from the
+selected row's tint with it. **A filter's box is the exception**: it changes at once, since the list
+it changes is drawn in the frames straight after, and its colours would stand half-way through that
+while only its fill went on; and **a segmented choice's fill slides** from the
 part it stood under to the one chosen, arriving where it is first drawn rather than sliding there.
 **What a read brought never moves**: a page, a re-read, a turned order, the pool's first answer over
 the cache. Only a change moves — a decision let go, a capture, an item heard about, a row processed

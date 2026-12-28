@@ -591,6 +591,20 @@ test("a view turned while a press waits to go is the view it goes to", async () 
   });
 });
 
+test("a box in the panel changes at once rather than fading, so a slow list never holds it half-way", async () => {
+  address.path = "/feed";
+  const { press } = await panelOfTags();
+
+  await press("project/a");
+
+  const listed = screen.getByRole("listbox", { name: "Tags" });
+  const box = within(listed)
+    .getByRole("option", { selected: true })
+    .querySelector("span");
+  expect(box?.className).toContain("bg-ink");
+  expect(box?.className).not.toMatch(/transition/);
+});
+
 test("a change is under way, for the line along the top, until the address names it", async () => {
   address.path = "/feed";
   const { press } = await panelOfTags();

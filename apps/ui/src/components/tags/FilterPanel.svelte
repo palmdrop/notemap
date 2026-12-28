@@ -53,9 +53,13 @@
 
   const id = $props.id();
   const TRIGGER = "inline-flex items-center gap-1";
-  /** An option drawn as a box that can be on, beside the others. */
+  /**
+   * An option drawn as a box that can be on, beside the others. It changes at
+   * once: the list it changes is drawn right after, and a fade would stand
+   * half-way through that.
+   */
   const BOX =
-    "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-control border px-3.5 transition-colors duration-(--duration-short) ease-fade";
+    "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-control border px-3.5";
   const boxed = (on: boolean, walkedTo = false): string =>
     `${BOX} ${on ? "border-ink bg-ink pl-2.5 text-paper" : "border-off-line bg-off text-ink"} ${walkedTo ? "outline-2 outline-offset-2 outline-ink" : ""}`;
 

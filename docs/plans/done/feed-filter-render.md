@@ -121,10 +121,9 @@ Same harness, press to next paint, and the longest frame after that paint:
 | 125 | 112ms | 32ms, then 86ms | 1.8s | 16ms, then 417ms |
 | 425 | 288ms | 80ms, then 236ms | 17.9s | 16ms, then 1.5s |
 
-Left open: during a long redraw the pressed box's fill fades on the compositor while its text and
-border colours, which only the main thread moves, wait for the redraw to end, so the box reads
-white on grey for that long. Either the box changes without a transition, or the navigation waits
-out `--duration-short` as well as the paint.
+During a long redraw the pressed box's fill faded on the compositor while its text and border
+colours, which only the main thread moves, waited for the redraw to end, so the box read white on
+grey for that long. The filter panel's boxes now change without a transition.
 
 ---
 
