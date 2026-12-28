@@ -6,7 +6,6 @@ import {
 
 import { followable } from "./link";
 
-/** Enough for every row a long walk of the feed draws. */
 const KEPT = 2000;
 
 /** `answer` for each of the last `KEPT` texts asked about, the oldest let go of first. */
