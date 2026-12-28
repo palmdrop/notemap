@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { filterOf, WHOLE } from "@notemap/client";
 
 import {
-  filtered,
   filterFor,
   placeKey,
+  readIn,
   toggled,
   withFilter,
   withWords,
@@ -89,9 +89,8 @@ describe("a filter on the address", () => {
   });
 
   it("names the order and the view it is told, not the ones a stale address holds", () => {
-    const url = filtered(
-      at("?order=oldest-first&view=index"),
-      tags("a"),
+    const url = readIn(
+      at("?tag=a&order=oldest-first&view=index"),
       "timeline",
       "newest-first",
     );
@@ -101,7 +100,7 @@ describe("a filter on the address", () => {
   });
 
   it("names no order where the address named none", () => {
-    expect(filtered(at(""), tags("a"), "index", "oldest-first").search).toBe(
+    expect(readIn(at("?tag=a"), "index", "oldest-first").search).toBe(
       "?tag=a&view=index",
     );
   });

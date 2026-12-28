@@ -7,11 +7,12 @@ import { WHOLE, type Filter, type Order } from "@notemap/client";
 
 import { client } from "$lib/client/client";
 import {
-  filtered,
   filterFor,
   GOING,
   placeKey,
+  readIn,
   toggled,
+  withFilter,
   withWords,
   wordsIn,
   type FilterKind,
@@ -159,8 +160,9 @@ export function filtering(
       sent = undefined;
       letGo();
     };
+    const { view, order } = how();
     void goto(
-      going.to,
+      readIn(going.to, view, order),
       going.push ? GOING : { ...GOING, replaceState: true },
     ).then(settled, settled);
   }
@@ -175,8 +177,7 @@ export function filtering(
   }
 
   function filterTo(to: Filter): void {
-    const { view, order } = how();
-    leave(() => ask(filtered(wanted?.to ?? page.url, to, view, order), true));
+    leave(() => ask(withFilter(wanted?.to ?? page.url, to), true));
   }
 
   return {

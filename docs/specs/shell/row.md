@@ -300,8 +300,8 @@ replace, being how a list is read rather than where a reader went. The whole sur
 a filter is on it ([client.md](../client.md#a-filtered-surface)) and so is where it was scrolled
 to, so taking the filter off goes back to where the reader was; a filtered reading keeps its own
 place beside it, and a new one opens at the top — the list shrinking under a filter scrolls the
-page, and that is not somewhere the reader went. A changed filter keeps the order the list is read
-in, whatever the address last said.
+page, and that is not somewhere the reader went. A changed filter, words included, keeps the order
+and the view the list is read in as it goes to the address, whatever the address last said.
 
 - **Rows drawn from the cache while a new filter's first page is read are offered no `load
   more`**: whether there is more is what that page answers, and a `load more` that goes as soon as

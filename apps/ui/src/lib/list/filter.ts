@@ -75,19 +75,13 @@ export function toggled(
 }
 
 /**
- * The address a surface is read at through this filter, in this view and this
- * order. Both are named rather than read off the address, which the router's
- * copy of does not follow once either has been chosen with `replaceState`. An
- * address naming no order stays that way: turning one is remembered, and that
- * is what it reads.
+ * The same address read in this view and this order. Both are named rather
+ * than read off the address, which the router's copy of does not follow once
+ * either has been chosen with `replaceState`. An address naming no order stays
+ * that way: turning one is remembered, and that is what it reads.
  */
-export function filtered(
-  from: URL,
-  filter: Filter,
-  view: View,
-  order: Order,
-): URL {
-  const to = withView(withFilter(from, filter), view);
+export function readIn(from: URL, view: View, order: Order): URL {
+  const to = withView(from, view);
   return from.searchParams.has(ORDER) ? withOrder(to, order) : to;
 }
 

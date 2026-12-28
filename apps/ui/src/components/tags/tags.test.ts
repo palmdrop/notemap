@@ -576,6 +576,21 @@ test("a press an edit kept open turns away holds nothing", async () => {
   expect(went.to).toEqual([]);
 });
 
+test("a view turned while a press waits to go is the view it goes to", async () => {
+  address.path = "/feed";
+  const { press } = await panelOfTags();
+
+  await press("project/a");
+  const view = commandOf("view");
+  if (view !== undefined && "run" in view) void view.run();
+
+  await vi.waitFor(() => {
+    expect(went.to).toEqual([
+      "http://localhost/feed?tag=project%2Fa&view=index",
+    ]);
+  });
+});
+
 test("a change is under way, for the line along the top, until the address names it", async () => {
   address.path = "/feed";
   const { press } = await panelOfTags();
