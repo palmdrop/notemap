@@ -28,10 +28,11 @@ These are settled. Do not reopen them while implementing.
 - **An answer carries the midnight it was asked from.** `capturedToday` is the held `captured` only
   while that midnight is still the device's; once it is not, it reads `undefined`, so a stale
   number is never drawn while the read for the new day is out. The queue's count is unaffected.
-- **A timer for the next local midnight**, off the injectable clock, armed by each read and
-  cleared by `client.close()`. Local date arithmetic (next day, hours set to zero), not `+24h`, so
-  a DST day lands on midnight. At the turn the held day moves, `capturedToday` goes `undefined`,
-  and the count is read again.
+- **A timer for the next local midnight, or a minute, whichever is sooner**, off the injectable
+  clock, armed by each read and cleared by `client.close()`. Local date arithmetic (next day, hours
+  set to zero), not `+24h`, so a DST day lands on midnight. A firing on the same day reads only the
+  clock and re-arms; one on a new day moves the held day, `capturedToday` goes `undefined`, and the
+  count is read again.
 - **One clock.** `createClient` passes its `now` to the counts, so a test holds it as it holds the
   stamp of an operation.
 - Nothing stored changes: counts are held in memory only.
@@ -40,9 +41,10 @@ These are settled. Do not reopen them while implementing.
 
 - **A suspended device.** Browsers schedule timers on a monotonic clock that, on Linux, macOS and
   Android, does not advance while the device sleeps, so a timer armed before a night's sleep can
-  fire hours after wake. Settled: being watched again (`client.watched(true)`, which the web shell
-  calls when the tab becomes visible) looks at the clock and turns the day if it has. No
-  once-a-minute poll.
+  fire hours after wake. Settled two ways: being watched again (`client.watched(true)`, which the
+  web shell calls when the tab becomes visible) looks at the clock and turns the day if it has; and
+  the timer is never armed for more than a minute, which covers a desktop that sleeps with the tab
+  in front and so never fires `visibilitychange`. Each look reads only the local clock.
 
 ## Tasks
 
@@ -63,6 +65,9 @@ These are settled. Do not reopen them while implementing.
 - [x] `watched(true)` on another day than the held count's turns it at once, and re-arms the timer;
       nothing before the first read; tests fail with the fix reverted; `client.md` says what covers
       a sleeping device _(2026-12-28)_
+- [x] Review `docs/reviews/counts-day-turn-2026-12-28.md`: the timer is armed for at most a minute,
+      so a device woken with the tab in front turns within one; tests behind `stop()`'s guard and
+      the same-day re-arm; `HeldCounts.looked()` is `watched()` _(2026-12-28)_
 
 ---
 

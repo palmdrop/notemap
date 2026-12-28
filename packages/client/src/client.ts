@@ -440,7 +440,7 @@ export function createClient(config: ClientConfig): Client {
     watched: (yes) => {
       reach.watched(yes);
       actions.watched(yes);
-      if (yes) counts.looked();
+      if (yes) counts.watched();
     },
 
     close() {

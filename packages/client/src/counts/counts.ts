@@ -34,6 +34,10 @@ function midnight(now: Date): string {
   return start.toISOString();
 }
 
+// A device asleep holds a timer back by as long as it slept, and a shell left
+// in front while it slept is not watched again on waking.
+const LOOKED_AT_EVERY = 60_000;
+
 function untilTomorrow(now: Date): number {
   const next = new Date(now);
   next.setDate(next.getDate() + 1);
@@ -48,10 +52,10 @@ export type HeldCounts = CountsApi & {
   /** Reads again, once however often it is asked while a read is out. */
   stale(): void;
   /**
-   * Looks at the clock now rather than waiting on the timer, which a device
-   * asleep at midnight holds back. Does nothing before the first read.
+   * Looks at the clock now rather than waiting on the timer. Does nothing
+   * before the first read.
    */
-  looked(): void;
+  watched(): void;
   /** Arms no turn of the day from here on, and clears the one armed. */
   stop(): void;
 };
@@ -72,7 +76,10 @@ export function createCounts(deps: CountsDeps): HeldCounts {
     clearTimeout(turning);
     turning = undefined;
     if (stopped) return;
-    turning = setTimeout(turn, untilTomorrow(deps.now()));
+    turning = setTimeout(
+      turn,
+      Math.min(untilTomorrow(deps.now()), LOOKED_AT_EVERY),
+    );
   }
 
   function turn(): void {
@@ -126,7 +133,7 @@ export function createCounts(deps: CountsDeps): HeldCounts {
     ),
     load,
     stale,
-    looked() {
+    watched() {
       if (turning !== undefined) turn();
     },
     stop() {
