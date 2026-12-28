@@ -103,3 +103,33 @@ test("the first capture into a list the pool answered empty moves, as a drained 
 
   expect(seen).toEqual([{ item: "one", still: false }]);
 });
+
+test("the rows another reading brings and takes draw still without a read, as a filter taken off does", async () => {
+  const seen: Seen = [];
+  const shown = render(Moving, {
+    reading: false,
+    through: "tag=a",
+    items: ["one"],
+    seen,
+  });
+  await tick();
+  await tick();
+  seen.length = 0;
+
+  const next = async (through: string, items: readonly string[]) => {
+    await shown.rerender({ reading: false, through, items, seen });
+    await tick();
+    await tick();
+  };
+
+  await next("", ["two", "three"]);
+  expect(seen).toEqual([
+    { item: "one", still: true },
+    { item: "two", still: true },
+    { item: "three", still: true },
+  ]);
+
+  seen.length = 0;
+  await next("", ["two", "three", "four"]);
+  expect(seen).toEqual([{ item: "four", still: false }]);
+});

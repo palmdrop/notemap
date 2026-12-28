@@ -549,7 +549,8 @@ and not as a notice.
 **A page arrives still.** Rows a read brought — the next page, the list read again, an order
 turned, the pool's first answer over what the cache drew, the cache filling an empty list as a page
 reloads — appear and go without moving, because a scroll that slid fifty rows in at its foot would
-be motion about nothing. A row that arrives or leaves between reads slides: a capture landing — the
+be motion about nothing. So do the rows a filter put on or taken off brings, read or not: taking
+one off puts the whole list back as it was kept, and none of it arrived. A row that arrives or leaves between reads slides: a capture landing — the
 first one into a queue the pool had answered empty included — an item heard about, a row let go, a
 row processed on another device. The same holds on the feed, the queue's index and the log. **A row
 arriving above a reader scrolled into the list does not move what they are reading**: the status

@@ -38,13 +38,13 @@ Taking a filter off puts the whole page back without a read, from the filtered p
 than from none, so `moving` sees neither of the updates it draws still, and every row plays its
 slide and fade.
 
-- [ ] `moving` takes the reading the list is drawn through as an input of its own, beside whether
+- [x] `moving` takes the reading the list is drawn through as an input of its own, beside whether
       it is being read: a change of reading (filter, order, key) is a still update, as a read is.
       `listing` passes the client's filter, order and key.
-- [ ] Test: a change of reading with no read and a list that is not empty draws its rows still; a
+- [x] Test: a change of reading with no read and a list that is not empty draws its rows still; a
       change after it moves again.
-- [ ] Spec: shell.md, **A page arrives still**, names a filter put on or taken off.
-- [ ] Verify, commit.
+- [x] Spec: shell.md, **A page arrives still**, names a filter put on or taken off.
+- [x] Verify, commit. _(2026-12-28)_
 
 ### Phase 2: one observer for every clamp
 

@@ -22,6 +22,7 @@ import { listCommands, markCommands } from "$lib/command/list";
 import { publish } from "$lib/command/stack.svelte";
 import { headedAtFor, headed as headedBy } from "$lib/time/headed";
 import { today } from "$lib/time/today.svelte";
+import { placeKey } from "$lib/list/filter";
 import { filtering } from "$lib/list/filtering.svelte";
 import { besideTaken, heldIn } from "$lib/list/held";
 import { leave } from "$lib/frame/leaving.svelte";
@@ -208,11 +209,14 @@ export function listing(of: {
     list.more && !(list.fromCache && list.loading && list.items.length > 0),
   );
 
-  const moved = moving(
-    () => list.loading,
-    () => list.items.length,
-    () => !list.loading && !list.fromCache && list.failure === undefined,
-  );
+  const moved = moving({
+    loading: () => list.loading,
+    through: () =>
+      `${list.order} ${list.by} ${placeKey(of.surface, list.filter)}`,
+    count: () => list.items.length,
+    answered: () =>
+      !list.loading && !list.fromCache && list.failure === undefined,
+  });
 
   const shown = shownFirst(untrack(() => rows.length) > PAGE);
   const motion = anchored(() => rows.map((row) => row.id), moved);

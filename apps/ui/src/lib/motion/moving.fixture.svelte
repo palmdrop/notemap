@@ -3,11 +3,14 @@
 
   let {
     reading,
+    through = "",
     items,
     answered = false,
     seen,
   }: {
     reading: boolean;
+    /** What the list is read through. */
+    through?: string;
     items: readonly string[];
     /** Whether what is drawn is the pool's own answer rather than a cache or nothing yet. */
     answered?: boolean;
@@ -15,11 +18,12 @@
     seen: { item: string; still: boolean }[];
   } = $props();
 
-  const list = moving(
-    () => reading,
-    () => items.length,
-    () => answered,
-  );
+  const list = moving({
+    loading: () => reading,
+    through: () => through,
+    count: () => items.length,
+    answered: () => answered,
+  });
 
   function probe(node: Element, still: boolean) {
     seen.push({ item: node.textContent ?? "", still });

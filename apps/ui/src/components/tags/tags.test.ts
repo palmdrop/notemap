@@ -13,6 +13,21 @@ import Queue from "$components/queue/Queue.svelte";
 
 keyboard();
 
+/** Every slide asked for, to tell a row that moved from one drawn still. */
+const slid = vi.hoisted(() => ({
+  calls: [] as { node: Element; still: boolean | undefined }[],
+}));
+vi.mock("$lib/motion/motion", async (actual) => {
+  const motion = await actual<typeof import("$lib/motion/motion")>();
+  return {
+    ...motion,
+    slide: (node: Element, params?: Parameters<typeof motion.slide>[1]) => {
+      slid.calls.push({ node, still: params?.still });
+      return motion.slide(node, params);
+    },
+  };
+});
+
 const went = vi.hoisted(() => ({ to: [] as string[] }));
 const replaced = vi.hoisted(() => ({ urls: [] as string[] }));
 vi.mock("$app/navigation", () => ({
@@ -23,6 +38,7 @@ vi.mock("$app/navigation", () => ({
 vi.mock("$app/state", () => import("$testing/address.svelte"));
 
 afterEach(() => {
+  slid.calls = [];
   went.to = [];
   replaced.urls = [];
   address.path = "/";
@@ -322,6 +338,33 @@ test("reads the queue through a filter the address names while it is drawn", asy
       .filter((url) => url.pathname === "/v1/queue")
       .map((url) => url.searchParams.getAll("tag")),
   ).toEqual([[], ["kind/quote"]]);
+});
+
+test("taking a filter off draws the whole feed back still, with no read to bring it", async () => {
+  pool((request) => {
+    const url = new URL(request.url);
+    if (routeOf(request) !== "GET /v1/feed") return json(200, { values: [] });
+    return json(200, {
+      values:
+        url.searchParams.getAll("tag").length === 0
+          ? [quoted("one"), anItem("other")]
+          : [quoted("one")],
+    });
+  });
+  address.path = "/feed";
+  render(Feed);
+  await screen.findByText("other");
+  address.path = "/feed?tag=kind%2Fquote";
+  await vi.waitFor(() => expect(screen.queryByText("other")).toBeNull());
+  slid.calls = [];
+
+  address.path = "/feed";
+
+  await screen.findByText("other");
+  expect(slid.calls.map((call) => call.node.textContent)).toContainEqual(
+    expect.stringContaining("other"),
+  );
+  expect(slid.calls.every((call) => call.still === true)).toBe(true);
 });
 
 test("offers nothing past cached rows while a new filter's first page is read", async () => {
