@@ -150,8 +150,19 @@ export function filtering(
     cancel = undefined;
     const going = wanted;
     if (going === undefined) return;
-    sent = nameOf(going.to);
-    void goto(going.to, going.push ? GOING : { ...GOING, replaceState: true });
+    const to = nameOf(going.to);
+    sent = to;
+    // Settled with the address elsewhere: cancelled, as an edit kept open
+    // cancels it, or failed.
+    const settled = () => {
+      if (sent !== to) return;
+      sent = undefined;
+      letGo();
+    };
+    void goto(
+      going.to,
+      going.push ? GOING : { ...GOING, replaceState: true },
+    ).then(settled, settled);
   }
 
   function ask(to: URL, push: boolean): void {

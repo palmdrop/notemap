@@ -62,7 +62,10 @@ const went = vi.hoisted(() => ({ to: [] as string[] }));
 /** Shallow routing needs a router, and there is none outside the app. */
 const replaced = vi.hoisted(() => ({ urls: [] as string[] }));
 vi.mock("$app/navigation", () => ({
-  goto: (url: string) => void went.to.push(url),
+  goto: (url: string) => {
+    went.to.push(url);
+    return new Promise(() => undefined);
+  },
   replaceState: (url: string | URL) => replaced.urls.push(String(url)),
 }));
 

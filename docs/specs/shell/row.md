@@ -265,7 +265,8 @@ panel.
 and the filter icon's count changed, in the first frame after the press; the address moves once
 that frame is painted, and the list is read through the new filter from there. Presses made before
 then are one change, to what the last of them left, and pushed as one entry. Back or forward
-before it lets the change go, and the panel draws what the address now names. **A change still
+before it lets the change go, and so does a navigation that never lands, as one an edit kept open
+turns away; the panel then draws what the address names. **A change still
 being drawn after 250ms draws the line along the top** ([shell.md](../shell.md#the-shape-of-the-shell)), the
 wait the asking mark keeps, so a quick one shows nothing.
 

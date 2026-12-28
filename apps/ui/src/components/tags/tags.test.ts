@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, expect, onTestFinished, test, vi } from "vitest";
+import type { BeforeNavigate } from "@sveltejs/kit";
 
 import { anItem, json, routeOf } from "@notemap/client/testing";
 
@@ -9,6 +10,7 @@ import { address } from "$testing/address.svelte";
 import { keyboard, viewport } from "$testing/dom";
 import { commandOf } from "$lib/command/stack.svelte";
 import { underWay } from "$lib/frame/under-way.svelte";
+import { answer, held, opened, question } from "$lib/frame/leaving.svelte";
 import Feed from "$components/feed/Feed.svelte";
 import Queue from "$components/queue/Queue.svelte";
 
@@ -29,10 +31,19 @@ vi.mock("$lib/motion/motion", async (actual) => {
   };
 });
 
-const went = vi.hoisted(() => ({ to: [] as string[] }));
+/** Every navigation asked for, and how it settles: by default it is still on its way. */
+const went = vi.hoisted(() => ({
+  to: [] as string[],
+  going: ((): Promise<void> => new Promise(() => undefined)) as (
+    url: string,
+  ) => Promise<void>,
+}));
 const replaced = vi.hoisted(() => ({ urls: [] as string[] }));
 vi.mock("$app/navigation", () => ({
-  goto: (url: string | URL) => void went.to.push(String(url)),
+  goto: (url: string | URL) => {
+    went.to.push(String(url));
+    return went.going(String(url));
+  },
   replaceState: (url: string | URL) => replaced.urls.push(String(url)),
 }));
 
@@ -41,6 +52,7 @@ vi.mock("$app/state", () => import("$testing/address.svelte"));
 afterEach(() => {
   slid.calls = [];
   went.to = [];
+  went.going = () => new Promise(() => undefined);
   replaced.urls = [];
   address.path = "/";
   viewport(1024);
@@ -509,6 +521,59 @@ test("a press taking back one already on its way goes back once that lands", asy
   await vi.waitFor(() => {
     expect(went.to.at(-1)).toBe("http://localhost/feed");
   });
+});
+
+/** An edit with changes, open until the test ends, so leaving asks first. */
+function editing(): void {
+  onTestFinished(
+    opened({
+      about: "one",
+      changed: () => true,
+      save: () => Promise.resolve(true),
+      revert: () => undefined,
+      resume: () => undefined,
+    }),
+  );
+}
+
+test("a change whose navigation an edit kept open cancels is let go of, and the line with it", async () => {
+  address.path = "/feed";
+  await panelOfTags();
+  editing();
+  // As the layout's guard does: the navigation is cancelled and the edit asked about.
+  went.going = (url) => {
+    held({
+      cancel: () => undefined,
+      type: "goto",
+      to: { url: new URL(url) },
+      willUnload: false,
+    } as unknown as BeforeNavigate);
+    return Promise.resolve();
+  };
+
+  commandOf("search")?.field?.onsearch("bike", true);
+  expect(commandOf("search")?.field?.words).toBe("bike");
+  await vi.waitFor(() => expect(question.about).toBeDefined());
+  await answer("stay");
+
+  expect(underWay.now).toBe(false);
+  expect(commandOf("search")?.field?.words).toBe("");
+  expect(went.to).toHaveLength(1);
+});
+
+test("a press an edit kept open turns away holds nothing", async () => {
+  address.path = "/feed";
+  const { press, taken } = await panelOfTags();
+  editing();
+
+  await press("project/a");
+  expect(question.about).toBeDefined();
+  await answer("stay");
+
+  expect(taken()).toEqual([]);
+  expect(underWay.now).toBe(false);
+  await painted();
+  expect(went.to).toEqual([]);
 });
 
 test("a change is under way, for the line along the top, until the address names it", async () => {
