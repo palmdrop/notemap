@@ -1,8 +1,9 @@
 # A filter press answers at once
 
 **Date**: 2026-12-28
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/shell.md`, `docs/specs/shell/row.md`
+**Closed**: 2026-12-28
 
 ---
 
@@ -105,8 +106,25 @@ same task, before anything is painted.
 
 ### Phase 6: close out
 
-- [ ] Measure the branch with the scratch harness at 25, 125 and 425 rows, add and remove.
-- [ ] `pnpm check`. Status Done, moved to `docs/plans/done/`. Commit.
+- [x] Measure the branch with the scratch harness at 25, 125 and 425 rows, add and remove. _(2026-12-28)_
+- [x] `pnpm check`. Status Done, moved to `docs/plans/done/`. Commit. _(2026-12-28)_
+
+---
+
+## Result
+
+Same harness, press to next paint, and the longest frame after that paint:
+
+| rows walked | add, before | add, after | remove, before | remove, after |
+| --- | --- | --- | --- | --- |
+| 25 | 96ms | 32ms, then 130ms | 328ms | 16ms, then 111ms |
+| 125 | 112ms | 32ms, then 86ms | 1.8s | 16ms, then 417ms |
+| 425 | 288ms | 80ms, then 236ms | 17.9s | 16ms, then 1.5s |
+
+Left open: during a long redraw the pressed box's fill fades on the compositor while its text and
+border colours, which only the main thread moves, wait for the redraw to end, so the box reads
+white on grey for that long. Either the box changes without a transition, or the navigation waits
+out `--duration-short` as well as the paint.
 
 ---
 
