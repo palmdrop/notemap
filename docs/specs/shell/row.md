@@ -261,6 +261,14 @@ is **Reset**, which takes the whole filter off at once and is off while nothing 
 n**, n the rows shown, which closes it. Each press takes effect as it is made; `esc` closes the
 panel.
 
+**A press answers at once, however long the list takes to follow.** The box is ticked or emptied,
+and the filter icon's count changed, in the first frame after the press; the address moves once
+that frame is painted, and the list is read through the new filter from there. Presses made before
+then are one change, to what the last of them left, and pushed as one entry. Back or forward
+before it lets the change go, and the panel draws what the address now names. **A change still
+being drawn after 250ms draws the line along the top** ([shell.md](../shell.md#the-shape-of-the-shell)), the
+wait the asking mark keeps, so a quick one shows nothing.
+
 - **The line to find a tag in takes the caret** as the panel opens — except on a phone opened by a
   tap, where nothing takes the caret, so the keyboard stays down. Every tag beneath it is drawn with
   how many items on this surface carry it: the queue counts the unprocessed ones, the feed every
@@ -305,8 +313,8 @@ beside the icons. The line is a box at every width, with a `×` that empties it.
 words, which the shell says as search. Each term must be in an item's words or its attachments'
 names, in any case and with or without accents, inside a word too, a dash or an underscore
 splitting terms as a space does; the list keeps its own order. It is on the address as `words=`, as typed, read again a moment after the last key rather than at
-every letter; the first change of a run of typing pushes an entry and the rest replace it, so back
-takes the words off as it takes a tag. Never remembered, as no filter is, and not counted on the
+every letter, and goes to the address as a press in the panel does; the first change of a run of
+typing pushes an entry and the rest replace it, so back takes the words off as it takes a tag. Never remembered, as no filter is, and not counted on the
 filter icon: the line says itself. Reset in the filter takes the words off with the rest.
 
 **A row draws what the search found bold**: wherever a term is in the row's words as drawn, in any

@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { expect, test, vi } from "vitest";
 
+import { begin } from "$lib/frame/under-way.svelte";
 import Going from "./Going.svelte";
 
 const moving = vi.hoisted(() => ({ to: null as unknown }));
@@ -24,5 +26,18 @@ test("draws nothing once the page is there", () => {
 
   render(Going);
 
+  expect(screen.queryByRole("progressbar")).toBeNull();
+});
+
+test("draws the line while a change a move asked for is under way, and not after", async () => {
+  moving.to = null;
+  render(Going);
+
+  const done = begin();
+  await tick();
+  expect(screen.getByRole("progressbar")).toBeDefined();
+
+  done();
+  await tick();
   expect(screen.queryByRole("progressbar")).toBeNull();
 });

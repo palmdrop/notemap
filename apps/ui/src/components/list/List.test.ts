@@ -30,7 +30,7 @@ import { remember, rememberKey } from "$lib/list/order";
 import { forgetSecondTap } from "$lib/input/pick";
 import { quick } from "$lib/routing/quicking.svelte";
 import { NO_MORE_OFFLINE } from "$lib/status/said";
-import { drawing } from "$lib/motion/shown.svelte";
+import { underWay } from "$lib/frame/under-way.svelte";
 import { remember as rememberView } from "$lib/list/view";
 import { PAGE } from "@notemap/client";
 import Listed from "./List.fixture.svelte";
@@ -1632,13 +1632,13 @@ test("draws a long feed once the view is on screen, and says it is drawing", asy
 
   expect(screen.queryByText("row-0")).toBeNull();
   expect(document.querySelector("[data-skeleton]")).not.toBeNull();
-  expect(drawing.now).toBe(true);
+  expect(underWay.now).toBe(true);
   // Under a skeleton the foot would stand in view, and ask for what is past it.
   expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
 
   expect(await screen.findByText("row-0")).toBeDefined();
   expect(document.querySelector("[data-skeleton]")).toBeNull();
-  expect(drawing.now).toBe(false);
+  expect(underWay.now).toBe(false);
   expect(screen.getByRole("button", { name: "Load more" })).toBeDefined();
 });
 

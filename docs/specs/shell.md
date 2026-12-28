@@ -92,7 +92,8 @@ is. Until the pool has answered or failed to, the foot says neither.
 the width running across it, the wait the asking mark keeps, so a quick move shows nothing; the
 drawer closing first is then not a move that did nothing. **Every surface's code is fetched once
 the first is drawn and the page is idle**, so a move waits on drawing and not on the network. The
-line also runs while a list is drawing rows it held back (below).
+line also runs while a list is drawing rows it held back (below), and while a filter change is on
+its way to the list ([Tags, and a filter](shell/row.md#tags-and-a-filter)).
 
 **A list come back to stands as it was left; a list come to starts at its top.** Back and forward —
 from an item, from the log's row, between filters — put the queue, the feed and the log back as they

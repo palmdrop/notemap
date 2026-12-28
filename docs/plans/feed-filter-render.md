@@ -82,23 +82,26 @@ document, the routed rows' breathing skeletons among them.
 The option's state comes from the address, and the address changing draws the feed again in the
 same task, before anything is painted.
 
-- [ ] `filtering` holds the address a press asked for while it is on its way, and `filter` and
+- [x] `filtering` holds the address a press asked for while it is on its way, and `filter` and
       `words` read it, so the panel, the count on the filter control and the search line draw it at
       once. The surface goes on reading through the address.
-- [ ] The navigation waits past the next paint (a frame, then a task). Presses before it goes are
+- [x] The navigation waits past the next paint (a frame, then a task). Presses before it goes are
       one navigation, to the last; it pushes if any of them pushed, so search keeps its push and
       replace.
-- [ ] The held address is let go of once the address names it, or when the address moves somewhere
+- [x] The held address is let go of once the address names it, or when the address moves somewhere
       else (back, forward), and the navigation not yet made goes with it.
-- [ ] The line along the top runs while a filter change is held, waiting as it always does, so
+- [x] The line along the top runs while a filter change is held, waiting as it always does, so
       only a slow one shows it.
-- [ ] Existing tests that read the navigation the moment after a press wait for it.
-- [ ] Tests: the panel shows a press before the navigation; presses in a row end in one
+- [x] Existing tests that read the navigation the moment after a press wait for it.
+- [x] What counts as under way for the line is one counter, `$lib/frame/under-way`, which the long
+      list's held-back drawing uses too; the wait past a paint is one helper, `afterPaint`, shared
+      with it.
+- [x] Tests: the panel shows a press before the navigation; presses in a row end in one
       navigation, to the last; back drops a held filter and its navigation; the line is there
       while a change is held and gone once the address names it.
-- [ ] Specs: row.md (**Tags, and a filter**: a press answers at once; the line while a slow
+- [x] Specs: row.md (**Tags, and a filter**: a press answers at once; the line while a slow
       change lands) and shell.md (the line along the top).
-- [ ] Verify, commit.
+- [x] Verify, commit. _(2026-12-28)_
 
 ### Phase 6: close out
 
