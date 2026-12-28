@@ -51,14 +51,14 @@ slide and fade.
 Each `Clamp` measures itself as it mounts and keeps a `ResizeObserver` of its own, so every row's
 reads lay the page out again behind the row before it.
 
-- [ ] A small shared helper: one `ResizeObserver` for every element watched through it, handing the
+- [x] A small shared helper: one `ResizeObserver` for every element watched through it, handing the
       whole batch of entries to one callback, let go of once nothing is watched. `following` in
       motion.ts uses it instead of its own observer.
-- [ ] `Clamp` watches through it, measures every clamp heard before it tells any, and measures
+- [x] `Clamp` watches through it, measures every clamp heard before it tells any, and measures
       nothing as it mounts: the observer's first report is its first measure.
-- [ ] Tests: the Clamp tests' `ResizeObserver` double reports as the browser does, after mounting;
+- [x] Tests: the Clamp tests' `ResizeObserver` double reports as the browser does, after mounting;
       many clamps share one observer; nothing is measured before the first report.
-- [ ] Verify, commit.
+- [x] Verify, commit. _(2026-12-28)_
 
 ### Phase 3: growths are held, not searched for
 

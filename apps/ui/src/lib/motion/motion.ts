@@ -5,6 +5,8 @@ import {
   type TransitionConfig,
 } from "svelte/transition";
 
+import { resizes, type Resized } from "$lib/frame/resizes";
+
 export type Magnitude = "short" | "long";
 
 export type Moving = {
@@ -351,14 +353,7 @@ export function revealed(node: HTMLImageElement): () => void {
 export function following(node: HTMLElement): () => void {
   const content = node.firstElementChild;
   if (!(content instanceof HTMLElement)) return () => undefined;
-
-  followed.set(content, { node, content });
-  watching ??= new ResizeObserver(heard);
-  watching.observe(content);
-  return () => {
-    watching?.unobserve(content);
-    followed.delete(content);
-  };
+  return follow(content, { node, content });
 }
 
 type Follower = {
@@ -375,19 +370,16 @@ type Growth = {
   readonly to: number;
 };
 
-const followed = new WeakMap<Element, Follower>();
+// Every box read before any starts to grow, its sizes the observer's own: each
+// growth started dirties the layout the next box's read would otherwise have
+// to lay out again.
+const follow = resizes<Follower>(heard);
 
-// One observer for every box, its sizes the observer's own, every one read
-// before any box starts to grow: each growth started dirties the layout the
-// next row's read would otherwise have to lay out again.
-let watching: ResizeObserver | undefined;
-
-function heard(entries: readonly ResizeObserverEntry[]): void {
+function heard(changed: readonly Resized<Follower>[]): void {
   const growths: Growth[] = [];
-  for (const { target, borderBoxSize } of entries) {
-    const follower = followed.get(target);
-    const size = borderBoxSize[0];
-    if (follower === undefined || size === undefined) continue;
+  for (const { entry, held: follower } of changed) {
+    const size = entry.borderBoxSize[0];
+    if (size === undefined) continue;
     const { node, content } = follower;
     const was = follower.height;
     const across = follower.width;
