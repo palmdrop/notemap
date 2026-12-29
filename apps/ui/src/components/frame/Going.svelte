@@ -1,11 +1,11 @@
 <script lang="ts">
   import { navigating } from "$app/state";
-  import { drawing } from "$lib/motion/shown.svelte";
+  import { underWay } from "$lib/frame/under-way.svelte";
 </script>
 
 <!-- A page asked for and not yet drawn. It waits as the asking mark does, so
      a move that is quick shows nothing. -->
-{#if navigating.to !== null || drawing.now}
+{#if navigating.to !== null || underWay.now}
   <div
     role="progressbar"
     aria-label="Opening the page"

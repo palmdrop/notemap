@@ -12,6 +12,7 @@ import {
   fade,
   following,
   grow,
+  grown,
   leave,
   pinned,
   revealed,
@@ -23,6 +24,13 @@ import {
 } from "./motion";
 
 const root = document.documentElement;
+
+/** What `animate` hands back where jsdom has none: an animation that runs until it is ended. */
+function running() {
+  let end: () => void = () => undefined;
+  const finished = new Promise<void>((resolve) => (end = resolve));
+  return { cancel: vi.fn(), finished, end };
+}
 
 afterEach(() => {
   root.style.removeProperty("--duration-short");
@@ -144,25 +152,39 @@ describe("grow", () => {
   function box(height: number) {
     const node = document.createElement("div");
     Object.defineProperty(node, "offsetHeight", { value: height });
-    const animate = vi.fn();
-    const running = { id: "growing", cancel: vi.fn() };
-    const sliding = { id: "", cancel: vi.fn() };
-    const getAnimations = vi.fn(() => [running, sliding]);
-    Object.assign(node, { animate, getAnimations });
-    return { node, animate, running, sliding };
+    const growths: ReturnType<typeof running>[] = [];
+    const animate = vi.fn(() => {
+      const growth = running();
+      growths.push(growth);
+      return growth;
+    });
+    Object.assign(node, { animate });
+    return { node, animate, growths };
   }
 
   test("turns a box already growing toward the new height from where it stands", () => {
     root.style.setProperty("--duration-short", "150ms");
-    const { node, animate, running, sliding } = box(200);
+    const { node, animate, growths } = box(200);
 
+    grow(node, 80);
     grow(node, 120);
 
-    expect(running.cancel).toHaveBeenCalled();
-    // A row slides in on the same box it grows on; that is the list's, not this.
-    expect(sliding.cancel).not.toHaveBeenCalled();
-    const [frames] = animate.mock.calls[0] as [{ height: string }[]];
+    expect(growths[0]?.cancel).toHaveBeenCalled();
+    expect(growths[1]?.cancel).not.toHaveBeenCalled();
+    const [frames] = animate.mock.calls[1] as unknown as [{ height: string }[]];
     expect(frames.map((frame) => frame.height)).toEqual(["120px", "200px"]);
+  });
+
+  test("leaves a growth that has ended alone", async () => {
+    root.style.setProperty("--duration-short", "150ms");
+    const { node, growths } = box(200);
+
+    grow(node, 80);
+    growths[0]?.end();
+    await Promise.resolve();
+    grow(node, 120);
+
+    expect(growths[0]?.cancel).not.toHaveBeenCalled();
   });
 
   test("grows a box from the height it had to the height it has", () => {
@@ -172,7 +194,7 @@ describe("grow", () => {
     grow(node, 80);
 
     expect(animate).toHaveBeenCalledTimes(1);
-    const [frames, timing] = animate.mock.calls[0] as [
+    const [frames, timing] = animate.mock.calls[0] as unknown as [
       { height: string }[],
       { duration: number },
     ];
@@ -188,6 +210,39 @@ describe("grow", () => {
     grow(node, 200);
 
     expect(animate).not.toHaveBeenCalled();
+  });
+});
+
+describe("grown", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("waits for every box around it to finish growing, and for nothing it holds", async () => {
+    vi.stubGlobal("requestAnimationFrame", (frame: () => void) =>
+      setTimeout(frame, 0),
+    );
+    root.style.setProperty("--duration-short", "150ms");
+    const outer = document.createElement("div");
+    const node = document.createElement("div");
+    const inner = document.createElement("div");
+    outer.append(node);
+    node.append(inner);
+    const around = running();
+    const within = running();
+    Object.assign(outer, { animate: () => around });
+    Object.assign(inner, { animate: () => within });
+    grow(outer, 0, 100);
+    grow(inner, 0, 100);
+
+    let done = false;
+    const waiting = grown(node).then(() => {
+      done = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(done).toBe(false);
+
+    around.end();
+    await waiting;
+    expect(done).toBe(true);
   });
 });
 
@@ -329,10 +384,12 @@ describe("following", () => {
       order.push("read");
       return { height: standing } as DOMRect;
     };
-    const animate = vi.fn(() => order.push("grow"));
-    let running: { cancel: () => void }[] = [];
-    Object.assign(node, { animate, getAnimations: () => running });
-    Object.assign(content, { getAnimations: () => [] });
+    const animate = vi.fn(() => {
+      order.push("grow");
+      return running();
+    });
+    let moving: { cancel: () => void }[] = [];
+    Object.assign(node, { animate, getAnimations: () => moving });
     return {
       node,
       content,
@@ -346,7 +403,7 @@ describe("following", () => {
       },
       midway(at: number) {
         standing = at;
-        running = [{ cancel: vi.fn() }];
+        moving = [{ cancel: vi.fn() }];
       },
     };
   }
@@ -421,9 +478,10 @@ describe("following", () => {
   test("a box inside that is already growing is followed rather than grown again", () => {
     const { node, content, animate, resize } = box();
     following(node);
-    Object.assign(content, {
-      getAnimations: () => [{ id: "growing" }],
-    });
+    const inside = document.createElement("div");
+    content.append(inside);
+    Object.assign(inside, { animate: () => running() });
+    grow(inside, 0, 100);
 
     resize({ height: 240 });
     expect(animate).not.toHaveBeenCalled();
@@ -434,8 +492,10 @@ describe("following", () => {
     following(node);
     resize({ height: 240 });
     midway(170);
-    const growing = { id: "growing", cancel: vi.fn() };
-    const fading = { id: "", cancel: vi.fn() };
+    const growing = animate.mock.results[0]?.value as ReturnType<
+      typeof running
+    >;
+    const fading = { cancel: vi.fn() };
     Object.assign(node, { getAnimations: () => [growing, fading] });
     animate.mockClear();
 

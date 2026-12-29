@@ -5,6 +5,8 @@ import {
   type TransitionConfig,
 } from "svelte/transition";
 
+import { resizes, type Resized } from "$lib/frame/resizes";
+
 export type Magnitude = "short" | "long";
 
 export type Moving = {
@@ -249,12 +251,10 @@ export async function grown(node: Element): Promise<void> {
   if (typeof requestAnimationFrame !== "function") return;
   await nextFrame();
   await nextFrame();
-  const growing: Animation[] = [];
-  for (let at = node.parentElement; at !== null; at = at.parentElement) {
-    if (typeof at.getAnimations !== "function") continue;
-    growing.push(...at.getAnimations().filter((one) => one.id === GROWING));
-  }
-  await Promise.all(growing.map((one) => one.finished.catch(() => undefined)));
+  const around = [...growing]
+    .filter(([box]) => box !== node && box.contains(node))
+    .map(([, growth]) => growth.finished.catch(() => undefined));
+  await Promise.all(around);
 }
 
 /** Fading in from a little below where it comes to rest. */
@@ -263,8 +263,8 @@ export function rise(node: Element, params: Moving = {}): TransitionConfig {
   return fly(node, { ...timing(params), y: RISE });
 }
 
-/** Names this module's own height animations, so turning one leaves a slide on the same box be. */
-const GROWING = "growing";
+/** Each box growing, and its growth, until the growth ends: asking the document is a walk of every animation in it. */
+const growing = new Map<HTMLElement, Animation>();
 
 /**
  * A box that has just changed height in place, grown from the height it had
@@ -280,17 +280,18 @@ export function grow(node: HTMLElement, from: number, to?: number): void {
   if (to === from) return;
   // Clipped on the one axis that moves: `hidden` would clip across too, and a
   // selected row's box reaches outside its columns.
-  node.animate(
+  const growth = node.animate(
     [
       { height: `${String(from)}px`, overflowY: "clip" },
       { height: `${String(to)}px`, overflowY: "clip" },
     ],
-    {
-      id: GROWING,
-      duration: time,
-      easing: token("--ease-motion") || "linear",
-    },
+    { duration: time, easing: token("--ease-motion") || "linear" },
   );
+  growing.set(node, growth);
+  const ended = () => {
+    if (growing.get(node) === growth) growing.delete(node);
+  };
+  void growth.finished.then(ended, ended);
 }
 
 /**
@@ -351,14 +352,7 @@ export function revealed(node: HTMLImageElement): () => void {
 export function following(node: HTMLElement): () => void {
   const content = node.firstElementChild;
   if (!(content instanceof HTMLElement)) return () => undefined;
-
-  followed.set(content, { node, content });
-  watching ??= new ResizeObserver(heard);
-  watching.observe(content);
-  return () => {
-    watching?.unobserve(content);
-    followed.delete(content);
-  };
+  return follow(content, { node, content });
 }
 
 type Follower = {
@@ -375,19 +369,16 @@ type Growth = {
   readonly to: number;
 };
 
-const followed = new WeakMap<Element, Follower>();
+// Every box read before any starts to grow, its sizes the observer's own: each
+// growth started dirties the layout the next box's read would otherwise have
+// to lay out again.
+const follow = resizes<Follower>(heard);
 
-// One observer for every box, its sizes the observer's own, every one read
-// before any box starts to grow: each growth started dirties the layout the
-// next row's read would otherwise have to lay out again.
-let watching: ResizeObserver | undefined;
-
-function heard(entries: readonly ResizeObserverEntry[]): void {
+function heard(changed: readonly Resized<Follower>[]): void {
   const growths: Growth[] = [];
-  for (const { target, borderBoxSize } of entries) {
-    const follower = followed.get(target);
-    const size = borderBoxSize[0];
-    if (follower === undefined || size === undefined) continue;
+  for (const { entry, held: follower } of changed) {
+    const size = entry.borderBoxSize[0];
+    if (size === undefined) continue;
     const { node, content } = follower;
     const was = follower.height;
     const across = follower.width;
@@ -418,19 +409,14 @@ function heard(entries: readonly ResizeObserverEntry[]): void {
 }
 
 function settle(node: HTMLElement): void {
-  if (typeof node.getAnimations !== "function") return;
-  for (const moving of node.getAnimations()) {
-    if (moving.id === GROWING) moving.cancel();
-  }
+  const growth = growing.get(node);
+  growing.delete(node);
+  growth?.cancel();
 }
 
 function growingWithin(content: HTMLElement): boolean {
-  return (
-    typeof content.getAnimations === "function" &&
-    content
-      .getAnimations({ subtree: true })
-      .some((animation) => animation.id === GROWING)
-  );
+  for (const box of growing.keys()) if (content.contains(box)) return true;
+  return false;
 }
 
 /** Longer than any entry takes to grow in once it has arrived. */

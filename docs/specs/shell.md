@@ -93,7 +93,8 @@ the foot says neither.
 the width running across it, the wait the asking mark keeps, so a quick move shows nothing; the
 drawer closing first is then not a move that did nothing. **Every surface's code is fetched once
 the first is drawn and the page is idle**, so a move waits on drawing and not on the network. The
-line also runs while a list is drawing rows it held back (below).
+line also runs while a list is drawing rows it held back (below), and while a filter change is on
+its way to the list ([Tags, and a filter](shell/row.md#tags-and-a-filter)).
 
 **A list come back to stands as it was left; a list come to starts at its top.** Back and forward —
 from an item, from the log's row, between filters — put the queue, the feed and the log back as they
@@ -550,7 +551,8 @@ and not as a notice.
 **A page arrives still.** Rows a read brought — the next page, the list read again, an order
 turned, the pool's first answer over what the cache drew, the cache filling an empty list as a page
 reloads — appear and go without moving, because a scroll that slid fifty rows in at its foot would
-be motion about nothing. A row that arrives or leaves between reads slides: a capture landing — the
+be motion about nothing. So do the rows a filter put on or taken off brings, read or not: taking
+one off puts the whole list back as it was kept, and none of it arrived. A row that arrives or leaves between reads slides: a capture landing — the
 first one into a queue the pool had answered empty included — an item heard about, a row let go, a
 row processed on another device. The same holds on the feed, the queue's index and the log. **A row
 arriving above a reader scrolled into the list does not move what they are reading**: the status
@@ -917,7 +919,9 @@ side; `fade`, the veil behind a sheet or a dialog, the line over a bar; `rise`, 
 `leave`, a row going out sideways while the rows below close up behind it, half the time each.
 **A control fades into its state**: every button, link and option — chosen, taken, pressed,
 hovered, the page being read — changes colour over the short duration rather than snapping, a
-selected row's tint and a filter's box with it; and **a segmented choice's fill slides** from the
+selected row's tint with it. **A filter's box is the exception**: it changes at once, since the list
+it changes is drawn in the frames straight after, and its colours would stand half-way through that
+while only its fill went on; and **a segmented choice's fill slides** from the
 part it stood under to the one chosen, arriving where it is first drawn rather than sliding there.
 **What a read brought never moves**: a page, a re-read, a turned order, the pool's first answer over
 the cache. Only a change moves — a decision let go, a capture, an item heard about, a row processed

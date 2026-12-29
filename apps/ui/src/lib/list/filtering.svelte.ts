@@ -7,22 +7,26 @@ import { WHOLE, type Filter, type Order } from "@notemap/client";
 
 import { client } from "$lib/client/client";
 import {
-  filtered,
   filterFor,
   GOING,
   placeKey,
+  readIn,
   toggled,
+  withFilter,
   withWords,
   wordsIn,
   type FilterKind,
 } from "./filter";
 import { cameBack } from "./arrival";
 import { leave } from "$lib/frame/leaving.svelte";
+import { afterPaint } from "$lib/frame/painted";
+import { begin } from "$lib/frame/under-way.svelte";
 import { keyFor, orderFor } from "./order";
 import { keepPlace, restorePlace } from "./scroll-mark";
 import type { View } from "./view";
 
 export type Filtering = {
+  /** What a press asked for the moment it is made; what the address names otherwise. */
   readonly filter: Filter;
   /** Where this reading keeps its scroll, apart from every other filter's. */
   readonly place: string;
@@ -37,7 +41,7 @@ export type Filtering = {
    * page scrolled to while it was drawn is not where the reader was.
    */
   drawn(back: boolean): void;
-  /** The words on the address, as they were typed. */
+  /** The words, as they were typed. */
   readonly words: string;
   toggle(kind: FilterKind, value: string): void;
   /**
@@ -51,8 +55,10 @@ export type Filtering = {
 /**
  * A queue or a feed read through the filter on its address, followed as the
  * address moves — back and forward go through filters — and changed by pushing
- * a new one. Each filter keeps its own scroll place. Called while a component
- * is being set up, whose lifetime its effects share.
+ * a new one. Each filter keeps its own scroll place. A change is drawn in the
+ * filter at once and goes to the address once that is painted, every change
+ * made before then going as one. Called while a component is being set up,
+ * whose lifetime its effects share.
  */
 export function filtering(
   surface: "queue" | "feed",
@@ -62,13 +68,29 @@ export function filtering(
 ): Filtering {
   // The queue takes tags and sources alone; anything else on its address is
   // not what it is read through.
-  const filter = $derived.by(() => {
-    const named = filterFor(page.url);
+  function readAt(url: URL): Filter {
+    const named = filterFor(url);
     return surface === "feed"
       ? named
       : { ...named, states: [], destinations: [] };
-  });
-  const place = $derived(placeKey(surface, filter));
+  }
+
+  /** The same for two addresses the surface reads the same, its words as typed. */
+  function nameOf(url: URL): string {
+    return `${placeKey(surface, readAt(url))}\u0002${wordsIn(url)}`;
+  }
+
+  const named = $derived(readAt(page.url));
+  const address = $derived(nameOf(page.url));
+  const place = $derived(placeKey(surface, named));
+
+  /** The address the presses since the last navigation ask for, and whether any of them pushed. */
+  let wanted = $state.raw<{ readonly to: URL; readonly push: boolean }>();
+  /** What the last navigation went to, until the address has moved. */
+  let sent: string | undefined;
+  let cancel: (() => void) | undefined;
+
+  const filter = $derived(wanted === undefined ? named : readAt(wanted.to));
 
   // Let go of while rows are being drawn, come back to or under a new filter: a
   // list growing or shrinking scrolls the page, and that is not somewhere the
@@ -81,7 +103,7 @@ export function filtering(
   let entered = untrack(() => place);
   $effect(() => {
     const now = place;
-    const named = filter;
+    const read = named;
     if (now === entered) return;
     entered = now;
     untrack(() => {
@@ -91,7 +113,7 @@ export function filtering(
         await client.enter(
           surface,
           orderFor(surface, page.url),
-          named,
+          read,
           surface === "feed" ? keyFor(page.url) : undefined,
         );
         await tick();
@@ -102,9 +124,60 @@ export function filtering(
     });
   });
 
-  function go(to: Filter): void {
+  function letGo(): void {
+    cancel?.();
+    cancel = undefined;
+    wanted = undefined;
+  }
+
+  // The address moved. Where it names what was asked for, that has landed;
+  // where it is a navigation of ours landing behind a later press, that press
+  // still waits; anywhere else the reader went, back or forward, and what was
+  // asked for goes.
+  $effect(() => {
+    const now = address;
+    untrack(() => {
+      const ours = sent === now;
+      sent = undefined;
+      if (wanted !== undefined && (!ours || nameOf(wanted.to) === now)) letGo();
+    });
+  });
+
+  const waiting = $derived(wanted !== undefined);
+  $effect(() => (waiting ? untrack(begin) : undefined));
+  $effect(() => () => cancel?.());
+
+  function go(): void {
+    cancel = undefined;
+    const going = wanted;
+    if (going === undefined) return;
+    const to = nameOf(going.to);
+    sent = to;
+    // Settled with the address elsewhere: cancelled, as an edit kept open
+    // cancels it, or failed.
+    const settled = () => {
+      if (sent !== to) return;
+      sent = undefined;
+      letGo();
+    };
     const { view, order } = how();
-    leave(() => void goto(filtered(page.url, to, view, order), GOING));
+    void goto(
+      readIn(going.to, view, order),
+      going.push ? GOING : { ...GOING, replaceState: true },
+    ).then(settled, settled);
+  }
+
+  function ask(to: URL, push: boolean): void {
+    if (sent === undefined && nameOf(to) === address) {
+      letGo();
+      return;
+    }
+    wanted = { to, push: push || wanted?.push === true };
+    cancel ??= afterPaint(go);
+  }
+
+  function filterTo(to: Filter): void {
+    leave(() => ask(withFilter(wanted?.to ?? page.url, to), true));
   }
 
   return {
@@ -117,14 +190,14 @@ export function filtering(
     },
 
     get words() {
-      return wordsIn(page.url);
+      return wordsIn(wanted?.to ?? page.url);
     },
 
     async arrive(fromStart) {
       await client.enter(
         surface,
         orderFor(surface, page.url),
-        filter,
+        named,
         surface === "feed" ? keyFor(page.url) : undefined,
         fromStart,
       );
@@ -137,16 +210,15 @@ export function filtering(
     },
 
     toggle(kind, value) {
-      go(toggled(filter, kind, value));
+      filterTo(toggled(filter, kind, value));
     },
 
     search(words, push) {
-      const to = withWords(page.url, words);
-      void goto(to, push ? GOING : { ...GOING, replaceState: true });
+      ask(withWords(wanted?.to ?? page.url, words), push);
     },
 
     clear() {
-      go(WHOLE);
+      filterTo(WHOLE);
     },
   };
 }

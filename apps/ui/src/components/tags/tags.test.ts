@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, expect, onTestFinished, test, vi } from "vitest";
+import type { BeforeNavigate } from "@sveltejs/kit";
 
 import { anItem, json, routeOf } from "@notemap/client/testing";
 
@@ -8,22 +9,50 @@ import { client, pool, sentUrls } from "$testing/pool";
 import { address } from "$testing/address.svelte";
 import { keyboard, viewport } from "$testing/dom";
 import { commandOf } from "$lib/command/stack.svelte";
+import { underWay } from "$lib/frame/under-way.svelte";
+import { answer, held, opened, question } from "$lib/frame/leaving.svelte";
 import Feed from "$components/feed/Feed.svelte";
 import Queue from "$components/queue/Queue.svelte";
 
 keyboard();
 
-const went = vi.hoisted(() => ({ to: [] as string[] }));
+/** Every slide asked for, to tell a row that moved from one drawn still. */
+const slid = vi.hoisted(() => ({
+  calls: [] as { node: Element; still: boolean | undefined }[],
+}));
+vi.mock("$lib/motion/motion", async (actual) => {
+  const motion = await actual<typeof import("$lib/motion/motion")>();
+  return {
+    ...motion,
+    slide: (node: Element, params?: Parameters<typeof motion.slide>[1]) => {
+      slid.calls.push({ node, still: params?.still });
+      return motion.slide(node, params);
+    },
+  };
+});
+
+/** Every navigation asked for, and how it settles: by default it is still on its way. */
+const went = vi.hoisted(() => ({
+  to: [] as string[],
+  going: ((): Promise<void> => new Promise(() => undefined)) as (
+    url: string,
+  ) => Promise<void>,
+}));
 const replaced = vi.hoisted(() => ({ urls: [] as string[] }));
 vi.mock("$app/navigation", () => ({
-  goto: (url: string | URL) => void went.to.push(String(url)),
+  goto: (url: string | URL) => {
+    went.to.push(String(url));
+    return went.going(String(url));
+  },
   replaceState: (url: string | URL) => replaced.urls.push(String(url)),
 }));
 
 vi.mock("$app/state", () => import("$testing/address.svelte"));
 
 afterEach(() => {
+  slid.calls = [];
   went.to = [];
+  went.going = () => new Promise(() => undefined);
   replaced.urls = [];
   address.path = "/";
   viewport(1024);
@@ -85,7 +114,9 @@ test("offers the queue's tags in the filter sheet, trigger tags apart as templat
 
   await fireEvent.mouseDown(quote);
 
-  expect(went.to).toEqual(["http://localhost/?tag=kind%2Fquote"]);
+  await vi.waitFor(() => {
+    expect(went.to).toEqual(["http://localhost/?tag=kind%2Fquote"]);
+  });
 });
 
 test("opens on f, narrows as it is typed into, and takes a tag into the filter on enter", async () => {
@@ -109,9 +140,11 @@ test("opens on f, narrows as it is typed into, and takes a tag into the filter o
   await fireEvent.keyDown(line, { key: "Enter" });
 
   // Any set can be taken; the panel stays open for the next.
-  expect(went.to).toEqual([
-    "http://localhost/feed?tag=kind%2Fquote&tag=project%2Fa",
-  ]);
+  await vi.waitFor(() => {
+    expect(went.to).toEqual([
+      "http://localhost/feed?tag=kind%2Fquote&tag=project%2Fa",
+    ]);
+  });
   expect(screen.getByRole("combobox", { name: "Find a tag" })).toBeTruthy();
 });
 
@@ -126,7 +159,9 @@ test("takes a tag already in the filter back out of it", async () => {
   const listed = await screen.findByRole("listbox", { name: "Tags" });
   await fireEvent.mouseDown(within(listed).getByText("kind/quote"));
 
-  expect(went.to).toEqual(["http://localhost/feed?tag=project%2Fa"]);
+  await vi.waitFor(() => {
+    expect(went.to).toEqual(["http://localhost/feed?tag=project%2Fa"]);
+  });
 });
 
 test("shuts the dropdown on escape without byProcessed the filter", async () => {
@@ -195,7 +230,9 @@ test("clears the whole filter from the panel at once", async () => {
   await fireEvent.keyDown(window, { key: "f" });
   await fireEvent.click(await screen.findByRole("button", { name: "Reset" }));
 
-  expect(went.to).toEqual(["http://localhost/"]);
+  await vi.waitFor(() => {
+    expect(went.to).toEqual(["http://localhost/"]);
+  });
 });
 
 test("offers no clearing without a filter", async () => {
@@ -218,7 +255,9 @@ test("says a filtered queue has nothing waiting, never that the queue is drained
   expect(screen.queryByText("Queue is empty.")).toBeNull();
 
   await fireEvent.click(screen.getByRole("button", { name: /^Clear/ }));
-  expect(went.to).toEqual(["http://localhost/"]);
+  await vi.waitFor(() => {
+    expect(went.to).toEqual(["http://localhost/"]);
+  });
 });
 
 test("says a filtered feed holds nothing tagged, rather than nothing captured", async () => {
@@ -324,6 +363,33 @@ test("reads the queue through a filter the address names while it is drawn", asy
   ).toEqual([[], ["kind/quote"]]);
 });
 
+test("taking a filter off draws the whole feed back still, with no read to bring it", async () => {
+  pool((request) => {
+    const url = new URL(request.url);
+    if (routeOf(request) !== "GET /v1/feed") return json(200, { values: [] });
+    return json(200, {
+      values:
+        url.searchParams.getAll("tag").length === 0
+          ? [quoted("one"), anItem("other")]
+          : [quoted("one")],
+    });
+  });
+  address.path = "/feed";
+  render(Feed);
+  await screen.findByText("other");
+  address.path = "/feed?tag=kind%2Fquote";
+  await vi.waitFor(() => expect(screen.queryByText("other")).toBeNull());
+  slid.calls = [];
+
+  address.path = "/feed";
+
+  await screen.findByText("other");
+  expect(slid.calls.map((call) => call.node.textContent)).toContainEqual(
+    expect.stringContaining("other"),
+  );
+  expect(slid.calls.every((call) => call.still === true)).toBe(true);
+});
+
 test("offers nothing past cached rows while a new filter's first page is read", async () => {
   let release: () => void = () => undefined;
   const gate = new Promise<void>((done) => (release = done));
@@ -344,6 +410,214 @@ test("offers nothing past cached rows while a new filter's first page is read", 
   expect(screen.getByText("one")).toBeTruthy();
   expect(screen.queryByText(/Load more/)).toBeNull();
   release();
+});
+
+/** The panel's tags, open on the feed, and which of them it draws as taken. */
+async function panelOfTags() {
+  serving({
+    tags: [
+      { name: "kind/quote", items: 2, unprocessed: 0 },
+      { name: "project/a", items: 2, unprocessed: 0 },
+      { name: "lang/sv", items: 1, unprocessed: 0 },
+    ],
+  });
+  render(Feed);
+  await fireEvent.keyDown(window, { key: "f" });
+  const listed = await screen.findByRole("listbox", { name: "Tags" });
+  await within(listed).findByText("lang/sv");
+  return {
+    press: (tag: string) => fireEvent.mouseDown(within(listed).getByText(tag)),
+    taken: () =>
+      within(listed)
+        .queryAllByRole("option", { selected: true })
+        .map((option) => option.textContent?.replace(/[#\d]/g, "").trim())
+        .sort(),
+  };
+}
+
+/** Long enough for a frame and the task after it, and then some. */
+const painted = () => new Promise((done) => setTimeout(done, 100));
+
+test("a press is drawn in the panel at once, and goes to the address once that is painted", async () => {
+  address.path = "/feed";
+  const { press, taken } = await panelOfTags();
+
+  await press("project/a");
+
+  expect(taken()).toEqual(["project/a"]);
+  expect(went.to).toEqual([]);
+  await vi.waitFor(() => {
+    expect(went.to).toEqual(["http://localhost/feed?tag=project%2Fa"]);
+  });
+});
+
+test("presses made before the address moves go to it as one, the last of them", async () => {
+  address.path = "/feed";
+  const { press, taken } = await panelOfTags();
+
+  await press("project/a");
+  await press("kind/quote");
+  await press("project/a");
+
+  expect(taken()).toEqual(["kind/quote"]);
+  await painted();
+  expect(went.to).toEqual(["http://localhost/feed?tag=kind%2Fquote"]);
+});
+
+test("a press taken back before it goes goes nowhere", async () => {
+  address.path = "/feed";
+  const { press, taken } = await panelOfTags();
+
+  await press("project/a");
+  await press("project/a");
+
+  expect(taken()).toEqual([]);
+  await painted();
+  expect(went.to).toEqual([]);
+});
+
+test("going back before a press has gone lets the press go, and draws what the address names", async () => {
+  address.path = "/feed";
+  const { press, taken } = await panelOfTags();
+
+  await press("project/a");
+  address.path = "/feed?tag=lang%2Fsv";
+  await tick();
+
+  expect(taken()).toEqual(["lang/sv"]);
+  await painted();
+  expect(went.to).toEqual([]);
+});
+
+test("a press made while the last one is on its way waits for it, and then goes", async () => {
+  address.path = "/feed";
+  const { press, taken } = await panelOfTags();
+
+  await press("project/a");
+  await vi.waitFor(() => expect(went.to).toHaveLength(1));
+  await press("kind/quote");
+  address.path = "/feed?tag=project%2Fa";
+  await tick();
+
+  expect(taken()).toEqual(["kind/quote", "project/a"]);
+  await vi.waitFor(() => {
+    expect(went.to.at(-1)).toBe(
+      "http://localhost/feed?tag=project%2Fa&tag=kind%2Fquote",
+    );
+  });
+});
+
+test("a press taking back one already on its way goes back once that lands", async () => {
+  address.path = "/feed";
+  const { press, taken } = await panelOfTags();
+
+  await press("project/a");
+  await vi.waitFor(() => expect(went.to).toHaveLength(1));
+  await press("project/a");
+  address.path = "/feed?tag=project%2Fa";
+  await tick();
+
+  expect(taken()).toEqual([]);
+  await vi.waitFor(() => {
+    expect(went.to.at(-1)).toBe("http://localhost/feed");
+  });
+});
+
+/** An edit with changes, open until the test ends, so leaving asks first. */
+function editing(): void {
+  onTestFinished(
+    opened({
+      about: "one",
+      changed: () => true,
+      save: () => Promise.resolve(true),
+      revert: () => undefined,
+      resume: () => undefined,
+    }),
+  );
+}
+
+test("a change whose navigation an edit kept open cancels is let go of, and the line with it", async () => {
+  address.path = "/feed";
+  await panelOfTags();
+  editing();
+  // As the layout's guard does: the navigation is cancelled and the edit asked about.
+  went.going = (url) => {
+    held({
+      cancel: () => undefined,
+      type: "goto",
+      to: { url: new URL(url) },
+      willUnload: false,
+    } as unknown as BeforeNavigate);
+    return Promise.resolve();
+  };
+
+  commandOf("search")?.field?.onsearch("bike", true);
+  expect(commandOf("search")?.field?.words).toBe("bike");
+  await vi.waitFor(() => expect(question.about).toBeDefined());
+  await answer("stay");
+
+  expect(underWay.now).toBe(false);
+  expect(commandOf("search")?.field?.words).toBe("");
+  expect(went.to).toHaveLength(1);
+});
+
+test("a press an edit kept open turns away holds nothing", async () => {
+  address.path = "/feed";
+  const { press, taken } = await panelOfTags();
+  editing();
+
+  await press("project/a");
+  expect(question.about).toBeDefined();
+  await answer("stay");
+
+  expect(taken()).toEqual([]);
+  expect(underWay.now).toBe(false);
+  await painted();
+  expect(went.to).toEqual([]);
+});
+
+test("a view turned while a press waits to go is the view it goes to", async () => {
+  address.path = "/feed";
+  const { press } = await panelOfTags();
+
+  await press("project/a");
+  const view = commandOf("view");
+  if (view !== undefined && "run" in view) void view.run();
+
+  await vi.waitFor(() => {
+    expect(went.to).toEqual([
+      "http://localhost/feed?tag=project%2Fa&view=index",
+    ]);
+  });
+});
+
+test("a box in the panel changes at once rather than fading, so a slow list never holds it half-way", async () => {
+  address.path = "/feed";
+  const { press } = await panelOfTags();
+
+  await press("project/a");
+
+  const listed = screen.getByRole("listbox", { name: "Tags" });
+  const box = within(listed)
+    .getByRole("option", { selected: true })
+    .querySelector("span");
+  expect(box?.className).toContain("bg-ink");
+  expect(box?.className).not.toMatch(/transition/);
+});
+
+test("a change is under way, for the line along the top, until the address names it", async () => {
+  address.path = "/feed";
+  const { press } = await panelOfTags();
+  expect(underWay.now).toBe(false);
+
+  await press("project/a");
+  expect(underWay.now).toBe(true);
+
+  await vi.waitFor(() => expect(went.to).toHaveLength(1));
+  expect(underWay.now).toBe(true);
+  address.path = "/feed?tag=project%2Fa";
+  await tick();
+  expect(underWay.now).toBe(false);
 });
 
 test("keeps the caret in the panel's line when the filter is cleared", async () => {
@@ -481,7 +755,9 @@ test("offers the feed's states, destinations and sources above its tags, and tak
   await within(sources).findByText("memos");
 
   await fireEvent.mouseDown(within(states).getByText("discarded"));
-  expect(went.to).toEqual(["http://localhost/feed?state=archived"]);
+  await vi.waitFor(() => {
+    expect(went.to).toEqual(["http://localhost/feed?state=archived"]);
+  });
 });
 
 test("counts a source on the queue by what the queue holds of it, and offers every template's trigger", async () => {

@@ -455,14 +455,19 @@ test("the offer's panel grows and shrinks with the narrowing, from the height it
   const tall = () => list.querySelectorAll("[role='option']").length * 20;
   Object.defineProperty(list, "offsetHeight", { get: tall });
   list.getBoundingClientRect = () => ({ height: tall() }) as DOMRect;
-  const animate = vi.fn();
+  const animate = vi.fn(() => ({
+    cancel: () => undefined,
+    finished: new Promise<void>(() => undefined),
+  }));
   Object.assign(list, { animate, getAnimations: () => [] });
   document.documentElement.style.setProperty("--duration-short", "150ms");
 
   try {
     await typed(line, "rea");
 
-    const [frames] = animate.mock.calls.at(-1) as [{ height: string }[]];
+    const [frames] = animate.mock.calls.at(-1) as unknown as [
+      { height: string }[],
+    ];
     expect(frames.map((frame) => frame.height)).toEqual(["60px", "40px"]);
   } finally {
     document.documentElement.style.removeProperty("--duration-short");
@@ -492,7 +497,11 @@ test("an offer on its way out hangs no longer, so a tag it gave grows the row", 
   Object.defineProperty(Element.prototype, "animate", {
     configurable: true,
     value: (_: unknown, timing: { duration: number }) => {
-      const animation = { onfinish: null as (() => void) | null, cancel() {} };
+      const animation = {
+        onfinish: null as (() => void) | null,
+        cancel() {},
+        finished: new Promise<void>(() => undefined),
+      };
       if (timing.duration === 0) queueMicrotask(() => animation.onfinish?.());
       return animation;
     },

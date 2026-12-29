@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import { writable } from "svelte/store";
-import { expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { overflowing } from "$testing/dom";
 import { registering, said } from "$testing/highlights";
@@ -10,6 +10,45 @@ import Prose from "./Prose.svelte";
 import ProseFixture from "./Prose.fixture.svelte";
 import Clamp from "./Clamp.svelte";
 import ClampFixture from "./Clamp.fixture.svelte";
+
+type Observer = {
+  readonly heard: (entries: { target: Element }[]) => void;
+  readonly watching: Set<Element>;
+};
+let observers = new Set<Observer>();
+
+beforeEach(() => {
+  observers = new Set();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      #observer: Observer;
+      constructor(heard: Observer["heard"]) {
+        this.#observer = { heard, watching: new Set() };
+        observers.add(this.#observer);
+      }
+      observe(target: Element) {
+        this.#observer.watching.add(target);
+      }
+      unobserve(target: Element) {
+        this.#observer.watching.delete(target);
+      }
+      disconnect() {
+        this.#observer.watching.clear();
+      }
+    },
+  );
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+/** What the browser does once it has laid the page out: each observer told of everything it watches, in one call. */
+async function laidOut(): Promise<void> {
+  for (const { heard, watching } of observers) {
+    if (watching.size > 0) heard([...watching].map((target) => ({ target })));
+  }
+  await tick();
+}
 
 test("draws what a person wrote as CommonMark", () => {
   render(Prose, { text: "# a heading\n\nand *stars* kept\n\n\nthird" });
@@ -45,6 +84,7 @@ test("escapes what looks like HTML rather than drawing it", () => {
 test("says how much more there is, and shows it when asked", async () => {
   overflowing(340, 200, 20);
   render(ClampFixture);
+  await laidOut();
 
   const cue = await screen.findByRole("button", { name: "+ 7 lines" });
   await fireEvent.click(cue);
@@ -68,10 +108,33 @@ test("counts the lines cut off, not the space set between the blocks cut off wit
         `<div><p>shown</p><p data-top="220" style="margin-top: 20px">cut</p><p data-top="260" style="margin-top: 20px">cut</p></div>`,
     })),
   });
+  await laidOut();
 
   expect(
     await screen.findByRole("button", { name: "+ 2 lines" }),
   ).toBeDefined();
+});
+
+test("measures nothing as it is drawn, waiting for the page to be laid out", async () => {
+  overflowing(340, 200, 20);
+  render(ClampFixture);
+  await tick();
+
+  expect(screen.queryByRole("button", { name: /lines/ })).toBeNull();
+
+  await laidOut();
+  expect(screen.getByRole("button", { name: "+ 7 lines" })).toBeDefined();
+});
+
+test("every clamp is heard by one observer, so a page of them is measured in one pass", async () => {
+  overflowing(340, 200, 20);
+  render(ClampFixture);
+  render(ClampFixture);
+  render(ClampFixture);
+
+  expect(observers.size).toBe(1);
+  await laidOut();
+  expect(screen.getAllByRole("button", { name: "+ 7 lines" })).toHaveLength(3);
 });
 
 test("holds the clamp to ten lines tall, the space between paragraphs included", () => {
@@ -81,9 +144,10 @@ test("holds the clamp to ten lines tall, the space between paragraphs included",
   expect(clamped?.className).toContain("max-h-[10lh]");
 });
 
-test("says nothing about more lines when nothing is cut off", () => {
+test("says nothing about more lines when nothing is cut off", async () => {
   overflowing(200, 200, 20);
   render(ClampFixture);
+  await laidOut();
 
   expect(screen.queryByRole("button", { name: /lines/ })).toBeNull();
 });
