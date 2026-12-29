@@ -291,7 +291,8 @@ export interface Client {
   /**
    * Whether anyone is looking at what this client draws. The probe runs while
    * they are and pauses while they are not, so an unwatched shell costs the
-   * pool nothing and asks once when it is looked at again.
+   * pool nothing and asks once when it is looked at again. Looked at again on
+   * another day than the count it holds, it reads today's count afresh.
    */
   watched(yes: boolean): void;
 
@@ -344,7 +345,10 @@ export interface Client {
 export type ClientConfig = {
   readonly transport: Transport;
   readonly store: ClientStore;
-  /** The clock that stamps an operation-time. A port, so a test can hold it still. */
+  /**
+   * The clock that stamps an operation-time and says which day it is. A port,
+   * so a test can hold it still.
+   */
   readonly now?: () => string;
   /**
    * Minutes east of UTC, asked at the moment of capture so a capture carries the

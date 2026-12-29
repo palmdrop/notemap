@@ -83,10 +83,11 @@ levels above it lead the title as links. Rows selected for a batch take a list's
 left over a veil: `notemap` and a ×, then `queue`, `feed`, `log` and `settings`, each an icon and a
 word, the current one tinted, the queue with how much it holds. **Under the surfaces, two squares**
 in the box grey: today's date (the month, and the day in a large figure) and how much was captured
-today, counted by the pool from this device's midnight. Under them, how much has waited to send a
-second or more, with the dot, as the status line counts it; and at its foot whether the pool answers
-— `online` with a green dot, or `offline 12:31` in ink, the whole of it said on hover — and who this
-is. Until the pool has answered or failed to, the foot says neither.
+today, counted by the pool from this device's midnight, and a dash until the pool has answered for
+the day. Under them, how much has waited to send a second or more, with the dot, as the status line
+counts it; and at its foot whether the pool answers — `online` with a green dot, or `offline 12:31`
+in ink, the whole of it said on hover — and who this is. Until the pool has answered or failed to,
+the foot says neither.
 
 **A move to another surface still under way after 250ms draws a line along the top**, a third of
 the width running across it, the wait the asking mark keeps, so a quick move shows nothing; the

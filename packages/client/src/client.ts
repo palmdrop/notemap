@@ -102,7 +102,7 @@ export function createClient(config: ClientConfig): Client {
   const limits = createLimits({ api, session: () => sessions.get() });
   const health = askingHealth({ api, state, limits, report, probeTimeout });
   const reads = createItemReads({ api, state, after });
-  const counts = createCounts({ api });
+  const counts = createCounts({ api, now: () => new Date(now()) });
 
   const tags = createTags({
     api,
@@ -440,12 +440,14 @@ export function createClient(config: ClientConfig): Client {
     watched: (yes) => {
       reach.watched(yes);
       actions.watched(yes);
+      if (yes) counts.watched();
     },
 
     close() {
       closing.abort();
       reach.stop();
       actions.stop();
+      counts.stop();
       onReturn.unsubscribe();
       onReach.unsubscribe();
       onSession.unsubscribe();
