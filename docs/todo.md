@@ -2,6 +2,7 @@
 
 ## Shell — layout and interaction
 
+- [ ] explore graph/canvas views
 
 - [ ] command palette
 
@@ -153,7 +154,7 @@
 - [ ] A continuation is drawn at the original's capture time, far down the queue. If they get lost,
   fix it on the drawing side; the capture time has to stay.
 
-- [ ] linux notemap inbox similar to raycast, short command, tui maybe, to input, same features as the raycast command.
+- [x] linux notemap inbox similar to raycast, short command, tui maybe, to input, same features as the raycast command.
 
 - [ ] are.na relay: maybe do not push edits as revisions? often, ingestion is a one-time occurrence
 
