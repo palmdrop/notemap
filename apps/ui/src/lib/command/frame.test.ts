@@ -25,7 +25,7 @@ test("goes to each surface, the capture page and each section of settings, by it
     places()
       .slice(-SECTIONS.length)
       .map(({ said }) => said),
-  ).toEqual(SECTIONS.map((one) => one.label));
+  ).toEqual(SECTIONS.map((one) => `Settings → ${one.label}`));
   for (const command of frameCommands()) {
     if ("href" in command) expect(CATALOGUE[command.id].group).toBe("Go to");
   }

@@ -63,8 +63,8 @@ the box has closed, since giving the caret back can move the selection.
 
 **A second step.** A command offers one of three things: a deed, a place, or **choices**. Choices are
 one of several things, or one of several values: a theme, an order, a view of the log. Taking the
-command lists them. With nothing to choose the command is not listed, and with one it still asks
-which, so a person sees what is about to be acted on.
+command lists them. With nothing to choose the command is not listed, unless it is refused, and with
+one it still asks which, so a person sees what is about to be acted on.
 
 ### Consequences
 

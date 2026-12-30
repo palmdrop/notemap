@@ -67,7 +67,9 @@ function leftOut(command: Command): boolean {
     CATALOGUE[command.id].motion === true ||
     command.id === "back" ||
     command.id === "command-palette" ||
-    ("choices" in command && command.choices.length === 0)
+    ("choices" in command &&
+      command.choices.length === 0 &&
+      command.refusal === undefined)
   );
 }
 

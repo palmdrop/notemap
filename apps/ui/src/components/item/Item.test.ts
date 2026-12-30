@@ -338,6 +338,7 @@ test("says the records are out of reach while the item still draws", async () =>
   expect(await screen.findByText("from cache")).toBeDefined();
   expect(screen.getByText(NO_RECORDS_OFFLINE)).toBeDefined();
   expect(screen.queryByText("drafts")).toBeNull();
+  expect(commandOf("take-back")?.refusal).toBe("pool out of reach");
 });
 
 test("says the pool is out of reach once, and not in the client's own words", async () => {
@@ -1462,4 +1463,13 @@ test("an item with no record has none to take back", async () => {
   await screen.findByText("still here");
   expect(commandOf("discard")).toBeDefined();
   expect(choicesOf("take-back")).toEqual([]);
+});
+
+test("an item never routed has none to take back out of reach either", async () => {
+  const transport = pool(holding(saying("one", "still here")));
+  await client.item("one");
+  transport.unreachable(true);
+  render(Item, { id: "one" });
+  await screen.findByText("from cache");
+  expect(commandOf("take-back")?.refusal).toBeUndefined();
 });

@@ -116,6 +116,13 @@ describe("what is listed", () => {
     expect(ids(groups)).toEqual([["surface", "mark-all", "next", "previous"]]);
   });
 
+  it("lists one that is refused though there is nothing to pick, with why", () => {
+    const groups = list(
+      layer({ id: "take-back", on, refusal: "out of reach", choices: [] }),
+    );
+    expect(ids(groups)).toEqual([["subject", "take-back"]]);
+  });
+
   it("puts what is refused last in its group", () => {
     const groups = list(
       layer(

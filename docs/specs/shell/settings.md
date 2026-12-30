@@ -188,8 +188,8 @@ in it. **A pool with no password** says so in red instead, and how to set one wh
 runs: nothing sets a password over HTTP. Under the session's line, **access tokens**: one row per
 token with when it was made and last used, and **Revoke** inline in red; the once-shown minted
 string boxed with Copy and Done; and Add a token, opening a name field and **Create** in its place.
-Revoke acts at once, and is reached in [the command palette](actions.md#the-command-palette) too,
-which asks which token.
+Revoke asks first in a dialog, its focus on **Keep**, and is reached in
+[the command palette](actions.md#the-command-palette) too, which asks which token.
 
 **Sign in** is a page of its own under the header `sign in`: a name and a password in ruled boxes,
 and **Sign in** as the main action, dashed until a password is typed; a password that is not

@@ -277,7 +277,7 @@
       bind:this={list}
       onmousedown={(event) => event.preventDefault()}
       {onpointermove}
-      class="min-h-0 overflow-y-auto overscroll-contain"
+      class="min-h-0 scroll-pt-9 overflow-y-auto overscroll-contain"
     >
       <div
         id="{id}-rows"
@@ -294,9 +294,14 @@
             {#if section.heading !== undefined}
               <div
                 id="{id}-{section.key}"
-                class="truncate px-gutter pt-3 pb-1.5 text-small font-semibold text-muted"
+                class="sticky top-0 z-10 -mt-px flex min-h-9 items-center border-y border-rule bg-band px-gutter"
               >
-                {section.heading}
+                <span
+                  class="truncate {section.key === 'subject'
+                    ? ''
+                    : 'font-display text-weekday lowercase'}"
+                  >{section.heading}</span
+                >
               </div>
             {/if}
             {#each section.rows as row (row.key)}

@@ -1,7 +1,7 @@
 # Review: The command palette
 
 **Date**: 2026-12-30
-**Status**: Partially addressed
+**Status**: Resolved
 **Scope**: PR #198, `git diff origin/main...HEAD` on `agent/command-palette` (`apps/ui`, `docs`, `CONTEXT.md`)
 **Plan**: `docs/plans/done/command-palette.md`
 **Spec**: `docs/specs/shell.md`, `docs/specs/shell/actions.md`, `docs/specs/shell/settings.md`, `docs/specs/shell/log.md`
@@ -109,7 +109,7 @@ out" never signs out. The next test covers that, so only the name is wrong.
 
 1. **Fixed** in `32f70974`. A group with nothing that can be taken comes last once something is typed.
 2. **Fixed** in `32f70974`. Marking the first row scrolls to it.
-3. **Still open**, parked for the developer. The plan settled that a command with nothing to choose is not listed,
-   and out of reach the shell cannot tell whether there is anything. `actions.md` now says so.
+3. **Fixed** after the developer's answer: out of reach, an item that was routed lists it greyed, with
+   why. `actions.md` says so.
 4. **Fixed** in `32f70974`.
 5. **Fixed** in `32f70974`.

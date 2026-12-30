@@ -199,15 +199,17 @@ them as they type, and runs the one they take. It opens at any width and while a
 and `mod+k` closes it. It does not open over a sheet or a dialog, nor signed out, and no button opens
 it. It lists commands alone: a capture is found by its list's own search.
 
-**The commands are in three groups.** The first is the **subject**'s, headed by what the capture is
-about, by how many are selected, or by the thing's name, and only what acts on that subject stands
-there. **Here** is the surface's own, with the notices and the theme last; a command on something
-other than the subject is here too, saying what it is on. **Go to** is the places. Each row shows its
-key where it has one, and `…` where it offers choices.
+**The commands are in three groups**, each under a band drawn as a day's is on a list, which holds at
+the top while its rows scroll. The first is the **subject**'s, headed by what the capture is about, by
+how many are selected, or by the thing's name, and only what acts on that subject stands there.
+**Here** is the surface's own, with the notices and the theme last; a command on something other than
+the subject is here too, saying what it is on. **Go to** is the places, a section of settings as
+`Settings → Appearance`. Each row shows its key where it has one, and `…` where it offers choices.
 
 **A command that cannot be taken is listed**, greyed, last in its group, with why. `⏎` on it does
 nothing. Previous and next at a list's ends are such rows. Left out are the motions, `back`, the
-command palette's own command, and one whose choices are none.
+command palette's own command, and one whose choices are none, unless it says why they cannot be read:
+out of reach, taking back a routing record is listed greyed on an item that was routed.
 
 **Typing keeps the groups whole**: a group that holds a match stays, the one whose first row is the
 closest match first, one with nothing that can be taken last, and the others go. The first row is

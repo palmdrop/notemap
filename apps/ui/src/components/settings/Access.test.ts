@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/svelte";
 import { commandOf } from "$lib/command/stack.svelte";
 import { choicesOf, picking, taking } from "$testing/command";
 import { expect, test } from "vitest";
@@ -32,6 +38,14 @@ const settled = (name: RegExp) =>
     expect(button.disabled).toBe(false);
     return button;
   });
+
+/** Answers the question a revoke asks. */
+const answer = async (way: "Keep" | "Revoke") => {
+  const dialog = (
+    await screen.findByRole("heading", { name: /^Revoke / })
+  ).closest("dialog")!;
+  await fireEvent.click(within(dialog).getByRole("button", { name: way }));
+};
 
 const holding = (
   tokens: readonly Record<string, unknown>[],
@@ -200,6 +214,11 @@ test("revoking one takes it off the list", async () => {
   });
 
   await fireEvent.click(await settled(/revoke/i));
+  await answer("Keep");
+  expect(asked()).not.toContain(`DELETE /v1/tokens/${HELD.id}`);
+
+  await fireEvent.click(await settled(/revoke/i));
+  await answer("Revoke");
 
   await waitFor(() => {
     expect(screen.queryByText(HELD.name)).toBeNull();
@@ -267,6 +286,7 @@ test("one token is revoked by command, as its button does, and none is offered w
   render(Access);
 
   await picking("revoke-token", "a script");
+  await answer("Revoke");
   await waitFor(() =>
     expect(choicesOf("revoke-token")).toMatchObject([
       { label: HELD.name, said: "made 2026-08-30, never used" },
@@ -275,5 +295,6 @@ test("one token is revoked by command, as its button does, and none is offered w
   expect(asked()).toContain("DELETE /v1/tokens/other");
 
   await picking("revoke-token", HELD.name);
+  await answer("Revoke");
   await waitFor(() => expect(choicesOf("revoke-token")).toEqual([]));
 });

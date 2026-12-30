@@ -245,10 +245,15 @@
     return [
       ...offered,
       ...undoing,
+      // Out of reach the records cannot be read, so whether one can be taken
+      // back is not known, only that there are some.
       {
         id: "take-back",
         on,
-        refusal: pool.yes ? undefined : "pool out of reach",
+        refusal:
+          pool.yes || (item.routing === undefined && takeable.length === 0)
+            ? undefined
+            : "pool out of reach",
         choices: takeable,
       },
     ];

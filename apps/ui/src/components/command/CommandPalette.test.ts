@@ -218,7 +218,7 @@ test("the arrows walk the rows round, and typing marks the first again", async (
   expect(marked()).toBe("Attach");
   await press("ArrowUp");
   await press("ArrowUp");
-  expect(marked()).toBe("Appearance");
+  expect(marked()).toBe("Settings → Appearance");
   await type("fil");
   expect(marked()).toBe("Filter f");
 
@@ -299,6 +299,13 @@ test("goes to a page by its name", async () => {
   await type("go to feed");
   await press("Enter");
   expect(address.path).toBe("/feed");
+
+  for (const said of ["appearance", "settings app"]) {
+    await summon();
+    await type(said);
+    expect(marked()).toBe("Settings → Appearance");
+    await press("Escape");
+  }
 });
 
 test("a second step lists the choices, and steps back to what was typed", async () => {
@@ -459,6 +466,26 @@ test("search, tag and edit have the caret afterwards", async () => {
   );
 });
 
+test("Tag has the caret where the capture box had it", async () => {
+  viewport(1300);
+  await queue();
+  const box = screen.getByLabelText("What to capture");
+  box.focus();
+  await summon();
+  await type("tag");
+  await press("Enter");
+  await waitFor(() =>
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(
+      "Tag the capture",
+    ),
+  );
+
+  await press("Escape");
+  expect(
+    screen.queryByRole("combobox", { name: "Tag the capture" }),
+  ).toBeNull();
+});
+
 test("Manual's fields in place keep what is typed while the box is over them", async () => {
   viewport(1300);
   await queue();
@@ -505,6 +532,13 @@ test("a token is revoked from the box by its name", async () => {
   await press("Enter");
   await type("lap");
   await press("Enter");
+  expect(await screen.findByText("Revoke Laptop?")).toBeDefined();
+  expect(asked()).not.toContain("DELETE /v1/tokens/b");
+  await fireEvent.click(
+    screen
+      .getAllByRole("button", { name: "Revoke" })
+      .find((one) => one.closest("dialog") !== null)!,
+  );
   await waitFor(() => expect(asked()).toContain("DELETE /v1/tokens/b"));
   expect(asked()).not.toContain("DELETE /v1/tokens/a");
 });
