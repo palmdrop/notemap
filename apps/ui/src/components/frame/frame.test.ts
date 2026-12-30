@@ -167,6 +167,29 @@ test("the drawer says what waits to send, and closes once by its × or esc", asy
   expect(onclose).toHaveBeenCalledTimes(1);
 });
 
+test("the drawer gives the field the caret was in its focus and its caret back", () => {
+  const field = document.body.appendChild(document.createElement("input"));
+  field.value = "half a thought";
+  field.focus();
+  field.setSelectionRange(5, 6);
+
+  const { unmount } = render(Drawer, {
+    current: "/",
+    queue: 3,
+    waiting: 0,
+    reachable: true,
+    at: undefined,
+    who: "signed in",
+    onclose: () => undefined,
+  });
+  expect(document.activeElement).not.toBe(field);
+  unmount();
+
+  expect(document.activeElement).toBe(field);
+  expect([field.selectionStart, field.selectionEnd]).toEqual([5, 6]);
+  field.remove();
+});
+
 test("a list's head counts what its filter holds, and on a phone search takes the head", async () => {
   viewport(390);
   const onfilter = vi.fn();

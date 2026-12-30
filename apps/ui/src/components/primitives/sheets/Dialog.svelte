@@ -1,6 +1,7 @@
 <script lang="ts" generics="T">
   import type { Snippet } from "svelte";
 
+  import { modal } from "$lib/input/modal";
   import { fade, rise } from "$lib/motion/motion";
 
   /**
@@ -27,13 +28,9 @@
 
   const id = $props.id();
 
-  function modal(dialog: HTMLDialogElement): () => void {
-    dialog.showModal();
-    dialog.querySelector<HTMLElement>("[data-way]")?.focus();
-    return () => {
-      if (dialog.open) dialog.close();
-    };
-  }
+  const opened = modal((dialog) =>
+    dialog.querySelector<HTMLElement>("[data-way]"),
+  );
 
   let answered = false;
   function answer(value: T | undefined): void {
@@ -44,7 +41,7 @@
 </script>
 
 <dialog
-  {@attach modal}
+  {@attach opened}
   aria-labelledby="{id}-title"
   aria-describedby="{id}-about"
   oncancel={(event) => {

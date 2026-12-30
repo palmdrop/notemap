@@ -60,7 +60,8 @@ stubStorage();
 /**
  * jsdom has `<dialog>` without the methods that open one as a modal. What the
  * shell relies on is the `open` state, the `close` event, and a browser's
- * handing the focus back on close to whatever had it when the dialog opened.
+ * handing the focus back on close to whatever had it when the dialog opened,
+ * unless the dialog is out of the page by then.
  */
 function stubDialogs(): void {
   const before = new WeakMap<HTMLDialogElement, Element | null>();
@@ -71,7 +72,7 @@ function stubDialogs(): void {
   HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
     this.removeAttribute("open");
     const had = before.get(this);
-    if (had instanceof HTMLElement) had.focus();
+    if (this.isConnected && had instanceof HTMLElement) had.focus();
     this.dispatchEvent(new Event("close"));
   };
 }

@@ -3,6 +3,7 @@
 
   import { width } from "$lib/frame/breakpoint";
   import { keyboard } from "$lib/input/keyboard.svelte";
+  import { modal } from "$lib/input/modal";
   import { fade, fromFoot, fromSide, rise } from "$lib/motion/motion";
   import Icon from "$components/primitives/icon/Icon.svelte";
 
@@ -41,18 +42,9 @@
     main !== undefined && form === "sheet" && keyboard.up,
   );
 
-  // Focused without scrolling: the panel is still off the edge as it slides
-  // in, and the dialog scrolling to the focus is what made it overshoot and
-  // jump back.
-  function modal(dialog: HTMLDialogElement): () => void {
-    dialog.showModal();
-    dialog
-      .querySelector<HTMLElement>("section")
-      ?.focus({ preventScroll: true });
-    return () => {
-      if (dialog.open) dialog.close();
-    };
-  }
+  const opened = modal((dialog) =>
+    dialog.querySelector<HTMLElement>("section"),
+  );
 
   let closed = false;
   function close(): void {
@@ -79,7 +71,7 @@
 </script>
 
 <dialog
-  {@attach modal}
+  {@attach opened}
   aria-labelledby="{id}-title"
   data-sheet={form}
   oncancel={(event) => {
