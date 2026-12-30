@@ -118,6 +118,8 @@
   }
 
   $effect(() => {
+    // The same place in the commands and in a step's choices is another row.
+    void marked;
     if (at === 0) list?.scrollTo?.({ top: 0 });
     else if (at > 0) {
       document
@@ -138,6 +140,7 @@
 
   function markFirst(): void {
     marked = rows[0]?.key;
+    list?.scrollTo?.({ top: 0 });
   }
 
   function back(): void {

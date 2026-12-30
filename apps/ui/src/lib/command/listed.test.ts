@@ -235,6 +235,17 @@ describe("typing", () => {
     ]);
   });
 
+  it("puts a group with nothing to take after one that has something", () => {
+    const some = list(
+      layer({ id: "order", refusal: "being read", run }, ...GO),
+    );
+    expect(ids(narrowed(some, "or"))).toEqual([
+      ["places", "go-storage"],
+      ["surface", "order"],
+    ]);
+    expect(narrowed(some, " ")).toEqual(some);
+  });
+
   it("narrows choices alike, the refused ones last", () => {
     const choices = [
       { key: "a", label: "Reading list", refusal: "being sent", run },

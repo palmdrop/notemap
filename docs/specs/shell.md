@@ -832,10 +832,11 @@ on black. It is there so every view works in it, and it is not designed beyond t
 lifted and warmed and its band lightened, so what can be pressed and a heading do not read as one
 grey.
 
-**Which palette is on is the reader's**, chosen in settings under *Appearance*: `auto`, `light`
-or `dark`. `auto` is the browser's own answer and the default, because it is the only one that can
-be right before a person has said anything. The choice is remembered and applied **before first
-paint**, or the page shows one palette and corrects itself in front of the reader.
+**Which palette is on is the reader's**, chosen in settings under *Appearance*, or from any page as
+the theme in [the command palette](shell/actions.md#the-command-palette): `auto`, `light` or `dark`.
+`auto` is the browser's own answer and the default, because it is the only one that can be right
+before a person has said anything. The choice is remembered and applied **before first paint**, or
+the page shows one palette and corrects itself in front of the reader.
 
 ### Visual direction
 

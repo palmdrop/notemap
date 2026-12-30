@@ -171,12 +171,13 @@ export function listed(
 /**
  * The groups that hold a match, whole, the one whose first row is the closest
  * match first. A group's refused rows are last in it however well they match,
- * so its first row is the best it can do.
+ * so its first row is the best it can do, and a group of nothing else is last.
  */
 export function narrowed(
   groups: readonly ListedGroup[],
   typing: string,
 ): readonly ListedGroup[] {
+  if (typing.trim() === "") return groups;
   const found = search(
     groups.flatMap((group) =>
       group.rows.map((row) => ({
@@ -193,6 +194,8 @@ export function narrowed(
   const rank = new Map(found.map((row, at) => [row, at]));
   const first = (group: ListedGroup): number =>
     group.rows[0] === undefined ? Infinity : (rank.get(group.rows[0]) ?? 0);
+  const stuck = (group: ListedGroup): number =>
+    group.rows[0]?.command.refusal === undefined ? 0 : 1;
 
   return groups
     .map((group) => ({
@@ -203,7 +206,7 @@ export function narrowed(
       ),
     }))
     .filter((group) => group.rows.length > 0)
-    .sort((one, two) => first(one) - first(two));
+    .sort((one, two) => stuck(one) - stuck(two) || first(one) - first(two));
 }
 
 export function narrowedChoices(

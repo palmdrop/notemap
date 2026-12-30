@@ -118,7 +118,7 @@ test("opens from the page, over a field, and closes on the same key", async () =
   expect(document.activeElement).toBe(field);
 });
 
-test("does not open over a dialog, nor signed out", async () => {
+test("does not open over a dialog", async () => {
   await offering(() => []);
   const dialog = document.createElement("dialog");
   dialog.setAttribute("open", "");
@@ -227,6 +227,18 @@ test("the arrows walk the rows round, and typing marks the first again", async (
   expect(screen.getByText("Nothing matches.")).toBeDefined();
   await press("Enter");
   expect(shown()).not.toBeNull();
+});
+
+test("typing brings the first row back into view, though it was marked already", async () => {
+  await offering(() => [{ id: "filter", run }]);
+  await summon();
+  const scrolled = vi.fn();
+  screen.getByRole("listbox").parentElement!.scrollTo = scrolled;
+  const before = marked();
+  await type("f");
+
+  expect(marked()).toBe(before);
+  expect(scrolled).toHaveBeenCalledWith({ top: 0 });
 });
 
 test("a pointer marks a row when it moves, not when a row comes under it", async () => {

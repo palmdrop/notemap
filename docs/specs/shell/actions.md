@@ -138,7 +138,8 @@ that button asks:
   capture's own row, brought into view with the focus on Keep.
 - **The item's own surface** offers taking back one of its routing records, by whichever way that
   record allows: Cancel, Undo, Withdraw, or Reinstate for one withdrawn since the page was opened.
-  Withdraw asks in the dialog the record's page asks in.
+  Withdraw asks in the dialog the record's page asks in. Out of reach the records are not read, so
+  there is nothing to pick and it is not listed, unless a route is still in flight.
 - **A list** offers its order, and the feed the time it is read by; **the log** offers its views;
   **Access** offers revoking a token.
 - **The frame** offers the theme.
@@ -209,9 +210,10 @@ nothing. Previous and next at a list's ends are such rows. Left out are the moti
 command palette's own command, and one whose choices are none.
 
 **Typing keeps the groups whole**: a group that holds a match stays, the one whose first row is the
-closest match first, and the others go. The first row is the one marked, so `⏎` takes the closest
-match that can be taken. A place is found by its name and by "go to" before it. `↑` and `↓` walk the
-rows, round the ends, and a pointer that moves marks the one it is over. Recent use orders nothing.
+closest match first, one with nothing that can be taken last, and the others go. The first row is
+the one marked, so `⏎` takes the closest match that can be taken. A place is found by its name and
+by "go to" before it. `↑` and `↓` walk the rows, round the ends, and a pointer that moves marks the
+one it is over. Recent use orders nothing.
 
 **A command with choices opens a second step**, which lists them under the command's name, even where
 there is only one, and is narrowed by a line of its own. A value that is on now is ticked. `esc`, or
@@ -221,9 +223,9 @@ backspace on an empty line, goes back to the commands with what was typed still 
 **The subject is fixed when the box opens.** If the capture leaves the surface, or the selection
 moves, while the box is open, its commands go from the list, and none is offered for another capture.
 
-**The box closes before the command runs**, and the focus is back where it was, so a command that
-takes the caret keeps it. The command is looked for once more then, and nothing is done where it has
-gone or is refused by now. Fields open in place on a row stay open under the box.
+**The box closes before the command runs**, and the focus and the caret are back where they were, so
+a command that takes the caret keeps it. The command is looked for once more then, and nothing is
+done where it has gone or is refused by now. Fields open in place on a row stay open under the box.
 
 It is a combobox over a list of options in named groups, so a screen reader hears each command, what
 heads it, and why it is refused. The box is near the top of the window at every width, over the same
