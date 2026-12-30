@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { BATCH_ICONS } from "$components/batch/icons";
   import Bell from "$components/status/Bell.svelte";
   import Search from "$components/tags/Search.svelte";
   import { tick } from "svelte";
@@ -6,6 +7,7 @@
   import { searching } from "./searching.svelte";
   import Icon from "$components/primitives/icon/Icon.svelte";
   import { width } from "$lib/frame/breakpoint";
+  import { labelOf } from "$lib/command/command";
   import { commandOf } from "$lib/command/stack.svelte";
   import { take } from "$lib/command/take";
   import { titleOf, tooltip } from "$lib/command/tooltip";
@@ -77,7 +79,9 @@
     <h1 class="min-w-0 truncate font-semibold">{chosen.count} selected</h1>
     <button
       type="button"
-      onclick={chosen.all}
+      title={titleOf(chosen.all)}
+      disabled={chosen.all.refusal !== undefined}
+      onclick={() => take(chosen.all)}
       class="ml-2 inline-flex min-h-11 items-center rounded-control border border-off-line bg-off px-3 active:bg-off-down wide:min-h-9"
       >All</button
     >
@@ -93,18 +97,21 @@
         class="ml-auto flex items-center gap-1"
       >
         {#each chosen.deeds as deed (deed.id)}
+          {@const icon = BATCH_ICONS[deed.id]}
           <button
             type="button"
-            onclick={deed.run}
-            class="inline-flex min-h-10 items-center gap-1.5 rounded-control px-3 {deed.primary ===
+            title={titleOf(deed)}
+            disabled={deed.refusal !== undefined}
+            onclick={() => take(deed)}
+            class="inline-flex min-h-10 items-center gap-1.5 rounded-control px-3 disabled:opacity-40 {deed.primary ===
             true
               ? 'ml-2 border border-ink bg-ink text-paper active:bg-muted'
-              : deed.danger === true
+              : deed.alarm === true
                 ? 'text-danger active:bg-off-down'
                 : 'active:bg-off-down'}"
           >
-            <Icon name={deed.icon} class="size-5" />
-            {deed.label}
+            {#if icon !== undefined}<Icon name={icon} class="size-5" />{/if}
+            {labelOf(deed)}
           </button>
         {/each}
       </div>

@@ -62,6 +62,7 @@ export const CATALOGUE = entries({
     chord: "K",
     motion: true,
   },
+  "mark-all": { name: "Select all", group: "List" },
   previous: { name: "Previous item", group: "List", chord: "[", motion: true },
   next: { name: "Next item", group: "List", chord: "]", motion: true },
   filter: { name: "Filter", group: "List", chord: "f" },

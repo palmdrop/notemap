@@ -187,7 +187,13 @@ test("rows selected for a batch take the head: how many, All and a way out", asy
   const all = vi.fn();
   const clear = vi.fn();
   render(Listed, {
-    chosen: { count: 3, full: undefined, all, clear, deeds: [] },
+    chosen: {
+      count: 3,
+      full: undefined,
+      all: { id: "mark-all", run: all },
+      clear,
+      deeds: [],
+    },
   });
 
   expect(

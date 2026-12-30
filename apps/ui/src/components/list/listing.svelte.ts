@@ -345,9 +345,6 @@ export function listing(of: {
       selected: current?.id,
       marking,
       onextend: (step) => leave(() => void extend(step)),
-      ontag: () => {
-        if (current !== undefined) drawn[current.id]?.tag();
-      },
     }),
     // Nothing one row is given is offered while many are marked.
     ...(marking.on ? [] : reached()),

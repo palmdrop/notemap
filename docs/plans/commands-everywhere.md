@@ -75,13 +75,13 @@ default chord in the catalogue changes its key and its tooltip together, shown b
 
 ### Phase 3: batches (depends on 1)
 
-- [ ] The batch's deeds are published as commands with `on` naming the batch. `BatchDeed` goes, and
+- [x] The batch's deeds are published as commands with `on` naming the batch. `BatchDeed` goes, and
       the header and the phone's bar draw from the commands
-- [ ] `t` opens the tag sheet; `markCommands`' own `tag` goes
-- [ ] Select all is a command
-- [ ] Tests: each key on a batch, the question before a batch Discard, `t` with the cursor off the
+- [x] `t` opens the tag sheet; `markCommands`' own `tag` goes
+- [x] Select all is a command
+- [x] Tests: each key on a batch, the question before a batch Discard, `t` with the cursor off the
       marked rows, and one row's commands absent while marking
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm check` passes. With three rows marked, `D` asks "Discard 3 items?" and Back keeps the
 marks.

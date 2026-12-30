@@ -19,7 +19,7 @@ import { anItem, json, read, routeOf } from "@notemap/client/testing";
 
 import { asked, client, pool, sent } from "$testing/pool";
 import { markInPlace } from "$testing/manual";
-import { keyboard, online, viewport } from "$testing/dom";
+import { clipboard, keyboard, online, viewport } from "$testing/dom";
 import { registering, said } from "$testing/highlights";
 import { arriving } from "$lib/list/arrival";
 import { dayOf } from "$lib/time/stamp";
@@ -1304,7 +1304,9 @@ test("a tag added on a marked row goes on every marked row at once, unasked", as
   await fireEvent.click(stampOf("one"), { metaKey: true });
   await fireEvent.click(stampOf("two"), { metaKey: true });
 
-  await fireEvent.keyDown(window, { key: "t" });
+  await fireEvent.click(
+    screen.getByRole("button", { name: "Add a tag to every selected item" }),
+  );
   const line = screen.getByRole("combobox", {
     name: "Add a tag to every selected item",
   });
@@ -1330,7 +1332,9 @@ test("after a batch tag that takes nothing off, a discard on the selected row st
   await screen.findByText("one");
   await fireEvent.click(stampOf("one"), { metaKey: true });
   await fireEvent.click(stampOf("two"), { metaKey: true });
-  await fireEvent.keyDown(window, { key: "t" });
+  await fireEvent.click(
+    screen.getByRole("button", { name: "Add a tag to every selected item" }),
+  );
   const line = screen.getByRole("combobox", {
     name: "Add a tag to every selected item",
   });
@@ -1431,7 +1435,9 @@ test("a trigger tag added on a marked row asks first, naming its template", asyn
   await fireEvent.click(stampOf("one"), { metaKey: true });
   await fireEvent.click(stampOf("two"), { metaKey: true });
 
-  await fireEvent.keyDown(window, { key: "t" });
+  await fireEvent.click(
+    screen.getByRole("button", { name: "Add a tag to every selected item" }),
+  );
   const line = screen.getByRole("combobox", {
     name: "Add a tag to every selected item",
   });
@@ -1923,4 +1929,103 @@ test("a catch-up longer than one page keeps the selected row where it stood", as
   expect(drawnRows().indexOf("row-45")).toBe(45);
   expect(rail()).toBe("row-45");
   stop();
+});
+
+/** Three rows marked, and the cursor walked on to a fourth that is not. */
+async function markThree() {
+  await screen.findByText("one");
+  for (const id of ["one", "two", "three"]) {
+    await fireEvent.click(stampOf(id), { metaKey: true });
+  }
+  await fireEvent.keyDown(window, { key: "j" });
+  expect(within(head()).getByText("3 selected")).toBeDefined();
+}
+
+test.each([
+  ["r", "Route 3 items"],
+  ["m", "manual · 3 items"],
+  ["D", "Discard 3 items?"],
+  ["t", "tag 3 selected"],
+])(
+  "%s on marked rows asks for them all, the cursor on a row left out",
+  async (key, title) => {
+    pool(queued("one", "two", "three", "four"));
+    render(Listed, { props: { headed: true } });
+    await markThree();
+
+    await fireEvent.keyDown(window, { key });
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(title)).toBeDefined();
+    expect(quick.item).toBeUndefined();
+    expect(asked()).not.toContain("POST /v1/batches");
+  },
+);
+
+test("u on marked rows sends one undiscard for them all, unasked", async () => {
+  const archived = { archivedAt: "2026-08-17T10:00:00.000Z" };
+  pool(held(anItem("one", { archived }), anItem("two", { archived })));
+  render(Listed, { props: { surface: "feed", headed: true } });
+  await screen.findByText("one");
+  await fireEvent.click(stampOf("one"), { metaKey: true });
+  await fireEvent.click(stampOf("two"), { metaKey: true });
+
+  await fireEvent.keyDown(window, { key: "u" });
+
+  await vi.waitFor(() => {
+    expect(asked()).toContain("POST /v1/batches");
+  });
+  expect(await sent()).toContainEqual(
+    expect.objectContaining({
+      items: ["one", "two"],
+      action: { kind: "unarchive" },
+    }),
+  );
+});
+
+test("Back from the question D asked of marked rows keeps them marked", async () => {
+  pool(queued("one", "two", "three", "four"));
+  render(Listed, { props: { headed: true } });
+  await markThree();
+
+  await fireEvent.keyDown(window, { key: "D" });
+  const dialog = await screen.findByRole("dialog");
+  await fireEvent.click(within(dialog).getByRole("button", { name: "Back" }));
+
+  expect(within(head()).getByText("3 selected")).toBeDefined();
+  expect(asked()).not.toContain("POST /v1/batches");
+});
+
+test("while rows are marked every deed is the batch's, and one row's others are not published", async () => {
+  clipboard();
+  pool(queued("one", "two", "three", "four"));
+  render(Listed, { props: { headed: true } });
+  await screen.findByText("one");
+  await open();
+  for (const id of ["edit", "copy", "open"] as const) {
+    expect(offered(id)?.on?.kind).toBe("capture");
+  }
+  await fireEvent.keyDown(window, { key: "Escape" });
+
+  await markThree();
+
+  for (const id of ["edit", "copy", "open"] as const) {
+    expect(offered(id)).toBeUndefined();
+  }
+  for (const id of ["process", "manual", "discard", "tag"] as const) {
+    const on = offered(id)?.on;
+    expect(on?.kind === "batch" ? on.items.map((item) => item.id) : on).toEqual(
+      ["one", "two", "three"],
+    );
+  }
+});
+
+test("Select all is a command while rows are marked, and marks every row held", async () => {
+  pool(queued("one", "two", "three", "four"));
+  render(Listed, { props: { headed: true } });
+  await markThree();
+
+  await run("mark-all");
+
+  expect(within(head()).getByText("4 selected")).toBeDefined();
 });

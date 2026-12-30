@@ -30,16 +30,11 @@ export function listCommands(at: ListSurroundings): readonly Command[] {
  */
 export function markCommands(at: {
   readonly selected: string | undefined;
-  readonly marking: { has(id: string): boolean; toggle(id: string): void };
+  readonly marking: { toggle(id: string): void };
   readonly onextend: (step: 1 | -1) => void;
-  /** Opens the tags of the row the keys are on, offered while it is marked. */
-  readonly ontag: () => void;
 }): readonly Command[] {
   const { selected, marking } = at;
   const commands: Command[] = [];
-  if (selected !== undefined && marking.has(selected)) {
-    commands.push({ id: "tag", run: at.ontag });
-  }
   if (selected !== undefined) {
     commands.push({ id: "mark", run: () => marking.toggle(selected) });
   }

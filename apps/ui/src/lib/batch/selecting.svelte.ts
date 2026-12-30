@@ -1,15 +1,4 @@
-import type { CommandId } from "$lib/command/catalogue";
-import type { IconName } from "$components/primitives/icon/Icon.svelte";
-
-/** One thing the selected rows can be given, drawn in the head when wide. */
-export type BatchDeed = {
-  readonly id: CommandId;
-  readonly icon: IconName;
-  readonly label: string;
-  readonly danger?: boolean;
-  readonly primary?: boolean;
-  readonly run: () => void;
-};
+import type { Command } from "$lib/command/command";
 
 /**
  * Rows selected for a batch take the head: how many, a way out, All, and
@@ -19,9 +8,9 @@ export type Selecting = {
   readonly count: number;
   /** As many as one batch takes: nothing more is selected. */
   readonly full: string | undefined;
-  readonly all: () => void;
+  readonly all: Command;
   readonly clear: () => void;
-  readonly deeds: readonly BatchDeed[];
+  readonly deeds: readonly Command[];
 };
 
 let current = $state.raw<Selecting | undefined>(undefined);
