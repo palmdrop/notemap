@@ -3,6 +3,8 @@ import type { BeforeNavigate } from "@sveltejs/kit";
 
 import { goto } from "$app/navigation";
 
+import { modalGone } from "../input/modal";
+
 /**
  * The one thing open at a time that leaving would lose — an edit, a settings
  * form, a route begun and not sent — and the question asked of anybody leaving
@@ -96,10 +98,12 @@ export async function answer(
   const { edit, then } = pending;
 
   settling = true;
+  const gone = modalGone();
   asking = undefined;
   try {
-    // The dialog closes first: nothing behind a modal can take the focus.
+    // The dialog goes first: nothing behind a modal can take the focus.
     await tick();
+    await gone;
 
     if (choice === "stay") {
       edit.resume();

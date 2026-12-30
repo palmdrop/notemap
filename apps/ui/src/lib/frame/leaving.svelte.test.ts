@@ -1,5 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 
+import { modal } from "$lib/input/modal";
+
 import { answer, leave, opened, question, unsaved } from "./leaving.svelte";
 
 function anEdit(changed: boolean) {
@@ -29,6 +31,31 @@ test("leaving an edit with changes asks first, and keeping it stays", async () =
   await answer("stay");
   expect(then).not.toHaveBeenCalled();
   expect(edit.resume).toHaveBeenCalled();
+});
+
+test("staying waits for the question to be gone, and the focus it gives back asks nothing", async () => {
+  const edit = anEdit(true);
+  closing = opened(edit);
+  const box = document.createElement("textarea");
+  const dialog = document.createElement("dialog");
+  document.body.append(box, dialog);
+  box.focus();
+  box.addEventListener("focus", () => leave(vi.fn()));
+  leave(vi.fn());
+  const gone = modal(() => undefined)(dialog);
+
+  const answered = answer("stay");
+  await new Promise((done) => setTimeout(done, 20));
+  expect(edit.resume).not.toHaveBeenCalled();
+
+  dialog.remove();
+  box.blur();
+  gone();
+  await answered;
+  expect(document.activeElement).toBe(box);
+  expect(edit.resume).toHaveBeenCalledOnce();
+  expect(question.about).toBeUndefined();
+  box.remove();
 });
 
 test("losing the changes reverts them and goes on", async () => {
