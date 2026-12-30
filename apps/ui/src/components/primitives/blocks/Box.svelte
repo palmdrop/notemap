@@ -39,7 +39,7 @@
   const danger = $derived(alarm ?? command?.alarm ?? false);
   const disabled = $derived(held || command?.refusal !== undefined);
   const title = $derived(
-    said ?? (command === undefined ? undefined : titleOf(command)),
+    said ?? (command === undefined || working ? undefined : titleOf(command)),
   );
   const href = $derived(
     address ??

@@ -109,8 +109,8 @@ row that is selected, so no table of deeds exists anywhere:
 - **The queue and the feed** publish a register's four, the selected row's or, while rows are
   marked, the batch's, marking's, and their own filter, search and view, with clearing the filters
   while anything narrows the list. The queue adds the capture box's while the box is selected.
-- **The capture box and the capture page** publish the tags, the field, the commit and Attach, with
-  Clear while a draft is held.
+- **The capture box and the capture page** publish the tags, the field, the commit and Attach, and the
+  page Clear while it says a draft was kept.
 - **The item's own surface** publishes one item's, with Undo on a standing manual mark, and its
   header back, previous and next.
 - **The route page** publishes Route, Edit, back, previous and next, with Discard and Manual until

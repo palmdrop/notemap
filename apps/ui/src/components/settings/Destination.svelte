@@ -154,16 +154,16 @@
   const retiring = $derived<Command>({
     id: disabled ? "unretire" : "retire",
     on,
-    refusal: offline ? OUT : undefined,
-    run: () => (busy ? undefined : toggleRetire()),
+    refusal: offline ? OUT : busy ? "Being changed." : undefined,
+    run: toggleRetire,
   });
   const removing = $derived<Command>({
     id: "delete",
     on,
     alarm: true,
-    refusal: offline ? OUT : undefined,
+    refusal: offline ? OUT : busy ? "Being changed." : undefined,
     run: () => {
-      if (!busy) deleting = true;
+      deleting = true;
     },
   });
 

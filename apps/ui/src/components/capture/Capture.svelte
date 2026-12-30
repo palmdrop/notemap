@@ -145,7 +145,7 @@
           { id: "write", run: take },
           commit,
           attach,
-          ...(empty && tags.length === 0 ? [] : [clearing]),
+          ...(kept && drawn === "page" ? [clearing] : []),
         ]
       : [],
   );

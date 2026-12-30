@@ -4,6 +4,7 @@
   import { SvelteMap } from "svelte/reactivity";
 
   import { commits } from "$lib/command/keys";
+  import { publish } from "$lib/command/stack.svelte";
   import { fitted } from "$lib/frame/fitted.svelte";
   import { aboutItem } from "$lib/item/excerpt";
   import { markingHidden, showingNewest, slide } from "$lib/motion/motion";
@@ -62,6 +63,12 @@
   }
 
   let field = $state<HTMLTextAreaElement | undefined>(undefined);
+
+  // Drawn inside whatever surface opened it, so its `esc` is reached first. The
+  // edit is held from the start: a published command can be read as the edit
+  // closes, when the prop is already gone.
+  const drawn = untrack(() => editing);
+  publish(() => [drawn.ways.attach, drawn.ways.cancel, drawn.ways.save]);
 
   const self: Open = {
     about: aboutItem(untrack(() => editing.item)),

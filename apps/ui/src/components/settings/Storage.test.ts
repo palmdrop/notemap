@@ -286,3 +286,20 @@ test("the reclaim is a command, refused where there is nothing to take", async (
   expect(asked()).toContain("POST /v1/reclaim");
   await vi.waitFor(() => expect(commandOf("reclaim")?.refusal).toBeDefined());
 });
+
+test("the reclaim is refused while one is under way", async () => {
+  pool((request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/storage") return json(200, REPORT);
+    if (route === "POST /v1/storage/measure") {
+      return json(200, { ...REPORT, measured: MEASURED });
+    }
+    return new Promise<Response>(() => undefined);
+  });
+  render(StorageSection);
+  await screen.findByText(/2 files left behind/);
+
+  await taking("reclaim");
+
+  expect(commandOf("reclaim")?.refusal).toBe("being reclaimed");
+});

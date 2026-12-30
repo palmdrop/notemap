@@ -192,9 +192,12 @@
       : {
           id: "reclaim",
           label: `Reclaim ${sizeOf(reclaimable.bytes)}`,
-          refusal:
-            reclaimable.count === 0 ? "there is nothing to reclaim" : undefined,
-          run: () => (reclaiming ? undefined : reclaim()),
+          refusal: reclaiming
+            ? "being reclaimed"
+            : reclaimable.count === 0
+              ? "there is nothing to reclaim"
+              : undefined,
+          run: reclaim,
         },
   );
 

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { commandOf } from "$lib/command/stack.svelte";
 import { taking } from "$testing/command";
 import { expect, test } from "vitest";
 
@@ -232,4 +233,22 @@ test("signing out and a new token are commands", async () => {
 
   await taking("sign-out");
   await waitFor(() => expect(asked()).toContain("DELETE /v1/session"));
+});
+
+test("signing out is refused while it is under way", async () => {
+  pool((request) =>
+    routeOf(request) === "DELETE /v1/session"
+      ? new Promise<Response>(() => undefined)
+      : routeOf(request) === "GET /v1/session"
+        ? said(true, true, { kind: "session", id: "abc" })
+        : json(200, { values: [] }),
+  );
+  render(Access);
+
+  await taking("sign-out");
+
+  expect(commandOf("sign-out")?.refusal).toBe("Signing out.");
+  expect(
+    screen.getByRole("button", { name: /sign out/i }).getAttribute("title"),
+  ).toBeNull();
 });

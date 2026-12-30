@@ -1041,3 +1041,22 @@ test("an open destination's ways are commands about it, and Delete asks", async 
     expect(asked()).toContain(`POST /v1/destinations/${VAULT}/unretire`),
   );
 });
+
+test("Disable and Delete are refused while one is under way, the row keeping its line", async () => {
+  serving([aDestination()], {
+    [`POST /v1/destinations/${VAULT}/retire`]: () =>
+      new Promise<Response>(() => undefined),
+  });
+  render(Destinations);
+  await open("Vault");
+
+  await taking("retire");
+
+  expect(commandOf("retire")?.refusal).toBe("Being changed.");
+  expect(commandOf("delete")?.refusal).toBe("Being changed.");
+  const row = screen.getByRole<HTMLButtonElement>("button", {
+    name: /^Disable/,
+  });
+  expect(row.disabled).toBe(true);
+  expect(row.textContent).toContain("Not offered for new routes.");
+});

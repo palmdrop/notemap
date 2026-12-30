@@ -129,7 +129,12 @@
 
   headed(() => ({
     title: sending.routed === undefined ? "route" : "routed",
-    out: { icon: "close", label: "Close", run: back },
+    out: {
+      icon: "close",
+      label: "Close",
+      run: back,
+      esc: () => (decision.editing ? decision.done() : back()),
+    },
     ...(steps.onPhone && sending.routed === undefined
       ? {
           aside: `${steps.word}  ${String(steps.at + 1)} of ${String(steps.names.length)}`,
@@ -228,10 +233,6 @@
       on,
       refusal: decision.assetsOnly ? "only the attachments go" : undefined,
       run: edit,
-    },
-    {
-      id: "back",
-      run: () => (decision.editing ? decision.done() : back()),
     },
     {
       id: "previous",

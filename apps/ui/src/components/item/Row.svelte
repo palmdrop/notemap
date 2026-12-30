@@ -186,7 +186,7 @@
     editable(item) || (surface !== "queue" && item.archived === undefined),
   );
 
-  // The box's foot is where `close` and `save` are, so a row that loses the
+  // The box's foot is where Cancel and Save are, so a row that loses the
   // selection has no way out of the editable shape and must not be left in it.
   $effect(() => {
     if (!selected || !mayEdit) editing = undefined;

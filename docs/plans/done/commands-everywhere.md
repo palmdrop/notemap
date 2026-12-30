@@ -136,6 +136,10 @@ Verify: `pnpm lint` passes, and no spec still says that a batch's deeds are not 
 - **`]` on the route page is Next item once the item is routed**, as the button's tooltip said.
 - **Disable and Enable are two ids**, `retire` and `unretire`, since the catalogue's name is the
   label. An account's Remove is `delete`.
+- **Clear is published on the capture page alone**, while it says a draft was kept, which is where its
+  button is. The box draws no Clear.
+- **A head names what `esc` does** where that is not its way out: the route page closes the words'
+  box first.
 - **Not commands**: a new token's Create, and a minted token's Copy and Done; the filter panel's
   Reset, which the surface's own `clear-filters` stands for; and the links in the routed state.
 - **A refusal is now said in settings** where a control was only disabled: on the row's line, or in

@@ -3,8 +3,6 @@
 
   import ActionBar from "$components/primitives/blocks/ActionBar.svelte";
   import BarAction from "$components/primitives/blocks/BarAction.svelte";
-  import type { Command, Subject } from "$lib/command/command";
-  import { publish } from "$lib/command/stack.svelte";
   import { firings, phaseOf } from "$lib/routing/firings.svelte";
   import { sealed } from "$lib/item/lineage";
 
@@ -20,36 +18,11 @@
     ).length,
   );
 
-  let picker = $state<HTMLInputElement | undefined>(undefined);
-
-  const on = $derived<Subject>({ kind: "capture", item });
-  const attach = $derived<Command>({
-    id: "attach",
-    on,
-    refusal: editing.busy ? "saving" : undefined,
-    run: () => picker?.click(),
-  });
-  const cancel = $derived<Command>({
-    id: "back",
-    label: "Cancel",
-    run: () => editing.close(),
-  });
-  const save = $derived<Command>({
-    id: "commit",
-    label: "Save",
-    on,
-    primary: true,
-    whileWriting: true,
-    refusal: editing.busy ? "saving" : undefined,
-    run: () => void editing.save(),
-  });
-
-  // Drawn inside whatever surface opened it, so its `esc` is reached first.
-  publish(() => [attach, cancel, save]);
+  const ways = $derived(editing.ways);
 
   function pick(event: Event): void {
     const files = [...((event.currentTarget as HTMLInputElement).files ?? [])];
-    if (picker !== undefined) picker.value = "";
+    if (editing.picker !== undefined) editing.picker.value = "";
     if (files.length > 0) editing.pick(files);
   }
 </script>
@@ -57,12 +30,12 @@
 <ActionBar label="Editing">
   {#snippet say()}{#if sealed(item, untried)}Sealed: saving makes a revision,
       and what was routed stays as it was.{/if}{/snippet}
-  <BarAction icon="attach" command={attach} />
-  <BarAction icon="close" command={cancel} />
-  <BarAction icon="check" working={editing.busy} command={save} />
+  <BarAction icon="attach" command={ways.attach} />
+  <BarAction icon="close" command={ways.cancel} />
+  <BarAction icon="check" working={editing.busy} command={ways.save} />
 </ActionBar>
 <input
-  bind:this={picker}
+  bind:this={editing.picker}
   type="file"
   multiple
   onchange={pick}

@@ -1083,13 +1083,18 @@ test("the box says the time a capture would be stamped with now, in the rows' ti
   vi.useRealTimers();
 });
 
-test("a draft is cleared by command, which is there only while something is held", async () => {
+test("a draft kept from last time is cleared by command, and one being written is not offered it", async () => {
   captured();
-  render(Capture, { form: "page" });
+  const first = render(Capture, { form: "page" });
+  await fireEvent.input(screen.getByLabelText("What to capture"), {
+    target: { value: "half a thought" },
+  });
+  expect(commandOf("attach")).toBeDefined();
   expect(commandOf("clear-draft")).toBeUndefined();
+  first.unmount();
 
+  render(Capture, { form: "page" });
   const written = screen.getByLabelText<HTMLTextAreaElement>("What to capture");
-  await fireEvent.input(written, { target: { value: "half a thought" } });
   await taking("clear-draft");
 
   expect(written.value).toBe("");

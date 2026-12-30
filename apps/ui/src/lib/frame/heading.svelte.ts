@@ -14,6 +14,8 @@ export type Heading = {
     readonly icon: "close" | "back";
     readonly label: string;
     readonly run: () => void;
+    /** What `esc` does instead, where something open on the page closes first. */
+    readonly esc?: () => void;
   };
   readonly aside?: string;
   readonly under?: string;
@@ -36,7 +38,7 @@ export function headed(read: () => Heading | undefined): void {
     const out = read()?.out;
     return out === undefined
       ? []
-      : [{ id: "back", label: out.label, run: out.run }];
+      : [{ id: "back", label: out.label, run: out.esc ?? out.run }];
   });
 
   $effect(() => {

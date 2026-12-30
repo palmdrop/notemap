@@ -10,7 +10,8 @@
    * A row that goes somewhere or does one thing: an icon, a name with a line
    * under it, a state at the right, and a chevron where it leads on. `danger`
    * is a destructive way, red, in a band of its own. Given a `command` it is
-   * drawn from it, why it cannot be taken in its line's place.
+   * drawn from it, why it cannot be taken in its line's place, unless it is
+   * already held as `disabled`.
    */
   let {
     icon,
@@ -64,7 +65,7 @@
   } = $props();
 
   const danger = $derived(alarm ?? command?.alarm ?? false);
-  const why = $derived(reason ?? command?.refusal);
+  const why = $derived(reason ?? (disabled ? undefined : command?.refusal));
   const href = $derived(
     address ??
       (command !== undefined && "href" in command ? command.href : undefined),

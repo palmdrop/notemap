@@ -994,7 +994,7 @@ test("with the capture box selected, e goes back into the field and mod-enter co
   });
 });
 
-/** The editable shape publishes its own `close`, so `esc` leaves it before it leaves the selection. */
+/** The editable shape publishes its own `back`, so `esc` leaves it before it leaves the selection. */
 test("esc leaves the row's editable shape before it leaves the row", async () => {
   pool(queued("one", "two"));
 
@@ -1020,7 +1020,7 @@ test("esc leaves the row's editable shape before it leaves the row", async () =>
   expect(stamps(true)).toHaveLength(0);
 });
 
-/** `⏎` in the box is a new line; `mod+⏎` is the same press as `save`. */
+/** `⏎` in the box is a new line; `mod+⏎` is the same press as Save. */
 test("mod-enter in the editable shape saves it", async () => {
   pool(queued("one"));
 

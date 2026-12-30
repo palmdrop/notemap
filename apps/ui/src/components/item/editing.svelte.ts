@@ -4,6 +4,7 @@ import { saidBy } from "@notemap/client";
 import type { Supplied } from "$lib/templates/asked";
 import { isImage, nameOf } from "$lib/capture/attachments";
 import { WEB } from "$lib/capture/channels";
+import type { Command, Subject } from "$lib/command/command";
 import { client } from "$lib/client/client";
 import { sayItFired } from "$lib/routing/firing";
 import { leave } from "$lib/frame/leaving.svelte";
@@ -67,6 +68,9 @@ export class Editing {
   /** By waiting tag, the values given for what its template asks. */
   given = $state<Readonly<Record<string, Supplied>>>({});
 
+  /** What Attach presses, wherever the bar draws it. */
+  picker = $state<HTMLInputElement | undefined>(undefined);
+
   readonly item: Item;
   readonly #close: () => void;
   readonly #onsaving: (() => (sent: boolean) => void) | undefined;
@@ -90,6 +94,29 @@ export class Editing {
     this.#carries = carriedBy(item);
     this.text = this.#says;
     this.attachments = this.#carries;
+  }
+
+  /** What its bar draws and its keys reach. */
+  get ways(): {
+    readonly attach: Command;
+    readonly cancel: Command;
+    readonly save: Command;
+  } {
+    const on: Subject = { kind: "capture", item: this.item };
+    const refusal = this.busy ? "saving" : undefined;
+    return {
+      attach: { id: "attach", on, refusal, run: () => this.picker?.click() },
+      cancel: { id: "back", label: "Cancel", run: () => this.close() },
+      save: {
+        id: "commit",
+        label: "Save",
+        on,
+        primary: true,
+        whileWriting: true,
+        refusal,
+        run: () => void this.save(),
+      },
+    };
   }
 
   /** Whether it holds anything the item does not say, a picked file included. */

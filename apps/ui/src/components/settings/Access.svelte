@@ -130,7 +130,8 @@
 
   const leaves = $derived<Command>({
     id: "sign-out",
-    run: () => (signingOut ? undefined : signOut()),
+    refusal: signingOut ? "Signing out." : undefined,
+    run: signOut,
   });
   const adds = $derived<Command>({
     id: "new-token",
