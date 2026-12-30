@@ -32,6 +32,32 @@ describe("resolving a chord against the stack", () => {
     dialog.remove();
   });
 
+  it("leaves a press to a question drawn without a dialog element", () => {
+    const question = document.createElement("div");
+    question.setAttribute("aria-modal", "true");
+    document.body.append(question);
+
+    const found = dispatch(
+      keydown({ key: "k", ctrlKey: true }, document.body),
+      [() => [run("command-palette")]],
+      chordFor,
+    );
+
+    expect(found).toBeUndefined();
+    question.remove();
+  });
+
+  it("passes over a command with nothing to pick from", () => {
+    const empty: Command = { id: "discard", choices: [] };
+    const press = () => new KeyboardEvent("keydown", { key: "D" });
+
+    expect(dispatch(press(), [() => [empty]], chordFor)).toBeUndefined();
+    const under = run("discard");
+    expect(dispatch(press(), [() => [under], () => [empty]], chordFor)).toBe(
+      under,
+    );
+  });
+
   it("takes the top-most layer's live command whose binding matches", () => {
     const bottom = [run("discard")];
     const top = [run("discard")];

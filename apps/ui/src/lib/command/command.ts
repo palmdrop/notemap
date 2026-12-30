@@ -10,6 +10,23 @@ type Goes = {
   readonly href: string;
 };
 
+/** One of the several things, or values, a command is taken with. */
+export type Choice = {
+  /** Which one it is, while the list it stands in changes. */
+  readonly key: string;
+  readonly label: string;
+  /** What tells it from its like, or what taking it does. */
+  readonly said?: string;
+  /** The value that holds now. */
+  readonly on?: boolean;
+  readonly refusal?: string;
+  readonly run: () => void | Promise<void>;
+};
+
+type Offers = {
+  readonly choices: readonly Choice[];
+};
+
 /** What a command acts on. */
 export type Subject =
   | { readonly kind: "capture"; readonly item: Item }
@@ -22,10 +39,11 @@ export type Subject =
 
 /**
  * A deed a person can take, published by whatever is on screen: an id from
- * the catalogue, the deed, and why it cannot be taken. `run` or `href`, never
- * both — `open` and `history` are places rather than deeds, so a key on one
- * is a `goto`. `primary` and `alarm` are how the shell draws it, held here so
- * a button and a key never learn two different answers.
+ * the catalogue, the deed, and why it cannot be taken. One of `run`, `href` and
+ * `choices`: `open` and `history` are places rather than deeds, so a key on one
+ * is a `goto`, and one with choices is done by picking among them. `primary` and
+ * `alarm` are how the shell draws it, held here so a button and a key never
+ * learn two different answers.
  */
 export type Command = {
   readonly id: CommandId;
@@ -45,7 +63,7 @@ export type Command = {
   readonly count?: number;
   /** Fires even while a field has the caret: a `commit`. */
   readonly whileWriting?: boolean;
-} & (Doable | Goes);
+} & (Doable | Goes | Offers);
 
 export function labelOf(command: Command): string {
   return command.label ?? CATALOGUE[command.id].name;

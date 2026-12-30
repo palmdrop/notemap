@@ -1,0 +1,215 @@
+import { search } from "@notemap/text";
+
+import { aboutItem } from "../item/excerpt";
+
+import { CATALOGUE, type CommandId } from "./catalogue";
+import { labelOf, type Choice, type Command, type Subject } from "./command";
+
+/** What the command palette was opened on, which does not change while it is open. */
+export type Opening = {
+  readonly subject?: Subject;
+  /** Every subject a command had then: one a surface moved on to since is not among them. */
+  readonly subjects: ReadonlySet<string>;
+  /** The command it was opened to pick for. */
+  readonly step?: string;
+};
+
+export type Listed = {
+  /** The command and what it acts on, so the same deed on another subject is another row. */
+  readonly key: string;
+  readonly command: Command;
+  readonly label: string;
+  /** What it acts on, where that is not what its heading names. */
+  readonly about?: string;
+};
+
+export type ListedGroup = {
+  readonly key: "subject" | "surface" | "places";
+  readonly heading: string;
+  readonly rows: readonly Listed[];
+};
+
+type Layers = readonly (() => readonly Command[])[];
+
+function subjectKey(on: Subject): string {
+  switch (on.kind) {
+    case "capture":
+      return `capture ${on.item.id}`;
+    case "batch":
+      return `batch ${on.items
+        .map((item) => item.id)
+        .sort()
+        .join(" ")}`;
+    default:
+      return `${on.kind} ${on.id}`;
+  }
+}
+
+function headingOf(on: Subject): string {
+  switch (on.kind) {
+    case "capture":
+      return aboutItem(on.item);
+    case "batch":
+      return `${String(on.items.length)} selected`;
+    default:
+      return on.name;
+  }
+}
+
+function keyOf(command: Command): string {
+  return command.on === undefined
+    ? command.id
+    : `${command.id} ${subjectKey(command.on)}`;
+}
+
+function leftOut(command: Command): boolean {
+  return (
+    CATALOGUE[command.id].motion === true ||
+    command.id === "back" ||
+    command.id === "command-palette" ||
+    ("choices" in command && command.choices.length === 0)
+  );
+}
+
+/** One command per id, the top-most layer's, that layer first. */
+function live(layers: Layers): readonly Command[] {
+  const found = new Map<CommandId, Command>();
+  for (const get of [...layers].reverse()) {
+    for (const command of get()) {
+      if (!found.has(command.id)) found.set(command.id, command);
+    }
+  }
+  return [...found.values()].filter((command) => !leftOut(command));
+}
+
+export function openingOn(layers: Layers, step?: Command): Opening {
+  const subjects = live(layers).flatMap(({ on }) =>
+    on === undefined ? [] : [on],
+  );
+  const subject = step?.on ?? subjects[0];
+  return {
+    subjects: new Set(subjects.map(subjectKey)),
+    ...(subject === undefined ? {} : { subject }),
+    ...(step === undefined ? {} : { step: keyOf(step) }),
+  };
+}
+
+function refusedLast<T>(
+  rows: readonly T[],
+  refused: (row: T) => boolean,
+): readonly T[] {
+  return [
+    ...rows.filter((row) => !refused(row)),
+    ...rows.filter((row) => refused(row)),
+  ];
+}
+
+/** What can be taken now, of what the command palette was opened on. */
+export function listed(
+  layers: Layers,
+  { subject, subjects }: Opening,
+): readonly ListedGroup[] {
+  const headed = subject === undefined ? undefined : subjectKey(subject);
+  const rows: Record<ListedGroup["key"], Listed[]> = {
+    subject: [],
+    surface: [],
+    places: [],
+  };
+
+  for (const command of live(layers)) {
+    const { on } = command;
+    const its = on === undefined ? undefined : subjectKey(on);
+    if (its !== undefined && !subjects.has(its)) continue;
+
+    const group =
+      its !== undefined && its === headed
+        ? "subject"
+        : CATALOGUE[command.id].group === "Go to"
+          ? "places"
+          : "surface";
+    rows[group].push({
+      key: keyOf(command),
+      command,
+      label: labelOf(command),
+      ...(on === undefined || group === "subject"
+        ? {}
+        : { about: headingOf(on) }),
+    });
+  }
+
+  const groups: readonly ListedGroup[] = [
+    {
+      key: "subject",
+      heading: subject === undefined ? "" : headingOf(subject),
+      rows: rows.subject,
+    },
+    { key: "surface", heading: "Here", rows: rows.surface },
+    { key: "places", heading: "Go to", rows: rows.places },
+  ];
+  return groups
+    .filter((group) => group.rows.length > 0)
+    .map((group) => ({
+      ...group,
+      rows: refusedLast(
+        group.rows,
+        ({ command }) => command.refusal !== undefined,
+      ),
+    }));
+}
+
+/**
+ * The groups that hold a match, whole, the one whose first row is the closest
+ * match first. A group's refused rows are last in it however well they match,
+ * so its first row is the best it can do.
+ */
+export function narrowed(
+  groups: readonly ListedGroup[],
+  typing: string,
+): readonly ListedGroup[] {
+  const found = search(
+    groups.flatMap((group) =>
+      group.rows.map((row) => ({
+        row,
+        names:
+          group.key === "places"
+            ? [row.label, `${group.heading} ${row.label}`]
+            : [row.label],
+      })),
+    ),
+    typing,
+    ({ names }) => names,
+  ).map(({ row }) => row);
+  const rank = new Map(found.map((row, at) => [row, at]));
+  const first = (group: ListedGroup): number =>
+    group.rows[0] === undefined ? Infinity : (rank.get(group.rows[0]) ?? 0);
+
+  return groups
+    .map((group) => ({
+      ...group,
+      rows: refusedLast(
+        found.filter((row) => group.rows.includes(row)),
+        ({ command }) => command.refusal !== undefined,
+      ),
+    }))
+    .filter((group) => group.rows.length > 0)
+    .sort((one, two) => first(one) - first(two));
+}
+
+export function narrowedChoices(
+  choices: readonly Choice[],
+  typing: string,
+): readonly Choice[] {
+  return refusedLast(
+    search(choices, typing, ({ label, said }) =>
+      said === undefined ? [label] : [label, said],
+    ),
+    ({ refusal }) => refusal !== undefined,
+  );
+}
+
+export function findListed(
+  groups: readonly ListedGroup[],
+  key: string,
+): Listed | undefined {
+  return groups.flatMap((group) => group.rows).find((row) => row.key === key);
+}

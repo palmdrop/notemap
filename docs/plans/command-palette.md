@@ -1,7 +1,7 @@
 # Command palette
 
 **Date**: 2026-12-30
-**Status**: Todo
+**Status**: In progress
 **Spec**: `docs/specs/shell.md`, `docs/specs/shell/actions.md`, `docs/specs/shell/settings.md`, `docs/specs/shell/log.md`
 **Closed**:
 
@@ -49,14 +49,14 @@ surfaces' commands.
 
 ### Phase 1: what is listed, pure (no dependencies here)
 
-- [ ] Branch `agent/command-palette`, from `agent/commands-everywhere` until that has merged
-- [ ] `choices` as a third form of `Command`, beside a deed and a place
-- [ ] From the live layers: one entry per id, the top-most winning; what is left out; the groups and
+- [x] Branch `agent/command-palette`, from `agent/commands-everywhere` until that has merged
+- [x] `choices` as a third form of `Command`, beside a deed and a place
+- [x] From the live layers: one entry per id, the top-most winning; what is left out; the groups and
       their order; refused last
-- [ ] Narrowing and ordering by best match, for commands and for choices
-- [ ] Tests for each rule above, a weak match in the first group against an exact one in Go to
+- [x] Narrowing and ordering by best match, for commands and for choices
+- [x] Tests for each rule above, a weak match in the first group against an exact one in Go to
       included
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm --filter ui test` passes, and mutation over `lib/command` if the package is opted in.
 

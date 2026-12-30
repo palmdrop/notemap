@@ -5,7 +5,8 @@ export type Group =
   | "Capture box"
   | "Routing record"
   | "Settings"
-  | "General";
+  | "General"
+  | "Go to";
 
 export type Entry = {
   /** What it is called, where the surface publishing it gives no label of its own. */
@@ -64,8 +65,8 @@ export const CATALOGUE = entries({
     motion: true,
   },
   "mark-all": { name: "Select all", group: "List" },
-  previous: { name: "Previous item", group: "List", chord: "[", motion: true },
-  next: { name: "Next item", group: "List", chord: "]", motion: true },
+  previous: { name: "Previous item", group: "List", chord: "[" },
+  next: { name: "Next item", group: "List", chord: "]" },
   filter: { name: "Filter", group: "List", chord: "f" },
   "clear-filters": { name: "Clear filters", group: "List" },
   search: { name: "Search", group: "List", chord: "/" },
@@ -101,6 +102,25 @@ export const CATALOGUE = entries({
   attach: { name: "Attach", group: "General" },
   notices: { name: "Notices", group: "General", chord: "n" },
   "clear-notices": { name: "Clear notices", group: "General" },
+  theme: { name: "Theme", group: "General" },
+  "command-palette": {
+    name: "Command palette",
+    group: "General",
+    chord: "mod+k",
+  },
+
+  "go-queue": { name: "Queue", group: "Go to" },
+  "go-feed": { name: "Feed", group: "Go to" },
+  "go-log": { name: "Log", group: "Go to" },
+  "go-capture": { name: "Capture", group: "Go to" },
+  "go-destinations": { name: "Destinations", group: "Go to" },
+  "go-templates": { name: "Templates", group: "Go to" },
+  "go-accounts": { name: "Accounts", group: "Go to" },
+  "go-pool": { name: "Pool settings", group: "Go to" },
+  "go-access": { name: "Access", group: "Go to" },
+  "go-server": { name: "Server", group: "Go to" },
+  "go-storage": { name: "Storage", group: "Go to" },
+  "go-appearance": { name: "Appearance", group: "Go to" },
 });
 
 export type CommandId = keyof typeof CATALOGUE;
