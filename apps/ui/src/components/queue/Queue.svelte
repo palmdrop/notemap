@@ -133,14 +133,6 @@
       return true;
     },
     ondeselect: () => (atCapture = false),
-    commands: () =>
-      atCapture
-        ? [
-            { id: "tag", label: "tag", run: () => capture?.tag() },
-            { id: "edit", label: "write", run: () => capture?.take() },
-            { id: "capture", label: "capture", run: () => capture?.commit() },
-          ]
-        : [],
   });
 
   const list = $derived(queue.list);

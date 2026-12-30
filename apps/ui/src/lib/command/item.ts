@@ -80,19 +80,16 @@ export function commandsFor(item: Item, at: Surroundings): readonly Command[] {
     // say, not this row's.
     {
       id: "process",
-      label: "Route",
       primary: true,
       run: at.onprocess,
     },
     {
-      id: MANUAL,
-      label: "Manual",
+      id: "manual",
       refusal: refusalFor(MANUAL, item, offline),
       run: at.manual ?? (() => quick.manual(item.id)),
     },
     {
-      id: DISCARD,
-      label: "Discard",
+      id: "discard",
       alarm: true,
       refusal: refusalFor(DISCARD, item, offline),
       run: () => discard(item),
@@ -102,7 +99,6 @@ export function commandsFor(item: Item, at: Surroundings): readonly Command[] {
   if (item.archived !== undefined) {
     commands.push({
       id: "undiscard",
-      label: "Undiscard",
       run: () => undiscard(item),
     });
   }
@@ -110,7 +106,7 @@ export function commandsFor(item: Item, at: Surroundings): readonly Command[] {
   // A routed item is sealed: editing it makes a revision, a capture of its own,
   // and what was routed stays as it was. A discarded one is undiscarded first.
   if (editable(item) || (at.revises === true && item.archived === undefined)) {
-    commands.push({ id: "edit", label: "Edit", run: at.onedit });
+    commands.push({ id: "edit", run: at.onedit });
   }
 
   // Offered only where the browser has a clipboard to give, and only where
@@ -120,7 +116,6 @@ export function commandsFor(item: Item, at: Surroundings): readonly Command[] {
   if (copyable() && holds !== "") {
     commands.push({
       id: "copy",
-      label: "Copy",
       run: () => void copy(item),
     });
   }
@@ -129,7 +124,6 @@ export function commandsFor(item: Item, at: Surroundings): readonly Command[] {
   if (link !== undefined) {
     commands.push({
       id: "follow",
-      label: "Follow link",
       run: () => void window.open(link, "_blank", "noopener,noreferrer"),
     });
   }
@@ -140,18 +134,20 @@ export function commandsFor(item: Item, at: Surroundings): readonly Command[] {
   commands.push(
     at.address === undefined
       ? {
-          id: "open",
-          label: "History",
+          id: "history",
           href: logHref(undefined, { item: item.id }),
         }
-      : { id: "open", label: "Open", href: at.address },
+      : { id: "open", href: at.address },
   );
 
   if (at.tag !== undefined) {
-    commands.push({ id: "tag", label: "Tag", run: at.tag });
+    commands.push({ id: "tag", run: at.tag });
   }
 
-  return commands;
+  return commands.map((command) => ({
+    ...command,
+    on: { kind: "capture", item },
+  }));
 }
 
 /**

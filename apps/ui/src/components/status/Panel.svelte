@@ -62,7 +62,7 @@
     ondelete?: (held: RefusedCapture) => void;
   } = $props();
 
-  publish(() => [{ id: "close", label: "close", run: onclose }], {
+  publish(() => [{ id: "back", label: "Close", run: onclose }], {
     atop: true,
   });
 

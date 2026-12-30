@@ -30,7 +30,6 @@
   publish(() => [
     {
       id: "filter",
-      label: "filter",
       count: taken.length,
       run: () => {
         open = true;

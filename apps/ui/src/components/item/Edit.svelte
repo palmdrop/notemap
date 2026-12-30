@@ -66,10 +66,10 @@
 
   // Drawn inside whatever surface opened it, so its `esc` is reached first.
   publish(() => [
-    { id: "close", label: "close", run: () => editing.close() },
+    { id: "back", label: "Cancel", run: () => editing.close() },
     {
-      id: "save",
-      label: "save",
+      id: "commit",
+      label: "Save",
       whileWriting: true,
       run: () => void editing.save(),
     },

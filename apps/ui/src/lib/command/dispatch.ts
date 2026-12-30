@@ -1,3 +1,4 @@
+import type { CommandId } from "./catalogue";
 import { activates, chord, writing } from "./keys";
 import type { Command } from "./command";
 
@@ -12,7 +13,7 @@ import type { Command } from "./command";
 export function dispatch(
   event: KeyboardEvent,
   layers: readonly (() => readonly Command[])[],
-  chordFor: (id: string) => string | undefined,
+  chordFor: (id: CommandId) => string | undefined,
 ): Command | undefined {
   // A field that kept the press, a control the browser is about to click:
   // either has taken the press, and a command taking it too would act twice

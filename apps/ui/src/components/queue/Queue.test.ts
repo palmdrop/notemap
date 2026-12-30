@@ -28,6 +28,7 @@ import { remember as rememberView } from "$lib/list/view";
 import { arriving } from "$lib/list/arrival";
 import { firings } from "$lib/routing/firings.svelte";
 import { routeHere, tagged } from "$lib/routing/firing";
+import type { CommandId } from "$lib/command/catalogue";
 import { commandOf } from "$lib/command/stack.svelte";
 import { handedness } from "$lib/frame/handedness.svelte";
 import { editOnOpen } from "$lib/item/edit-on-open.svelte";
@@ -119,10 +120,10 @@ function stamps(expanded: boolean) {
 }
 
 /** What the selected row offers: the keys' commands, there being no strip. */
-const offered = (id: string) => commandOf(id);
-const refused = (id: string) => offered(id)?.refusal !== undefined;
+const offered = (id: CommandId) => commandOf(id);
+const refused = (id: CommandId) => offered(id)?.refusal !== undefined;
 
-async function run(id: string) {
+async function run(id: CommandId) {
   const command = offered(id);
   if (command !== undefined && "run" in command) await command.run();
   await tick();

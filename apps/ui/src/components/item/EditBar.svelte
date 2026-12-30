@@ -39,7 +39,7 @@
   <BarAction
     icon="close"
     label="Cancel"
-    command="close"
+    command="back"
     onclick={() => editing.close()}
   />
   <BarAction
@@ -47,7 +47,7 @@
     label="Save"
     primary
     working={editing.busy}
-    command="save"
+    command="commit"
     onclick={() => void editing.save()}
   />
 </ActionBar>

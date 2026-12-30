@@ -190,7 +190,7 @@
       : [
           {
             id: "notices",
-            label: open ? "close notices" : "notices",
+            label: open ? "Close notices" : "Notices",
             run: toggle,
           },
         ],

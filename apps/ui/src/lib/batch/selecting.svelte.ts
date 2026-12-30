@@ -1,8 +1,9 @@
+import type { CommandId } from "$lib/command/catalogue";
 import type { IconName } from "$components/primitives/icon/Icon.svelte";
 
 /** One thing the selected rows can be given, drawn in the head when wide. */
 export type BatchDeed = {
-  readonly id: string;
+  readonly id: CommandId;
   readonly icon: IconName;
   readonly label: string;
   readonly danger?: boolean;

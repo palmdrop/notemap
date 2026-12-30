@@ -1,10 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { dispatch } from "./dispatch";
+import { chordFor, type CommandId } from "./catalogue";
 import type { Command } from "./command";
-
-const chordFor = (id: string): string | undefined =>
-  ({ discard: "D", route: "mod+enter", back: "escape" })[id];
 
 function keydown(init: KeyboardEventInit, target?: EventTarget): KeyboardEvent {
   const event = new KeyboardEvent("keydown", { ...init, cancelable: true });
@@ -14,8 +12,8 @@ function keydown(init: KeyboardEventInit, target?: EventTarget): KeyboardEvent {
   return event;
 }
 
-function run(id: string): Command {
-  return { id, label: id, run: vi.fn() };
+function run(id: CommandId): Command {
+  return { id, run: vi.fn() };
 }
 
 describe("resolving a chord against the stack", () => {
@@ -52,7 +50,6 @@ describe("resolving a chord against the stack", () => {
     const top: Command[] = [
       {
         id: "discard",
-        label: "discard",
         refusal: "already discarded",
         run: vi.fn(),
       },
@@ -93,8 +90,7 @@ describe("the caret's own two rules", () => {
   it("fires a command that says whileWriting, from a field", () => {
     const input = document.createElement("input");
     const route: Command = {
-      id: "route",
-      label: "route",
+      id: "commit",
       whileWriting: true,
       run: vi.fn(),
     };
@@ -116,7 +112,7 @@ describe("the caret's own two rules", () => {
     const event = keydown({ key: "Escape" }, input);
     const found = dispatch(
       event,
-      [() => [{ id: "back", label: "back", run: vi.fn() }]],
+      [() => [{ id: "back", run: vi.fn() }]],
       chordFor,
     );
 
@@ -128,7 +124,7 @@ describe("the caret's own two rules", () => {
   });
 
   it("reaches the surface's own escape once the caret is no longer in a field", () => {
-    const back: Command = { id: "back", label: "back", run: vi.fn() };
+    const back: Command = { id: "back", run: vi.fn() };
 
     const found = dispatch(
       keydown({ key: "Escape" }, document.body),
@@ -150,12 +146,10 @@ describe("what already has the press", () => {
 
   it("leaves ⏎ to the control the browser is about to click", () => {
     const button = document.createElement("button");
-    const select: Command = { id: "select", label: "select", run: vi.fn() };
+    const select: Command = { id: "select", run: vi.fn() };
 
     expect(
-      dispatch(keydown({ key: "Enter" }, button), [() => [select]], (id) =>
-        id === "select" ? "enter" : undefined,
-      ),
+      dispatch(keydown({ key: "Enter" }, button), [() => [select]], chordFor),
     ).toBeUndefined();
   });
 });

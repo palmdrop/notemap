@@ -27,7 +27,7 @@
   import StatusLine from "$components/status/StatusLine.svelte";
   import { width } from "$lib/frame/breakpoint";
   import { client } from "$lib/client/client";
-  import { chordFor } from "$lib/command/bindings";
+  import { chordFor } from "$lib/command/catalogue";
   import { dispatch } from "$lib/command/dispatch";
   import { firings } from "$lib/routing/firings.svelte";
   import { tallying } from "$lib/status/tallies";

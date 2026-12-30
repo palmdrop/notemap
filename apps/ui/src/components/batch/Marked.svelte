@@ -44,7 +44,7 @@
     ...(discardable
       ? [
           {
-            id: "discard",
+            id: "discard" as const,
             icon: "trash" as const,
             label: "Discard",
             danger: true,
@@ -55,22 +55,27 @@
     ...(undiscardable
       ? [
           {
-            id: "undiscard",
+            id: "undiscard" as const,
             icon: "undo" as const,
             label: "Undiscard",
             run: () => onbatch({ kind: "unarchive" }),
           },
         ]
       : []),
-    { id: "tag", icon: "tag", label: "Tag", run: () => (sheet = "tag") },
     {
-      id: "manual",
+      id: "tag" as const,
+      icon: "tag",
+      label: "Tag",
+      run: () => (sheet = "tag"),
+    },
+    {
+      id: "manual" as const,
       icon: "check",
       label: "Manual",
       run: () => (sheet = "manual"),
     },
     {
-      id: "route",
+      id: "process" as const,
       icon: "route",
       label: "Route",
       primary: true,

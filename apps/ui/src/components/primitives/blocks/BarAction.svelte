@@ -2,7 +2,7 @@
   import { getContext } from "svelte";
 
   import { SHORT } from "$components/primitives/blocks/ActionBar.svelte";
-  import { chordFor } from "$lib/command/bindings";
+  import { chordFor, type CommandId } from "$lib/command/catalogue";
   import { spoken } from "$lib/command/keys";
   import { width } from "$lib/frame/breakpoint";
   import Icon, { type IconName } from "$components/primitives/icon/Icon.svelte";
@@ -37,7 +37,7 @@
     working?: boolean;
     /** Why it cannot be taken: the main action is then dashed, any other greyed. */
     why?: string;
-    command?: string;
+    command?: CommandId;
     href?: string;
     onclick?: () => void;
     /** Pressed while it cannot be taken, for a page that says then what is missing. */

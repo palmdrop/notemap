@@ -162,8 +162,8 @@
   // gesture this surface exists to spare.
   publish(() => [
     {
-      id: "route",
-      label: "route",
+      id: "commit",
+      label: "Route",
       whileWriting: true,
       refusal: decision.ready
         ? undefined
@@ -174,18 +174,15 @@
     },
     {
       id: "edit",
-      label: "edit",
       refusal: decision.assetsOnly ? "only the attachments go" : undefined,
       run: edit,
     },
     {
       id: "back",
-      label: "back",
       run: () => (decision.editing ? decision.done() : back()),
     },
     {
       id: "previous",
-      label: "previous item",
       refusal:
         sending.around.previous === undefined
           ? "first in the queue"
@@ -194,7 +191,6 @@
     },
     {
       id: "next",
-      label: "next item",
       refusal:
         sending.around.next === undefined ? "last in the queue" : undefined,
       run: () => leave(() => sending.walk(sending.around.next)),
@@ -347,7 +343,7 @@
               primary
               working={decision.busy}
               why={!decision.ready && !decision.busy ? steps.whyNot : undefined}
-              command="route"
+              command="commit"
               onclick={() => void sending.send()}
             />
           {:else if steps.offersNext}
@@ -376,7 +372,7 @@
             primary
             working={decision.busy}
             why={!decision.ready && !decision.busy ? steps.whyNot : undefined}
-            command="route"
+            command="commit"
             onclick={() => void sending.send()}
           />
         </ActionBar>

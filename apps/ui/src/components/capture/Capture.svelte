@@ -30,6 +30,7 @@
   } from "$lib/capture/draft";
   import { sayItFired } from "$lib/routing/firing";
   import { commits } from "$lib/command/keys";
+  import { publish } from "$lib/command/stack.svelte";
   import {
     bringIntoView,
     markingHidden,
@@ -115,15 +116,15 @@
     box?.focus();
   }
 
-  /** Opens the tag chooser, for the key that asks for it. */
-  export function tag(): void {
-    chooser?.add();
-  }
-
-  /** Commits what the box holds, for the chord that reaches it from outside the field. */
-  export function commit(): void {
-    void capture();
-  }
+  publish(() =>
+    selected
+      ? [
+          { id: "tag", run: () => chooser?.add() },
+          { id: "write", run: take },
+          { id: "commit", label: "Capture", run: () => void capture() },
+        ]
+      : [],
+  );
 
   /**
    * The bytes as the browser can draw them, one per file in the order picked.
@@ -496,7 +497,7 @@
         primary
         working={busy}
         why={empty ? "Write something, or attach a file." : undefined}
-        command="capture"
+        command="commit"
         onclick={() => void capture()}
         onrefused={() => (said = NOTHING_TO_CAPTURE)}
       />

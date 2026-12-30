@@ -1,7 +1,7 @@
 # Commands everywhere
 
 **Date**: 2026-12-30
-**Status**: Todo
+**Status**: In progress
 **Spec**: `docs/specs/shell.md`, `docs/specs/shell/actions.md`, `docs/specs/shell/row.md`, `docs/specs/shell/capture.md`, `docs/specs/shell/routing.md`, `docs/specs/shell/log.md`, `docs/specs/shell/settings.md`
 **Closed**:
 
@@ -48,15 +48,15 @@ after it. It draws no palette and no settings page.
 
 ### Phase 1: the catalogue (no dependencies)
 
-- [ ] Branch `agent/commands-everywhere`
-- [ ] The catalogue takes the place of `BINDINGS`, and ids are typed from it
-- [ ] `back` and `commit` merged; the capture box's write and the item's History split off
-- [ ] Every label stands alone, in sentence case: "Show as index" / "Show as timeline" rather than
+- [x] Branch `agent/commands-everywhere`
+- [x] The catalogue takes the place of `BINDINGS`, and ids are typed from it
+- [x] `back` and `commit` merged; the capture box's write and the item's History split off
+- [x] Every label stands alone, in sentence case: "Show as index" / "Show as timeline" rather than
       "view"
-- [ ] `on` added to `Command`, and set by `commandsFor`
-- [ ] A test holds the shared default keys to the two pairs named above. Another fails on a
+- [x] `on` added to `Command`, and set by `commandsFor`
+- [x] A test holds the shared default keys to the two pairs named above. Another fails on a
       catalogue entry nothing in the shell publishes
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm check` passes. Every existing key does what it did: the command, list, queue, feed,
 item and route page tests pass with changes to ids and labels only.

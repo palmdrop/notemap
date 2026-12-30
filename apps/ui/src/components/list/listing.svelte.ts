@@ -80,8 +80,6 @@ export function listing(of: {
   readonly onenter?: () => boolean;
   /** Nothing is selected any more. */
   readonly ondeselect?: () => void;
-  /** Published after the selected row's own. */
-  readonly commands?: () => readonly Command[];
 }) {
   const state = observed(of.list);
   const list = $derived(state.current);
@@ -341,8 +339,7 @@ export function listing(of: {
           if (drawn[current.id]?.isEditing() !== true) process(current.id);
         } else if (of.onenter?.() !== true) void walk(1);
       },
-      ondeselect: () =>
-        leave(() => (marking.on ? marking.clear() : deselect())),
+      onback: () => leave(() => (marking.on ? marking.clear() : deselect())),
     }),
     ...markCommands({
       selected: current?.id,
@@ -354,22 +351,19 @@ export function listing(of: {
     }),
     // Nothing one row is given is offered while many are marked.
     ...(marking.on ? [] : reached()),
-    ...(of.commands?.() ?? []),
     {
       id: "filter",
-      label: "filter",
       count: filterSize(reading.filter),
       run: () => void panel.at?.show(),
     },
     {
       id: "search",
-      label: "search",
       field: { words: reading.words, onsearch: reading.search },
       run: () => searching.focus(),
     },
     {
       id: "view",
-      label: "view",
+      label: view === "timeline" ? "Show as index" : "Show as timeline",
       run: () => read(view === "timeline" ? "index" : "timeline"),
     },
   ]);
