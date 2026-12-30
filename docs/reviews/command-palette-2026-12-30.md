@@ -105,11 +105,11 @@ out" never signs out. The next test covers that, so only the name is wrong.
 
 ---
 
-## Outcome
+## Resolution
 
 1. **Fixed** in `32f70974`. A group with nothing that can be taken comes last once something is typed.
 2. **Fixed** in `32f70974`. Marking the first row scrolls to it.
-3. **Parked** for the developer. The plan settled that a command with nothing to choose is not listed,
+3. **Still open**, parked for the developer. The plan settled that a command with nothing to choose is not listed,
    and out of reach the shell cannot tell whether there is anything. `actions.md` now says so.
 4. **Fixed** in `32f70974`.
 5. **Fixed** in `32f70974`.
