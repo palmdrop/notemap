@@ -73,6 +73,8 @@ keeps the box selected, so the keys reach it: `t` opens its tag chooser, `enter`
 into the field, `mod+⏎` commits it, `j` goes down to the first row, and `esc` again lets go of it.
 `k` on the first row comes back up into the field. So the box is walked as the row above the first,
 and `esc` backs out of it as it backs out of everything else rather than going down into the list.
+Attach, and Clear while anything is held, are commands beside these, with no key. **On the capture
+page the same commands are live for as long as it is open**, and `esc` out of the field is its ×.
 
 **`mod+⏎` commits it**, from inside the field it is written in or with the box selected — the same
 chord that routes on the route page, and the one most editors commit on. `⏎` there is a new line,

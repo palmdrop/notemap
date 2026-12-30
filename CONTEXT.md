@@ -612,15 +612,22 @@ screen, or one surface across several.
 _Avoid_: screen, page, view, tab
 
 **Command**:
-A deed a person can take, published by whatever surface is on screen rather than registered
-anywhere — an id a binding names, a word a person reads, the deed itself, and why it cannot be
-taken where it cannot. Closes over whatever only the surface holds, such as the selected row, which
-is why a surface publishes its own rather than one list holding every command there is.
+A deed a person can take, published by whatever surface is on screen — an id from the
+**catalogue**, the deed itself, what it acts on (a capture, a batch, or a named record, destination,
+template or account), and why it cannot be taken where it cannot. A key and a button take the same
+one. Closes over whatever only the surface holds, such as the selected row, which
+is why a surface publishes its own rather than one list holding every deed there is.
 _Avoid_: action, shortcut, hotkey, keybinding
 
+**Catalogue**:
+The closed list of command ids, each with its name, the heading it is listed under, and its default
+**binding** where it has one. It holds no deeds.
+_Avoid_: registry, bindings table, keymap
+
 **Binding**:
-The chord one command answers to, held as `id → chord` in one table the dispatcher reads to resolve
-a keydown, and a button reads to draw what a key would do. The other direction — what chord is this
+The chord one command answers to, held in the **catalogue** as `id → chord`: the dispatcher reads it
+to resolve a keydown, and a button to say what key does the same. One chord may bind two commands,
+the innermost live one having it. The other direction — what chord is this
 — is a display question, answered by looking a chord up rather than by the table holding it that
 way round.
 _Avoid_: keybinding, shortcut, hotkey

@@ -12,7 +12,7 @@
 `mod+k` opens a box that lists every command that can be reached where the person is, says what each
 one acts on, narrows as they type, and runs the one they take.
 
-Depends on [commands everywhere](commands-everywhere.md): the catalogue, `on`, `motion`, and the
+Depends on [commands everywhere](done/commands-everywhere.md): the catalogue, `on`, `motion`, and the
 surfaces' commands.
 
 ---

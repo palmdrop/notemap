@@ -197,11 +197,13 @@ row taller than the view comes into view from its head, so its time is what is r
 way it was walked to — and walking off a held row lets it go. `enter` selects the first row where
 none is, and opens the quick route on the one that is; `esc` leaves the row's edit where there is
 one and deselects otherwise; `f` opens the filter ([below](#tags-and-a-filter)); `v` turns the list
-to the other view. The selected row adds every command its item offers
+to the other view. Clearing the filters is a command too, with no key. The selected row adds every command
+its item offers
 ([below](actions.md#a-command-is-what-a-key-and-a-button-both-reach)): `r` route, `m` manual, `D`
-discard, `u` undiscard, `e` edit, `c` copy, `o` open, `t` the tag chooser. A command with a refusal
-has no key. The one key with no button is `l`, which follows the first link in the item's words in
-a new tab: it is published like the rest, for a palette to list once one exists, and an item whose
+discard, `u` undiscard, `e` edit, `c` copy, `o` open, `t` the tag chooser. While rows are marked `r`,
+`m`, `D`, `u` and `t` are the batch's ([Marking rows](actions.md#marking-rows-for-a-batch)). A
+command with a refusal has no key. The one key with no button is `l`, which follows the first link in
+the item's words in a new tab: it is published like the rest, for a palette to list once one exists, and an item whose
 words hold no link has no `l`. On the queue the capture box is the row above the first
 ([above](capture.md#capture-is-the-head-of-the-queue)): `k` off the first row goes into its field,
 and `j` from the box is the first row.
@@ -506,7 +508,7 @@ everywhere a row is drawn, and is back in the queue.
 
 #### The record page
 
-**A record's page** is titled `record`, with Back, and the first words of its item under the title.
+**A record's page** is titled `record`, with Back, also `esc`, and the first words of its item under the title.
 When wide its rows run to the pane's edge, as settings' do, what is in them held to the reading
 measure. It draws, in order:
 

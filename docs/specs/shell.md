@@ -861,7 +861,8 @@ where it has one:
 - **An action bar** (`blocks/ActionBar`, `blocks/BarAction`) is beige and docked at a page's foot
   under a rule. The main action is a wide filled block in ink; the others are an icon over a word,
   with no box. When wide it stays at the foot of the pane it acts on, each action an icon beside its
-  word and the main one at the right, and a button with a key says it in its tooltip ("Manual (m)").
+  word and the main one at the right, and a button with a key says it in its tooltip ("Manual (m)"),
+  spelled from [its command](shell/actions.md#a-command-is-what-a-key-and-a-button-both-reach).
   The route page's item has its Discard and Manual at its foot, level with Route at the foot of the
   steps.
 - **A main action that cannot be taken yet** stays in its place, dashed, and the ruled line over

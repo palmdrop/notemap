@@ -1,9 +1,9 @@
 # Commands everywhere
 
 **Date**: 2026-12-30
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/shell.md`, `docs/specs/shell/actions.md`, `docs/specs/shell/row.md`, `docs/specs/shell/capture.md`, `docs/specs/shell/routing.md`, `docs/specs/shell/log.md`, `docs/specs/shell/settings.md`
-**Closed**:
+**Closed**: 2026-12-30
 
 ---
 
@@ -13,7 +13,7 @@ Every deed the web shell offers on one clear subject is a command with an entry 
 catalogue. Its key and its button both read that command, a batch's deeds included. No tooltip
 spells a key by hand.
 
-This prepares the shell for the [command palette](command-palette.md), and for rebinding keys
+This prepares the shell for the [command palette](../command-palette.md), and for rebinding keys
 after it. It draws no palette and no settings page.
 
 ---
@@ -112,13 +112,36 @@ and sees what the button does.
 
 ### Phase 5: docs (lands with the rest)
 
-- [ ] ADR 87, extending ADR 47: the catalogue and why it holds no deeds; `back` and `commit`; a
+- [x] ADR 87, extending ADR 47: the catalogue and why it holds no deeds; `back` and `commit`; a
       batch's keys; `on`. It says plainly that ADR 47's claim that a settings page needs no new seam
       was wrong. A line in the ADR README
-- [ ] The specs listed above, and **Command** and **Binding** in `CONTEXT.md`
-- [ ] Status, `docs/plans/done/`, links; commit
+- [x] The specs listed above, and **Command** and **Binding** in `CONTEXT.md`
+- [x] Status, `docs/plans/done/`, links; commit
 
 Verify: `pnpm lint` passes, and no spec still says that a batch's deeds are not reached by a key.
+
+---
+
+## As built
+
+- **The three unknowns.** A form's `commit` and `back` took no special handling: the form's bar
+  publishes Save, and the page's head publishes the way out. No caller looks up `back`. The test for
+  an unpublished entry reads the source for ids, which is the fallback.
+- **A page's head publishes its way out as `back`.** The specs and the tooltips already said `esc`
+  leaves a record, the capture page and settings, and nothing listened there.
+- **`edit` is published on an open destination and template too**, which the list in phase 4 leaves
+  out, so `e` opens the form.
+- **A command keeps its key wherever it is published**: `D` and `m` work on the route page, `o` on a
+  record's page, and `t`, `e` and `mod+⏎` on the capture page.
+- **`]` on the route page is Next item once the item is routed**, as the button's tooltip said.
+- **Disable and Enable are two ids**, `retire` and `unretire`, since the catalogue's name is the
+  label. An account's Remove is `delete`.
+- **Not commands**: a new token's Create, and a minted token's Copy and Done; the filter panel's
+  Reset, which the surface's own `clear-filters` stands for; and the links in the routed state.
+- **A refusal is now said in settings** where a control was only disabled: on the row's line, or in
+  the button's title.
+- **`apps/ui/src/testing/dom.ts` keeps its own copy of the key handling.** As a setup file, it cannot
+  import `take`, whose router the tests replace.
 
 ---
 

@@ -650,7 +650,7 @@ test("what was just routed is taken back by command", async () => {
   });
 });
 
-test("] after a route moves on as Next item does", async () => {
+test("] after a route is Next item, back to the queue where nothing is left", async () => {
   routing(
     {
       id: "r",
@@ -659,7 +659,7 @@ test("] after a route moves on as Next item does", async () => {
       state: "delivered",
       target: aTarget,
     },
-    [aCapture(), aCapture({ id: "two" })],
+    [aCapture()],
   );
   await client.loadQueue();
 
@@ -669,7 +669,7 @@ test("] after a route moves on as Next item does", async () => {
   await screen.findByRole("button", { name: "Next item" });
 
   await fireEvent.keyDown(window, { key: "]" });
-  await vi.waitFor(() => expect(left()).toBe("/items/two/process"));
+  await vi.waitFor(() => expect(left()).toBe("/"));
 });
 
 test("D discards from the route page, m opens Manual, and neither is there once it is routed", async () => {
