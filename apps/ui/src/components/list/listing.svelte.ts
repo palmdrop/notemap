@@ -5,6 +5,7 @@ import { page } from "$app/state";
 
 import {
   filterSize,
+  isWhole,
   PAGE,
   type Item,
   type Key,
@@ -22,7 +23,7 @@ import { listCommands, markCommands } from "$lib/command/list";
 import { publish } from "$lib/command/stack.svelte";
 import { headedAtFor, headed as headedBy } from "$lib/time/headed";
 import { today } from "$lib/time/today.svelte";
-import { placeKey } from "$lib/list/filter";
+import { clearingSaid, placeKey } from "$lib/list/filter";
 import { filtering } from "$lib/list/filtering.svelte";
 import { besideTaken, heldIn } from "$lib/list/held";
 import { leave } from "$lib/frame/leaving.svelte";
@@ -328,6 +329,17 @@ export function listing(of: {
       : commands;
   }
 
+  /** Back to the whole list, while anything narrows it. */
+  const clearing = $derived<Command | undefined>(
+    isWhole(list.filter)
+      ? undefined
+      : {
+          id: "clear-filters",
+          label: clearingSaid(list.filter),
+          run: () => reading.clear(),
+        },
+  );
+
   publish(() => [
     ...listCommands({
       ondown: () => leave(() => void walk(1)),
@@ -353,6 +365,7 @@ export function listing(of: {
       count: filterSize(reading.filter),
       run: () => void panel.at?.show(),
     },
+    ...(clearing === undefined ? [] : [clearing]),
     {
       id: "search",
       field: { words: reading.words, onsearch: reading.search },
@@ -383,6 +396,9 @@ export function listing(of: {
     },
     get current(): Item | undefined {
       return current;
+    },
+    get clearing(): Command | undefined {
+      return clearing;
     },
     get view(): View {
       return view;

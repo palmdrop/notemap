@@ -2,7 +2,7 @@
  * What a surface is read through, on its address and nowhere else: a surface
  * opened afresh is always the whole of it, so nothing here is remembered.
  */
-import { filterOf, type Filter, type Order } from "@notemap/client";
+import { filterOf, type Filter, type Order, filterSize } from "@notemap/client";
 
 import { PARAM as ORDER, withOrder } from "./order";
 import { withView, type View } from "./view";
@@ -97,4 +97,10 @@ export function placeKey(surface: string, filter: Filter): string {
     .filter((kind) => filter[kind].length > 0)
     .map((kind) => `${kind}=${filter[kind].join("\u0000")}`);
   return named.length === 0 ? surface : `${surface}?${named.join("\u0001")}`;
+}
+
+/** The way back to the whole list, named for what is narrowing it. */
+export function clearingSaid(filter: Filter): string {
+  if (filterSize(filter) === 0) return "Clear search";
+  return filter.words.length === 0 ? "Clear filter" : "Clear search and filter";
 }

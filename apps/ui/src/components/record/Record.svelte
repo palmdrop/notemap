@@ -29,6 +29,8 @@
   import { aboutItem } from "$lib/item/excerpt";
   import { callOff } from "$lib/routing/firing";
   import { firings, left, phaseOf } from "$lib/routing/firings.svelte";
+  import type { Command, Subject } from "$lib/command/command";
+  import { publish } from "$lib/command/stack.svelte";
   import { headed } from "$lib/frame/heading.svelte";
   import { followable } from "$lib/item/link";
   import { nameFor } from "$lib/destinations/names.svelte";
@@ -389,6 +391,83 @@
     };
   });
 
+  const on = $derived<Subject>({ kind: "record", id: record, name: to });
+
+  const openItem = $derived<Command>({
+    id: "open",
+    label: "Open item",
+    on,
+    href: itemHref(item),
+  });
+  const save = $derived<Command | undefined>(
+    savable && held !== undefined
+      ? { id: "save-template", on, href: templateFromHref(item, held.id) }
+      : undefined,
+  );
+  const cancel = $derived<Command | undefined>(
+    offer === undefined
+      ? undefined
+      : { id: "cancel-route", on, run: () => takeBack("cancelled") },
+  );
+  /** A mark's own ways, which a route's Cancel stands in place of. */
+  const mark = $derived(byHand && offer === undefined ? held : undefined);
+  const change = $derived.by((): Command | undefined => {
+    const amending = mark;
+    if (amending === undefined) return undefined;
+    return {
+      id: "change-mark",
+      on,
+      refusal: pool.yes ? undefined : "pool out of reach",
+      run: () =>
+        quick.open(item, {
+          kind: "manual",
+          record: amending,
+          onmarked: () => records.reread(),
+        }),
+    };
+  });
+  const undo = $derived<Command | undefined>(
+    mark === undefined
+      ? undefined
+      : { id: "undo-mark", on, run: () => takeBack("undone") },
+  );
+  const withdrawing = $derived<Command | undefined>(
+    withdrawable
+      ? {
+          id: "withdraw",
+          on,
+          alarm: true,
+          refusal: pool.yes ? undefined : "pool out of reach",
+          run: askToWithdraw,
+        }
+      : undefined,
+  );
+  /** The bar's main one: back to standing, or on to where it was written. */
+  const main = $derived.by((): Command | undefined => {
+    if (withdrawn && reinstatable) {
+      return { id: "reinstate", on, primary: true, run: reinstate };
+    }
+    if (!delivered) return undefined;
+    if (link !== undefined) {
+      return {
+        id: "open-destination",
+        label: `Open in ${to}`,
+        on,
+        primary: true,
+        href: link,
+      };
+    }
+    const path = held?.pointer;
+    if (path === undefined || !copyable()) return undefined;
+    return { id: "copy-path", on, primary: true, run: () => copy(path) };
+  });
+
+  publish(() =>
+    [openItem, save, cancel, change, undo, withdrawing, main].filter(
+      (one) => one !== undefined,
+    ),
+  );
+
   const back = (): void => {
     if (history.length > 1) history.back();
     else void goto(itemHref(item));
@@ -445,16 +524,14 @@
         <Written record={held} held={$heldItem} />
       {/if}
 
-      {#if withdrawable}
+      {#if withdrawing !== undefined}
         <Band>withdraw</Band>
         <LinkRow
           icon="link-off"
           title="Withdraw this record"
           line="For a note deleted or moved in {to}. Nothing there is touched; the item goes back to the queue."
-          danger
           chevron={false}
-          disabled={!pool.yes}
-          onclick={() => void askToWithdraw()}
+          command={withdrawing}
         />
       {/if}
 
@@ -483,58 +560,24 @@
   </div>
 
   <PageBar label="Record">
-    <BarAction icon="file" label="Item" href={itemHref(item)} />
-    {#if savable && held !== undefined}
-      <BarAction
-        icon="template"
-        label="Save as template"
-        href={templateFromHref(item, held.id)}
-      />
+    <BarAction icon="file" label="Item" command={openItem} />
+    {#if save !== undefined}
+      <BarAction icon="template" command={save} />
     {/if}
-    {#if held !== undefined}
-      {#if offer !== undefined}
-        <BarAction
-          icon="close"
-          label="Cancel"
-          onclick={() => void takeBack("cancelled")}
-        />
-      {:else if byHand}
-        {@const mark = held}
-        <BarAction
-          icon="edit"
-          label="Change"
-          disabled={!pool.yes}
-          onclick={() =>
-            quick.open(item, {
-              kind: "manual",
-              record: mark,
-              onmarked: () => records.reread(),
-            })}
-        />
-        <BarAction
-          icon="undo"
-          label="Undo"
-          onclick={() => void takeBack("undone")}
-        />
-      {/if}
-      {#if withdrawn && reinstatable}
-        <BarAction
-          icon="link"
-          label="Reinstate"
-          primary
-          onclick={() => void reinstate()}
-        />
-      {:else if delivered && link !== undefined}
-        <BarAction icon="link" label="Open in {to}" primary href={link} />
-      {:else if delivered && held.pointer !== undefined && copyable()}
-        {@const path = held.pointer}
-        <BarAction
-          icon="copy"
-          label="Copy path"
-          primary
-          onclick={() => void copy(path)}
-        />
-      {/if}
+    {#if cancel !== undefined}
+      <BarAction icon="close" label="Cancel" command={cancel} />
+    {/if}
+    {#if change !== undefined}
+      <BarAction icon="edit" label="Change" command={change} />
+    {/if}
+    {#if undo !== undefined}
+      <BarAction icon="undo" label="Undo" command={undo} />
+    {/if}
+    {#if main !== undefined}
+      <BarAction
+        icon={main.id === "copy-path" ? "copy" : "link"}
+        command={main}
+      />
     {/if}
   </PageBar>
 </div>

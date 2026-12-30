@@ -8,6 +8,7 @@ import { anItem, json, routeOf } from "@notemap/client/testing";
 import { client, pool, sentUrls } from "$testing/pool";
 import { address } from "$testing/address.svelte";
 import { keyboard, viewport } from "$testing/dom";
+import { taking } from "$testing/command";
 import { commandOf } from "$lib/command/stack.svelte";
 import { underWay } from "$lib/frame/under-way.svelte";
 import { answer, held, opened, question } from "$lib/frame/leaving.svelte";
@@ -916,3 +917,25 @@ test("keeps the order it opened with while open, and takes the pool's new one wh
     expect(order()).toEqual(["project/a", "kind/quote"]);
   });
 });
+
+test.each([
+  ["queue", Queue, "/", "http://localhost/"],
+  ["feed", Feed, "/feed", "http://localhost/feed"],
+] as const)(
+  "clearing the filters is the %s's own command, while anything narrows it",
+  async (_, Surface, whole, cleared) => {
+    address.path = whole;
+    serving();
+    const first = render(Surface);
+    await tick();
+    expect(commandOf("filter")).toBeDefined();
+    expect(commandOf("clear-filters")).toBeUndefined();
+    first.unmount();
+
+    address.path = `${whole}?tag=kind%2Fquote`;
+    render(Surface);
+    await taking("clear-filters");
+
+    await vi.waitFor(() => expect(went.to).toEqual([cleared]));
+  },
+);

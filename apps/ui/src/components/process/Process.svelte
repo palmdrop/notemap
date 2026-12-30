@@ -14,6 +14,7 @@
   import Unfurls from "$components/unfurl/Unfurls.svelte";
   import { client } from "$lib/client/client";
   import type { Command, Subject } from "$lib/command/command";
+  import { take } from "$lib/command/take";
   import { publish } from "$lib/command/stack.svelte";
   import { aboutItem } from "$lib/item/excerpt";
   import { headed } from "$lib/frame/heading.svelte";
@@ -24,6 +25,7 @@
     question,
     type Open,
   } from "$lib/frame/leaving.svelte";
+  import { nameOf } from "$lib/destinations/destinations";
   import { rise } from "$lib/motion/motion";
   import { orderFor } from "$lib/list/order";
   import { DISCARD, MANUAL } from "$lib/routing/processing";
@@ -173,11 +175,50 @@
     run: () => void sending.send(),
   });
 
-  const next = $derived<Command>({
-    id: "next",
-    refusal:
-      sending.around.next === undefined ? "last in the queue" : undefined,
-    run: () => leave(() => sending.walk(sending.around.next)),
+  // Once it is routed, on is where the decision goes: past the last one held,
+  // or back to a queue with nothing left in it.
+  const next = $derived<Command>(
+    sending.routed !== undefined
+      ? { id: "next", primary: true, run: () => sending.advance() }
+      : {
+          id: "next",
+          refusal:
+            sending.around.next === undefined ? "last in the queue" : undefined,
+          run: () => leave(() => sending.walk(sending.around.next)),
+        },
+  );
+
+  const discard = $derived<Command>({
+    id: "discard",
+    on,
+    alarm: true,
+    refusal: choosing.unusable[DISCARD],
+    run: () => choosing.choose(DISCARD),
+  });
+
+  const manual = $derived<Command>({
+    id: "manual",
+    on,
+    refusal: choosing.unusable[MANUAL],
+    run: () => choosing.choose(MANUAL),
+  });
+
+  /** The route made here last, taken back while it is still in flight. */
+  const cancel = $derived.by((): Command | undefined => {
+    const record = sending.takeable?.record;
+    if (record === undefined) return undefined;
+    return {
+      id: "cancel-route",
+      on: {
+        kind: "record",
+        id: record.id,
+        name:
+          record.target.kind === "destination"
+            ? nameOf(record.target.destination)
+            : "by hand",
+      },
+      run: () => sending.takeBack(record),
+    };
   });
 
   publish(() => [
@@ -201,6 +242,8 @@
       run: () => leave(() => sending.walk(sending.around.previous)),
     },
     next,
+    ...(sending.routed === undefined ? [discard, manual] : []),
+    ...(cancel === undefined ? [] : [cancel]),
   ]);
 </script>
 
@@ -230,12 +273,11 @@
             <div class="min-w-0">
               <Routing {summary} records={sending.records.all} short />
             </div>
-            {#if sending.takeable !== undefined}
-              {@const { record, offer } = sending.takeable}
+            {#if cancel !== undefined}
               <button
                 type="button"
                 class="shrink-0 underline underline-offset-[0.2em]"
-                onclick={() => void sending.takeBack(record)}>{offer}</button
+                onclick={() => take(cancel)}>{sending.takeable?.offer}</button
               >
             {/if}
           </div>
@@ -259,19 +301,8 @@
       <div class="mt-auto">
         {#if sending.routed === undefined}
           <ActionBar label="Item">
-            <BarAction
-              icon="trash"
-              label="Discard"
-              danger
-              why={choosing.unusable[DISCARD]}
-              onclick={() => void choosing.choose(DISCARD)}
-            />
-            <BarAction
-              icon="check"
-              label="Manual"
-              why={choosing.unusable[MANUAL]}
-              onclick={() => void choosing.choose(MANUAL)}
-            />
+            <BarAction icon="trash" command={discard} />
+            <BarAction icon="check" command={manual} />
           </ActionBar>
         {/if}
       </div>
@@ -317,21 +348,10 @@
     <div class="flex-none">
       {#if sending.routed !== undefined}
         <ActionBar label="Routed">
-          {#if sending.takeable !== undefined}
-            {@const { record } = sending.takeable}
-            <BarAction
-              icon="close"
-              label="Cancel"
-              onclick={() => void sending.takeBack(record)}
-            />
+          {#if cancel !== undefined}
+            <BarAction icon="close" label="Cancel" command={cancel} />
           {/if}
-          <BarAction
-            icon="next"
-            label="Next item"
-            primary
-            command={next}
-            onclick={() => void sending.advance()}
-          />
+          <BarAction icon="next" command={next} />
         </ActionBar>
       {:else if steps.onPhone}
         <ActionBar label="Route">

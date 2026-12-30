@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { taking } from "$testing/command";
 import { expect, test, vi } from "vitest";
 
 import {
@@ -478,4 +479,25 @@ test("a field that fills takes the room it is framed in, not the height of its w
   } finally {
     restore();
   }
+});
+
+test("Attach, Save and Cancel are the editable shape's own commands", async () => {
+  const transport = pool(accepting());
+  const done = vi.fn();
+  const picking = vi
+    .spyOn(HTMLInputElement.prototype, "click")
+    .mockImplementation(() => {});
+
+  render(Edit, { item: pictured("one"), onclose: done });
+
+  await taking("attach");
+  expect(picking).toHaveBeenCalledTimes(1);
+  picking.mockRestore();
+
+  await fireEvent.click(
+    screen.getByRole("button", { name: "remove shot.png" }),
+  );
+  await taking("commit");
+  await vi.waitFor(() => expect(done).toHaveBeenCalled());
+  expect(await edits(transport)).toHaveLength(1);
 });

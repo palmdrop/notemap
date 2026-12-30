@@ -2,12 +2,15 @@
   import type { Snippet } from "svelte";
 
   import Icon, { type IconName } from "$components/primitives/icon/Icon.svelte";
+  import type { Command } from "$lib/command/command";
+  import { take } from "$lib/command/take";
   import { folderCut } from "$lib/routing/cut";
 
   /**
    * A row that goes somewhere or does one thing: an icon, a name with a line
    * under it, a state at the right, and a chevron where it leads on. `danger`
-   * is a destructive way, red, in a band of its own.
+   * is a destructive way, red, in a band of its own. Given a `command` it is
+   * drawn from it, why it cannot be taken in its line's place.
    */
   let {
     icon,
@@ -15,11 +18,12 @@
     line,
     end,
     endDanger = false,
-    danger = false,
+    danger: alarm,
     muted = false,
     chevron = true,
     disabled = false,
-    href,
+    command,
+    href: address,
     onclick,
     badge,
     aside,
@@ -27,7 +31,7 @@
     lineDanger = false,
     path,
     hit = false,
-    why,
+    why: reason,
   }: {
     icon?: IconName;
     title: string;
@@ -38,6 +42,7 @@
     muted?: boolean;
     chevron?: boolean;
     disabled?: boolean;
+    command?: Command;
     href?: string;
     onclick?: () => void;
     badge?: Snippet;
@@ -57,6 +62,18 @@
     /** Why it cannot be taken, said in its line's place. */
     why?: string;
   } = $props();
+
+  const danger = $derived(alarm ?? command?.alarm ?? false);
+  const why = $derived(reason ?? command?.refusal);
+  const href = $derived(
+    address ??
+      (command !== undefined && "href" in command ? command.href : undefined),
+  );
+
+  function press(): void {
+    if (onclick !== undefined) onclick();
+    else if (command !== undefined) take(command);
+  }
 
   const look = $derived(
     `group/link grid min-h-bar w-full items-center gap-3 border-b border-rule px-gutter py-2.5 text-left no-underline active:bg-off-down disabled:text-muted ${
@@ -136,7 +153,7 @@
     disabled={disabled || why !== undefined}
     aria-label={label}
     title={why}
-    {onclick}
+    onclick={press}
     data-hit={hit ? "" : undefined}
     class={look}
   >

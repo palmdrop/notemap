@@ -39,7 +39,7 @@
       class="col-span-full flex flex-col items-center px-gutter pt-12 pb-6 text-center text-muted"
     >
       {nothingMatches(list.filter, nameOf)}
-      <ClearFilters filter={list.filter} onclick={feed.reading.clear} />
+      <ClearFilters command={feed.clearing} />
     </div>
   {/if}
 {/snippet}

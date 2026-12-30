@@ -251,5 +251,5 @@
 />
 
 {#if drained}
-  <Drained filter={list.filter} onwhole={queue.reading.clear} />
+  <Drained filter={list.filter} clear={queue.clearing} />
 {/if}

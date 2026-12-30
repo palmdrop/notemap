@@ -46,8 +46,7 @@
   import type { CommandId } from "$lib/command/catalogue";
   import { labelOf, type Command } from "$lib/command/command";
   import { commandsFor } from "$lib/command/item";
-  import { take } from "$lib/command/take";
-  import { titleOf, tooltip } from "$lib/command/tooltip";
+  import { tooltip } from "$lib/command/tooltip";
   import { aboutItem } from "$lib/item/excerpt";
   import { manual as markManual } from "$lib/routing/quick";
   import { quick } from "$lib/routing/quicking.svelte";
@@ -562,12 +561,7 @@
       worded = false,
     )}
       {#if command !== undefined}
-        <Box
-          {icon}
-          danger={command.alarm}
-          title={titleOf(command)}
-          disabled={command.refusal !== undefined}
-          onclick={() => take(command)}
+        <Box {icon} {command}
           ><span class={worded ? "" : "sr-only"}>{labelOf(command)}</span></Box
         >
       {/if}

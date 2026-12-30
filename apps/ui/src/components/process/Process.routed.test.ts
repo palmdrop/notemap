@@ -1,4 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
+import { taking } from "$testing/command";
+import { commandOf } from "$lib/command/stack.svelte";
+import { quick } from "$lib/routing/quicking.svelte";
 import { expect, test, vi } from "vitest";
 import {
   anItem,
@@ -31,6 +34,7 @@ import {
   RESEARCH,
   RESOLVED,
   routing,
+  serving,
   aTarget,
   holding,
   onScreen,
@@ -630,4 +634,69 @@ test("after routing the steps give way to the routed state, and Next item moves 
 
   await fireEvent.click(screen.getByRole("button", { name: "Next item" }));
   await vi.waitFor(() => expect(left()).toBe("/items/two/process"));
+});
+
+test("what was just routed is taken back by command", async () => {
+  routedPending(60_000);
+  await client.item("one");
+
+  draw();
+  await choose(/Vault/);
+  await commit();
+  await taking("cancel-route");
+
+  await vi.waitFor(() => {
+    expect(asked()).toContain("POST /v1/routing/u/cancel");
+  });
+});
+
+test("] after a route moves on as Next item does", async () => {
+  routing(
+    {
+      id: "r",
+      item: "one",
+      at: "2026-09-03T10:00:00.000Z",
+      state: "delivered",
+      target: aTarget,
+    },
+    [aCapture(), aCapture({ id: "two" })],
+  );
+  await client.loadQueue();
+
+  draw();
+  await choose(/Vault/);
+  await commit();
+  await screen.findByRole("button", { name: "Next item" });
+
+  await fireEvent.keyDown(window, { key: "]" });
+  await vi.waitFor(() => expect(left()).toBe("/items/two/process"));
+});
+
+test("D discards from the route page, m opens Manual, and neither is there once it is routed", async () => {
+  serving({ description: describes(APPEND) });
+  draw();
+  await choose(/Vault/);
+  await screen.findByText(/Append/i);
+
+  expect(commandOf("discard")?.on).toMatchObject({ kind: "capture" });
+  await fireEvent.keyDown(window, { key: "m" });
+  await vi.waitFor(() => expect(quick.mode).toMatchObject({ kind: "manual" }));
+  quick.close();
+
+  await commit();
+  await stayed();
+  expect(commandOf("discard")).toBeUndefined();
+  expect(commandOf("manual")).toBeUndefined();
+  expect(asked()).not.toContain("POST /v1/items/one/archive");
+});
+
+test("D on the route page discards the capture", async () => {
+  serving();
+  draw();
+  await screen.findByRole("button", { name: "Discard" });
+
+  await fireEvent.keyDown(window, { key: "D", shiftKey: true });
+  await vi.waitFor(() =>
+    expect(asked()).toContain("POST /v1/items/one/archive"),
+  );
 });

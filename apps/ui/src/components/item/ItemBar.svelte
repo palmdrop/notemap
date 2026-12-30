@@ -5,9 +5,7 @@
   import BarAction from "$components/primitives/blocks/BarAction.svelte";
   import Box from "$components/primitives/blocks/Box.svelte";
   import type { CommandId } from "$lib/command/catalogue";
-  import { labelOf, type Command } from "$lib/command/command";
-  import { take } from "$lib/command/take";
-  import { titleOf } from "$lib/command/tooltip";
+  import type { Command } from "$lib/command/command";
   import { notices } from "$lib/status/notices.svelte";
   import { SAVED_AS_REVISION } from "$lib/status/said";
   import { trail } from "$lib/frame/trail.svelte";
@@ -29,19 +27,17 @@
     item,
     commands,
     editing,
-    onundomanual,
   }: {
     item: Item;
     commands: readonly Command[];
     editing: Editing | undefined;
-    /** Takes the manual mark back, where the item has one standing. */
-    onundomanual?: () => void;
   } = $props();
 
   const by = (id: CommandId): Command | undefined =>
     commands.find((command) => command.id === id);
 
   const undiscard = $derived(by("undiscard"));
+  const undoMark = $derived(by("undo-mark"));
 
   const discarded = $derived(item.archived !== undefined);
   const manual = $derived(marked(item));
@@ -81,12 +77,7 @@
     >
       <span class="flex-1">Discarded</span>
       {#if undiscard !== undefined}
-        <Box
-          icon="undo"
-          title={titleOf(undiscard)}
-          disabled={undiscard.refusal !== undefined}
-          onclick={() => take(undiscard)}>{labelOf(undiscard)}</Box
-        >
+        <Box icon="undo" command={undiscard} />
       {/if}
     </div>
   {:else if manual && editing === undefined}
@@ -94,8 +85,8 @@
       class="flex items-center gap-3 border-t border-rule bg-tag px-gutter py-2"
     >
       <span class="flex-1">Manual: processed by hand</span>
-      {#if onundomanual !== undefined}
-        <Box icon="undo" onclick={onundomanual}>Undo</Box>
+      {#if undoMark !== undefined}
+        <Box icon="undo" command={undoMark}>Undo</Box>
       {/if}
     </div>
   {/if}

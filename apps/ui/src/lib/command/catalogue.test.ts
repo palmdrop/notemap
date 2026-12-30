@@ -36,7 +36,7 @@ describe("the catalogue", () => {
   });
 
   it.each(ids)("holds %s because something in the shell publishes it", (id) => {
-    const published = new RegExp(`\\bid: "${id}"`);
+    const published = new RegExp(`\\bid: [^,\\n]*"${id}"`);
     expect(
       sources.filter(([, text]) => published.test(text)).map(([path]) => path),
     ).not.toEqual([]);

@@ -15,6 +15,8 @@
   import LinkRow from "$components/primitives/rows/LinkRow.svelte";
   import StateBox from "$components/primitives/rows/StateBox.svelte";
   import Dialog from "$components/primitives/sheets/Dialog.svelte";
+  import { labelOf, type Command, type Subject } from "$lib/command/command";
+  import { publish } from "$lib/command/stack.svelte";
   import { client } from "$lib/client/client";
   import { alarming, standingOf } from "$lib/destinations/destination-state";
   import { headed } from "$lib/frame/heading.svelte";
@@ -123,6 +125,50 @@
     }
   }
 
+  const OUT = "The pool is out of reach.";
+  const on = $derived<Subject>({
+    kind: "destination",
+    id: one.id,
+    name: one.name,
+  });
+
+  const check = $derived<Command>({
+    id: "check",
+    on,
+    refusal: offline
+      ? OUT
+      : disabled
+        ? "It is disabled."
+        : asking || probing
+          ? "Being checked."
+          : undefined,
+    run: oncheck,
+  });
+  const edit = $derived<Command>({
+    id: "edit",
+    on,
+    primary: true,
+    refusal: offline ? OUT : undefined,
+    href: editHref("destinations", one.id),
+  });
+  const retiring = $derived<Command>({
+    id: disabled ? "unretire" : "retire",
+    on,
+    refusal: offline ? OUT : undefined,
+    run: () => (busy ? undefined : toggleRetire()),
+  });
+  const removing = $derived<Command>({
+    id: "delete",
+    on,
+    alarm: true,
+    refusal: offline ? OUT : undefined,
+    run: () => {
+      if (!busy) deleting = true;
+    },
+  });
+
+  publish(() => [check, edit, retiring, removing]);
+
   headed(() => ({
     title: one.name,
     trail: trailTo("destinations"),
@@ -189,22 +235,21 @@
     <Band>disable or delete</Band>
     <LinkRow
       icon="pause"
-      title={disabled ? "Enable" : "Disable"}
+      title={labelOf(retiring)}
       line={disabled
         ? "Offered for new routes again."
         : "Not offered for new routes. What went there, and what is on its way, stays as it is."}
       chevron={false}
-      disabled={offline || busy}
-      onclick={() => void toggleRetire()}
+      disabled={busy}
+      command={retiring}
     />
     <LinkRow
       icon="trash"
       title="Delete…"
       line="Only while no record names it. Otherwise, disable it."
-      danger
       chevron={false}
-      disabled={offline || busy}
-      onclick={() => (deleting = true)}
+      disabled={busy}
+      command={removing}
     />
     {#if failed !== ""}
       <p role="status" class="m-0 px-gutter py-3 text-danger">{failed}</p>
@@ -226,18 +271,7 @@
   </div>
 
   <PageBar label={one.name}>
-    <BarAction
-      icon="refresh"
-      label="Check again"
-      disabled={offline || asking || probing || disabled}
-      onclick={oncheck}
-    />
-    <BarAction
-      icon="edit"
-      label="Edit"
-      primary
-      why={offline ? "The pool is out of reach." : undefined}
-      href={editHref("destinations", one.id)}
-    />
+    <BarAction icon="refresh" command={check} />
+    <BarAction icon="edit" command={edit} />
   </PageBar>
 </div>

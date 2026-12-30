@@ -6,6 +6,8 @@
   import Dot from "$components/primitives/marks/Dot.svelte";
   import Spinner from "$components/primitives/marks/Spinner.svelte";
   import Sheet from "$components/primitives/sheets/Sheet.svelte";
+  import type { Command } from "$lib/command/command";
+  import { take } from "$lib/command/take";
   import { publish } from "$lib/command/stack.svelte";
   import {
     left,
@@ -62,11 +64,17 @@
     ondelete?: (held: RefusedCapture) => void;
   } = $props();
 
-  publish(() => [{ id: "back", label: "Close", run: onclose }], {
-    atop: true,
-  });
-
   const gone = $derived(history.some((said) => !said.live));
+  const clear = $derived<Command>({ id: "clear-notices", run: onforget });
+
+  publish(
+    () => [
+      { id: "back", label: "Close", run: onclose },
+      ...(gone ? [clear] : []),
+    ],
+    { atop: true },
+  );
+
   const newest = $derived([...history].reverse());
 
   function at(ms: number): string {
@@ -158,7 +166,7 @@
             <button
               type="button"
               class="underline underline-offset-[0.2em]"
-              onclick={onforget}>Clear</button
+              onclick={() => take(clear)}>Clear</button
             >
           {/if}
         {/snippet}

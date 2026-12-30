@@ -90,18 +90,18 @@ marks.
 
 Each button below becomes a drawing of a published command. Whatever asks first today still asks.
 
-- [ ] Record page: Item, Save as template, Cancel, Change, Undo, Withdraw, Reinstate, open at the
+- [x] Record page: Item, Save as template, Cancel, Change, Undo, Withdraw, Reinstate, open at the
       destination, Copy path
-- [ ] Item page: Undo of a standing manual mark. The editable shape: Attach
-- [ ] Route page: Discard, Manual, taking back what was just routed
-- [ ] Lists and log: Clear filters
-- [ ] Capture box and page: Attach, Clear
-- [ ] Notices panel: Clear
-- [ ] Settings: New destination, New template, New account, New token, Sign out; the open
+- [x] Item page: Undo of a standing manual mark. The editable shape: Attach
+- [x] Route page: Discard, Manual, taking back what was just routed
+- [x] Lists and log: Clear filters
+- [x] Capture box and page: Attach, Clear
+- [x] Notices panel: Clear
+- [x] Settings: New destination, New template, New account, New token, Sign out; the open
       destination's Check, Retire and Delete; the open template's Check and Delete; the open
       account's Remove; the server's check; storage's reclaim; a form's Save and Cancel as `commit`
       and `back`
-- [ ] Commit
+- [x] Commit
 
 Deeds on one of several things with none selected (revoke one token, undo one of an item's records,
 a refused capture's Copy, Edit and Delete), and choices of a value (theme, order, a log view), are

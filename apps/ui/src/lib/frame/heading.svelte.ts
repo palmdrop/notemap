@@ -1,3 +1,5 @@
+import { publish } from "$lib/command/stack.svelte";
+
 /**
  * A page that is not a list draws its own head: a way out in place of the
  * menu, its own title, what it is on at the right (a route's step), and a line
@@ -25,8 +27,18 @@ export const heading = {
   },
 };
 
-/** Registers the page's head for as long as the calling component lives. */
+/**
+ * Registers the page's head for as long as the calling component lives, and
+ * publishes its way out as `back`.
+ */
 export function headed(read: () => Heading | undefined): void {
+  publish(() => {
+    const out = read()?.out;
+    return out === undefined
+      ? []
+      : [{ id: "back", label: out.label, run: out.run }];
+  });
+
   $effect(() => {
     const now = read();
     if (now === undefined) return;

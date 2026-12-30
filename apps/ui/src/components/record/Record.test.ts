@@ -1,5 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { expect, test } from "vitest";
+import { taking } from "$testing/command";
+import { address } from "$testing/address.svelte";
+import { clipboard, keyboard } from "$testing/dom";
+import { expect, test, vi } from "vitest";
 
 import { anItem, json, routeOf } from "@notemap/client/testing";
 
@@ -8,6 +11,11 @@ import { quick } from "$lib/routing/quicking.svelte";
 import { NO_RECORDS_OFFLINE } from "$lib/status/said";
 import { dayOf } from "$lib/time/stamp";
 import Record from "./Record.svelte";
+
+vi.mock("$app/navigation", () => import("$testing/router"));
+vi.mock("$app/state", () => import("$testing/address.svelte"));
+
+keyboard();
 
 const RECORD = {
   id: "rec",
@@ -267,4 +275,119 @@ test("a Manual mark to words of its own says them as its place", async () => {
 
   expect(await screen.findByText("Apple Notes")).toBeDefined();
   expect(screen.getByText("place")).toBeDefined();
+});
+
+const MARK = {
+  id: "rec",
+  item: "one",
+  target: { kind: "user", place: { words: "Apple Notes" } },
+  state: "delivered",
+  at: "2026-08-19T22:14:00.000Z",
+};
+
+test("a delivered record's ways are commands about it, and Withdraw asks first", async () => {
+  pool(answering());
+  await client.destinations.load();
+  clipboard();
+
+  render(Record, { item: "one", record: "rec" });
+
+  const withdraw = await taking("withdraw");
+  expect(withdraw.on).toEqual({
+    kind: "record",
+    id: "rec",
+    name: "Fiction vault",
+  });
+  expect(await screen.findByText("Withdraw this record?")).toBeDefined();
+  expect(asked()).not.toContain("POST /v1/routing/rec/withdraw");
+  await fireEvent.click(screen.getByRole("button", { name: "Keep" }));
+
+  await taking("open");
+  expect(address.path).toBe("/items/one");
+  await taking("save-template");
+  expect(address.path).toContain("/settings/templates");
+  await taking("copy-path");
+  await vi.waitFor(() =>
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+      "drafts/note.md",
+    ),
+  );
+});
+
+test("a withdrawn record is reinstated by command", async () => {
+  let withdrawnAt: string | undefined;
+  const at = "2026-08-20T10:00:00.000Z";
+  pool((request) => {
+    const route = routeOf(request);
+    if (route === "POST /v1/routing/rec/withdraw") {
+      withdrawnAt = at;
+      return json(200, { ...RECORD, withdrawnAt });
+    }
+    if (route === "POST /v1/routing/rec/reinstate") {
+      withdrawnAt = undefined;
+      return json(200, RECORD);
+    }
+    return answering([
+      withdrawnAt === undefined ? RECORD : { ...RECORD, withdrawnAt },
+    ])(request);
+  });
+  await client.destinations.load();
+
+  render(Record, { item: "one", record: "rec" });
+  await taking("withdraw");
+  await fireEvent.click(
+    await screen.findByRole("button", { name: "Withdraw" }),
+  );
+  await screen.findByText(/Withdrawn/);
+
+  await taking("reinstate");
+  await vi.waitFor(() =>
+    expect(asked()).toContain("POST /v1/routing/rec/reinstate"),
+  );
+});
+
+test("a delivery with an address is opened there by command, out of the router's hands", async () => {
+  pool(answering([{ ...RECORD, url: "https://example.org/note" }]));
+  await client.destinations.load();
+  const opening = vi.spyOn(window, "open").mockReturnValue(null);
+  address.path = "/items/one/records/rec";
+
+  render(Record, { item: "one", record: "rec" });
+  await taking("open-destination");
+
+  expect(opening).toHaveBeenCalledWith("https://example.org/note", "_self");
+  expect(address.path).toBe("/items/one/records/rec");
+  opening.mockRestore();
+});
+
+test("a mark is changed and undone by command", async () => {
+  pool((request) =>
+    routeOf(request) === "POST /v1/routing/rec/cancel"
+      ? new Response(null, { status: 204 })
+      : answering([MARK])(request),
+  );
+
+  render(Record, { item: "one", record: "rec" });
+
+  await taking("change-mark");
+  expect(quick.mode).toMatchObject({ kind: "manual", record: MARK });
+  quick.close();
+
+  await taking("undo-mark");
+  await vi.waitFor(() =>
+    expect(asked()).toContain("POST /v1/routing/rec/cancel"),
+  );
+});
+
+test("esc leaves a record by the way its head does", async () => {
+  pool(answering());
+  render(Record, { item: "one", record: "rec" });
+  await screen.findByRole("link", { name: "Item" });
+
+  const back = vi.spyOn(history, "back").mockImplementation(() => {});
+  history.pushState({}, "");
+  await fireEvent.keyDown(window, { key: "Escape" });
+
+  expect(back).toHaveBeenCalled();
+  back.mockRestore();
 });

@@ -6,6 +6,8 @@
   import Box from "$components/primitives/blocks/Box.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
   import Lead from "$components/primitives/text/Lead.svelte";
+  import type { Command } from "$lib/command/command";
+  import { publish } from "$lib/command/stack.svelte";
   import { client } from "$lib/client/client";
   import { reachable } from "$lib/client/reachable.svelte";
   import { sizeOf } from "$lib/capture/attachments";
@@ -184,6 +186,20 @@
   const reclaimable = $derived(walked?.reclaimable);
   const grace = $derived(walked?.withinGrace);
 
+  const reclaims = $derived<Command | undefined>(
+    reclaimable === undefined
+      ? undefined
+      : {
+          id: "reclaim",
+          label: `Reclaim ${sizeOf(reclaimable.bytes)}`,
+          refusal:
+            reclaimable.count === 0 ? "there is nothing to reclaim" : undefined,
+          run: () => (reclaiming ? undefined : reclaim()),
+        },
+  );
+
+  publish(() => (reclaims === undefined ? [] : [reclaims]));
+
   const GRID = "grid grid-cols-1";
 </script>
 
@@ -277,17 +293,7 @@
         <div
           class="col-span-full flex flex-wrap items-center gap-3 px-gutter py-3"
         >
-          <Box
-            icon="trash"
-            disabled={reclaimable.count === 0}
-            working={reclaiming}
-            title={reclaimable.count === 0
-              ? "there is nothing to reclaim"
-              : undefined}
-            onclick={() => void reclaim()}
-          >
-            Reclaim {sizeOf(reclaimable.bytes)}
-          </Box>
+          <Box icon="trash" working={reclaiming} command={reclaims} />
           {#if took !== undefined}
             <span class="text-small text-muted">
               took {count(took.blobs, "file")}, {sizeOf(took.bytes)}

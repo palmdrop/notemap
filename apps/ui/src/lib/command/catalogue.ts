@@ -33,6 +33,7 @@ export const CATALOGUE = entries({
   edit: { name: "Edit", group: "Capture", chord: "e" },
   copy: { name: "Copy", group: "Capture", chord: "c" },
   follow: { name: "Follow link", group: "Capture", chord: "l" },
+  "undo-mark": { name: "Undo mark", group: "Capture" },
   open: { name: "Open", group: "Capture", chord: "o" },
   history: { name: "History", group: "Capture", chord: "o" },
 
@@ -66,15 +67,40 @@ export const CATALOGUE = entries({
   previous: { name: "Previous item", group: "List", chord: "[", motion: true },
   next: { name: "Next item", group: "List", chord: "]", motion: true },
   filter: { name: "Filter", group: "List", chord: "f" },
+  "clear-filters": { name: "Clear filters", group: "List" },
   search: { name: "Search", group: "List", chord: "/" },
   view: { name: "Show as index", group: "List", chord: "v" },
 
   write: { name: "Write", group: "Capture box", chord: "e" },
+  "clear-draft": { name: "Clear draft", group: "Capture box" },
+
+  "cancel-route": { name: "Cancel route", group: "Routing record" },
+  "change-mark": { name: "Change mark", group: "Routing record" },
+  withdraw: { name: "Withdraw", group: "Routing record" },
+  reinstate: { name: "Reinstate", group: "Routing record" },
+  "open-destination": {
+    name: "Open at the destination",
+    group: "Routing record",
+  },
+  "copy-path": { name: "Copy path", group: "Routing record" },
+  "save-template": { name: "Save as template", group: "Routing record" },
+
+  "new-destination": { name: "New destination", group: "Settings" },
+  "new-template": { name: "New template", group: "Settings" },
+  "new-account": { name: "New account", group: "Settings" },
+  "new-token": { name: "New token", group: "Settings" },
+  check: { name: "Check again", group: "Settings" },
+  retire: { name: "Disable", group: "Settings" },
+  unretire: { name: "Enable", group: "Settings" },
+  delete: { name: "Delete", group: "Settings" },
+  reclaim: { name: "Reclaim storage", group: "Settings" },
+  "sign-out": { name: "Sign out", group: "Settings" },
 
   back: { name: "Back", group: "General", chord: "escape", fixed: true },
   commit: { name: "Save", group: "General", chord: "mod+enter", fixed: true },
   attach: { name: "Attach", group: "General" },
   notices: { name: "Notices", group: "General", chord: "n" },
+  "clear-notices": { name: "Clear notices", group: "General" },
 });
 
 export type CommandId = keyof typeof CATALOGUE;

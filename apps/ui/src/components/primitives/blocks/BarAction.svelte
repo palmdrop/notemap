@@ -4,7 +4,7 @@
   import { SHORT } from "$components/primitives/blocks/ActionBar.svelte";
   import { labelOf, type Command } from "$lib/command/command";
   import { take } from "$lib/command/take";
-  import { tooltip } from "$lib/command/tooltip";
+  import { titleOf } from "$lib/command/tooltip";
   import { width } from "$lib/frame/breakpoint";
   import Icon, { type IconName } from "$components/primitives/icon/Icon.svelte";
   import Working from "$components/primitives/marks/Working.svelte";
@@ -70,7 +70,7 @@
   const short = $derived(!head && (shortBar?.() ?? false));
   const title = $derived(
     why ??
-      (head && command !== undefined ? tooltip(label, command.id) : undefined),
+      (head && command !== undefined ? titleOf(command, label) : undefined),
   );
 
   const look = $derived(

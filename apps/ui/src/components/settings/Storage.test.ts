@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
+import { taking } from "$testing/command";
+import { commandOf } from "$lib/command/stack.svelte";
 import { expect, test, vi } from "vitest";
 
 import type { Storage } from "@notemap/client";
@@ -264,4 +266,23 @@ test("says it is unavailable rather than guessing while the pool is out of reach
   await screen.findByText(/unavailable while the pool is unreachable/);
   // No figure is drawn from nothing: there is nothing cached to draw.
   expect(screen.queryByText(/files/)).toBeNull();
+});
+
+test("the reclaim is a command, refused where there is nothing to take", async () => {
+  let measured = MEASURED;
+  serving(
+    () => json(200, REPORT),
+    () => json(200, { ...REPORT, measured }),
+    () => {
+      measured = { ...MEASURED, reclaimable: { count: 0, bytes: 0 } };
+      return json(200, { blobs: 2, bytes: 714_016 });
+    },
+  );
+  render(StorageSection);
+  await screen.findByText(/2 files left behind/);
+
+  await taking("reclaim");
+  await screen.findByText(/took 2 files/);
+  expect(asked()).toContain("POST /v1/reclaim");
+  await vi.waitFor(() => expect(commandOf("reclaim")?.refusal).toBeDefined());
 });

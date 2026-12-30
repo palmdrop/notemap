@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { taking } from "$testing/command";
 import { expect, test } from "vitest";
 
 import { json, routeOf } from "@notemap/client/testing";
@@ -216,4 +217,19 @@ test("a refusal is said where the person is looking", async () => {
   await waitFor(() => {
     expect(screen.getByRole("status").textContent).toBeTruthy();
   });
+});
+
+test("signing out and a new token are commands", async () => {
+  holding([HELD], (request) =>
+    routeOf(request) === "DELETE /v1/session"
+      ? new Response(null, { status: 204 })
+      : undefined,
+  );
+  render(Access);
+
+  await taking("new-token");
+  expect(screen.getByLabelText("name")).toBeDefined();
+
+  await taking("sign-out");
+  await waitFor(() => expect(asked()).toContain("DELETE /v1/session"));
 });
