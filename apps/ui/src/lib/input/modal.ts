@@ -1,15 +1,14 @@
 import { heldCaret } from "./caret";
 
-/** Every dialog still in the page, the latest last, each with what waits for it to go. */
-const standing: { readonly gone: Promise<void> }[] = [];
+/** A dialog in the page, and when it is out of it with the focus back where it was. */
+export type Standing = { readonly gone: Promise<void> };
 
-/**
- * Once the dialog opened last is out of the page and the focus is back where
- * it was, which is after its way out has been drawn: until then nothing
- * behind it can take the focus. At once where none stands.
- */
-export async function modalGone(): Promise<void> {
-  await standing.at(-1)?.gone;
+/** Every dialog still in the page, its way out included, the latest last. */
+const standing: Standing[] = [];
+
+/** The dialog opened last, until which has gone nothing behind it can take the focus. */
+export function topModal(): Standing | undefined {
+  return standing.at(-1);
 }
 
 /**

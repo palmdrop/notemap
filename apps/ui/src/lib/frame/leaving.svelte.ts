@@ -3,7 +3,7 @@ import type { BeforeNavigate } from "@sveltejs/kit";
 
 import { goto } from "$app/navigation";
 
-import { modalGone } from "../input/modal";
+import { topModal, type Standing } from "../input/modal";
 
 /**
  * The one thing open at a time that leaving would lose — an edit, a settings
@@ -28,7 +28,13 @@ export type Open = {
 
 let open: Open | undefined;
 let asking = $state.raw<
-  { readonly edit: Open; readonly then: () => void } | undefined
+  | {
+      readonly edit: Open;
+      readonly then: () => void;
+      /** The dialog that stood as it was asked, which the question is drawn over. */
+      readonly under: Standing | undefined;
+    }
+  | undefined
 >(undefined);
 
 /**
@@ -59,7 +65,7 @@ export function leave(then: () => void): void {
     then();
     return;
   }
-  asking = { edit: open, then };
+  asking = { edit: open, then, under: topModal() };
 }
 
 /**
@@ -95,15 +101,15 @@ export async function answer(
 ): Promise<void> {
   const pending = asking;
   if (pending === undefined) return;
-  const { edit, then } = pending;
+  const { edit, then, under } = pending;
 
   settling = true;
-  const gone = modalGone();
+  const drawn = topModal();
   asking = undefined;
   try {
     // The dialog goes first: nothing behind a modal can take the focus.
     await tick();
-    await gone;
+    if (drawn !== under) await drawn?.gone;
 
     if (choice === "stay") {
       edit.resume();

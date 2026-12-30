@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
 
-import { modal, modalGone } from "./modal";
+import { modal, topModal } from "./modal";
 
 let field: HTMLTextAreaElement;
 let other: HTMLInputElement;
@@ -74,7 +74,7 @@ test("a field left since the dialog closed is not gone back into", () => {
 test("a dialog has gone once it is out of the page and the focus is back", async () => {
   const gone = open();
   let after: Element | null | undefined;
-  const waited = modalGone().then(() => (after = document.activeElement));
+  const waited = topModal()?.gone.then(() => (after = document.activeElement));
   await Promise.resolve();
   expect(after).toBeUndefined();
 
@@ -82,7 +82,7 @@ test("a dialog has gone once it is out of the page and the focus is back", async
   gone();
   await waited;
   expect(after).toBe(field);
-  await modalGone();
+  expect(topModal()).toBeUndefined();
 });
 
 test("a field that has taken the focus keeps it, and nothing is put back later", () => {
