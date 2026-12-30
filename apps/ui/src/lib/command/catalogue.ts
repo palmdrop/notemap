@@ -72,6 +72,7 @@ export const CATALOGUE = entries({
 
   back: { name: "Back", group: "General", chord: "escape", fixed: true },
   commit: { name: "Save", group: "General", chord: "mod+enter", fixed: true },
+  attach: { name: "Attach", group: "General" },
   notices: { name: "Notices", group: "General", chord: "n" },
 });
 

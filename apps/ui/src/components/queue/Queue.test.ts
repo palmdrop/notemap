@@ -2499,7 +2499,7 @@ test("when wide a row holds its circle's room before the pointer reaches it, and
     "[data-row]",
   ) as HTMLElement;
 
-  const held = within(row).getByTitle("Select (space)");
+  const held = within(row).getByTitle("Select (Space)");
   expect(held.classList).toContain("invisible");
   expect(within(row).queryByRole("button", { name: "Select" })).toBeNull();
 
@@ -3041,4 +3041,35 @@ test("on a phone a press held inside a sheet opened from a row does not select t
 
   expect(screen.queryByText("1 selected")).toBeNull();
   sheet.remove();
+});
+
+test("when wide a hovered row's buttons are its own, whichever row is selected", async () => {
+  pool(queued("one", "two"));
+  render(Listed);
+  const row = (await screen.findByText("two")).closest(
+    "[data-row]",
+  ) as HTMLElement;
+  await open(0);
+
+  await fireEvent.pointerEnter(row);
+  await fireEvent.click(within(row).getByRole("button", { name: "Discard" }));
+
+  await vi.waitFor(() => {
+    expect(asked()).toContain("POST /v1/items/two/archive");
+  });
+  expect(asked()).not.toContain("POST /v1/items/one/archive");
+});
+
+test("when wide a hovered row greys the button of a command it refuses, saying why", async () => {
+  pool(queued("one"));
+  render(Listed);
+  const row = (await screen.findByText("one")).closest(
+    "[data-row]",
+  ) as HTMLElement;
+  online(false);
+
+  await fireEvent.pointerEnter(row);
+
+  const manual = await within(row).findByTitle("pool out of reach");
+  expect((manual as HTMLButtonElement).disabled).toBe(true);
 });

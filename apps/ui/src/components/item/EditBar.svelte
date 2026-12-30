@@ -3,6 +3,8 @@
 
   import ActionBar from "$components/primitives/blocks/ActionBar.svelte";
   import BarAction from "$components/primitives/blocks/BarAction.svelte";
+  import type { Command, Subject } from "$lib/command/command";
+  import { publish } from "$lib/command/stack.svelte";
   import { firings, phaseOf } from "$lib/routing/firings.svelte";
   import { sealed } from "$lib/item/lineage";
 
@@ -20,6 +22,31 @@
 
   let picker = $state<HTMLInputElement | undefined>(undefined);
 
+  const on = $derived<Subject>({ kind: "capture", item });
+  const attach = $derived<Command>({
+    id: "attach",
+    on,
+    refusal: editing.busy ? "saving" : undefined,
+    run: () => picker?.click(),
+  });
+  const cancel = $derived<Command>({
+    id: "back",
+    label: "Cancel",
+    run: () => editing.close(),
+  });
+  const save = $derived<Command>({
+    id: "commit",
+    label: "Save",
+    on,
+    primary: true,
+    whileWriting: true,
+    refusal: editing.busy ? "saving" : undefined,
+    run: () => void editing.save(),
+  });
+
+  // Drawn inside whatever surface opened it, so its `esc` is reached first.
+  publish(() => [attach, cancel, save]);
+
   function pick(event: Event): void {
     const files = [...((event.currentTarget as HTMLInputElement).files ?? [])];
     if (picker !== undefined) picker.value = "";
@@ -30,26 +57,9 @@
 <ActionBar label="Editing">
   {#snippet say()}{#if sealed(item, untried)}Sealed: saving makes a revision,
       and what was routed stays as it was.{/if}{/snippet}
-  <BarAction
-    icon="attach"
-    label="Attach"
-    disabled={editing.busy}
-    onclick={() => picker?.click()}
-  />
-  <BarAction
-    icon="close"
-    label="Cancel"
-    command="back"
-    onclick={() => editing.close()}
-  />
-  <BarAction
-    icon="check"
-    label="Save"
-    primary
-    working={editing.busy}
-    command="commit"
-    onclick={() => void editing.save()}
-  />
+  <BarAction icon="attach" command={attach} />
+  <BarAction icon="close" command={cancel} />
+  <BarAction icon="check" working={editing.busy} command={save} />
 </ActionBar>
 <input
   bind:this={picker}

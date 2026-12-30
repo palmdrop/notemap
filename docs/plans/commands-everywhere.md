@@ -63,12 +63,12 @@ item and route page tests pass with changes to ids and labels only.
 
 ### Phase 2: buttons read commands (depends on 1)
 
-- [ ] `Row`'s hovered buttons and the swipe's take their deeds from `commandsFor` for their own row,
+- [x] `Row`'s hovered buttons and the swipe's take their deeds from `commandsFor` for their own row,
       which is often not the selected one
-- [ ] One helper spells a tooltip from a label and an id. It replaces every hand-written key:
+- [x] One helper spells a tooltip from a label and an id. It replaces every hand-written key:
       `Row`, `Header`, `Morph`, `Bell`, `ItemHead`, and `BarAction`'s own copy
-- [ ] A refusal greys the button wherever the command is drawn
-- [ ] Commit
+- [x] A refusal greys the button wherever the command is drawn
+- [x] Commit
 
 Verify: `pnpm check` passes. No `title` in `apps/ui/src` contains a key in brackets. Changing one
 default chord in the catalogue changes its key and its tooltip together, shown by a test.

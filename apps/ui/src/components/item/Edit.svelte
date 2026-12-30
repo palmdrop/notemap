@@ -5,7 +5,6 @@
 
   import { commits } from "$lib/command/keys";
   import { fitted } from "$lib/frame/fitted.svelte";
-  import { publish } from "$lib/command/stack.svelte";
   import { aboutItem } from "$lib/item/excerpt";
   import { markingHidden, showingNewest, slide } from "$lib/motion/motion";
   import {
@@ -63,17 +62,6 @@
   }
 
   let field = $state<HTMLTextAreaElement | undefined>(undefined);
-
-  // Drawn inside whatever surface opened it, so its `esc` is reached first.
-  publish(() => [
-    { id: "back", label: "Cancel", run: () => editing.close() },
-    {
-      id: "commit",
-      label: "Save",
-      whileWriting: true,
-      run: () => void editing.save(),
-    },
-  ]);
 
   const self: Open = {
     about: aboutItem(untrack(() => editing.item)),

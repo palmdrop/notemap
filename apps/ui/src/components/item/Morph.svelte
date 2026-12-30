@@ -1,18 +1,14 @@
 <script lang="ts">
   import Icon from "$components/primitives/icon/Icon.svelte";
+  import type { Command } from "$lib/command/command";
+  import { take } from "$lib/command/take";
+  import { titleOf } from "$lib/command/tooltip";
 
   /**
    * Previous and Next in the morph shape: two pills joined at a narrow neck,
    * a rule between them. The one shape kept from the morph variants.
    */
-  let {
-    onprevious,
-    onnext,
-  }: {
-    /** Absent where there is none to step to. */
-    onprevious: (() => void) | undefined;
-    onnext: (() => void) | undefined;
-  } = $props();
+  let { previous, next }: { previous: Command; next: Command } = $props();
 </script>
 
 <span class="relative inline-flex h-11 w-20 flex-none">
@@ -28,18 +24,18 @@
   </svg>
   <button
     type="button"
-    disabled={onprevious === undefined}
-    title="Previous ([)"
-    onclick={() => onprevious?.()}
+    disabled={previous.refusal !== undefined}
+    title={titleOf(previous)}
+    onclick={() => take(previous)}
     class="relative grid flex-1 place-items-center rounded-l-full disabled:text-muted"
   >
     <Icon name="chevron-left" label="Previous" class="size-5" />
   </button>
   <button
     type="button"
-    disabled={onnext === undefined}
-    title="Next (])"
-    onclick={() => onnext?.()}
+    disabled={next.refusal !== undefined}
+    title={titleOf(next)}
+    onclick={() => take(next)}
     class="relative grid flex-1 place-items-center rounded-r-full disabled:text-muted"
   >
     <Icon name="chevron" label="Next" class="size-5" />

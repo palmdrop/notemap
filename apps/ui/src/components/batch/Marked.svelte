@@ -98,14 +98,7 @@
   <div class="fixed inset-x-0 bottom-0 z-30">
     <ActionBar label="Selected">
       {#each deeds as deed (deed.id)}
-        <BarAction
-          icon={deed.icon}
-          label={deed.label}
-          danger={deed.danger}
-          primary={deed.primary}
-          command={deed.id}
-          onclick={deed.run}
-        />
+        <BarAction icon={deed.icon} danger={deed.danger} command={deed} />
       {/each}
     </ActionBar>
   </div>

@@ -4,7 +4,10 @@
   import ActionBar from "$components/primitives/blocks/ActionBar.svelte";
   import BarAction from "$components/primitives/blocks/BarAction.svelte";
   import Box from "$components/primitives/blocks/Box.svelte";
-  import type { Command } from "$lib/command/command";
+  import type { CommandId } from "$lib/command/catalogue";
+  import { labelOf, type Command } from "$lib/command/command";
+  import { take } from "$lib/command/take";
+  import { titleOf } from "$lib/command/tooltip";
   import { notices } from "$lib/status/notices.svelte";
   import { SAVED_AS_REVISION } from "$lib/status/said";
   import { trail } from "$lib/frame/trail.svelte";
@@ -35,13 +38,10 @@
     onundomanual?: () => void;
   } = $props();
 
-  const by = (id: string): Command | undefined =>
+  const by = (id: CommandId): Command | undefined =>
     commands.find((command) => command.id === id);
 
-  function run(id: string): void {
-    const found = by(id);
-    if (found !== undefined && "run" in found) void found.run();
-  }
+  const undiscard = $derived(by("undiscard"));
 
   const discarded = $derived(item.archived !== undefined);
   const manual = $derived(marked(item));
@@ -80,8 +80,13 @@
       class="flex items-center gap-3 border-t border-rule bg-tag px-gutter py-2"
     >
       <span class="flex-1">Discarded</span>
-      {#if by("undiscard") !== undefined}
-        <Box icon="undo" onclick={() => run("undiscard")}>Undiscard</Box>
+      {#if undiscard !== undefined}
+        <Box
+          icon="undo"
+          title={titleOf(undiscard)}
+          disabled={undiscard.refusal !== undefined}
+          onclick={() => take(undiscard)}>{labelOf(undiscard)}</Box
+        >
       {/if}
     </div>
   {:else if manual && editing === undefined}
@@ -118,28 +123,13 @@
         >{:else if revised}<span role="status">{SAVED_AS_REVISION}</span
         >{/if}{/snippet}
     {#if !settled}
-      <BarAction
-        icon="trash"
-        label="Discard"
-        danger
-        command="discard"
-        why={by("discard")?.refusal}
-        onclick={() => run("discard")}
-      />
-      <BarAction
-        icon="check"
-        label="Manual"
-        command="manual"
-        why={by("manual")?.refusal}
-        onclick={() => run("manual")}
-      />
+      <BarAction icon="trash" command={by("discard")} />
+      <BarAction icon="check" command={by("manual")} />
     {/if}
     <BarAction
       icon="route"
-      label={routed ? "Route again" : "Route"}
-      primary
-      command="process"
-      onclick={() => run("process")}
+      label={routed ? "Route again" : undefined}
+      command={by("process")}
     />
   </ActionBar>
 {/if}

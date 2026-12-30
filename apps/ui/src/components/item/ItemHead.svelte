@@ -1,6 +1,5 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { goto } from "$app/navigation";
 
   import Icon, { type IconName } from "$components/primitives/icon/Icon.svelte";
   import { width } from "$lib/frame/breakpoint";
@@ -8,6 +7,8 @@
   import type { CommandId } from "$lib/command/catalogue";
   import { labelOf, type Command } from "$lib/command/command";
   import { commandOf, publish } from "$lib/command/stack.svelte";
+  import { take } from "$lib/command/take";
+  import { titleOf, tooltip } from "$lib/command/tooltip";
   import { leave } from "$lib/frame/leaving.svelte";
   import { headingOf } from "$lib/time/heading";
   import { shortDayOf, timeOf } from "$lib/time/stamp";
@@ -82,19 +83,18 @@
     if (to !== undefined) leave(() => void trail.step(itemHref(to.id)));
   }
 
-  publish(() => [
-    { id: "back", run: back },
-    {
-      id: "previous",
-      refusal: previous === undefined ? "the first" : undefined,
-      run: () => step(previous),
-    },
-    {
-      id: "next",
-      refusal: next === undefined ? "the last" : undefined,
-      run: () => step(next),
-    },
-  ]);
+  const toPrevious = $derived<Command>({
+    id: "previous",
+    refusal: previous === undefined ? "the first" : undefined,
+    run: () => step(previous),
+  });
+  const toNext = $derived<Command>({
+    id: "next",
+    refusal: next === undefined ? "the last" : undefined,
+    run: () => step(next),
+  });
+
+  publish(() => [{ id: "back", run: back }, toPrevious, toNext]);
 
   const MENU = [
     ["edit", "edit"],
@@ -111,8 +111,7 @@
 
   function pick(command: Command): void {
     menu = false;
-    if ("run" in command) void command.run();
-    else void goto(command.href);
+    take(command);
   }
 </script>
 
@@ -124,7 +123,7 @@
   <button
     type="button"
     onclick={back}
-    title={width.wide ? "Close (Esc)" : "Back (Esc)"}
+    title={tooltip(width.wide ? "Close" : "Back", "back")}
     class="grid min-h-target min-w-target place-items-center"
   >
     <Icon
@@ -155,10 +154,7 @@
       <span class="text-small text-muted tabular-nums"
         >{at + 1}/{walk.items.length}</span
       >
-      <Morph
-        onprevious={previous === undefined ? undefined : () => step(previous)}
-        onnext={next === undefined ? undefined : () => step(next)}
-      />
+      <Morph previous={toPrevious} next={toNext} />
     {/if}
 
     <span class="relative">
@@ -184,8 +180,10 @@
             <button
               type="button"
               role="menuitem"
+              title={titleOf(command)}
+              aria-disabled={command.refusal !== undefined || undefined}
               onclick={() => pick(command)}
-              class="flex min-h-target w-full items-center gap-3 px-gutter text-left hover:bg-band"
+              class="flex min-h-target w-full items-center gap-3 px-gutter text-left hover:bg-band aria-disabled:text-muted"
             >
               <Icon name={icon} class="size-5" />
               {labelOf(command)}

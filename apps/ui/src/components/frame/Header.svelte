@@ -7,6 +7,8 @@
   import Icon from "$components/primitives/icon/Icon.svelte";
   import { width } from "$lib/frame/breakpoint";
   import { commandOf } from "$lib/command/stack.svelte";
+  import { take } from "$lib/command/take";
+  import { titleOf, tooltip } from "$lib/command/tooltip";
   import { heading } from "$lib/frame/heading.svelte";
   import { selecting } from "$lib/batch/selecting.svelte";
 
@@ -53,11 +55,6 @@
   $effect(() => {
     if (field === undefined) searching.close();
   });
-
-  function run(id: "search" | "filter"): void {
-    const found = commandOf(id);
-    if (found !== undefined && "run" in found) void found.run();
-  }
 </script>
 
 <header
@@ -70,7 +67,7 @@
     <button
       type="button"
       onclick={chosen.clear}
-      title="Clear (Esc)"
+      title={tooltip("Clear", "back")}
       class="grid min-h-target min-w-target place-items-center {width.wide
         ? '-ml-3'
         : ''}"
@@ -136,7 +133,7 @@
       <button
         type="button"
         onclick={own.out.run}
-        title="{own.out.label} (Esc)"
+        title={tooltip(own.out.label, "back")}
         class="grid min-h-target min-w-target place-items-center {width.wide
           ? '-ml-3'
           : ''}"
@@ -197,9 +194,10 @@
         {#if search !== undefined && !width.wide}
           <button
             type="button"
-            title="Search (/)"
-            onclick={() => run("search")}
-            class="grid min-h-target min-w-target place-items-center"
+            title={titleOf(search)}
+            disabled={search.refusal !== undefined}
+            onclick={() => take(search)}
+            class="grid min-h-target min-w-target place-items-center disabled:text-muted"
           >
             <Icon name="search" label="Search" />
           </button>
@@ -207,12 +205,13 @@
         {#if filter !== undefined}
           <button
             type="button"
-            title="Filter (f)"
+            title={titleOf(filter)}
+            disabled={filter.refusal !== undefined}
             aria-label={filtered > 0
               ? `Filter, ${String(filtered)} on`
               : "Filter"}
-            onclick={() => run("filter")}
-            class="relative grid min-h-target min-w-target place-items-center"
+            onclick={() => take(filter)}
+            class="relative grid min-h-target min-w-target place-items-center disabled:text-muted"
           >
             <Icon name="filter" />
             {#if filtered > 0}

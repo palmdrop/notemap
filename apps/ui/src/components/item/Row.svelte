@@ -10,7 +10,7 @@
   import Uncovered from "$components/item/Uncovered.svelte";
   import Windowed from "$components/item/Windowed.svelte";
   import Box from "$components/primitives/blocks/Box.svelte";
-  import Icon from "$components/primitives/icon/Icon.svelte";
+  import Icon, { type IconName } from "$components/primitives/icon/Icon.svelte";
   import Body from "$components/primitives/register/Body.svelte";
   import Rail from "$components/primitives/register/Rail.svelte";
   import Pending from "$components/primitives/marks/Pending.svelte";
@@ -43,17 +43,13 @@
     type Picked,
   } from "$lib/batch/marking.svelte";
   import { Holding } from "$lib/input/holding.svelte";
-  import { copyable } from "$lib/input/clipboard";
-  import { client } from "$lib/client/client";
-  import { copy } from "$lib/command/item";
-  import {
-    DISCARD,
-    MANUAL,
-    refusalFor,
-    type ByHand,
-  } from "$lib/routing/processing";
+  import type { CommandId } from "$lib/command/catalogue";
+  import { labelOf, type Command } from "$lib/command/command";
+  import { commandsFor } from "$lib/command/item";
+  import { take } from "$lib/command/take";
+  import { titleOf, tooltip } from "$lib/command/tooltip";
   import { aboutItem } from "$lib/item/excerpt";
-  import { discard, manual as markManual } from "$lib/routing/quick";
+  import { manual as markManual } from "$lib/routing/quick";
   import { quick } from "$lib/routing/quicking.svelte";
   import { swiped } from "$lib/input/swiped.svelte";
   import { Swiping } from "$lib/input/swiping.svelte";
@@ -153,8 +149,6 @@
     watching.observe(element);
     return () => watching.disconnect();
   }
-
-  const copies = $derived(copyable() && client.says(item) !== "");
 
   /** The pointer is over the row, where a marked row offers its `+`. */
   let pointed = $state(false);
@@ -281,11 +275,18 @@
     row?.classList.replace("bg-picked", "bg-paper");
   }
 
-  function byHand(id: ByHand): void {
-    swiped.shut();
-    if (id === MANUAL) manual();
-    else discard(item);
-  }
+  /** This row's own commands, whichever row the keys are on. */
+  const commands = $derived(
+    commandsFor(item, {
+      offline,
+      revises: surface !== "queue",
+      onprocess: () => onprocess?.(),
+      onedit: edit,
+      manual,
+    }),
+  );
+  const by = (id: CommandId): Command | undefined =>
+    commands.find((command) => command.id === id);
 
   const holding = new Holding({
     holds: () => surface !== "item" && onselect !== undefined,
@@ -456,8 +457,7 @@
     shelved={swiping.shelved}
     action={ACTION}
     worded
-    refused={(id) => refusalFor(id, item, offline)}
-    onbyhand={byHand}
+    offered={by}
   />
   <!-- Where the pointer is decides whether a marked row offers its `+`, and,
        when wide, whether the row offers Route beside its words. -->
@@ -536,7 +536,7 @@
              are taller than a row's least height. -->
         <button
           type="button"
-          title="Select (space)"
+          title={tooltip("Select", "mark")}
           aria-label="Select"
           aria-hidden={!hovered || undefined}
           tabindex={hovered ? undefined : -1}
@@ -553,9 +553,22 @@
     </Rail>
 
     {#snippet copyBox()}
-      {#if copies}
-        <Box icon="copy" title="Copy (c)" onclick={() => void copy(item)}
-          ><span class="sr-only">Copy</span></Box
+      {@render boxed(by("copy"), "copy")}
+    {/snippet}
+
+    {#snippet boxed(
+      command: Command | undefined,
+      icon: IconName,
+      worded = false,
+    )}
+      {#if command !== undefined}
+        <Box
+          {icon}
+          danger={command.alarm}
+          title={titleOf(command)}
+          disabled={command.refusal !== undefined}
+          onclick={() => take(command)}
+          ><span class={worded ? "" : "sr-only"}>{labelOf(command)}</span></Box
         >
       {/if}
     {/snippet}
@@ -570,26 +583,11 @@
 
     {#snippet routeBeside()}
       {#if hovered && width.wide && !marking && !placing && reach !== undefined && surface === "queue"}
-        {@const manualRefused = refusalFor(MANUAL, item, offline)}
-        {@const discardRefused = refusalFor(DISCARD, item, offline)}
         <span transition:fade class="flex justify-end gap-1">
           {@render copyBox()}
-          <Box
-            icon="check"
-            title={manualRefused ?? "Manual (m)"}
-            disabled={manualRefused !== undefined}
-            onclick={() => byHand(MANUAL)}
-            ><span class="sr-only">Manual</span></Box
-          >
-          <Box
-            icon="trash"
-            danger
-            title={discardRefused ?? "Discard (shift+d)"}
-            disabled={discardRefused !== undefined}
-            onclick={() => byHand(DISCARD)}
-            ><span class="sr-only">Discard</span></Box
-          >
-          <Box icon="route" title="Route (r)" onclick={reach}>Route</Box>
+          {@render boxed(by("manual"), "check")}
+          {@render boxed(by("discard"), "trash")}
+          {@render boxed(by("process"), "route", true)}
         </span>
       {/if}
     {/snippet}

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { client } from "$lib/client/client";
+  import { tooltip } from "$lib/command/tooltip";
   import { notices } from "$lib/status/notices.svelte";
   import { isCapture } from "$lib/capture/refused";
   import Icon from "$components/primitives/icon/Icon.svelte";
@@ -27,7 +28,7 @@
   aria-label={label}
   aria-expanded={panel.open}
   aria-controls={PANEL}
-  title="Notices (n)"
+  title={tooltip("Notices", "notices")}
   onclick={() => panel.toggle()}
   class="relative grid min-h-target min-w-target place-items-center"
 >

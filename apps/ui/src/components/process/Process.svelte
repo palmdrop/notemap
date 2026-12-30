@@ -13,6 +13,7 @@
   import Stamp from "$components/primitives/marks/Stamp.svelte";
   import Unfurls from "$components/unfurl/Unfurls.svelte";
   import { client } from "$lib/client/client";
+  import type { Command, Subject } from "$lib/command/command";
   import { publish } from "$lib/command/stack.svelte";
   import { aboutItem } from "$lib/item/excerpt";
   import { headed } from "$lib/frame/heading.svelte";
@@ -157,23 +158,33 @@
 
   onMount(() => opened(begun));
 
+  const on = $derived<Subject>({ kind: "capture", item });
+
   // Routing is the one command that fires with the caret in a field: the
   // decision is finished there, and reaching for the mouse to send it is the
   // gesture this surface exists to spare.
+  const send = $derived<Command>({
+    id: "commit",
+    label: "Route",
+    on,
+    primary: true,
+    whileWriting: true,
+    refusal: decision.ready ? undefined : steps.whyNot,
+    run: () => void sending.send(),
+  });
+
+  const next = $derived<Command>({
+    id: "next",
+    refusal:
+      sending.around.next === undefined ? "last in the queue" : undefined,
+    run: () => leave(() => sending.walk(sending.around.next)),
+  });
+
   publish(() => [
-    {
-      id: "commit",
-      label: "Route",
-      whileWriting: true,
-      refusal: decision.ready
-        ? undefined
-        : decision.askedSettled
-          ? "nowhere to send it"
-          : "the template asks for something",
-      run: () => void sending.send(),
-    },
+    send,
     {
       id: "edit",
+      on,
       refusal: decision.assetsOnly ? "only the attachments go" : undefined,
       run: edit,
     },
@@ -189,12 +200,7 @@
           : undefined,
       run: () => leave(() => sending.walk(sending.around.previous)),
     },
-    {
-      id: "next",
-      refusal:
-        sending.around.next === undefined ? "last in the queue" : undefined,
-      run: () => leave(() => sending.walk(sending.around.next)),
-    },
+    next,
   ]);
 </script>
 
@@ -323,7 +329,7 @@
             icon="next"
             label="Next item"
             primary
-            command="next"
+            command={next}
             onclick={() => void sending.advance()}
           />
         </ActionBar>
@@ -337,15 +343,7 @@
             onclick={() => steps.backward()}
           />
           {#if steps.step === "check"}
-            <BarAction
-              icon="route"
-              label="Route"
-              primary
-              working={decision.busy}
-              why={!decision.ready && !decision.busy ? steps.whyNot : undefined}
-              command="commit"
-              onclick={() => void sending.send()}
-            />
+            <BarAction icon="route" working={decision.busy} command={send} />
           {:else if steps.offersNext}
             <BarAction
               icon="next"
@@ -366,15 +364,7 @@
       {:else}
         <ActionBar label="Route">
           {#snippet say()}{#if !decision.ready && !decision.busy}{steps.whyNot}{/if}{/snippet}
-          <BarAction
-            icon="route"
-            label="Route"
-            primary
-            working={decision.busy}
-            why={!decision.ready && !decision.busy ? steps.whyNot : undefined}
-            command="commit"
-            onclick={() => void sending.send()}
-          />
+          <BarAction icon="route" working={decision.busy} command={send} />
         </ActionBar>
       {/if}
     </div>

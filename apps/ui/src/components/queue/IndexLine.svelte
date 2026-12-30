@@ -11,9 +11,8 @@
   import { ALONE, pickedBy, type Picked } from "$lib/batch/marking.svelte";
   import { modality } from "$lib/input/modality.svelte";
   import { pickable, unselecting } from "$lib/input/pick";
-  import { MANUAL, refusalFor, type ByHand } from "$lib/routing/processing";
-  import { discard } from "$lib/routing/quick";
-  import { quick } from "$lib/routing/quicking.svelte";
+  import { commandsFor } from "$lib/command/item";
+  import { openItem } from "$lib/item/edit-on-open.svelte";
   import { swiped } from "$lib/input/swiped.svelte";
   import { Swiping } from "$lib/input/swiping.svelte";
   import { triggerName } from "$lib/templates/trigger";
@@ -83,11 +82,13 @@
     },
   });
 
-  function byHand(id: ByHand): void {
-    swiped.shut();
-    if (id === MANUAL) quick.manual(item.id);
-    else discard(item);
-  }
+  const commands = $derived(
+    commandsFor(item, {
+      offline,
+      onprocess,
+      onedit: () => openItem(item.id, true),
+    }),
+  );
 </script>
 
 <div class="relative col-span-full grid grid-cols-subgrid">
@@ -96,8 +97,7 @@
     shelved={swiping.shelved}
     action={ACTION}
     worded={false}
-    refused={(id) => refusalFor(id, item, offline)}
-    onbyhand={byHand}
+    offered={(id) => commands.find((command) => command.id === id)}
   />
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->

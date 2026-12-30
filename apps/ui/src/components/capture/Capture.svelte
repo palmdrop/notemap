@@ -29,7 +29,9 @@
     writeDraft,
   } from "$lib/capture/draft";
   import { sayItFired } from "$lib/routing/firing";
-  import { commits } from "$lib/command/keys";
+  import type { Command } from "$lib/command/command";
+  import { chordFor } from "$lib/command/catalogue";
+  import { commits, spoken } from "$lib/command/keys";
   import { publish } from "$lib/command/stack.svelte";
   import {
     bringIntoView,
@@ -116,12 +118,19 @@
     box?.focus();
   }
 
+  const commit = $derived<Command>({
+    id: "commit",
+    label: "Capture",
+    refusal: busy ? "being sent" : undefined,
+    run: () => void capture(),
+  });
+
   publish(() =>
     selected
       ? [
           { id: "tag", run: () => chooser?.add() },
           { id: "write", run: take },
-          { id: "commit", label: "Capture", run: () => void capture() },
+          commit,
         ]
       : [],
   );
@@ -497,8 +506,7 @@
         primary
         working={busy}
         why={empty ? "Write something, or attach a file." : undefined}
-        command="commit"
-        onclick={() => void capture()}
+        command={commit}
         onrefused={() => (said = NOTHING_TO_CAPTURE)}
       />
     </ActionBar>
@@ -543,7 +551,9 @@
           {saying}
         </span>
       {/if}
-      <span class="text-small text-muted">Ctrl+Enter</span>
+      <span class="text-small text-muted"
+        >{spoken(chordFor("commit") ?? "")}</span
+      >
       <button
         type="submit"
         disabled={busy}
