@@ -85,3 +85,14 @@ export function withKey(url: URL, key: Key): URL {
   else next.searchParams.delete(KEY_PARAM);
   return next;
 }
+
+/** What the two ends are called wherever one is chosen, and the feed's two keys. */
+export const ENDS: readonly { value: Order; word: string }[] = [
+  { value: "oldest-first", word: "Oldest first" },
+  { value: "newest-first", word: "Newest first" },
+];
+
+export const KEYS: readonly { value: Key; word: string }[] = [
+  { value: "capture", word: "When captured" },
+  { value: "processed", word: "When processed" },
+];

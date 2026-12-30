@@ -37,6 +37,9 @@ export const CATALOGUE = entries({
   copy: { name: "Copy", group: "Capture", chord: "c" },
   follow: { name: "Follow link", group: "Capture", chord: "l" },
   "undo-mark": { name: "Undo mark", group: "Capture" },
+  "copy-refused": { name: "Copy a refused capture", group: "Capture" },
+  "edit-refused": { name: "Edit a refused capture", group: "Capture" },
+  "delete-refused": { name: "Delete a refused capture", group: "Capture" },
   open: { name: "Open", group: "Capture", chord: "o" },
   history: { name: "History", group: "Capture", chord: "o" },
 
@@ -73,6 +76,8 @@ export const CATALOGUE = entries({
   "clear-filters": { name: "Clear filters", group: "List" },
   search: { name: "Search", group: "List", chord: "/" },
   view: { name: "Show as index", group: "List", chord: "v" },
+  order: { name: "Order", group: "List" },
+  "log-view": { name: "Views", group: "List" },
 
   write: { name: "Write", group: "Capture box", chord: "e" },
   "clear-draft": { name: "Clear draft", group: "Capture box" },
@@ -85,6 +90,10 @@ export const CATALOGUE = entries({
     name: "Open at the destination",
     group: "Routing record",
   },
+  "take-back": {
+    name: "Take back a routing record",
+    group: "Routing record",
+  },
   "copy-path": { name: "Copy path", group: "Routing record" },
   "save-template": { name: "Save as template", group: "Routing record" },
 
@@ -92,6 +101,7 @@ export const CATALOGUE = entries({
   "new-template": { name: "New template", group: "Settings" },
   "new-account": { name: "New account", group: "Settings" },
   "new-token": { name: "New token", group: "Settings" },
+  "revoke-token": { name: "Revoke a token", group: "Settings" },
   check: { name: "Check again", group: "Settings" },
   retire: { name: "Disable", group: "Settings" },
   unretire: { name: "Enable", group: "Settings" },

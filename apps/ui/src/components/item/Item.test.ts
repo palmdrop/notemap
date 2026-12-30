@@ -5,7 +5,8 @@ import {
   screen,
   within,
 } from "@testing-library/svelte";
-import { taking } from "$testing/command";
+import { commandOf } from "$lib/command/stack.svelte";
+import { choicesOf, picking, taking } from "$testing/command";
 import { tick } from "svelte";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -1386,4 +1387,79 @@ test("a standing manual mark is taken back by command, about the item", async ()
   await vi.waitFor(() => {
     expect(asked()).toContain("POST /v1/routing/rec-done/cancel");
   });
+});
+
+test("each of an item's records is taken back by command the way it allows, and Withdraw asks", async () => {
+  let withdrawnAt: string | undefined;
+  const others = [
+    { ...RECORD, id: "flying", state: "pending" },
+    { ...MARKED, item: "routed", target: { kind: "user", note: "on paper" } },
+  ];
+  pool((request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/destinations") {
+      return json(200, {
+        values: [{ id: "vault", name: "Vault", kind: "fs" }],
+      });
+    }
+    if (route === "POST /v1/routing/rec/withdraw") {
+      withdrawnAt = "2026-08-20T10:00:00.000Z";
+      return json(200, { ...RECORD, withdrawnAt });
+    }
+    if (route === "POST /v1/routing/rec/reinstate") {
+      withdrawnAt = undefined;
+      return json(200, RECORD);
+    }
+    return routed([
+      { ...RECORD, ...(withdrawnAt === undefined ? {} : { withdrawnAt }) },
+      ...others,
+    ])(request);
+  });
+  await client.destinations.load();
+  render(Item, { id: "routed" });
+
+  const offered = () => choicesOf("take-back").map((one) => one.label);
+  await vi.waitFor(() =>
+    expect(offered()).toEqual([
+      "Withdraw Vault",
+      "Cancel Vault",
+      "Undo Manual",
+    ]),
+  );
+  expect(commandOf("take-back")?.on).toMatchObject({
+    kind: "capture",
+    item: { id: "routed" },
+  });
+  expect(choicesOf("take-back").map((one) => one.said)).toEqual([
+    "drafts",
+    "drafts",
+    "on paper",
+  ]);
+
+  await picking("take-back", "Withdraw Vault");
+  expect(await screen.findByText("Withdraw this record?")).toBeDefined();
+  await fireEvent.click(screen.getByRole("button", { name: "Keep" }));
+  expect(asked()).not.toContain("POST /v1/routing/rec/withdraw");
+
+  await picking("take-back", "Withdraw Vault");
+  await fireEvent.click(
+    await screen.findByRole("button", { name: "Withdraw" }),
+  );
+  await picking("take-back", "Reinstate Vault");
+  await vi.waitFor(() => expect(offered()).toContain("Withdraw Vault"));
+
+  await picking("take-back", "Cancel Vault");
+  expect(asked()).toContain("POST /v1/routing/flying/cancel");
+  await picking("take-back", "Undo Manual");
+  await vi.waitFor(() =>
+    expect(asked()).toContain("POST /v1/routing/rec-done/cancel"),
+  );
+});
+
+test("an item with no record has none to take back", async () => {
+  pool(holding(saying("one", "still here")));
+  render(Item, { id: "one" });
+  await screen.findByText("still here");
+  expect(commandOf("discard")).toBeDefined();
+  expect(choicesOf("take-back")).toEqual([]);
 });

@@ -5,7 +5,6 @@
     isRouteEnding,
     saidBy,
     type Action,
-    type Presence,
   } from "@notemap/client";
 
   import { itemHref } from "$components/item/href";
@@ -16,7 +15,6 @@
   import Facts from "$components/primitives/rows/Facts.svelte";
   import LinkRow from "$components/primitives/rows/LinkRow.svelte";
   import StateBox from "$components/primitives/rows/StateBox.svelte";
-  import Dialog from "$components/primitives/sheets/Dialog.svelte";
   import Prose from "$components/primitives/text/Prose.svelte";
   import { templateFromHref } from "$components/settings/href";
   import { copyable } from "$lib/input/clipboard";
@@ -36,8 +34,6 @@
   import { nameFor } from "$lib/destinations/names.svelte";
   import { resolve } from "$lib/destinations/naming";
   import { notices } from "$lib/status/notices.svelte";
-  import { askingToWithdraw } from "$lib/routing/presence";
-  import { lookOf } from "$lib/destinations/looks";
   import { reachable } from "$lib/client/reachable.svelte";
   import { recordsOf } from "$lib/routing/records.svelte";
   import { quick } from "$lib/routing/quicking.svelte";
@@ -46,14 +42,14 @@
     keyFor,
     markPlace,
     placeIn,
-    reinstatedKey,
-    withdrawnKey,
   } from "$lib/routing/routing";
+  import { reinstateRecord, withdrawRecord } from "$lib/routing/taking-back";
   import { NO_RECORDS_OFFLINE, NO_SUCH_RECORD } from "$lib/status/said";
   import { fieldsOf } from "$lib/destinations/schema-form";
   import { dayOf, timeOf } from "$lib/time/stamp";
   import { factsOf, type Fact } from "$lib/routing/vocabulary";
 
+  import Withdrawing from "./Withdrawing.svelte";
   import Written from "./Written.svelte";
 
   /**
@@ -71,7 +67,6 @@
     () => pool.yes,
   );
   const destinations = client.destinations.all;
-  const kinds = client.destinations.allKinds;
   const templates = client.templates.all;
   const heldItem = $derived(client.held(item));
 
@@ -110,14 +105,6 @@
     target?.kind === "destination"
       ? nameOf(target.destination)
       : (markPlace(target?.place, nameOf) ?? "by hand"),
-  );
-  const look = $derived(
-    lookOf(
-      $kinds,
-      target?.kind === "destination"
-        ? $destinations.find((one) => one.id === target.destination)?.kind
-        : undefined,
-    ),
   );
 
   $effect(() => {
@@ -244,8 +231,6 @@
 
   let failed = $state("");
   let confirming = $state(false);
-  let looking = $state(false);
-  let presence = $state<Presence | undefined>(undefined);
 
   async function takeBack(what: string): Promise<void> {
     if (held === undefined) return;
@@ -264,31 +249,12 @@
     }
   }
 
-  /** Asks the destination first, so the question can say what it found. */
-  async function askToWithdraw(): Promise<void> {
-    const asked = record;
-    failed = "";
-    presence = undefined;
-    confirming = true;
-    looking = true;
-    try {
-      const found = await client.routing.presence(asked);
-      if (asked === record) presence = found;
-    } catch {
-      // Nothing could be said, which the question says by asking plainly.
-    } finally {
-      if (asked === record) looking = false;
-    }
-  }
-
   async function withdraw(): Promise<void> {
     if (held === undefined) return;
     failed = "";
     try {
-      const answer = await client.routing.withdraw(held.id, held.item);
-      changed = { id: held.id, withdrawnAt: answer.withdrawnAt };
+      changed = { id: held.id, withdrawnAt: await withdrawRecord(held) };
       reinstatable = true;
-      notices.mark(withdrawnKey(held.id));
       records.reread();
     } catch (error) {
       failed = saidBy(error);
@@ -299,10 +265,9 @@
     if (held === undefined) return;
     failed = "";
     try {
-      await client.routing.reinstate(held.id, held.item);
+      await reinstateRecord(held);
       changed = { id: held.id, withdrawnAt: undefined };
       reinstatable = false;
-      notices.mark(reinstatedKey(held.id));
       records.reread();
     } catch (error) {
       failed = saidBy(error);
@@ -438,7 +403,10 @@
           on,
           alarm: true,
           refusal: pool.yes ? undefined : "pool out of reach",
-          run: askToWithdraw,
+          run: () => {
+            failed = "";
+            confirming = true;
+          },
         }
       : undefined,
   );
@@ -480,24 +448,16 @@
   }));
 </script>
 
-{#if confirming}
-  <Dialog
-    title="Withdraw this record?"
-    ways={[
-      { label: "Keep", value: false },
-      { label: "Withdraw", value: true, kind: "danger" },
-    ]}
-    onanswer={(yes) => {
-      confirming = false;
-      if (yes === true) void withdraw();
-    }}
-  >
-    {#if looking}
-      <Asking subject={to} />
-    {:else}
-      <p class="m-0">{askingToWithdraw(presence, look, held?.pointer)}</p>
-    {/if}
-  </Dialog>
+{#if confirming && held !== undefined}
+  {#key held.id}
+    <Withdrawing
+      record={held}
+      onanswer={(yes) => {
+        confirming = false;
+        if (yes) void withdraw();
+      }}
+    />
+  {/key}
 {/if}
 
 <div class="flex flex-col">

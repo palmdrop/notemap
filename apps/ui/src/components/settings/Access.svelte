@@ -140,8 +140,20 @@
     },
   });
 
+  const revokes = $derived<Command>({
+    id: "revoke-token",
+    alarm: true,
+    refusal: going ? "Being changed." : undefined,
+    choices: held.map((token) => ({
+      key: token.id,
+      label: token.name,
+      said: why(token),
+      run: () => revoke(token),
+    })),
+  });
+
   publish(() =>
-    who.canSignOut ? [leaves, ...(addingToken ? [] : [adds])] : [],
+    who.canSignOut ? [leaves, ...(addingToken ? [] : [adds]), revokes] : [],
   );
 </script>
 
@@ -193,7 +205,7 @@
             </span>
             <Box
               danger
-              disabled={going}
+              disabled={revokes.refusal !== undefined}
               working={revoking === token.id}
               onclick={() => void revoke(token)}>Revoke</Box
             >

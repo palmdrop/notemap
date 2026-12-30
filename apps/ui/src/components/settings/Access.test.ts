@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { commandOf } from "$lib/command/stack.svelte";
-import { taking } from "$testing/command";
+import { choicesOf, picking, taking } from "$testing/command";
 import { expect, test } from "vitest";
 
 import { json, routeOf } from "@notemap/client/testing";
@@ -251,4 +251,29 @@ test("signing out is refused while it is under way", async () => {
   expect(
     screen.getByRole("button", { name: /sign out/i }).getAttribute("title"),
   ).toBeNull();
+});
+
+test("one token is revoked by command, as its button does, and none is offered with none held", async () => {
+  let held = [HELD, { ...HELD, id: "other", name: "a script" }];
+  holding([], (request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/tokens") return json(200, { values: held });
+    if (route.startsWith("DELETE /v1/tokens/")) {
+      held = held.filter((one) => !route.endsWith(one.id));
+      return new Response(null, { status: 204 });
+    }
+    return undefined;
+  });
+  render(Access);
+
+  await picking("revoke-token", "a script");
+  await waitFor(() =>
+    expect(choicesOf("revoke-token")).toMatchObject([
+      { label: HELD.name, said: "made 2026-08-30, never used" },
+    ]),
+  );
+  expect(asked()).toContain("DELETE /v1/tokens/other");
+
+  await picking("revoke-token", HELD.name);
+  await waitFor(() => expect(choicesOf("revoke-token")).toEqual([]));
 });

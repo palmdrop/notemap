@@ -20,6 +20,7 @@ import { client } from "$lib/client/client";
 import type { Command } from "$lib/command/command";
 import { commandsFor, whileEditing } from "$lib/command/item";
 import { listCommands, markCommands } from "$lib/command/list";
+import { orderCommand } from "$lib/command/order";
 import { publish } from "$lib/command/stack.svelte";
 import { headedAtFor, headed as headedBy } from "$lib/time/headed";
 import { today } from "$lib/time/today.svelte";
@@ -79,6 +80,8 @@ export function listing(of: {
   readonly ontop?: (from: string | undefined) => boolean;
   /** `enter` with no row selected: whether the surface took it. */
   readonly onenter?: () => boolean;
+  /** What the surface offers beside a list's own. */
+  readonly also?: () => readonly Command[];
   /** Nothing is selected any more. */
   readonly ondeselect?: () => void;
 }) {
@@ -376,6 +379,12 @@ export function listing(of: {
       label: view === "timeline" ? "Show as index" : "Show as timeline",
       run: () => read(view === "timeline" ? "index" : "timeline"),
     },
+    orderCommand(of.surface, {
+      order: list.order,
+      by: list.by,
+      reading: list.loading,
+    }),
+    ...(of.also?.() ?? []),
   ]);
 
   return {

@@ -5,6 +5,7 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { anItem, json, routeOf } from "@notemap/client/testing";
 
+import Access from "$components/settings/Access.svelte";
 import Queue from "$components/queue/Queue.svelte";
 import { commandPalette } from "$lib/command/command-palette.svelte";
 import type { Command, Subject } from "$lib/command/command";
@@ -447,4 +448,37 @@ test("Manual's fields in place keep what is typed while the box is over them", a
   await settled();
   expect(document.activeElement).toBe(field);
   expect(field.value).toBe("Apple Notes");
+});
+
+test("a token is revoked from the box by its name", async () => {
+  const held = [
+    { id: "a", name: "Phone", createdAt: "2026-08-30T09:00:00.000Z" },
+    { id: "b", name: "Laptop", createdAt: "2026-08-30T09:00:00.000Z" },
+  ];
+  pool((request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/session") {
+      return json(200, {
+        authenticated: true,
+        requiresCredentials: true,
+        identity: { kind: "session", id: "abc" },
+      });
+    }
+    if (route === "GET /v1/tokens") return json(200, { values: held });
+    return json(200, { values: [] });
+  });
+  render(Framed, { Surface: Access });
+  await screen.findByText("Laptop");
+  await waitFor(() =>
+    expect(commandOf("revoke-token")?.refusal).toBeUndefined(),
+  );
+
+  await summon();
+  await type("revoke");
+  expect(marked()).toBe("Revoke a token…");
+  await press("Enter");
+  await type("lap");
+  await press("Enter");
+  await waitFor(() => expect(asked()).toContain("DELETE /v1/tokens/b"));
+  expect(asked()).not.toContain("DELETE /v1/tokens/a");
 });

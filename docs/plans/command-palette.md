@@ -75,13 +75,13 @@ discards the row named in the heading.
 
 ### Phase 3: commands with a second step (depends on 1, 2)
 
-- [ ] Access: revoke a token
-- [ ] Item page: cancel, undo or otherwise take back one of its routing records, as each allows
-- [ ] Queue: a refused capture's Copy, Edit and Delete
-- [ ] Theme; a list's order; the log's views
-- [ ] Buttons and choices call one definition of each deed
-- [ ] Tests: each asks where its button asks, and none is listed with nothing to pick
-- [ ] Commit
+- [x] Access: revoke a token
+- [x] Item page: cancel, undo or otherwise take back one of its routing records, as each allows
+- [x] Queue: a refused capture's Copy, Edit and Delete
+- [x] Theme; a list's order; the log's views
+- [x] Buttons and choices call one definition of each deed
+- [x] Tests: each asks where its button asks, and none is listed with nothing to pick
+- [x] Commit
 
 Verify: `pnpm check` passes. On a stage, revoking a token through the box asks what the button asks.
 

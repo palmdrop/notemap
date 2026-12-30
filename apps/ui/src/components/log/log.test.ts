@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { taking } from "$testing/command";
+import { choicesOf, picking, taking } from "$testing/command";
 import { address } from "$testing/address.svelte";
 import { tick } from "svelte";
 import { afterEach, expect, test, vi } from "vitest";
@@ -14,6 +14,9 @@ import { NOTHING_LOGGED } from "$lib/status/said";
 import Log from "./Log.svelte";
 import BatchRow from "./BatchRow.svelte";
 import LogRow from "./LogRow.svelte";
+import { VIEWS } from "./views";
+
+const viewNamed = (name: string) => VIEWS.find((view) => view.name === name)!;
 
 vi.mock("$app/navigation", () => import("$testing/router"));
 vi.mock("$app/state", () => import("$testing/address.svelte"));
@@ -924,4 +927,34 @@ test("Everything is a command while the log is narrowed to a view", async () => 
   await taking("filter");
   await taking("clear-filters");
   expect(address.path).toBe("/log?order=newest-first");
+});
+
+test("its views and its order are picked by command, each marked while it holds", async () => {
+  address.path = "/log";
+  pool(held([anAction("one", { kind: "routed" })]));
+  render(Log);
+  reading();
+  await screen.findByText("routed");
+  const on = (id: "log-view" | "order") =>
+    choicesOf(id)
+      .filter((one) => one.on)
+      .map((one) => one.label);
+  expect(choicesOf("log-view").map((one) => one.label)).toEqual([
+    "Routing",
+    "Captures",
+    "Classification",
+    "Pool",
+  ]);
+
+  await picking("log-view", "Routing");
+  expect(address.path).toContain("kind=routed");
+  log.reading("newest-first", undefined, viewNamed("routing").kinds);
+  expect(on("log-view")).toEqual(["Routing"]);
+  await picking("log-view", "Routing");
+  expect(address.path).not.toContain("kind=");
+
+  expect(on("order")).toEqual(["Newest first"]);
+  await picking("order", "Oldest first");
+  expect(on("order")).toEqual(["Oldest first"]);
+  expect(address.path).toContain("order=oldest-first");
 });

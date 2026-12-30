@@ -22,6 +22,7 @@ import { markInPlace } from "$testing/manual";
 import { notices } from "$lib/status/notices.svelte";
 import { quick } from "$lib/routing/quicking.svelte";
 import { NO_MORE_OFFLINE } from "$lib/status/said";
+import { choicesOf, picking } from "$testing/command";
 import { clipboard, drag, keyboard, online, viewport } from "$testing/dom";
 import { SLOP } from "$lib/input/swipe";
 import { remember as rememberView } from "$lib/list/view";
@@ -3072,4 +3073,41 @@ test("when wide a hovered row greys the button of a command it refuses, saying w
 
   const manual = await within(row).findByTitle("pool out of reach");
   expect((manual as HTMLButtonElement).disabled).toBe(true);
+});
+
+test("what becomes of a refused capture is picked by command, and Delete asks on its row", async () => {
+  const wrote = clipboard();
+  pool((request) =>
+    routeOf(request) === "POST /v1/captures"
+      ? json(422, { error: { code: "payload-invalid" } })
+      : queued("a")(request),
+  );
+  render(Listed);
+  await screen.findByText("a");
+  expect(choicesOf("delete-refused")).toEqual([]);
+  expect(choicesOf("order").map((one) => one.label)).toEqual([
+    "Oldest first",
+    "Newest first",
+  ]);
+
+  await client.capture({ channel: "web-manual", text: "a thought refused" });
+  await client.capture({ channel: "web-manual", text: "another" });
+  await client.drain();
+  await screen.findByText("another");
+
+  await picking("copy-refused", "another");
+  expect(wrote).toHaveBeenCalledWith("another");
+
+  await picking("delete-refused", "a thought refused");
+  const row = screen
+    .getByText("a thought refused")
+    .closest("[data-refused]") as HTMLElement;
+  const keep = await within(row).findByRole("button", { name: "Keep" });
+  expect(document.activeElement).toBe(keep);
+  expect(screen.getAllByText("Delete it for good?")).toHaveLength(1);
+  expect(choicesOf("delete-refused")).toHaveLength(2);
+
+  await picking("edit-refused", "another");
+  await vi.waitFor(() => expect(went.to).toEqual(["/capture"]));
+  expect(choicesOf("edit-refused")).toHaveLength(1);
 });

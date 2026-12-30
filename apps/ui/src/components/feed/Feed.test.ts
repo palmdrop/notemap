@@ -12,6 +12,7 @@ import { tick } from "svelte";
 import { anItem, json, routeOf } from "@notemap/client/testing";
 
 import { asked, client, pool, sentUrls } from "$testing/pool";
+import { choicesOf, picking } from "$testing/command";
 import { clipboard, keyboard, viewport } from "$testing/dom";
 import { rememberKey } from "$lib/list/order";
 import { remember as rememberView } from "$lib/list/view";
@@ -673,4 +674,25 @@ test("a feed row open for editing offers no Copy, whose words would be the saved
   await fireEvent.pointerEnter(row);
 
   expect(within(row).queryByRole("button", { name: "Copy" })).toBeNull();
+});
+
+test("its order is picked by command: the end, and the time it is read by", async () => {
+  pool(held(anItem("one")));
+  render(Feed);
+  await screen.findByText("one");
+  const on = () =>
+    choicesOf("order")
+      .filter((one) => one.on)
+      .map((one) => one.label);
+  expect(on()).toEqual(["Newest first", "When captured"]);
+
+  await picking("order", "When processed");
+  await vi.waitFor(() =>
+    expect(on()).toEqual(["Newest first", "When processed"]),
+  );
+  await picking("order", "Oldest first");
+  await vi.waitFor(() =>
+    expect(on()).toEqual(["Oldest first", "When processed"]),
+  );
+  expect(sentUrls().at(-1)).toContain("by=processed");
 });
