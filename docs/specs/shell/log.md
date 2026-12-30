@@ -122,7 +122,8 @@ leaves the head at **this batch** and **All of the log**.
 filter, with the count of views taken, opens a sheet on a phone and a panel at the right when wide.
 The order is a segmented row, newest first by default and remembered on this device. The views —
 `routing`, `captures`, `classification`, `pool` — are each a box that can be on, with **Everything**
-under them while any is. None on is everything. Several may be on, and the reading is the union of
+under them while any is, which is a command as clearing a list's filters is. None on is everything.
+Several may be on, and the reading is the union of
 their kinds. A view is a fixed set of the pool's own kinds, every kind the log draws is in one —
 each kind's entry in the table names its view, and `routing` is the client's routing kinds — and the
 URL carries the kinds rather than the name — `?kind=routed,delivery-failed` — so a link somebody

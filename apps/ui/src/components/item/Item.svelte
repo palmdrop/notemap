@@ -18,6 +18,7 @@
   import Prose from "$components/primitives/text/Prose.svelte";
   import ManualFields from "$components/quick/ManualFields.svelte";
   import { client } from "$lib/client/client";
+  import type { Command } from "$lib/command/command";
   import { commandsFor, whileEditing } from "$lib/command/item";
   import { publish } from "$lib/command/stack.svelte";
   import { firings } from "$lib/routing/firings.svelte";
@@ -193,9 +194,9 @@
   // One subject and no selection: the page is the item, so what it offers is
   // what its own bar draws, built once and published as it stands. No
   // address — this surface is where `open` would lead.
-  const commands = $derived.by(() => {
+  const commands = $derived.by((): readonly Command[] => {
     if (item === undefined) return [];
-    return commandsFor(item, {
+    const offered = commandsFor(item, {
       revises: true,
       offline: !pool.yes,
       onprocess: () => quick.open(id),
@@ -220,6 +221,15 @@
         },
       };
     });
+    if (marked === undefined || item.archived !== undefined) return offered;
+    return [
+      ...offered,
+      {
+        id: "undo-mark" as const,
+        on: { kind: "capture" as const, item },
+        run: () => void undoManual(),
+      },
+    ];
   });
 
   publish(() => (editing !== undefined ? whileEditing(commands) : commands));
@@ -391,11 +401,6 @@
       ? "-mx-3.5 shrink-0"
       : "fixed right-0 bottom-0 left-(--pane-left,0) z-20"}
   >
-    <ItemBar
-      {item}
-      {commands}
-      {editing}
-      onundomanual={marked === undefined ? undefined : () => void undoManual()}
-    />
+    <ItemBar {item} {commands} {editing} />
   </div>
 {/if}

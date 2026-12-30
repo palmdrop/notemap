@@ -4,6 +4,8 @@
   import Order from "$components/order/Order.svelte";
   import Toggle from "$components/primitives/blocks/Toggle.svelte";
   import Sheet from "$components/primitives/sheets/Sheet.svelte";
+  import type { Command } from "$lib/command/command";
+  import { take } from "$lib/command/take";
   import { publish } from "$lib/command/stack.svelte";
   import { log } from "$lib/log/log.svelte";
 
@@ -27,10 +29,15 @@
     });
   }
 
+  const clearing = $derived<Command>({
+    id: "clear-filters",
+    run: () => read(undefined),
+  });
+
   publish(() => [
+    ...(log.kinds === undefined ? [] : [clearing]),
     {
       id: "filter",
-      label: "filter",
       count: taken.length,
       run: () => {
         open = true;
@@ -59,7 +66,7 @@
         <button
           type="button"
           class="mt-3 underline underline-offset-[0.2em]"
-          onclick={() => read(undefined)}>Everything</button
+          onclick={() => take(clearing)}>Everything</button
         >
       {/if}
     </section>

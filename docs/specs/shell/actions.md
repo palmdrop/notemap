@@ -1,7 +1,7 @@
 # Spec: The web shell — actions and batch
 
 **Status**: Implemented
-**Last updated**: 2026-12-26
+**Last updated**: 2026-12-30
 
 Part of [the web shell](../shell.md), which holds what every surface shares.
 
@@ -87,18 +87,49 @@ put an empty string on the clipboard and then claim in the status line to have t
 
 #### A command is what a key and a button both reach
 
-Every deed above is a **command**: an id, the word a person reads, the deed itself, and why it
-cannot be taken where it cannot. The item's bar, its ⋯ menu and the header's icons draw from the
-commands; a **binding** names one command's key; and both read the same definition, so a button
-and a key can never learn two different answers about what a person may do.
+Every deed above is a **command**: an id, the deed itself, what it acts on, and why it cannot be
+taken where it cannot. So is every other deed the shell offers on one clear subject: a batch's, a
+routing record's, a destination's, a template's, an account's, and those of the capture box, the
+notices and a form. A button for one is drawn from the command, and its key takes the same command,
+so the two can never learn different answers about what a person may do. **What refuses a command
+greys its button**, saying why.
+
+**The ids are a closed list, the catalogue** (`lib/command/catalogue.ts`): each has a name, the
+heading it is listed under, and its key where it has one. An id outside it does not compile. The
+name is the word a person reads unless a surface gives another, as Save is Capture in the capture
+box and Route on the route page. The catalogue holds no deeds. An entry is marked a **motion** where
+it only moves through a surface or marks rows, and **fixed** where its key is never to be changed.
+
+**A command says what it acts on**: a capture, a batch, or a named record, destination, template or
+account. One about the surface itself, as Filter is, says nothing.
 
 **A surface publishes what it offers, and only while it is on screen.** A command closes over the
-row that is selected, so there is no table of them anywhere. The queue and the feed publish a
-register's four, the selected row's, marking's, and their own filter, search and view; the queue
-adds the capture box's while the box is selected. The item's own surface publishes one item's, and
-its header back, previous and next. The route page publishes its own five. The status line
-publishes `notices`, and its panel, while open, publishes `close` over every surface. A chord
-reaches the most deeply nested surface that published one, so the same key means the nearest
+row that is selected, so no table of deeds exists anywhere:
+
+- **The queue and the feed** publish a register's four, the selected row's or, while rows are
+  marked, the batch's, marking's, and their own filter, search and view, with clearing the filters
+  while anything narrows the list. The queue adds the capture box's while the box is selected.
+- **The capture box and the capture page** publish the tags, the field, the commit and Attach, and the
+  page Clear while it says a draft was kept.
+- **The item's own surface** publishes one item's, with Undo on a standing manual mark, and its
+  header back, previous and next.
+- **The route page** publishes Route, Edit, back, previous and next, with Discard and Manual until
+  the item is routed there and Cancel while that route can be called off.
+- **A record's page** publishes what its bar and its band draw: the item, Save as template, Cancel,
+  Change, Undo, Withdraw, Reinstate, opening it at the destination, and Copy path, each where the
+  record allows it.
+- **The log** publishes its filter, and Everything while it is read by a view.
+- **The status line** publishes `notices`, and its panel, while open, publishes clearing them and
+  `back` over every surface.
+- **Settings** publish each section's add, an open destination's, template's or account's ways, the
+  server's check, the reclaim, Sign out, and a form's Save.
+- **A page that draws its own head** publishes that head's way out as `back`.
+
+A deed on one of several things with none selected is not a command: revoking one token, taking
+back one of an item's records, or what becomes of a refused capture. Nor is a choice of a value: the
+theme, an order, a view of the log.
+
+A chord reaches the most deeply nested surface that published one, so the same key means the nearest
 thing: `esc` deselects a row on the queue and leaves the surface on the route page, and neither has
 to know about the other. Between two surfaces neither of which is inside the other, the one drawn
 most recently has it — which is what a page arriving over the one it replaces wants.
@@ -108,10 +139,16 @@ most recently has it — which is what a page arriving over the one it replaces 
 is ⌘ or ctrl depending on the keyboard. **A command with a refusal has no key**, the same refusal
 that greys its button.
 
-**An editable shape publishes its own way out.** A capture being edited publishes `close` on `esc`
-and `save` on `mod+⏎` for as long as it is drawn — so the shape is what `esc` leaves, wherever it
-was opened, and asking first where it holds changes. `save` fires from inside the field too, the
-capture box's own chord, and `⏎` and `⇧⏎` stay new lines. While it is drawn the item's own
+**`esc` is always `back`, and `mod+⏎` always `commit`.** Leaving a page, closing a panel or an edit
+and letting a row go are one command; so are saving an edit or a form, capturing, and routing. Each
+surface gives it the word it draws. These two keys are the fixed ones. **Two pairs share a key on
+purpose**: `e` edits a capture and goes into the capture box's field, and `o` opens an item from a
+row and its History on its own surface.
+
+**An editable shape publishes its own way out.** A capture being edited publishes Attach, `back` as
+Cancel and `commit` as Save for as long as it is drawn — so the shape is what `esc` leaves, wherever
+it was opened, and asking first where it holds changes. `commit` fires from inside the field too,
+the capture box's own chord, and `⏎` and `⇧⏎` stay new lines. While it is drawn the item's own
 commands are its tags alone, its foot drawing no decision. Being drawn inside that surface is what
 puts it first. Once it is left the next press is the surface's own: deselecting on a register, and
 leaving the item on the item's own surface.
@@ -132,9 +169,10 @@ and why a failed `copy` and a failed `undiscard` do too. Fields a command opened
 matter: they are on screen and hold the caret, so what they could not do is said beside them, as
 Manual's fields say a refused mark ([routing](routing.md#manual)).
 
-**The bindings are not configurable, and are printed only in a wide window's tooltips**, beside the
-button that has one, and in the capture box as `Ctrl+Enter`. A page for changing them, and a palette that lists every command a surface
-published, are both the same seam read a second way — neither exists.
+**The keys are not configurable, and are printed only in a wide window's tooltips**, beside the
+button that has one, and in the capture box as `Ctrl+Enter`. A tooltip is spelled from the catalogue,
+so a key changed there changes in both. A page for changing them, and a palette that lists the
+commands a surface published, do not exist.
 
 #### One way out of the queue
 
@@ -189,9 +227,13 @@ routed by a template with a trigger tag. The shell says **selected** for marked
 - `⌘space` is not bound: macOS keeps it for itself.
 
 **In the mode there is no selected row, only a cursor.** `j`, `k` and the arrows move it, and it
-is not part of the batch unless it is marked itself. What one row is given — Route, Manual,
-Discard, Edit, Copy, Open, a swipe, the hovered icons — is neither drawn nor reached by a key, and
-a double tap opens nothing.
+is not part of the batch unless it is marked itself. What one row is given — its decisions, Edit,
+Copy, Open, a swipe, the hovered icons — is neither drawn nor reached by a key, and a double tap
+opens nothing.
+
+**The keys one row's decisions have are the batch's**: `r` Route, `m` Manual, `D` Discard, `u`
+Undiscard and `t` Tag act on every marked row, wherever the cursor stands. Each does what its button
+in the header does, and asks what the button asks.
 
 **The row says what is marked.** While the mode is on every row shows a round check in its time
 column, ticked when marked. A row's tints: under the pointer the lightest, selected for the keys
@@ -213,11 +255,11 @@ choice** for the queue and the feed.
 lacks it. One taken off comes off every marked row that has it, and leaves the rest as they are. A
 trigger tag asks what its template asks, once, and every row gets the same values. That is how a
 batch is filed into one note, or under one heading. A marked row offers its `+` where the pointer
-is over it, or where it is the cursor's, and `t` opens it there. While the mode is on, an unmarked
+is over it, or where it is the cursor's, and a press opens it there; `t` opens the tag sheet. While the mode is on, an unmarked
 row's tags are drawn but are not controls.
 
 **While rows are marked the header is the batch's**, in place of the title, search and filter: ×
-to end the mode, `n selected`, **All**, which marks every row the surface holds, up to 500 — what
+to end the mode, `n selected`, **All** (the command Select all, with no key), which marks every row the surface holds, up to 500 — what
 it has read, not what the pool holds — and, once 500 are marked, that this is the most one batch
 takes. Beside them are the batch's actions: **Discard**, where something marked is not discarded;
 **Undiscard**, where something is; **Tag**; **Manual**; and **Route**. When wide they sit in the header beside
@@ -287,5 +329,8 @@ discarded, leaving alone any it skipped; that batch says itself once, as any bat
   on what the line says — and the line holds one such offer however many rows were discarded.
 - `manual` is taken once: an item whose routing summary names the person draws Manual disabled,
   with the reason it cannot be taken, wherever a row offers it, and its own bar does not draw it.
+- With three rows marked and the cursor on a fourth, `D` asks `Discard 3 items?`, and Back keeps the
+  marks; `r`, `m` and `t` open the batch's sheets, and nothing is done to the cursor's row.
+- A button and the key beside its word in a tooltip come from one entry: changing it changes both.
 - A batch Discard's notice offers `undo`, which sends one batch of undiscards for the items that
   batch discarded and none it skipped.

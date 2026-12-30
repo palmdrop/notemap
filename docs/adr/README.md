@@ -55,7 +55,7 @@ A new ADR adds its row here, and adds its number to the **Changed by** of every 
 | 44 | [Naming a value is a second question a destination answers](0044-naming-a-value-is-a-second-question-a-destination-answers.md) | Accepted |  |
 | 45 | [A delivery may carry its own content, and the reservation holds it](0045-a-delivery-may-carry-its-own-content.md) | Accepted | 61 |
 | 46 | [The shell is one face, one size, ink on white, and processing is a surface](0046-the-shell-is-one-face-one-size-ink-on-white-and-processing-is-a-surface.md) | Superseded | 52, 54, 71, 72 |
-| 47 | [A command is published by the surface, and a binding names its key](0047-a-command-is-published-by-the-surface-and-a-binding-names-its-key.md) | Accepted |  |
+| 47 | [A command is published by the surface, and a binding names its key](0047-a-command-is-published-by-the-surface-and-a-binding-names-its-key.md) | Accepted | 87 |
 | 48 | [An operation is leased for sending](0048-an-operation-is-leased-for-sending.md) | Accepted |  |
 | 49 | [An account may be held by the daemon and set from the settings page](0049-an-account-may-be-held-by-the-daemon.md) | Accepted |  |
 | 50 | [A pool setting is pool state, its list closed and handed to core](0050-pool-settings-are-pool-state.md) | Accepted | 51 |
@@ -95,3 +95,4 @@ A new ADR adds its row here, and adds its number to the **Changed by** of every 
 | 84 | [The pool runs a batch, item by item](0084-the-pool-runs-a-batch-item-by-item.md) | Accepted |  |
 | 85 | [A band heads a day, a month or a year, by how recent](0085-a-band-heads-a-day-a-month-or-a-year-by-how-recent.md) | Accepted |  |
 | 86 | [A kind says which form it takes, from a closed list](0086-a-kind-says-which-form-it-takes-from-a-closed-list.md) | Accepted |  |
+| 87 | [Command ids are a typed catalogue, which holds no deeds](0087-command-ids-are-a-typed-catalogue-which-holds-no-deeds.md) | Accepted |  |

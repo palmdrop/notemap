@@ -18,10 +18,9 @@
   let words = $state("");
 
   publish(() => [
-    { id: "filter", label: "filter", count: filtered, run: onfilter },
+    { id: "filter", count: filtered, run: onfilter },
     {
       id: "search",
-      label: "search",
       field: { words, onsearch: (now: string) => (words = now) },
       run: () => searching.focus(),
     },

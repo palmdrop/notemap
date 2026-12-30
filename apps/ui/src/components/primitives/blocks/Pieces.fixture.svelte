@@ -113,25 +113,20 @@
   {#snippet say()}{#if why !== undefined}{why}{/if}{/snippet}
   <BarAction
     icon="trash"
-    label="Discard"
-    danger
-    command="discard"
-    onclick={() => onpress("discard")}
+    command={{ id: "discard", alarm: true, run: () => onpress("discard") }}
   />
   <BarAction
     icon="check"
-    label="Manual"
-    command="manual"
-    why={refused}
-    onclick={() => onpress("done")}
+    command={{ id: "manual", refusal: refused, run: () => onpress("done") }}
   />
   <BarAction
     icon="route"
-    label="Route"
-    primary
-    {why}
-    command="process"
-    onclick={() => onpress("route")}
+    command={{
+      id: "process",
+      primary: true,
+      refusal: why,
+      run: () => onpress("route"),
+    }}
   />
 </ActionBar>
 

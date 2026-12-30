@@ -1,11 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import {
-    afterNavigate,
-    beforeNavigate,
-    goto,
-    onNavigate,
-  } from "$app/navigation";
+  import { afterNavigate, beforeNavigate, onNavigate } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
 
@@ -27,10 +22,11 @@
   import StatusLine from "$components/status/StatusLine.svelte";
   import { width } from "$lib/frame/breakpoint";
   import { client } from "$lib/client/client";
-  import { chordFor } from "$lib/command/bindings";
+  import { chordFor } from "$lib/command/catalogue";
   import { dispatch } from "$lib/command/dispatch";
   import { firings } from "$lib/routing/firings.svelte";
   import { tallying } from "$lib/status/tallies";
+  import { take } from "$lib/command/take";
   import { published } from "$lib/command/stack.svelte";
   import { held } from "$lib/frame/leaving.svelte";
   import { notices } from "$lib/status/notices.svelte";
@@ -199,9 +195,7 @@
     if (shut) return;
 
     const found = dispatch(event, published(), chordFor);
-    if (found === undefined) return;
-    if ("run" in found) void found.run();
-    else void goto(found.href);
+    if (found !== undefined) take(found);
   }
 </script>
 

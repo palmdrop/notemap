@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
+import { taking } from "$testing/command";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { json, routeOf } from "@notemap/client/testing";
@@ -1413,4 +1414,35 @@ test("an opened template names what it asks for, and what it falls back to", asy
   expect(await screen.findByText(/asks each time/)).toBeTruthy();
   await open(/research/);
   expect(await said("project")).toBe("asked each time default inbox");
+});
+
+test("an open template's ways are commands about it, and Delete asks", async () => {
+  serving([aTemplate()]);
+  render(Templates);
+
+  await taking("new-template");
+  expect(address.path).toBe("/settings/templates?new");
+  address.path = "/settings/templates";
+  await open(/research/);
+
+  const report = `GET /v1/templates/${RESEARCH}/report`;
+  await vi.waitFor(() => expect(asked()).toContain(report));
+  const before = asked().filter((route) => route === report).length;
+  const check = await taking("check");
+  expect(check.on).toEqual({
+    kind: "template",
+    id: RESEARCH,
+    name: "research",
+  });
+  await vi.waitFor(() =>
+    expect(asked().filter((route) => route === report).length).toBeGreaterThan(
+      before,
+    ),
+  );
+
+  await taking("delete");
+  expect(
+    await screen.findByText(/Records made from it keep resolving/),
+  ).toBeDefined();
+  expect(asked()).not.toContain(`DELETE /v1/templates/${RESEARCH}`);
 });

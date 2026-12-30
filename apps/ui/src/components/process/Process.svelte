@@ -13,6 +13,8 @@
   import Stamp from "$components/primitives/marks/Stamp.svelte";
   import Unfurls from "$components/unfurl/Unfurls.svelte";
   import { client } from "$lib/client/client";
+  import type { Command, Subject } from "$lib/command/command";
+  import { take } from "$lib/command/take";
   import { publish } from "$lib/command/stack.svelte";
   import { aboutItem } from "$lib/item/excerpt";
   import { headed } from "$lib/frame/heading.svelte";
@@ -23,6 +25,7 @@
     question,
     type Open,
   } from "$lib/frame/leaving.svelte";
+  import { nameOf } from "$lib/destinations/destinations";
   import { rise } from "$lib/motion/motion";
   import { orderFor } from "$lib/list/order";
   import { DISCARD, MANUAL } from "$lib/routing/processing";
@@ -126,7 +129,12 @@
 
   headed(() => ({
     title: sending.routed === undefined ? "route" : "routed",
-    out: { icon: "close", label: "Close", run: back },
+    out: {
+      icon: "close",
+      label: "Close",
+      run: back,
+      esc: () => (decision.editing ? decision.done() : back()),
+    },
     ...(steps.onPhone && sending.routed === undefined
       ? {
           aside: `${steps.word}  ${String(steps.at + 1)} of ${String(steps.names.length)}`,
@@ -157,48 +165,86 @@
 
   onMount(() => opened(begun));
 
+  const on = $derived<Subject>({ kind: "capture", item });
+
   // Routing is the one command that fires with the caret in a field: the
   // decision is finished there, and reaching for the mouse to send it is the
   // gesture this surface exists to spare.
+  const send = $derived<Command>({
+    id: "commit",
+    label: "Route",
+    on,
+    primary: true,
+    whileWriting: true,
+    refusal: decision.ready ? undefined : steps.whyNot,
+    run: () => void sending.send(),
+  });
+
+  // Once it is routed, on is where the decision goes: past the last one held,
+  // or back to a queue with nothing left in it.
+  const next = $derived<Command>(
+    sending.routed !== undefined
+      ? { id: "next", primary: true, run: () => sending.advance() }
+      : {
+          id: "next",
+          refusal:
+            sending.around.next === undefined ? "last in the queue" : undefined,
+          run: () => leave(() => sending.walk(sending.around.next)),
+        },
+  );
+
+  const discard = $derived<Command>({
+    id: "discard",
+    on,
+    alarm: true,
+    refusal: choosing.unusable[DISCARD],
+    run: () => choosing.choose(DISCARD),
+  });
+
+  const manual = $derived<Command>({
+    id: "manual",
+    on,
+    refusal: choosing.unusable[MANUAL],
+    run: () => choosing.choose(MANUAL),
+  });
+
+  /** The route made here last, taken back while it is still in flight. */
+  const cancel = $derived.by((): Command | undefined => {
+    const record = sending.takeable?.record;
+    if (record === undefined) return undefined;
+    return {
+      id: "cancel-route",
+      on: {
+        kind: "record",
+        id: record.id,
+        name:
+          record.target.kind === "destination"
+            ? nameOf(record.target.destination)
+            : "by hand",
+      },
+      run: () => sending.takeBack(record),
+    };
+  });
+
   publish(() => [
-    {
-      id: "route",
-      label: "route",
-      whileWriting: true,
-      refusal: decision.ready
-        ? undefined
-        : decision.askedSettled
-          ? "nowhere to send it"
-          : "the template asks for something",
-      run: () => void sending.send(),
-    },
+    send,
     {
       id: "edit",
-      label: "edit",
+      on,
       refusal: decision.assetsOnly ? "only the attachments go" : undefined,
       run: edit,
     },
     {
-      id: "back",
-      label: "back",
-      run: () => (decision.editing ? decision.done() : back()),
-    },
-    {
       id: "previous",
-      label: "previous item",
       refusal:
         sending.around.previous === undefined
           ? "first in the queue"
           : undefined,
       run: () => leave(() => sending.walk(sending.around.previous)),
     },
-    {
-      id: "next",
-      label: "next item",
-      refusal:
-        sending.around.next === undefined ? "last in the queue" : undefined,
-      run: () => leave(() => sending.walk(sending.around.next)),
-    },
+    next,
+    ...(sending.routed === undefined ? [discard, manual] : []),
+    ...(cancel === undefined ? [] : [cancel]),
   ]);
 </script>
 
@@ -228,12 +274,11 @@
             <div class="min-w-0">
               <Routing {summary} records={sending.records.all} short />
             </div>
-            {#if sending.takeable !== undefined}
-              {@const { record, offer } = sending.takeable}
+            {#if cancel !== undefined}
               <button
                 type="button"
                 class="shrink-0 underline underline-offset-[0.2em]"
-                onclick={() => void sending.takeBack(record)}>{offer}</button
+                onclick={() => take(cancel)}>{sending.takeable?.offer}</button
               >
             {/if}
           </div>
@@ -257,19 +302,8 @@
       <div class="mt-auto">
         {#if sending.routed === undefined}
           <ActionBar label="Item">
-            <BarAction
-              icon="trash"
-              label="Discard"
-              danger
-              why={choosing.unusable[DISCARD]}
-              onclick={() => void choosing.choose(DISCARD)}
-            />
-            <BarAction
-              icon="check"
-              label="Manual"
-              why={choosing.unusable[MANUAL]}
-              onclick={() => void choosing.choose(MANUAL)}
-            />
+            <BarAction icon="trash" command={discard} />
+            <BarAction icon="check" command={manual} />
           </ActionBar>
         {/if}
       </div>
@@ -315,21 +349,10 @@
     <div class="flex-none">
       {#if sending.routed !== undefined}
         <ActionBar label="Routed">
-          {#if sending.takeable !== undefined}
-            {@const { record } = sending.takeable}
-            <BarAction
-              icon="close"
-              label="Cancel"
-              onclick={() => void sending.takeBack(record)}
-            />
+          {#if cancel !== undefined}
+            <BarAction icon="close" label="Cancel" command={cancel} />
           {/if}
-          <BarAction
-            icon="next"
-            label="Next item"
-            primary
-            command="next"
-            onclick={() => void sending.advance()}
-          />
+          <BarAction icon="next" command={next} />
         </ActionBar>
       {:else if steps.onPhone}
         <ActionBar label="Route">
@@ -341,15 +364,7 @@
             onclick={() => steps.backward()}
           />
           {#if steps.step === "check"}
-            <BarAction
-              icon="route"
-              label="Route"
-              primary
-              working={decision.busy}
-              why={!decision.ready && !decision.busy ? steps.whyNot : undefined}
-              command="route"
-              onclick={() => void sending.send()}
-            />
+            <BarAction icon="route" working={decision.busy} command={send} />
           {:else if steps.offersNext}
             <BarAction
               icon="next"
@@ -370,15 +385,7 @@
       {:else}
         <ActionBar label="Route">
           {#snippet say()}{#if !decision.ready && !decision.busy}{steps.whyNot}{/if}{/snippet}
-          <BarAction
-            icon="route"
-            label="Route"
-            primary
-            working={decision.busy}
-            why={!decision.ready && !decision.busy ? steps.whyNot : undefined}
-            command="route"
-            onclick={() => void sending.send()}
-          />
+          <BarAction icon="route" working={decision.busy} command={send} />
         </ActionBar>
       {/if}
     </div>

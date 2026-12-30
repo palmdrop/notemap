@@ -8,6 +8,8 @@
   import Box from "$components/primitives/blocks/Box.svelte";
   import Lead from "$components/primitives/text/Lead.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
+  import type { Command } from "$lib/command/command";
+  import { publish } from "$lib/command/stack.svelte";
   import { client } from "$lib/client/client";
   import { reachable } from "$lib/client/reachable.svelte";
   import { since } from "$lib/time/stamp";
@@ -83,6 +85,14 @@
     }
     if (!pool.yes) sourcesAsked = false;
   });
+
+  const check = $derived<Command>({
+    id: "check",
+    refusal: asking ? "Being checked." : undefined,
+    run: knock,
+  });
+
+  publish(() => [check]);
 </script>
 
 <Section name="server">
@@ -103,9 +113,7 @@
   </Fact>
 
   <div class="px-gutter py-3">
-    <Box icon="refresh" disabled={asking} onclick={() => void knock()}
-      >Check again</Box
-    >
+    <Box icon="refresh" command={check} />
   </div>
 
   <Section name="sources" sub>

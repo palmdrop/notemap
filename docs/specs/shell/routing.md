@@ -336,7 +336,8 @@ destination is one more decision away (Route it somewhere else too), and Next it
 on. The status line says what happened, with the way to the item it was about.
 
 **The keyboard on the page**: `e` edit, `esc` back, `⌘/ctrl+⏎` route, `[` and `]` the previous and
-next item on the queue, walking it in its current order without deciding anything. No double
+next item on the queue, walking it in its current order without deciding anything. `D` discards and
+`m` opens Manual, until the item is routed here; from then on `]` is Next item. No double
 tap or double click on the item's words edits them here, at any width: the item page is where words
 are edited, and `e` is the way in from this one. Only
 `⌘/ctrl+⏎` fires while a field has the caret, the decision being finished there and reaching for the

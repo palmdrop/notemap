@@ -9,6 +9,8 @@
   import Dialog from "$components/primitives/sheets/Dialog.svelte";
   import AccountForm from "$components/settings/AccountForm.svelte";
   import Section from "$components/settings/Section.svelte";
+  import type { Command } from "$lib/command/command";
+  import { publish } from "$lib/command/stack.svelte";
   import { client } from "$lib/client/client";
   import { lookOf } from "$lib/destinations/looks";
   import { reachable } from "$lib/client/reachable.svelte";
@@ -94,6 +96,18 @@
       ? `${secret}, ${origin}`
       : `${fields.join(", ")}, ${secret}, ${origin}`;
   }
+
+  const adds = $derived<Command>({
+    id: "new-account",
+    href: newHref("accounts"),
+    refusal: !pool.yes
+      ? "The pool is out of reach."
+      : kinds.length === 0
+        ? "The pool has said no kinds of account."
+        : undefined,
+  });
+
+  publish(() => (editing === undefined && !adding ? [adds] : []));
 </script>
 
 {#if adding}
@@ -149,12 +163,7 @@
         title="Add an account"
         label="Add an account"
         chevron={false}
-        why={!pool.yes
-          ? "The pool is out of reach."
-          : kinds.length === 0
-            ? "The pool has said no kinds of account."
-            : undefined}
-        href={newHref("accounts")}
+        command={adds}
       />
     </div>
   </Section>

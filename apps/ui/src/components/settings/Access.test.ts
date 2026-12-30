@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { commandOf } from "$lib/command/stack.svelte";
+import { taking } from "$testing/command";
 import { expect, test } from "vitest";
 
 import { json, routeOf } from "@notemap/client/testing";
@@ -216,4 +218,37 @@ test("a refusal is said where the person is looking", async () => {
   await waitFor(() => {
     expect(screen.getByRole("status").textContent).toBeTruthy();
   });
+});
+
+test("signing out and a new token are commands", async () => {
+  holding([HELD], (request) =>
+    routeOf(request) === "DELETE /v1/session"
+      ? new Response(null, { status: 204 })
+      : undefined,
+  );
+  render(Access);
+
+  await taking("new-token");
+  expect(screen.getByLabelText("name")).toBeDefined();
+
+  await taking("sign-out");
+  await waitFor(() => expect(asked()).toContain("DELETE /v1/session"));
+});
+
+test("signing out is refused while it is under way", async () => {
+  pool((request) =>
+    routeOf(request) === "DELETE /v1/session"
+      ? new Promise<Response>(() => undefined)
+      : routeOf(request) === "GET /v1/session"
+        ? said(true, true, { kind: "session", id: "abc" })
+        : json(200, { values: [] }),
+  );
+  render(Access);
+
+  await taking("sign-out");
+
+  expect(commandOf("sign-out")?.refusal).toBe("Signing out.");
+  expect(
+    screen.getByRole("button", { name: /sign out/i }).getAttribute("title"),
+  ).toBeNull();
 });

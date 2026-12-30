@@ -16,6 +16,8 @@
   import TemplateForm from "$components/settings/TemplateForm.svelte";
   import Section from "$components/settings/Section.svelte";
   import { byName } from "$lib/list/by-name";
+  import type { Command } from "$lib/command/command";
+  import { publish } from "$lib/command/stack.svelte";
   import { client } from "$lib/client/client";
   import {
     capabilityHeld,
@@ -216,6 +218,20 @@
       said = saidBy(error);
     }
   }
+
+  const adds = $derived<Command>({
+    id: "new-template",
+    href: newHref("templates"),
+    refusal: !pool.yes
+      ? "The pool is out of reach."
+      : $destinations.length === 0
+        ? "Add a destination first."
+        : undefined,
+  });
+
+  publish(() =>
+    starting === undefined && one === undefined && !adding ? [adds] : [],
+  );
 </script>
 
 {#if starting !== undefined}
@@ -305,12 +321,7 @@
         title="Add a template"
         label="Add a template"
         chevron={false}
-        why={!pool.yes
-          ? "The pool is out of reach."
-          : $destinations.length === 0
-            ? "Add a destination first."
-            : undefined}
-        href={newHref("templates")}
+        command={adds}
       />
     </div>
   </Section>

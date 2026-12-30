@@ -11,6 +11,8 @@
 
   import { saidBy, type Account, type AccountKind } from "@notemap/client";
 
+  import type { Command } from "$lib/command/command";
+  import { publish } from "$lib/command/stack.svelte";
   import { client } from "$lib/client/client";
   import {
     fieldsOf,
@@ -75,6 +77,25 @@
     out: { icon: "close", label: "Cancel", run: done },
     ...(editing === undefined ? {} : { under: editing.name }),
   }));
+
+  const removing = $derived<Command | undefined>(
+    onremove === undefined || editing === undefined
+      ? undefined
+      : {
+          id: "delete",
+          label: "Remove",
+          on: {
+            kind: "account",
+            id: `${editing.kind}/${editing.name}`,
+            name: editing.name,
+          },
+          alarm: true,
+          refusal: disabled ? "The pool is out of reach." : undefined,
+          run: onremove,
+        },
+  );
+
+  publish(() => (removing === undefined ? [] : [removing]));
 
   async function submit(event?: SubmitEvent) {
     event?.preventDefault();
@@ -162,16 +183,14 @@
     />
   </label>
 
-  {#if onremove !== undefined}
+  {#if removing !== undefined}
     <Band>remove</Band>
     <LinkRow
       icon="trash"
       title="Remove…"
       line="A destination that names it can no longer sign in."
-      danger
       chevron={false}
-      {disabled}
-      onclick={onremove}
+      command={removing}
     />
   {/if}
 

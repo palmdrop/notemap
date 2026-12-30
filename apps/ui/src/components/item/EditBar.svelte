@@ -18,11 +18,11 @@
     ).length,
   );
 
-  let picker = $state<HTMLInputElement | undefined>(undefined);
+  const ways = $derived(editing.ways);
 
   function pick(event: Event): void {
     const files = [...((event.currentTarget as HTMLInputElement).files ?? [])];
-    if (picker !== undefined) picker.value = "";
+    if (editing.picker !== undefined) editing.picker.value = "";
     if (files.length > 0) editing.pick(files);
   }
 </script>
@@ -30,29 +30,12 @@
 <ActionBar label="Editing">
   {#snippet say()}{#if sealed(item, untried)}Sealed: saving makes a revision,
       and what was routed stays as it was.{/if}{/snippet}
-  <BarAction
-    icon="attach"
-    label="Attach"
-    disabled={editing.busy}
-    onclick={() => picker?.click()}
-  />
-  <BarAction
-    icon="close"
-    label="Cancel"
-    command="close"
-    onclick={() => editing.close()}
-  />
-  <BarAction
-    icon="check"
-    label="Save"
-    primary
-    working={editing.busy}
-    command="save"
-    onclick={() => void editing.save()}
-  />
+  <BarAction icon="attach" command={ways.attach} />
+  <BarAction icon="close" command={ways.cancel} />
+  <BarAction icon="check" working={editing.busy} command={ways.save} />
 </ActionBar>
 <input
-  bind:this={picker}
+  bind:this={editing.picker}
   type="file"
   multiple
   onchange={pick}

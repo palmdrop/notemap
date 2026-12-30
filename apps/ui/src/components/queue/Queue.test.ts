@@ -28,6 +28,7 @@ import { remember as rememberView } from "$lib/list/view";
 import { arriving } from "$lib/list/arrival";
 import { firings } from "$lib/routing/firings.svelte";
 import { routeHere, tagged } from "$lib/routing/firing";
+import type { CommandId } from "$lib/command/catalogue";
 import { commandOf } from "$lib/command/stack.svelte";
 import { handedness } from "$lib/frame/handedness.svelte";
 import { editOnOpen } from "$lib/item/edit-on-open.svelte";
@@ -119,10 +120,10 @@ function stamps(expanded: boolean) {
 }
 
 /** What the selected row offers: the keys' commands, there being no strip. */
-const offered = (id: string) => commandOf(id);
-const refused = (id: string) => offered(id)?.refusal !== undefined;
+const offered = (id: CommandId) => commandOf(id);
+const refused = (id: CommandId) => offered(id)?.refusal !== undefined;
 
-async function run(id: string) {
+async function run(id: CommandId) {
   const command = offered(id);
   if (command !== undefined && "run" in command) await command.run();
   await tick();
@@ -993,7 +994,7 @@ test("with the capture box selected, e goes back into the field and mod-enter co
   });
 });
 
-/** The editable shape publishes its own `close`, so `esc` leaves it before it leaves the selection. */
+/** The editable shape publishes its own `back`, so `esc` leaves it before it leaves the selection. */
 test("esc leaves the row's editable shape before it leaves the row", async () => {
   pool(queued("one", "two"));
 
@@ -1019,7 +1020,7 @@ test("esc leaves the row's editable shape before it leaves the row", async () =>
   expect(stamps(true)).toHaveLength(0);
 });
 
-/** `⏎` in the box is a new line; `mod+⏎` is the same press as `save`. */
+/** `⏎` in the box is a new line; `mod+⏎` is the same press as Save. */
 test("mod-enter in the editable shape saves it", async () => {
   pool(queued("one"));
 
@@ -2498,7 +2499,7 @@ test("when wide a row holds its circle's room before the pointer reaches it, and
     "[data-row]",
   ) as HTMLElement;
 
-  const held = within(row).getByTitle("Select (space)");
+  const held = within(row).getByTitle("Select (Space)");
   expect(held.classList).toContain("invisible");
   expect(within(row).queryByRole("button", { name: "Select" })).toBeNull();
 
@@ -3040,4 +3041,35 @@ test("on a phone a press held inside a sheet opened from a row does not select t
 
   expect(screen.queryByText("1 selected")).toBeNull();
   sheet.remove();
+});
+
+test("when wide a hovered row's buttons are its own, whichever row is selected", async () => {
+  pool(queued("one", "two"));
+  render(Listed);
+  const row = (await screen.findByText("two")).closest(
+    "[data-row]",
+  ) as HTMLElement;
+  await open(0);
+
+  await fireEvent.pointerEnter(row);
+  await fireEvent.click(within(row).getByRole("button", { name: "Discard" }));
+
+  await vi.waitFor(() => {
+    expect(asked()).toContain("POST /v1/items/two/archive");
+  });
+  expect(asked()).not.toContain("POST /v1/items/one/archive");
+});
+
+test("when wide a hovered row greys the button of a command it refuses, saying why", async () => {
+  pool(queued("one"));
+  render(Listed);
+  const row = (await screen.findByText("one")).closest(
+    "[data-row]",
+  ) as HTMLElement;
+  online(false);
+
+  await fireEvent.pointerEnter(row);
+
+  const manual = await within(row).findByTitle("pool out of reach");
+  expect((manual as HTMLButtonElement).disabled).toBe(true);
 });

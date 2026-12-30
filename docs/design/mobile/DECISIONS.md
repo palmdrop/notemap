@@ -168,7 +168,7 @@ phone's; what changes is a handful of pieces, each with a phone form and a wide 
   template's answers are radio rows: picked, not moved on from. Route sits at the foot of the
   steps, dashed with the reason above it until everything is answered. After routing the right
   side is the routed state, as on the phone, and the item's Discard and Manual go.
-- **Keys** are the shell's own, as `bindings.ts` has them: `j` `k` walk the rows, and with an item
+- **Keys** are the shell's own, as `catalogue.ts` has them: `j` `k` walk the rows, and with an item
   open they open the next; Enter selects the first row, and on a selected one opens the quick
   route; `esc` closes; `r` routes (the quick dialog); `m` manual; `D` discard; `e` edit; `t` tag; `[` `]` step the opened item; `space`
   selects, `J` `K` select as they walk; `/` search; `f` filter; `n` notices; `k` on the first row

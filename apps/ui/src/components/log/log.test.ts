@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { taking } from "$testing/command";
+import { address } from "$testing/address.svelte";
 import { tick } from "svelte";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -12,6 +14,9 @@ import { NOTHING_LOGGED } from "$lib/status/said";
 import Log from "./Log.svelte";
 import BatchRow from "./BatchRow.svelte";
 import LogRow from "./LogRow.svelte";
+
+vi.mock("$app/navigation", () => import("$testing/router"));
+vi.mock("$app/state", () => import("$testing/address.svelte"));
 
 // Module-scoped, as the rail is: the log a test walked is not the next one's.
 afterEach(() => {
@@ -904,4 +909,19 @@ test("an opened batch's entry from another day says its day as the batch's row d
 
   expect(screen.getByText("Sep 04")).toBeDefined();
   expect(screen.queryByText("2026-09-04", { selector: "time" })).toBeNull();
+});
+
+test("Everything is a command while the log is narrowed to a view", async () => {
+  address.path = "/log";
+  pool(held([anAction("one", { kind: "routed" })]));
+  render(Log);
+  reading();
+  await screen.findByText("routed");
+  expect(commandOf("clear-filters")).toBeUndefined();
+
+  address.path = "/log?kind=routed";
+  log.reading("newest-first", undefined, ["routed"]);
+  await taking("filter");
+  await taking("clear-filters");
+  expect(address.path).toBe("/log?order=newest-first");
 });

@@ -45,9 +45,12 @@ the app is marked `↗`. Red is for what a person has to act on.
 where it stands in a box where there is something to say (`Available. Checked 2 min ago.` in green, `Unavailable:` or `Unusable:`
 with the destination's reason in red, `Stranded.` for a template whose destination was deleted),
 its facts in ruled rows in the one vocabulary, and its destructive ways in a band of their own,
-each asking in a dialog. Its bar is **Check again** and **Edit**. **A section's add is a row at the
-end of its list** — Add a destination, Add a template, Add an account, Add a token — with the plus
-icon, held with its reason where it cannot be taken.
+each asking in a dialog. Its bar is **Check again** and **Edit**. Each of these ways is
+[a command](actions.md#a-command-is-what-a-key-and-a-button-both-reach) about it, as an account's
+Remove, the server's check, the reclaim and Sign out are; `e` is Edit's key, and the rest have none.
+What cannot be taken says why: a way in the band on its line, one in the bar in its title. **A
+section's add is a row at the end of its list** — Add a destination, Add a template, Add an
+account, Add a token — with the plus icon, held with its reason where it cannot be taken.
 
 **A form is a page too** (`?new`, or `?open={id}&edit`), headed `new destination` or `edit
 template` with a close: bands for its parts, plain labels for single fields, a short choice a
@@ -56,7 +59,8 @@ example while it is empty, the schema's `x-notemap-placeholder` drawn as the box
 placeholder itself is never sent. **A form's Cancel and Save dock at the foot of the section's
 pane** at every width. **Save is "Save"**, and until there is something to save the line over it
 says what is missing: `Name it to save.`, `Pick a kind to save.`, `Fill in root to save.`, `Pick a
-destination to save.`, `Give it a secret to save.`, `The pool is out of reach.` Leaving a form with
+destination to save.`, `Give it a secret to save.`, `The pool is out of reach.` `mod+⏎` saves
+too, from inside a field, and `esc` out of a field is Cancel. Leaving a form with
 changes, by its Cancel or the system's back, asks **lose your changes?** — Keep editing or Lose
 changes. A field is labelled in the route's words — place, shape, if missing — or in lowercase
 words (`base URL`), never by its schema name: by its schema's title where it has one, `folder`

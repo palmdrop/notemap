@@ -7,16 +7,11 @@ test("wires the four commands straight to what the surface gave it", () => {
     ondown: vi.fn(),
     onup: vi.fn(),
     onselect: vi.fn(),
-    ondeselect: vi.fn(),
+    onback: vi.fn(),
   };
   const commands = listCommands(at);
 
-  expect(commands.map((c) => c.id)).toEqual([
-    "down",
-    "up",
-    "select",
-    "deselect",
-  ]);
+  expect(commands.map((c) => c.id)).toEqual(["down", "up", "select", "back"]);
 
   for (const command of commands) {
     if ("run" in command) void command.run();
@@ -25,5 +20,5 @@ test("wires the four commands straight to what the surface gave it", () => {
   expect(at.ondown).toHaveBeenCalledOnce();
   expect(at.onup).toHaveBeenCalledOnce();
   expect(at.onselect).toHaveBeenCalledOnce();
-  expect(at.ondeselect).toHaveBeenCalledOnce();
+  expect(at.onback).toHaveBeenCalledOnce();
 });

@@ -101,9 +101,14 @@ test("offers copy only with a clipboard and something for it to take", () => {
   expect(ids(bare)).not.toContain("copy");
 });
 
-test("labels the manual mark Manual", () => {
-  const manual = commandsFor(anItem("one"), at).find((c) => c.id === "manual");
-  expect(manual?.label).toBe("Manual");
+test("says which capture each command acts on", () => {
+  const item = anItem("one");
+  const commands = commandsFor(item, { ...at, tag: () => undefined });
+
+  expect(commands).not.toHaveLength(0);
+  for (const command of commands) {
+    expect(command.on).toEqual({ kind: "capture", item });
+  }
 });
 
 test("goes to the address it is given, and to the log where it has none", () => {
@@ -112,13 +117,13 @@ test("goes to the address it is given, and to the log where it has none", () => 
   const open = commandsFor(item, { ...at, address: "/items/one" }).find(
     (c) => c.id === "open",
   );
-  expect(open?.label).toBe("Open");
+  expect(open?.id).toBe("open");
   expect(open !== undefined && "href" in open ? open.href : undefined).toBe(
     "/items/one",
   );
 
-  const history = commandsFor(item, at).find((c) => c.id === "open");
-  expect(history?.label).toBe("History");
+  const history = commandsFor(item, at).find((c) => c.id === "history");
+  expect(history).toBeDefined();
   expect(
     history !== undefined && "href" in history ? history.href : undefined,
   ).toBe("/log?item=one");

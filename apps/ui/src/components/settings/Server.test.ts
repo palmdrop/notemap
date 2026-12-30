@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
+import { taking } from "$testing/command";
 import { expect, test, vi } from "vitest";
 
 import { json, routeOf, VERSION } from "@notemap/client/testing";
@@ -72,4 +73,17 @@ test("sources are always shown", async () => {
 
   await screen.findByText("memos");
   expect(asked()).toContain("GET /v1/sources");
+});
+
+test("the server is checked again by command", async () => {
+  const transport = pool(() => json(200, { values: [] }));
+  render(Server);
+  await screen.findByText(/available/);
+  const before = probes(transport).length;
+
+  await taking("check");
+
+  await vi.waitFor(() =>
+    expect(probes(transport).length).toBeGreaterThan(before),
+  );
 });

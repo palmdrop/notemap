@@ -2,6 +2,7 @@
   import { isWhole, WHOLE, type Filter } from "@notemap/client";
 
   import ClearFilters from "$components/tags/ClearFilters.svelte";
+  import type { Command } from "$lib/command/command";
   import { nameOf } from "$lib/destinations/destinations";
   import { nothingMatches, QUEUE_EMPTY } from "$lib/status/said";
 
@@ -12,10 +13,11 @@
    */
   let {
     filter = WHOLE,
-    onwhole,
+    clear,
   }: {
     filter?: Filter;
-    onwhole?: () => void;
+    /** Reads the whole queue again, where it is narrowed. */
+    clear?: Command | undefined;
   } = $props();
 </script>
 
@@ -27,6 +29,6 @@
     {QUEUE_EMPTY}
   {:else}
     {nothingMatches(filter, nameOf)}
-    <ClearFilters {filter} onclick={onwhole} />
+    <ClearFilters command={clear} />
   {/if}
 </div>

@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { taking } from "$testing/command";
+import { commandOf } from "$lib/command/stack.svelte";
 import { expect, test, vi } from "vitest";
 
 import { anItem, json, routeOf } from "@notemap/client/testing";
@@ -1079,4 +1081,35 @@ test("the box says the time a capture would be stamped with now, in the rows' ti
     "09:41",
   );
   vi.useRealTimers();
+});
+
+test("a draft kept from last time is cleared by command, and one being written is not offered it", async () => {
+  captured();
+  const first = render(Capture, { form: "page" });
+  await fireEvent.input(screen.getByLabelText("What to capture"), {
+    target: { value: "half a thought" },
+  });
+  expect(commandOf("attach")).toBeDefined();
+  expect(commandOf("clear-draft")).toBeUndefined();
+  first.unmount();
+
+  render(Capture, { form: "page" });
+  const written = screen.getByLabelText<HTMLTextAreaElement>("What to capture");
+  await taking("clear-draft");
+
+  expect(written.value).toBe("");
+  expect(readDraft().text).toBe("");
+});
+
+test("Attach on the capture page opens the picker", async () => {
+  captured();
+  render(Capture, { form: "page" });
+  const picking = vi
+    .spyOn(HTMLInputElement.prototype, "click")
+    .mockImplementation(() => {});
+
+  await taking("attach");
+
+  expect(picking).toHaveBeenCalledTimes(1);
+  picking.mockRestore();
 });

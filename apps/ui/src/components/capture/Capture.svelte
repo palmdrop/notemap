@@ -29,7 +29,11 @@
     writeDraft,
   } from "$lib/capture/draft";
   import { sayItFired } from "$lib/routing/firing";
-  import { commits } from "$lib/command/keys";
+  import type { Command } from "$lib/command/command";
+  import { chordFor } from "$lib/command/catalogue";
+  import { commits, spoken } from "$lib/command/keys";
+  import { take as takeCommand } from "$lib/command/take";
+  import { publish } from "$lib/command/stack.svelte";
   import {
     bringIntoView,
     markingHidden,
@@ -115,15 +119,36 @@
     box?.focus();
   }
 
-  /** Opens the tag chooser, for the key that asks for it. */
-  export function tag(): void {
-    chooser?.add();
-  }
+  const commit = $derived<Command>({
+    id: "commit",
+    label: "Capture",
+    refusal: busy ? "being sent" : undefined,
+    run: () => void capture(),
+  });
 
-  /** Commits what the box holds, for the chord that reaches it from outside the field. */
-  export function commit(): void {
-    void capture();
-  }
+  const attach = $derived<Command>({
+    id: "attach",
+    refusal: busy ? "being sent" : undefined,
+    run: () => picker.click(),
+  });
+
+  const clearing = $derived<Command>({
+    id: "clear-draft",
+    refusal: busy ? "being sent" : undefined,
+    run: clear,
+  });
+
+  publish(() =>
+    selected || drawn === "page"
+      ? [
+          { id: "tag", run: () => chooser?.add() },
+          { id: "write", run: take },
+          commit,
+          attach,
+          ...(kept && drawn === "page" ? [clearing] : []),
+        ]
+      : [],
+  );
 
   /**
    * The bytes as the browser can draw them, one per file in the order picked.
@@ -454,8 +479,9 @@
           <span class="flex-1">Draft kept from last time.</span>
           <button
             type="button"
-            class="underline underline-offset-[0.2em]"
-            onclick={clear}>Clear</button
+            disabled={clearing.refusal !== undefined}
+            class="underline underline-offset-[0.2em] disabled:text-muted"
+            onclick={() => takeCommand(clearing)}>Clear</button
           >
         </p>
       {/if}
@@ -478,12 +504,7 @@
             role="status"
             class={told.alarm === true ? "text-danger" : ""}>{told.words}</span
           >{/if}{/snippet}
-      <BarAction
-        icon="attach"
-        label="Attach"
-        disabled={busy}
-        onclick={() => picker.click()}
-      />
+      <BarAction icon="attach" command={attach} />
       <BarAction
         icon="camera"
         label="Camera"
@@ -496,8 +517,7 @@
         primary
         working={busy}
         why={empty ? "Write something, or attach a file." : undefined}
-        command="capture"
-        onclick={() => void capture()}
+        command={commit}
         onrefused={() => (said = NOTHING_TO_CAPTURE)}
       />
     </ActionBar>
@@ -528,9 +548,7 @@
     </div>
     {@render filed()}
     <div class="flex flex-wrap items-center gap-2 px-gutter pb-3 wide:pl-words">
-      <Box icon="attach" disabled={busy} onclick={() => picker.click()}
-        >Attach</Box
-      >
+      <Box icon="attach" command={attach} />
       <div class="flex min-w-0 flex-1 flex-col gap-1">
         {@render tagged()}
       </div>
@@ -542,7 +560,9 @@
           {saying}
         </span>
       {/if}
-      <span class="text-small text-muted">Ctrl+Enter</span>
+      <span class="text-small text-muted"
+        >{spoken(chordFor("commit") ?? "")}</span
+      >
       <button
         type="submit"
         disabled={busy}

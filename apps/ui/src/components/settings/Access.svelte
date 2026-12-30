@@ -6,6 +6,8 @@
   import Icon from "$components/primitives/icon/Icon.svelte";
   import LinkRow from "$components/primitives/rows/LinkRow.svelte";
   import Section from "$components/settings/Section.svelte";
+  import type { Command } from "$lib/command/command";
+  import { publish } from "$lib/command/stack.svelte";
   import { client } from "$lib/client/client";
   import { copyable } from "$lib/input/clipboard";
   import { log } from "$lib/log/log.svelte";
@@ -125,6 +127,22 @@
       copied = false;
     }
   }
+
+  const leaves = $derived<Command>({
+    id: "sign-out",
+    refusal: signingOut ? "Signing out." : undefined,
+    run: signOut,
+  });
+  const adds = $derived<Command>({
+    id: "new-token",
+    run: () => {
+      addingToken = true;
+    },
+  });
+
+  publish(() =>
+    who.canSignOut ? [leaves, ...(addingToken ? [] : [adds])] : [],
+  );
 </script>
 
 <Section name="access">
@@ -143,9 +161,7 @@
                 >
               {/if}
             </span>
-            <Box working={signingOut} onclick={() => void signOut()}
-              >Sign out</Box
-            >
+            <Box working={signingOut} command={leaves} />
           </div>
         </div>
       {:else}
@@ -217,7 +233,7 @@
             title="Add a token"
             label="Add a token"
             chevron={false}
-            onclick={() => (addingToken = true)}
+            command={adds}
           />
         {:else}
           <form

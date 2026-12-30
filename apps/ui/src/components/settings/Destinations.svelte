@@ -17,6 +17,8 @@
   import DestinationForm from "$components/settings/DestinationForm.svelte";
   import Section from "$components/settings/Section.svelte";
   import { byName } from "$lib/list/by-name";
+  import type { Command } from "$lib/command/command";
+  import { publish } from "$lib/command/stack.svelte";
   import { client } from "$lib/client/client";
   import { alarming, standingOf } from "$lib/destinations/destination-state";
   import { lookOf } from "$lib/destinations/looks";
@@ -150,6 +152,18 @@
       }
     });
   });
+
+  const adds = $derived<Command>({
+    id: "new-destination",
+    href: newHref("destinations"),
+    refusal: !pool.yes
+      ? "The pool is out of reach."
+      : kinds.length === 0
+        ? "The pool has said no kinds yet."
+        : undefined,
+  });
+
+  publish(() => (one === undefined && !adding ? [adds] : []));
 </script>
 
 {#if adding}
@@ -230,12 +244,7 @@
         title="Add a destination"
         label="Add a destination"
         chevron={false}
-        why={!pool.yes
-          ? "The pool is out of reach."
-          : kinds.length === 0
-            ? "The pool has said no kinds yet."
-            : undefined}
-        href={newHref("destinations")}
+        command={adds}
       />
     </div>
   </Section>

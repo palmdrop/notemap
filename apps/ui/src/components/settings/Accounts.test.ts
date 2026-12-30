@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
+import { taking } from "$testing/command";
+import { keyboard } from "$testing/dom";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { json, routeOf } from "@notemap/client/testing";
@@ -12,6 +14,7 @@ vi.mock("$app/state", () => import("$testing/address.svelte"));
 vi.mock("$app/navigation", () => import("$testing/router"));
 
 follow();
+keyboard();
 beforeEach(() => {
   address.path = "/settings/accounts";
 });
@@ -218,4 +221,51 @@ test("removes a stored one, and names a refusal", async () => {
   expect(
     await screen.findByText(/2 destination\(s\) still use that account/),
   ).toBeDefined();
+});
+
+test("a new account and removing the open one are commands, and removing asks", async () => {
+  serving([anAccount()]);
+  render(Accounts);
+
+  await taking("new-account");
+  expect(address.path).toBe("/settings/accounts?new");
+
+  address.path = "/settings/accounts";
+  await go("nextcloud");
+  const remove = await taking("delete");
+  expect(remove.on).toMatchObject({ kind: "account", name: "nextcloud" });
+  expect(asked()).not.toContain("DELETE /v1/accounts/webdav/nextcloud");
+
+  await press("Remove");
+  await vi.waitFor(() =>
+    expect(asked()).toContain("DELETE /v1/accounts/webdav/nextcloud"),
+  );
+});
+
+test("a form is saved with mod-enter from its field", async () => {
+  serving([anAccount()]);
+  render(Accounts);
+  await go("nextcloud");
+
+  const username = await screen.findByLabelText("username");
+  await fireEvent.input(username, { target: { value: "bob" } });
+  username.focus();
+  await fireEvent.keyDown(username, { key: "Enter", ctrlKey: true });
+  await vi.waitFor(() =>
+    expect(asked()).toContain("PUT /v1/accounts/webdav/nextcloud"),
+  );
+});
+
+test("esc leaves a form's field first, then the form", async () => {
+  serving([anAccount()]);
+  render(Accounts);
+  await go("nextcloud");
+
+  const again = await screen.findByLabelText("username");
+  const at = address.path;
+  again.focus();
+  await fireEvent.keyDown(again, { key: "Escape" });
+  expect(address.path).toBe(at);
+  await fireEvent.keyDown(window, { key: "Escape" });
+  await vi.waitFor(() => expect(address.path).not.toBe(at));
 });

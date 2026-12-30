@@ -429,3 +429,13 @@ test("esc leaving the tag field leaves the surface where it was", async () => {
   // And what was half-typed is dropped rather than applied by the blur.
   expect(asked()).not.toContain("POST /v1/items/one/tag");
 });
+
+test("esc out of the words' field closes their box before it leaves the page", async () => {
+  await esc(await wordsOpened("e"));
+  await esc();
+  expect(screen.queryByLabelText("words")).toBeNull();
+  expect(left()).toBeUndefined();
+
+  await esc();
+  await vi.waitFor(() => expect(left()).toBe("/"));
+});

@@ -1,6 +1,8 @@
 <script lang="ts">
   import Icon from "$components/primitives/icon/Icon.svelte";
-  import { DISCARD, MANUAL, type ByHand } from "$lib/routing/processing";
+  import { labelOf, type Command } from "$lib/command/command";
+  import { take } from "$lib/command/take";
+  import { swiped } from "$lib/input/swiped.svelte";
   import { ENOUGH } from "$lib/input/swiping.svelte";
 
   /**
@@ -14,29 +16,30 @@
     shelved,
     action,
     worded,
-    refused,
-    onbyhand,
+    offered,
   }: {
     uncovers: number;
     shelved: boolean;
     /** How wide each of what is uncovered is. */
     action: number;
     worded: boolean;
-    refused: (id: ByHand) => string | undefined;
-    onbyhand: (id: ByHand) => void;
+    /** The item's own command, for what is uncovered at the left. */
+    offered: (id: "manual" | "discard") => Command | undefined;
   } = $props();
 </script>
 
-{#snippet shelf(id: ByHand, icon: "check" | "trash", label: string)}
-  {@const why = refused(id)}
+{#snippet shelf(command: Command, icon: "check" | "trash")}
+  {@const label = labelOf(command)}
   <button
     type="button"
-    disabled={why !== undefined}
-    title={why ?? (worded ? undefined : label)}
+    disabled={command.refusal !== undefined}
+    title={command.refusal ?? (worded ? undefined : label)}
     aria-label={worded ? undefined : label}
-    onclick={() => onbyhand(id)}
-    class="flex flex-none flex-col items-center justify-center gap-1 text-small disabled:opacity-50 {id ===
-    DISCARD
+    onclick={() => {
+      swiped.shut();
+      take(command);
+    }}
+    class="flex flex-none flex-col items-center justify-center gap-1 text-small disabled:opacity-50 {command.alarm
       ? 'bg-danger text-paper'
       : 'bg-off text-ink'}"
     style:width="{action}px"
@@ -65,13 +68,15 @@
     </span>
   </div>
 {:else if uncovers > 0}
+  {@const manual = offered("manual")}
+  {@const discard = offered("discard")}
   <div
     data-uncovered="by-hand"
     inert={!shelved}
     class="absolute inset-y-0 left-0 flex overflow-hidden"
     style:width="{uncovers}px"
   >
-    {@render shelf(MANUAL, "check", "Manual")}
-    {@render shelf(DISCARD, "trash", "Discard")}
+    {#if manual !== undefined}{@render shelf(manual, "check")}{/if}
+    {#if discard !== undefined}{@render shelf(discard, "trash")}{/if}
   </div>
 {/if}

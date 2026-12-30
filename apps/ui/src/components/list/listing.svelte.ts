@@ -5,6 +5,7 @@ import { page } from "$app/state";
 
 import {
   filterSize,
+  isWhole,
   PAGE,
   type Item,
   type Key,
@@ -22,7 +23,7 @@ import { listCommands, markCommands } from "$lib/command/list";
 import { publish } from "$lib/command/stack.svelte";
 import { headedAtFor, headed as headedBy } from "$lib/time/headed";
 import { today } from "$lib/time/today.svelte";
-import { placeKey } from "$lib/list/filter";
+import { clearingSaid, placeKey } from "$lib/list/filter";
 import { filtering } from "$lib/list/filtering.svelte";
 import { besideTaken, heldIn } from "$lib/list/held";
 import { leave } from "$lib/frame/leaving.svelte";
@@ -80,8 +81,6 @@ export function listing(of: {
   readonly onenter?: () => boolean;
   /** Nothing is selected any more. */
   readonly ondeselect?: () => void;
-  /** Published after the selected row's own. */
-  readonly commands?: () => readonly Command[];
 }) {
   const state = observed(of.list);
   const list = $derived(state.current);
@@ -330,6 +329,17 @@ export function listing(of: {
       : commands;
   }
 
+  /** Back to the whole list, while anything narrows it. */
+  const clearing = $derived<Command | undefined>(
+    isWhole(list.filter)
+      ? undefined
+      : {
+          id: "clear-filters",
+          label: clearingSaid(list.filter),
+          run: () => reading.clear(),
+        },
+  );
+
   publish(() => [
     ...listCommands({
       ondown: () => leave(() => void walk(1)),
@@ -341,35 +351,29 @@ export function listing(of: {
           if (drawn[current.id]?.isEditing() !== true) process(current.id);
         } else if (of.onenter?.() !== true) void walk(1);
       },
-      ondeselect: () =>
-        leave(() => (marking.on ? marking.clear() : deselect())),
+      onback: () => leave(() => (marking.on ? marking.clear() : deselect())),
     }),
     ...markCommands({
       selected: current?.id,
       marking,
       onextend: (step) => leave(() => void extend(step)),
-      ontag: () => {
-        if (current !== undefined) drawn[current.id]?.tag();
-      },
     }),
     // Nothing one row is given is offered while many are marked.
     ...(marking.on ? [] : reached()),
-    ...(of.commands?.() ?? []),
     {
       id: "filter",
-      label: "filter",
       count: filterSize(reading.filter),
       run: () => void panel.at?.show(),
     },
+    ...(clearing === undefined ? [] : [clearing]),
     {
       id: "search",
-      label: "search",
       field: { words: reading.words, onsearch: reading.search },
       run: () => searching.focus(),
     },
     {
       id: "view",
-      label: "view",
+      label: view === "timeline" ? "Show as index" : "Show as timeline",
       run: () => read(view === "timeline" ? "index" : "timeline"),
     },
   ]);
@@ -392,6 +396,9 @@ export function listing(of: {
     },
     get current(): Item | undefined {
       return current;
+    },
+    get clearing(): Command | undefined {
+      return clearing;
     },
     get view(): View {
       return view;

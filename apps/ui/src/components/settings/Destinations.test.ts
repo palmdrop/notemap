@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { taking } from "$testing/command";
+import { commandOf } from "$lib/command/stack.svelte";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { json, routeOf } from "@notemap/client/testing";
@@ -816,6 +818,12 @@ test("disables one, and offers it again", async () => {
   render(Destinations);
   await open("Vault");
   await press(/^Disable/);
+  await waitFor(() =>
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: /^Enable/ })
+        .disabled,
+    ).toBe(false),
+  );
   await press(/^Enable/);
 
   await screen.findByRole("button", { name: /^Disable/ });
@@ -994,4 +1002,61 @@ test("a default picked again after another is pinned, not unset", async () => {
       settings: { root: "~/second-brain", hashtags: false },
     });
   });
+});
+
+test("an open destination's ways are commands about it, and Delete asks", async () => {
+  serving([aDestination()], {
+    [`GET /v1/destinations/${VAULT}/description`]: () => described(),
+  });
+  render(Destinations);
+
+  await taking("new-destination");
+  expect(address.path).toBe("/settings/destinations?new");
+  address.path = "/settings/destinations";
+  await open("Vault");
+
+  const probe = `GET /v1/destinations/${VAULT}/probe`;
+  await vi.waitFor(() => expect(asked()).toContain(probe));
+  const before = asked().filter((route) => route === probe).length;
+  const check = await taking("check");
+  expect(check.on).toEqual({ kind: "destination", id: VAULT, name: "Vault" });
+  await vi.waitFor(() =>
+    expect(asked().filter((route) => route === probe).length).toBeGreaterThan(
+      before,
+    ),
+  );
+
+  await taking("delete");
+  expect(await screen.findByText("Delete Vault?")).toBeDefined();
+  expect(asked()).not.toContain(`DELETE /v1/destinations/${VAULT}`);
+  await press("Keep");
+
+  await taking("retire");
+  await vi.waitFor(() =>
+    expect(asked()).toContain(`POST /v1/destinations/${VAULT}/retire`),
+  );
+  await vi.waitFor(() => expect(commandOf("retire")).toBeUndefined());
+  await taking("unretire");
+  await vi.waitFor(() =>
+    expect(asked()).toContain(`POST /v1/destinations/${VAULT}/unretire`),
+  );
+});
+
+test("Disable and Delete are refused while one is under way, the row keeping its line", async () => {
+  serving([aDestination()], {
+    [`POST /v1/destinations/${VAULT}/retire`]: () =>
+      new Promise<Response>(() => undefined),
+  });
+  render(Destinations);
+  await open("Vault");
+
+  await taking("retire");
+
+  expect(commandOf("retire")?.refusal).toBe("Being changed.");
+  expect(commandOf("delete")?.refusal).toBe("Being changed.");
+  const row = screen.getByRole<HTMLButtonElement>("button", {
+    name: /^Disable/,
+  });
+  expect(row.disabled).toBe(true);
+  expect(row.textContent).toContain("Not offered for new routes.");
 });

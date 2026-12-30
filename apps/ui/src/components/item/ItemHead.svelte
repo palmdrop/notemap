@@ -1,11 +1,14 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { goto } from "$app/navigation";
 
-  import Icon from "$components/primitives/icon/Icon.svelte";
+  import Icon, { type IconName } from "$components/primitives/icon/Icon.svelte";
   import { width } from "$lib/frame/breakpoint";
   import { client } from "$lib/client/client";
+  import type { CommandId } from "$lib/command/catalogue";
+  import { labelOf, type Command } from "$lib/command/command";
   import { commandOf, publish } from "$lib/command/stack.svelte";
+  import { take } from "$lib/command/take";
+  import { titleOf, tooltip } from "$lib/command/tooltip";
   import { leave } from "$lib/frame/leaving.svelte";
   import { headingOf } from "$lib/time/heading";
   import { shortDayOf, timeOf } from "$lib/time/stamp";
@@ -80,40 +83,35 @@
     if (to !== undefined) leave(() => void trail.step(itemHref(to.id)));
   }
 
-  publish(() => [
-    { id: "back", label: "back", run: back },
-    {
-      id: "previous",
-      label: "previous",
-      refusal: previous === undefined ? "the first" : undefined,
-      run: () => step(previous),
-    },
-    {
-      id: "next",
-      label: "next",
-      refusal: next === undefined ? "the last" : undefined,
-      run: () => step(next),
-    },
-  ]);
+  const toPrevious = $derived<Command>({
+    id: "previous",
+    refusal: previous === undefined ? "the first" : undefined,
+    run: () => step(previous),
+  });
+  const toNext = $derived<Command>({
+    id: "next",
+    refusal: next === undefined ? "the last" : undefined,
+    run: () => step(next),
+  });
+
+  publish(() => [{ id: "back", run: back }, toPrevious, toNext]);
 
   const MENU = [
-    { id: "edit", label: "Edit", icon: "edit" },
-    { id: "copy", label: "Copy", icon: "copy" },
-    { id: "open", label: "History", icon: "log" },
-  ] as const;
+    ["edit", "edit"],
+    ["copy", "copy"],
+    ["history", "log"],
+  ] as const satisfies readonly (readonly [CommandId, IconName])[];
 
   const offered = $derived(
-    MENU.map((one) => ({ ...one, command: commandOf(one.id) })).filter(
-      (one) => one.command !== undefined,
-    ),
+    MENU.flatMap(([id, icon]) => {
+      const command = commandOf(id);
+      return command === undefined ? [] : [{ command, icon }];
+    }),
   );
 
-  function take(found: (typeof offered)[number]): void {
+  function pick(command: Command): void {
     menu = false;
-    const command = found.command;
-    if (command === undefined) return;
-    if ("run" in command) void command.run();
-    else void goto(command.href);
+    take(command);
   }
 </script>
 
@@ -125,7 +123,7 @@
   <button
     type="button"
     onclick={back}
-    title={width.wide ? "Close (Esc)" : "Back (Esc)"}
+    title={tooltip(width.wide ? "Close" : "Back", "back")}
     class="grid min-h-target min-w-target place-items-center"
   >
     <Icon
@@ -156,10 +154,7 @@
       <span class="text-small text-muted tabular-nums"
         >{at + 1}/{walk.items.length}</span
       >
-      <Morph
-        onprevious={previous === undefined ? undefined : () => step(previous)}
-        onnext={next === undefined ? undefined : () => step(next)}
-      />
+      <Morph previous={toPrevious} next={toNext} />
     {/if}
 
     <span class="relative">
@@ -181,15 +176,17 @@
           onkeydown={keys}
           class="absolute top-full right-0 z-40 min-w-44 rounded-control border border-edge bg-paper py-1"
         >
-          {#each offered as one (one.id)}
+          {#each offered as { command, icon } (command.id)}
             <button
               type="button"
               role="menuitem"
-              onclick={() => take(one)}
-              class="flex min-h-target w-full items-center gap-3 px-gutter text-left hover:bg-band"
+              title={titleOf(command)}
+              aria-disabled={command.refusal !== undefined || undefined}
+              onclick={() => pick(command)}
+              class="flex min-h-target w-full items-center gap-3 px-gutter text-left hover:bg-band aria-disabled:text-muted"
             >
-              <Icon name={one.icon} class="size-5" />
-              {one.label}
+              <Icon name={icon} class="size-5" />
+              {labelOf(command)}
             </button>
           {/each}
         </div>

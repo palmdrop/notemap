@@ -5,6 +5,7 @@ import {
   screen,
   within,
 } from "@testing-library/svelte";
+import { taking } from "$testing/command";
 import { tick } from "svelte";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -1362,4 +1363,27 @@ test("the revision an edit just made says so over its bar, while the line still 
   await vi.waitFor(() =>
     expect(screen.queryByText(SAVED_AS_REVISION)).toBeNull(),
   );
+});
+
+test("a standing manual mark is taken back by command, about the item", async () => {
+  pool((request: Request) => {
+    switch (routeOf(request)) {
+      case "GET /v1/items/one":
+        return json(200, saying("one", "still here", BY_HAND));
+      case "GET /v1/items/one/routing":
+        return json(200, { values: [MARKED] });
+      case "POST /v1/routing/rec-done/cancel":
+        return json(204, undefined);
+      default:
+        return json(200, { values: [] });
+    }
+  });
+
+  render(Item, { id: "one" });
+  await screen.findByText("Manual: processed by hand");
+  await taking("undo-mark");
+
+  await vi.waitFor(() => {
+    expect(asked()).toContain("POST /v1/routing/rec-done/cancel");
+  });
 });

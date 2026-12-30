@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import { taking } from "$testing/command";
+import { commandOf } from "$lib/command/stack.svelte";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { anItem, json, refusal, routeOf } from "@notemap/client/testing";
@@ -248,7 +250,7 @@ test("the panel opens and closes by command, and closes on a press on the veil",
   await screen.findByRole("region", { name: "notices" });
 
   // Over every surface while it is open, so `esc` is the panel's.
-  command("close").run();
+  command("back").run();
   await vi.waitFor(() => {
     expect(screen.queryByRole("region", { name: "notices" })).toBeNull();
   });
@@ -1343,5 +1345,23 @@ test("says offline with when the pool last answered", async () => {
 
   expect(screen.getByRole("status").textContent).toMatch(
     /Offline\s*, last answered 12:17/,
+  );
+});
+
+test("the notices are cleared by command while the panel is open", async () => {
+  pool(quiet);
+  render(StatusLine);
+  vi.useFakeTimers();
+  notices.raise({ what: "routed", subject: "Vault" });
+  await vi.advanceTimersByTimeAsync(4_000);
+  vi.useRealTimers();
+  expect(commandOf("clear-notices")).toBeUndefined();
+
+  const drawn = await opened();
+  expect(within(drawn).getByText(/routed/)).toBeDefined();
+
+  await taking("clear-notices");
+  await vi.waitFor(() =>
+    expect(within(drawn).queryByText(/routed/)).toBeNull(),
   );
 });

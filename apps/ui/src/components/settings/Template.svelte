@@ -10,6 +10,8 @@
   import Trigger from "$components/primitives/marks/Trigger.svelte";
   import LinkRow from "$components/primitives/rows/LinkRow.svelte";
   import StateBox from "$components/primitives/rows/StateBox.svelte";
+  import type { Command, Subject } from "$lib/command/command";
+  import { publish } from "$lib/command/stack.svelte";
   import { headed } from "$lib/frame/heading.svelte";
   import { whereOf } from "$lib/destinations/looks";
   import { reportSaid } from "$lib/templates/template-state";
@@ -102,6 +104,36 @@
       capability?.argumentsSchema,
     ),
   );
+
+  const OUT = "The pool is out of reach.";
+  const on = $derived<Subject>({
+    kind: "template",
+    id: one.id,
+    name: one.name,
+  });
+
+  const check = $derived<Command>({
+    id: "check",
+    on,
+    refusal: offline ? OUT : asking ? "Being checked." : undefined,
+    run: oncheck,
+  });
+  const edit = $derived<Command>({
+    id: "edit",
+    on,
+    primary: true,
+    refusal: offline ? OUT : undefined,
+    href: editHref("templates", one.id),
+  });
+  const removing = $derived<Command>({
+    id: "delete",
+    on,
+    alarm: true,
+    refusal: offline ? OUT : undefined,
+    run: ondelete,
+  });
+
+  publish(() => [...(stranded ? [] : [check]), edit, removing]);
 
   headed(() => ({
     title: one.name,
@@ -228,28 +260,15 @@
       icon="trash"
       title="Delete…"
       line="Items already routed by it keep their records."
-      danger
       chevron={false}
-      disabled={offline}
-      onclick={ondelete}
+      command={removing}
     />
   </div>
 
   <PageBar label={one.name}>
     {#if !stranded}
-      <BarAction
-        icon="refresh"
-        label="Check again"
-        disabled={asking || offline}
-        onclick={oncheck}
-      />
+      <BarAction icon="refresh" command={check} />
     {/if}
-    <BarAction
-      icon="edit"
-      label="Edit"
-      primary
-      why={offline ? "The pool is out of reach." : undefined}
-      href={editHref("templates", one.id)}
-    />
+    <BarAction icon="edit" command={edit} />
   </PageBar>
 </div>

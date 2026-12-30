@@ -2,8 +2,9 @@
   import { getContext } from "svelte";
 
   import { SHORT } from "$components/primitives/blocks/ActionBar.svelte";
-  import { chordFor } from "$lib/command/bindings";
-  import { spoken } from "$lib/command/keys";
+  import { labelOf, type Command } from "$lib/command/command";
+  import { take } from "$lib/command/take";
+  import { titleOf } from "$lib/command/tooltip";
   import { width } from "$lib/frame/breakpoint";
   import Icon, { type IconName } from "$components/primitives/icon/Icon.svelte";
   import Working from "$components/primitives/marks/Working.svelte";
@@ -13,45 +14,63 @@
    * the others an icon over a word, with no box; in a wide toolbar each is an
    * icon beside its word. A main action that cannot be taken yet stays in its
    * place, dashed, and the bar's line says why; any other is drawn as a
-   * disabled one, saying why in its title. `command` names the binding
-   * a wide window shows in the tooltip.
+   * disabled one, saying why in its title. Given a `command` it is drawn from
+   * it, its key in a wide window's tooltip; anything else given says it here
+   * in other words.
    */
   let {
     icon,
-    label,
-    primary = false,
-    danger = false,
+    label: said,
+    primary: main,
+    danger: alarm,
     disabled = false,
     working = false,
-    why,
+    why: reason,
     command,
-    href,
+    href: address,
     onclick,
     onrefused,
   }: {
     icon?: IconName;
-    label: string;
+    /** Its word, where no command gives one. */
+    label?: string;
     primary?: boolean;
     danger?: boolean;
     disabled?: boolean;
     working?: boolean;
     /** Why it cannot be taken: the main action is then dashed, any other greyed. */
     why?: string;
-    command?: string;
+    command?: Command;
     href?: string;
     onclick?: () => void;
     /** Pressed while it cannot be taken, for a page that says then what is missing. */
     onrefused?: () => void;
   } = $props();
 
+  const label = $derived(
+    said ?? (command === undefined ? "" : labelOf(command)),
+  );
+  const primary = $derived(main ?? command?.primary ?? false);
+  const danger = $derived(alarm ?? command?.alarm ?? false);
+  const why = $derived(reason ?? (working ? undefined : command?.refusal));
+  const href = $derived(
+    address ??
+      (command !== undefined && "href" in command ? command.href : undefined),
+  );
+
+  function press(): void {
+    if (why !== undefined) onrefused?.();
+    else if (onclick !== undefined) onclick();
+    else if (command !== undefined) take(command);
+  }
+
   const held = $derived(disabled || why !== undefined);
   const head = $derived(width.wide);
   const shortBar = getContext<(() => boolean) | undefined>(SHORT);
   const short = $derived(!head && (shortBar?.() ?? false));
-  const chord = $derived(command === undefined ? undefined : chordFor(command));
   const title = $derived(
     why ??
-      (head && chord !== undefined ? `${label} (${spoken(chord)})` : undefined),
+      (head && command !== undefined ? titleOf(command, label) : undefined),
   );
 
   const look = $derived(
@@ -81,10 +100,7 @@
     aria-disabled={why !== undefined ? "true" : undefined}
     aria-busy={working || undefined}
     {title}
-    onclick={() => {
-      if (why === undefined) onclick?.();
-      else onrefused?.();
-    }}
+    onclick={press}
     class="inline-flex min-w-0 items-center justify-center {look}"
   >
     <Working {working} {icon} size="size-5">
