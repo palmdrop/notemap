@@ -13,7 +13,7 @@ Every deed the web shell offers on one clear subject is a command with an entry 
 catalogue. Its key and its button both read that command, a batch's deeds included. No tooltip
 spells a key by hand.
 
-This prepares the shell for the [command palette](../command-palette.md), and for rebinding keys
+This prepares the shell for the [command palette](command-palette.md), and for rebinding keys
 after it. It draws no palette and no settings page.
 
 ---

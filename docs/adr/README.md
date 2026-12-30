@@ -95,4 +95,5 @@ A new ADR adds its row here, and adds its number to the **Changed by** of every 
 | 84 | [The pool runs a batch, item by item](0084-the-pool-runs-a-batch-item-by-item.md) | Accepted |  |
 | 85 | [A band heads a day, a month or a year, by how recent](0085-a-band-heads-a-day-a-month-or-a-year-by-how-recent.md) | Accepted |  |
 | 86 | [A kind says which form it takes, from a closed list](0086-a-kind-says-which-form-it-takes-from-a-closed-list.md) | Accepted |  |
-| 87 | [Command ids are a typed catalogue, which holds no deeds](0087-command-ids-are-a-typed-catalogue-which-holds-no-deeds.md) | Accepted |  |
+| 87 | [Command ids are a typed catalogue, which holds no deeds](0087-command-ids-are-a-typed-catalogue-which-holds-no-deeds.md) | Accepted | 88 |
+| 88 | [The command palette lists commands only, on a subject fixed when it opens](0088-the-command-palette-lists-commands-only-on-a-subject-fixed-when-it-opens.md) | Accepted |  |

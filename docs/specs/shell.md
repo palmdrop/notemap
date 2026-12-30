@@ -1,7 +1,7 @@
 # Spec: The web shell
 
 **Status**: Implemented
-**Last updated**: 2026-12-15
+**Last updated**: 2026-12-30
 
 ---
 
@@ -884,6 +884,9 @@ where it has one:
   a press on the veil.
 - **A dialog** (`sheets/Dialog`) is for what needs an answer before anything else: losing changes,
   a delete that loses something. Its first way keeps things as they are and has the focus.
+- **The command palette** (`command/CommandPalette`) is a box of its own near the top of the window
+  at every width, over the same veil, which no button opens
+  ([the command palette](shell/actions.md#the-command-palette)).
 - **Under way** is the spinner (`marks/Spinner`); **waiting to send** is the dot (`marks/Dot`).
 
 **Type.** Syne, upright, at one weight, for headings, bands and titles; Arimo, which has Arial's

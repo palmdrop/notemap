@@ -1,7 +1,7 @@
 # Spec: The web shell — the row and the item
 
 **Status**: Implemented
-**Last updated**: 2026-12-26
+**Last updated**: 2026-12-30
 
 Part of [the web shell](../shell.md), which holds what every surface shares.
 
@@ -203,8 +203,8 @@ its item offers
 discard, `u` undiscard, `e` edit, `c` copy, `o` open, `t` the tag chooser. While rows are marked `r`,
 `m`, `D`, `u` and `t` are the batch's ([Marking rows](actions.md#marking-rows-for-a-batch)). A
 command with a refusal has no key. The one key with no button is `l`, which follows the first link in
-the item's words in a new tab: it is published like the rest, for a palette to list once one exists, and an item whose
-words hold no link has no `l`. On the queue the capture box is the row above the first
+the item's words in a new tab: it is published like the rest, so [the command palette](actions.md#the-command-palette) lists
+it, and an item whose words hold no link has no `l`. On the queue the capture box is the row above the first
 ([above](capture.md#capture-is-the-head-of-the-queue)): `k` off the first row goes into its field,
 and `j` from the box is the first row.
 

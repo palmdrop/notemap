@@ -616,8 +616,14 @@ A deed a person can take, published by whatever surface is on screen — an id f
 **catalogue**, the deed itself, what it acts on (a capture, a batch, or a named record, destination,
 template or account), and why it cannot be taken where it cannot. A key and a button take the same
 one. Closes over whatever only the surface holds, such as the selected row, which
-is why a surface publishes its own rather than one list holding every deed there is.
+is why a surface publishes its own rather than one list holding every deed there is. One may offer
+**choices** instead of a deed, for one of several things or of several values.
 _Avoid_: action, shortcut, hotkey, keybinding
+
+**Command palette**:
+The box `mod+k` opens, which lists the commands that can be reached where a person is, under the
+subject it was opened on, and runs the one taken. Always in full.
+_Avoid_: palette alone, which is the colours; launcher, omnibox, quick open
 
 **Catalogue**:
 The closed list of command ids, each with its name, the heading it is listed under, and its default

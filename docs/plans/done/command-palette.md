@@ -1,9 +1,9 @@
 # Command palette
 
 **Date**: 2026-12-30
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/shell.md`, `docs/specs/shell/actions.md`, `docs/specs/shell/settings.md`, `docs/specs/shell/log.md`
-**Closed**:
+**Closed**: 2026-12-30
 
 ---
 
@@ -12,7 +12,7 @@
 `mod+k` opens a box that lists every command that can be reached where the person is, says what each
 one acts on, narrows as they type, and runs the one they take.
 
-Depends on [commands everywhere](done/commands-everywhere.md): the catalogue, `on`, `motion`, and the
+Depends on [commands everywhere](commands-everywhere.md): the catalogue, `on`, `motion`, and the
 surfaces' commands.
 
 ---
@@ -87,14 +87,34 @@ Verify: `pnpm check` passes. On a stage, revoking a token through the box asks w
 
 ### Phase 4: docs (lands with the rest)
 
-- [ ] ADR 88: commands only, the fixed subject, and the second step rather than an entry per thing. A
+- [x] ADR 88: commands only, the fixed subject, and the second step rather than an entry per thing. A
       line in the ADR README
-- [ ] The specs listed above. `actions.md` no longer says that no palette exists
-- [ ] **Command palette** in `CONTEXT.md`, with "palette" alone listed to avoid for it
-- [ ] `docs/todo.md`: the command palette ticked, and rebinding keys added
-- [ ] Status, `docs/plans/done/`, links; commit
+- [x] The specs listed above. `actions.md` no longer says that no palette exists
+- [x] **Command palette** in `CONTEXT.md`, with "palette" alone listed to avoid for it
+- [x] `docs/todo.md`: the command palette ticked, and rebinding keys added
+- [x] Status, `docs/plans/done/`, links; commit
 
 Verify: `pnpm lint` passes.
+
+---
+
+## As built
+
+- **A group is ranked by its first row**, which is its closest match that can be taken. Ranked by a
+  refused row, it would lead with a row `⏎` does nothing on.
+- **A command on something other than the heading's subject** is under "Here", saying what it is on.
+  The plan had no place for one.
+- **The theme is published by the frame**, so it is on every page, not only on Appearance.
+- **Taking back a record also offers Reinstate**, for one withdrawn while the item's page is open,
+  since the page still draws it.
+- **Revoking a token asks nothing**, as its button does not. The step that picks the token is the only
+  one there is.
+- **The box is a dialog of its own**, not `Sheet`, on the same veil and motion. It leaves without a
+  motion, since it has to be gone before the command runs.
+- **Fields under the box**: Manual's fields, open in place, used to close when the focus left them, and
+  now stay for a dialog. A half-typed `+ tag` line still closes.
+- **Commands read after their page had begun to go** threw in the destination, template and account
+  pages and on the route page, once something read every layer at once. Each now holds its last value.
 
 ---
 
