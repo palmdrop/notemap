@@ -893,7 +893,8 @@ where it has one:
 **Type.** Syne, upright, at one weight, for headings, bands and titles; Arimo, which has Arial's
 metrics, for everything else. Eight sizes by role: five for everything in a list, and three for one job each.
 Both faces are self-hosted from `static/fonts/`, with their licences (SIL OFL 1.1), and served
-beside the app, so they are exactly as offline as the app. **Faces are asked for in the page's head
+beside the app, so they are exactly as offline as the app. Each is a Latin subset, and Arimo has a
+file more for `←` and `→`, which the subset leaves out. **Faces are asked for in the page's head
 and never swapped in**: a fallback laid out first and replaced would move every line on the page
 once. **The root does not grow with the screen**: the sizes are the scale, and a wide window spends
 its width on the menu and a readable measure, not on bigger type.

@@ -227,6 +227,17 @@
   src: url("/fonts/arimo/arimo-latin-400-italic.woff2") format("woff2");
 }
 
+/* The faces above are Latin subsets, which have the arrows up and down and not
+   these two. Variable, so one file is both weights. */
+@font-face {
+  font-family: "Arimo";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: block;
+  src: url("/fonts/arimo/arimo-arrows.woff2") format("woff2");
+  unicode-range: U+2190, U+2192;
+}
+
 @font-face {
   font-family: "Syne";
   font-style: normal;
