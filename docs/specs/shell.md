@@ -888,6 +888,10 @@ where it has one:
 - **The command palette** (`command/CommandPalette`) is a box of its own near the top of the window
   at every width, over the same veil, which no button opens
   ([the command palette](shell/actions.md#the-command-palette)).
+- **A sheet, a dialog, the drawer and the command palette give the caret back.** Opened while a field
+  has the caret, each hands the field its focus and its caret as it goes, the selection as it was,
+  however it is closed. A field that has taken the focus since keeps it, and nothing is given back
+  where the field is gone.
 - **Under way** is the spinner (`marks/Spinner`); **waiting to send** is the dot (`marks/Dot`).
 
 **Type.** Syne, upright, at one weight, for headings, bands and titles; Arimo, which has Arial's

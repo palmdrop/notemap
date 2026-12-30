@@ -10,9 +10,12 @@ export function caretFollows(): boolean {
 }
 
 /**
- * Where the caret is in the field that has it, and a way to put it back there
- * once the field has the focus again. Chromium can return the focus from a
- * dialog without the caret, and what is typed next is then lost.
+ * Holds where the caret is in the field that has it, for a dialog about to
+ * open. The field has it there again the moment the focus comes back: Chromium
+ * returns the focus without the caret once a field in the dialog has had it.
+ *
+ * What is handed back gives the field the focus too, if nothing else has it: a
+ * browser returns none from a dialog taken out of the page while open.
  */
 export function heldCaret(): () => void {
   const field = document.activeElement;
@@ -22,12 +25,23 @@ export function heldCaret(): () => void {
     return () => undefined;
   }
   const { selectionStart, selectionEnd, selectionDirection } = field;
-  return () => {
-    if (selectionStart === null || document.activeElement !== field) return;
+  const seat = (): void => {
+    if (selectionStart === null) return;
     field.setSelectionRange(
       selectionStart,
       selectionEnd,
       selectionDirection ?? undefined,
     );
+  };
+  field.addEventListener("focus", seat, { once: true });
+
+  return () => {
+    const focused = document.activeElement;
+    if (focused === null || focused === document.body) {
+      field.focus({ preventScroll: true });
+    }
+    if (document.activeElement !== field) {
+      field.removeEventListener("focus", seat);
+    }
   };
 }

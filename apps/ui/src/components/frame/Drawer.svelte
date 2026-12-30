@@ -1,6 +1,7 @@
 <script lang="ts">
   import Dot from "$components/primitives/marks/Dot.svelte";
   import Icon from "$components/primitives/icon/Icon.svelte";
+  import { modal } from "$lib/input/modal";
   import { fade, fromSide } from "$lib/motion/motion";
 
   import Glance from "./Glance.svelte";
@@ -30,15 +31,9 @@
     onclose: () => void;
   } = $props();
 
-  function modal(dialog: HTMLDialogElement): () => void {
-    dialog.showModal();
-    dialog
-      .querySelector<HTMLElement>("[aria-current=page]")
-      ?.focus({ preventScroll: true });
-    return () => {
-      if (dialog.open) dialog.close();
-    };
-  }
+  const opened = modal((dialog) =>
+    dialog.querySelector<HTMLElement>("[aria-current=page]"),
+  );
 
   let closed = false;
   function close(): void {
@@ -49,7 +44,7 @@
 </script>
 
 <dialog
-  {@attach modal}
+  {@attach opened}
   aria-label="Menu"
   oncancel={(event) => {
     event.preventDefault();
