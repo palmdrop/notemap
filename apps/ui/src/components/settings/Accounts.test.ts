@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { taking } from "$testing/command";
+import Reading from "$lib/command/reading.fixture.svelte";
+import { live, taking } from "$testing/command";
 import { keyboard } from "$testing/dom";
 import { beforeEach, expect, test, vi } from "vitest";
 
@@ -268,4 +269,16 @@ test("esc leaves a form's field first, then the form", async () => {
   expect(address.path).toBe(at);
   await fireEvent.keyDown(window, { key: "Escape" });
   await vi.waitFor(() => expect(address.path).not.toBe(at));
+});
+
+test("what an open account publishes can be read as its form goes", async () => {
+  serving([anAccount()]);
+  render(Reading);
+  render(Accounts);
+  await go("nextcloud");
+  await vi.waitFor(() => expect(live()).toContain("delete"));
+
+  address.path = "/settings/accounts";
+  expect(() => live()).not.toThrow();
+  await vi.waitFor(() => expect(live()).toContain("new-account"));
 });

@@ -7,7 +7,8 @@ import { theme, THEMES } from "../frame/theme.svelte";
 import type { Command } from "./command";
 import { commandPalette } from "./command-palette.svelte";
 
-const NAMED = { auto: "Auto", light: "Light", dark: "Dark" } as const;
+const capital = (word: string): string =>
+  word.charAt(0).toUpperCase() + word.slice(1);
 
 /** What the frame round every page offers, whichever page it is. */
 export function frameCommands(): readonly Command[] {
@@ -21,7 +22,7 @@ export function frameCommands(): readonly Command[] {
       id: "theme",
       choices: THEMES.map((one) => ({
         key: one,
-        label: NAMED[one],
+        label: capital(one),
         on: theme.choice === one,
         run: () => theme.choose(one),
       })),

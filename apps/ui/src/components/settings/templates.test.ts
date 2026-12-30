@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { taking } from "$testing/command";
+import Reading from "$lib/command/reading.fixture.svelte";
+import { live, taking } from "$testing/command";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { json, routeOf } from "@notemap/client/testing";
@@ -1445,4 +1446,16 @@ test("an open template's ways are commands about it, and Delete asks", async () 
     await screen.findByText(/Records made from it keep resolving/),
   ).toBeDefined();
   expect(asked()).not.toContain(`DELETE /v1/templates/${RESEARCH}`);
+});
+
+test("what an open template publishes can be read as its page goes", async () => {
+  serving([aTemplate()]);
+  render(Reading);
+  render(Templates);
+  await open(/research/);
+  await vi.waitFor(() => expect(live()).toContain("delete"));
+
+  address.path = "/settings/templates";
+  expect(() => live()).not.toThrow();
+  await vi.waitFor(() => expect(live()).toContain("new-template"));
 });

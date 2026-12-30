@@ -3,7 +3,7 @@ import { tick } from "svelte";
 
 import type { CommandId } from "$lib/command/catalogue";
 import type { Command } from "$lib/command/command";
-import { commandOf } from "$lib/command/stack.svelte";
+import { commandOf, published } from "$lib/command/stack.svelte";
 import { take } from "$lib/command/take";
 
 /** Takes the command a key would reach, once something on screen publishes it. */
@@ -19,4 +19,9 @@ export async function taking(id: CommandId): Promise<Command> {
   take(found);
   await tick();
   return found;
+}
+
+/** The ids of every command live right now, read as a list of them all reads them. */
+export function live(): readonly CommandId[] {
+  return published().flatMap((get) => get().map((command) => command.id));
 }

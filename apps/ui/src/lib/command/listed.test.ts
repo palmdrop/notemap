@@ -127,6 +127,14 @@ describe("what is listed", () => {
   });
 });
 
+it("puts what every page has after what is this one's own", () => {
+  const layers = [
+    ...layer({ id: "filter", run }),
+    ...layer({ id: "notices", run }),
+  ];
+  expect(ids(list(layers))).toEqual([["surface", "filter", "notices"]]);
+});
+
 describe("the subject it was opened on", () => {
   it("takes its commands with it when the selection moves on", () => {
     let at = on;

@@ -71,6 +71,10 @@ function leftOut(command: Command): boolean {
   );
 }
 
+function everywhere({ command }: Listed): boolean {
+  return CATALOGUE[command.id].everywhere === true;
+}
+
 /** One command per id, the top-most layer's, that layer first. */
 function live(layers: Layers): readonly Command[] {
   const found = new Map<CommandId, Command>();
@@ -143,7 +147,14 @@ export function listed(
       heading: subject === undefined ? "" : headingOf(subject),
       rows: rows.subject,
     },
-    { key: "surface", heading: "Here", rows: rows.surface },
+    {
+      key: "surface",
+      heading: "Here",
+      rows: [
+        ...rows.surface.filter((row) => !everywhere(row)),
+        ...rows.surface.filter(everywhere),
+      ],
+    },
     { key: "places", heading: "Go to", rows: rows.places },
   ];
   return groups

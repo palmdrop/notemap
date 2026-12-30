@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import { taking } from "$testing/command";
+import Reading from "$lib/command/reading.fixture.svelte";
+import { live, taking } from "$testing/command";
 import { commandOf } from "$lib/command/stack.svelte";
 import { beforeEach, expect, test, vi } from "vitest";
 
@@ -1059,4 +1060,18 @@ test("Disable and Delete are refused while one is under way, the row keeping its
   });
   expect(row.disabled).toBe(true);
   expect(row.textContent).toContain("Not offered for new routes.");
+});
+
+test("what an open destination publishes can be read as its page goes", async () => {
+  serving([aDestination()], {
+    [`GET /v1/destinations/${VAULT}/description`]: () => described(),
+  });
+  render(Reading);
+  render(Destinations);
+  await open("Vault");
+  await vi.waitFor(() => expect(live()).toContain("retire"));
+
+  address.path = "/settings/destinations";
+  expect(() => live()).not.toThrow();
+  await vi.waitFor(() => expect(live()).toEqual(["new-destination"]));
 });

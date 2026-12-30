@@ -25,6 +25,7 @@
     readingHeld,
   } from "$lib/destinations/described.svelte";
   import { lookOf, templateIcon } from "$lib/destinations/looks";
+  import { lasting } from "$lib/frame/lasting.svelte";
   import { nameFor } from "$lib/destinations/names.svelte";
   import { resolve } from "$lib/destinations/naming";
   import { placeOf } from "$lib/templates/templates";
@@ -47,6 +48,8 @@
   const editing = $derived(page.url.searchParams.has("edit"));
   const adding = $derived(page.url.searchParams.has("new"));
   const one = $derived($templates.find((each) => each.id === opened));
+  /** The one its page is drawn of, held while that page goes: what it published can still be read. */
+  const drawn = lasting(() => one);
 
   // A channel id says nothing a person can read: what each template names is
   // asked for once, and drawn by name once it is known.
@@ -250,15 +253,16 @@
     disabled={!pool.yes}
     done={back}
   />
-{:else if one !== undefined}
+{:else if one !== undefined && drawn.current !== undefined}
+  {@const shown = drawn.current}
   <TemplatePage
-    {one}
-    destination={$destinations.find((each) => each.id === one.destination)}
-    report={reports[one.id]}
-    asking={asking[one.id] === true}
+    one={shown}
+    destination={$destinations.find((each) => each.id === shown.destination)}
+    report={reports[shown.id]}
+    asking={asking[shown.id] === true}
     offline={!pool.yes}
-    oncheck={() => void asks(one)}
-    ondelete={() => (doomed = one)}
+    oncheck={() => void asks(shown)}
+    ondelete={() => (doomed = shown)}
   />
 {:else}
   <Section name="templates">

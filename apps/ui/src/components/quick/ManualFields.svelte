@@ -198,11 +198,15 @@
     return true;
   }
 
-  /** In place, the caret gone from both fields closes them. */
+  /**
+   * In place, the caret gone from both fields closes them. A dialog opened over
+   * the page gives it back as it closes.
+   */
   function onfocusout(event: FocusEvent): void {
     if (!inPlace) return;
     const to = event.relatedTarget;
     if (to instanceof Node && fields?.contains(to)) return;
+    if (to instanceof Element && to.closest("dialog") !== null) return;
     // A field swapped for its other shape drops the caret before the other
     // takes it.
     setTimeout(() => {

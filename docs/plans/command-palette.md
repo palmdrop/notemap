@@ -62,13 +62,13 @@ Verify: `pnpm --filter ui test` passes, and mutation over `lib/command` if the p
 
 ### Phase 2: the box (depends on 1)
 
-- [ ] The box, its line and its list: arrows, `⏎`, pointer, the second step, `esc` and backspace.
+- [x] The box, its line and its list: arrows, `⏎`, pointer, the second step, `esc` and backspace.
       Named and announced to a screen reader as a combobox with grouped options, refusals included
-- [ ] Opened by a command of its own, published by the frame, with Go to beside it
-- [ ] A subject's heading, from the words notices already use for a capture
-- [ ] Tests: opened from a field, refused over a dialog and signed out, `tag`, `search` and `edit`
+- [x] Opened by a command of its own, published by the frame, with Go to beside it
+- [x] A subject's heading, from the words notices already use for a capture
+- [x] Tests: opened from a field, refused over a dialog and signed out, `tag`, `search` and `edit`
       keeping the caret afterwards, the subject leaving while it is open, narrow and wide
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm check` passes. On a stage, with a row selected on the queue: `mod+k`, `dis`, `⏎`
 discards the row named in the heading.

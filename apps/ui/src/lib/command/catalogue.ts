@@ -16,6 +16,8 @@ export type Entry = {
   readonly chord?: string;
   /** Moves through a surface, or marks what is on it, rather than doing a deed. */
   readonly motion?: true;
+  /** Offered on every page, so listed after what is a page's own. */
+  readonly everywhere?: true;
   /** Its key is never another. */
   readonly fixed?: true;
 };
@@ -100,9 +102,9 @@ export const CATALOGUE = entries({
   back: { name: "Back", group: "General", chord: "escape", fixed: true },
   commit: { name: "Save", group: "General", chord: "mod+enter", fixed: true },
   attach: { name: "Attach", group: "General" },
-  notices: { name: "Notices", group: "General", chord: "n" },
+  notices: { name: "Notices", group: "General", chord: "n", everywhere: true },
   "clear-notices": { name: "Clear notices", group: "General" },
-  theme: { name: "Theme", group: "General" },
+  theme: { name: "Theme", group: "General", everywhere: true },
   "command-palette": {
     name: "Command palette",
     group: "General",
