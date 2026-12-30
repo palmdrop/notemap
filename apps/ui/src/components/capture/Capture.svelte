@@ -121,6 +121,7 @@
 
   const commit = $derived<Command>({
     id: "commit",
+    group: "New capture",
     label: "Capture",
     refusal: busy ? "being sent" : undefined,
     run: () => void capture(),
@@ -128,6 +129,7 @@
 
   const attach = $derived<Command>({
     id: "attach",
+    group: "New capture",
     refusal: busy ? "being sent" : undefined,
     run: () => picker.click(),
   });
@@ -141,7 +143,7 @@
   publish(() =>
     selected || drawn === "page"
       ? [
-          { id: "tag", run: () => chooser?.add() },
+          { id: "tag", group: "New capture", run: () => chooser?.add() },
           { id: "write", run: take },
           commit,
           attach,

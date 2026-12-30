@@ -2,7 +2,8 @@
 export type Group =
   | "Capture"
   | "List"
-  | "Capture box"
+  | "New capture"
+  | "Refused capture"
   | "Routing record"
   | "Settings"
   | "General"
@@ -37,9 +38,9 @@ export const CATALOGUE = entries({
   copy: { name: "Copy", group: "Capture", chord: "c" },
   follow: { name: "Follow link", group: "Capture", chord: "l" },
   "undo-mark": { name: "Undo mark", group: "Capture" },
-  "copy-refused": { name: "Copy a refused capture", group: "Capture" },
-  "edit-refused": { name: "Edit a refused capture", group: "Capture" },
-  "delete-refused": { name: "Delete a refused capture", group: "Capture" },
+  "copy-refused": { name: "Copy", group: "Refused capture" },
+  "edit-refused": { name: "Edit", group: "Refused capture" },
+  "delete-refused": { name: "Delete", group: "Refused capture" },
   open: { name: "Open", group: "Capture", chord: "o" },
   history: { name: "History", group: "Capture", chord: "o" },
 
@@ -79,8 +80,8 @@ export const CATALOGUE = entries({
   order: { name: "Order", group: "List" },
   "log-view": { name: "Views", group: "List" },
 
-  write: { name: "Write", group: "Capture box", chord: "e" },
-  "clear-draft": { name: "Clear draft", group: "Capture box" },
+  write: { name: "Write", group: "New capture", chord: "e" },
+  "clear-draft": { name: "Clear draft", group: "New capture" },
 
   "cancel-route": { name: "Cancel route", group: "Routing record" },
   "change-mark": { name: "Change mark", group: "Routing record" },
@@ -112,6 +113,7 @@ export const CATALOGUE = entries({
   back: { name: "Back", group: "General", chord: "escape", fixed: true },
   commit: { name: "Save", group: "General", chord: "mod+enter", fixed: true },
   attach: { name: "Attach", group: "General" },
+  "new-capture": { name: "New capture", group: "General", everywhere: true },
   notices: { name: "Notices", group: "General", chord: "n", everywhere: true },
   "clear-notices": { name: "Clear notices", group: "General" },
   theme: { name: "Theme", group: "General", everywhere: true },
@@ -124,7 +126,7 @@ export const CATALOGUE = entries({
   "go-queue": { name: "Queue", group: "Go to" },
   "go-feed": { name: "Feed", group: "Go to" },
   "go-log": { name: "Log", group: "Go to" },
-  "go-capture": { name: "Capture", group: "Go to" },
+  "go-settings": { name: "Settings", group: "Go to" },
   "go-destinations": { name: "Settings → Destinations", group: "Go to" },
   "go-templates": { name: "Settings → Templates", group: "Go to" },
   "go-accounts": { name: "Settings → Accounts", group: "Go to" },

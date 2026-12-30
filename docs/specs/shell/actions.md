@@ -126,8 +126,9 @@ row that is selected, so no table of deeds exists anywhere:
 - **A page that draws its own head** publishes that head's way out as `back`.
 
 - **The frame round every page** publishes the command palette's own command, the theme, and the
-  places it leads to: the queue, the feed, the log, capture and each section of settings. Signed out
-  it publishes nothing.
+  places it leads to: the queue, the feed, the log, settings and each of its sections; and New
+  capture, which on a wide window goes to the queue with the caret in its capture box, and on a
+  narrow one to the capture page. Signed out it publishes nothing.
 
 **A command may offer choices rather than a deed**, for one of several things on screen or one of
 several values. They are picked from in [the command palette](#the-command-palette), and a key on
@@ -199,12 +200,14 @@ them as they type, and runs the one they take. It opens at any width and while a
 and `mod+k` closes it. It does not open over a sheet or a dialog, nor signed out, and no button opens
 it. It lists commands alone: a capture is found by its list's own search.
 
-**The commands are in three groups**, each under a band drawn as a day's is on a list, which holds at
+**The commands are in two groups**, each under a band drawn as a day's is on a list, which holds at
 the top while its rows scroll. The first is the **subject**'s, headed by what the capture is about, by
-how many are selected, or by the thing's name, and only what acts on that subject stands there.
-**Here** is the surface's own, with the notices and the theme last; a command on something other than
-the subject is here too, saying what it is on. **Go to** is the places, a section of settings as
-`Settings → Appearance`. Each row shows its key where it has one, and `…` where it offers choices.
+how many are selected, or by the thing's name, and only what acts on that subject stands there. Under
+**commands** is the rest: the surface's own, then what every page has, then the places. A row there
+says what it belongs to before its name: `List: Filter`, `New capture: Tag`,
+`Settings: Add a destination`, `Go to: Settings → Appearance`. What belongs to nothing narrower, such
+as the notices, says its name alone, and a command on something other than the subject says what it
+is on. Each row shows its key where it has one, and `…` where it offers choices.
 
 **A command that cannot be taken is listed**, greyed, last in its group, with why. `⏎` on it does
 nothing. Previous and next at a list's ends are such rows. Left out are the motions, `back`, the
@@ -213,9 +216,9 @@ out of reach, taking back a routing record is listed greyed on an item that was 
 
 **Typing keeps the groups whole**: a group that holds a match stays, the one whose first row is the
 closest match first, one with nothing that can be taken last, and the others go. The first row is
-the one marked, so `⏎` takes the closest match that can be taken. A place is found by its name and
-by "go to" before it. `↑` and `↓` walk the rows, round the ends, and a pointer that moves marks the
-one it is over. Recent use orders nothing.
+the one marked, so `⏎` takes the closest match that can be taken. A command is found by its name
+and by what it belongs to before it. `↑` and `↓` walk the rows, round the ends, and a pointer that
+moves marks the one it is over. Recent use orders nothing.
 
 **A command with choices opens a second step**, which lists them under the command's name, even where
 there is only one, and is narrowed by a line of its own. A value that is on now is ticked. `esc`, or

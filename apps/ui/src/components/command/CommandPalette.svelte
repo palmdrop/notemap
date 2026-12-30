@@ -4,7 +4,6 @@
   import Walked from "$components/primitives/composer/Walked.svelte";
   import Icon from "$components/primitives/icon/Icon.svelte";
   import { chordFor } from "$lib/command/catalogue";
-  import { labelOf } from "$lib/command/command";
   import { chord, spoken } from "$lib/command/keys";
   import {
     findListed,
@@ -50,8 +49,10 @@
   /** The command being picked for, for as long as it can be taken. */
   const step = $derived.by(() => {
     if (picking === undefined) return undefined;
-    const command = findListed(groups, picking)?.command;
-    return command !== undefined && "choices" in command ? command : undefined;
+    const row = findListed(groups, picking);
+    return row !== undefined && "choices" in row.command
+      ? { ...row.command, said: row.said }
+      : undefined;
   });
 
   $effect(() => {
@@ -80,11 +81,11 @@
       return narrowed(groups, typed).map((group) => ({
         key: group.key,
         heading: group.heading,
-        rows: group.rows.map(({ key, label, about, command }) => {
+        rows: group.rows.map(({ key, said, about, command }) => {
           const held = chordFor(command.id);
           return {
             key,
-            label: "choices" in command ? `${label}…` : label,
+            label: "choices" in command ? `${said}…` : said,
             said: command.refusal ?? about,
             refused: command.refusal !== undefined,
             chord: held === undefined ? undefined : spoken(held),
@@ -253,7 +254,7 @@
         class="flex min-h-target items-center gap-2 border-b border-rule bg-band px-gutter text-left wide:min-h-9"
       >
         <Icon name="back" label="Back to the commands" class="size-5" />
-        <span id="{id}-step">{labelOf(step)}</span>
+        <span id="{id}-step">{step.said}</span>
       </button>
     {/if}
     <input
@@ -264,7 +265,7 @@
       autocapitalize="off"
       autocomplete="off"
       role="combobox"
-      aria-label={step === undefined ? "Command" : labelOf(step)}
+      aria-label={step === undefined ? "Command" : step.said}
       aria-autocomplete="list"
       aria-expanded={rows.length > 0}
       aria-controls="{id}-rows"
@@ -282,7 +283,7 @@
       <div
         id="{id}-rows"
         role="listbox"
-        aria-label={step === undefined ? "Commands" : labelOf(step)}
+        aria-label={step === undefined ? "Commands" : step.said}
       >
         {#each sections as section (section.key)}
           <div

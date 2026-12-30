@@ -18,6 +18,7 @@
   import Icon from "$components/primitives/icon/Icon.svelte";
   import { width } from "$lib/frame/breakpoint";
   import { sayLanded } from "$lib/capture/landed";
+  import { newCapture } from "$lib/capture/new-capture.svelte";
   import { heldHint } from "$lib/list/held-hint.svelte";
   import { onDestroy, untrack } from "svelte";
 
@@ -199,6 +200,14 @@
     atCapture = true;
     capture?.take();
   }
+
+  $effect(() => {
+    if (!newCapture.wanted || capture === undefined) return;
+    untrack(() => {
+      newCapture.taken();
+      leave(toCapture);
+    });
+  });
 </script>
 
 <svelte:head>

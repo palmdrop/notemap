@@ -52,7 +52,7 @@ For a deed on one of several things:
 
 ## Decision outcome
 
-**Commands only.** Places are among them, as "Go to". Finding a capture is the search each list
+**Commands only.** Places are among them, as "Go to: Feed". Finding a capture is the search each list
 already has, which reads the pool, pages and can fail; a line that does both has to say which it is
 doing.
 

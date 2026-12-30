@@ -1,6 +1,6 @@
 import type { Item } from "@notemap/client";
 
-import { CATALOGUE, type CommandId } from "./catalogue";
+import { CATALOGUE, type CommandId, type Group } from "./catalogue";
 
 type Doable = {
   readonly run: () => void | Promise<void>;
@@ -49,6 +49,8 @@ export type Command = {
   readonly id: CommandId;
   /** The word a person reads, where it is not the catalogue's name. */
   readonly label?: string;
+  /** What it is listed under, where that is not the catalogue's. */
+  readonly group?: Group;
   /** Absent on a command about the surface itself. */
   readonly on?: Subject;
   readonly primary?: boolean;

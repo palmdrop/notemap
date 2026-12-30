@@ -9,6 +9,7 @@ import Access from "$components/settings/Access.svelte";
 import Queue from "$components/queue/Queue.svelte";
 import { commandPalette } from "$lib/command/command-palette.svelte";
 import type { Command, Subject } from "$lib/command/command";
+import { newCapture } from "$lib/capture/new-capture.svelte";
 import { commandOf } from "$lib/command/stack.svelte";
 import { theme } from "$lib/frame/theme.svelte";
 import { notices } from "$lib/status/notices.svelte";
@@ -182,11 +183,11 @@ test("a line that names itself, over options grouped under what they act on", as
   ]);
   await summon();
 
-  expect(groups()).toEqual(["Todo", "Here", "Go to"]);
+  expect(groups()).toEqual(["Todo", "Commands"]);
   expect(options().slice(0, 3)).toEqual([
     "Delete",
     "Check again Being checked.",
-    "Filter f",
+    "List: Filter f",
   ]);
   const list = screen.getByRole("listbox", { name: "Commands" });
   expect(line().getAttribute("aria-controls")).toBe(list.id);
@@ -213,14 +214,14 @@ test("the arrows walk the rows round, and typing marks the first again", async (
     { id: "attach", run },
   ]);
   await summon();
-  expect(marked()).toBe("Filter f");
+  expect(marked()).toBe("List: Filter f");
   await press("ArrowDown");
   expect(marked()).toBe("Attach");
   await press("ArrowUp");
   await press("ArrowUp");
-  expect(marked()).toBe("Settings → Appearance");
+  expect(marked()).toBe("Go to: Settings → Appearance");
   await type("fil");
-  expect(marked()).toBe("Filter f");
+  expect(marked()).toBe("List: Filter f");
 
   await type("zzzz");
   expect(screen.getByRole("status", { name: "" })).toBeDefined();
@@ -251,7 +252,7 @@ test("a pointer marks a row when it moves, not when a row comes under it", async
   const attach = screen.getByText("Attach");
   await fireEvent.mouseEnter(attach);
   await fireEvent.pointerMove(attach, { screenX: 5, screenY: 5 });
-  expect(marked()).toBe("Filter f");
+  expect(marked()).toBe("List: Filter f");
 
   await fireEvent.pointerMove(attach, { screenX: 6, screenY: 5 });
   expect(marked()).toBe("Attach");
@@ -303,9 +304,43 @@ test("goes to a page by its name", async () => {
   for (const said of ["appearance", "settings app"]) {
     await summon();
     await type(said);
-    expect(marked()).toBe("Settings → Appearance");
+    expect(marked()).toBe("Go to: Settings → Appearance");
     await press("Escape");
   }
+});
+
+test("New capture has the caret in the queue's box on a wide window, and is the page on a narrow one", async () => {
+  viewport(1300);
+  await queue();
+  await fireEvent.click(stamps()[0]!);
+  await summon();
+  await type("new capture");
+  expect(marked()).toBe("New capture");
+  await press("Enter");
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByLabelText("What to capture"),
+    ),
+  );
+  expect(address.path).toBe("/");
+
+  viewport(500);
+  await summon();
+  await type("new capture");
+  await press("Enter");
+  expect(address.path).toBe("/capture");
+});
+
+test("New capture goes to the queue from another page", async () => {
+  viewport(1300);
+  address.path = "/feed";
+  await offering(() => []);
+  await summon();
+  await type("new capture");
+  await press("Enter");
+  await waitFor(() => expect(newCapture.wanted).toBe(true));
+  expect(address.path).toBe("/");
+  newCapture.taken();
 });
 
 test("a second step lists the choices, and steps back to what was typed", async () => {
@@ -349,7 +384,7 @@ test("a key on a command with choices opens the box on them, even for one", asyn
   await press("f");
   expect(options()).toEqual(["Only"]);
   await press("Escape");
-  expect(options()[0]).toBe("Filter… f");
+  expect(options()[0]).toBe("List: Filter… f");
   await press("Enter");
   await press("Enter");
   expect(taken).toHaveBeenCalledTimes(1);
@@ -528,7 +563,7 @@ test("a token is revoked from the box by its name", async () => {
 
   await summon();
   await type("revoke");
-  expect(marked()).toBe("Revoke a token…");
+  expect(marked()).toBe("Settings: Revoke a token…");
   await press("Enter");
   await type("lap");
   await press("Enter");

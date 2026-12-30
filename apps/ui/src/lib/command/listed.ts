@@ -2,7 +2,7 @@ import { search } from "@notemap/text";
 
 import { aboutItem } from "../item/excerpt";
 
-import { CATALOGUE, type CommandId } from "./catalogue";
+import { CATALOGUE, type CommandId, type Group } from "./catalogue";
 import { labelOf, type Choice, type Command, type Subject } from "./command";
 
 /** What the command palette was opened on, which does not change while it is open. */
@@ -19,12 +19,14 @@ export type Listed = {
   readonly key: string;
   readonly command: Command;
   readonly label: string;
+  /** Its label with what it belongs to before it, where its heading does not say. */
+  readonly said: string;
   /** What it acts on, where that is not what its heading names. */
   readonly about?: string;
 };
 
 export type ListedGroup = {
-  readonly key: "subject" | "surface" | "places";
+  readonly key: "subject" | "commands";
   readonly heading: string;
   readonly rows: readonly Listed[];
 };
@@ -73,10 +75,6 @@ function leftOut(command: Command): boolean {
   );
 }
 
-function everywhere({ command }: Listed): boolean {
-  return CATALOGUE[command.id].everywhere === true;
-}
-
 /** One command per id, the top-most layer's, that layer first. */
 function live(layers: Layers): readonly Command[] {
   const found = new Map<CommandId, Command>();
@@ -110,36 +108,43 @@ function refusedLast<T>(
   ];
 }
 
+function groupOf(command: Command): Group {
+  return command.group ?? CATALOGUE[command.id].group;
+}
+
+/** What this page has of its own, then what every page has, then the places. */
+function standing(row: Listed): number {
+  if (groupOf(row.command) === "Go to") return 2;
+  return CATALOGUE[row.command.id].everywhere === true ? 1 : 0;
+}
+
 /** What can be taken now, of what the command palette was opened on. */
 export function listed(
   layers: Layers,
   { subject, subjects }: Opening,
 ): readonly ListedGroup[] {
   const headed = subject === undefined ? undefined : subjectKey(subject);
-  const rows: Record<ListedGroup["key"], Listed[]> = {
-    subject: [],
-    surface: [],
-    places: [],
-  };
+  const its: Listed[] = [];
+  const others: Listed[] = [];
 
   for (const command of live(layers)) {
     const { on } = command;
-    const its = on === undefined ? undefined : subjectKey(on);
-    if (its !== undefined && !subjects.has(its)) continue;
+    const about = on === undefined ? undefined : subjectKey(on);
+    if (about !== undefined && !subjects.has(about)) continue;
 
-    const group =
-      its !== undefined && its === headed
-        ? "subject"
-        : CATALOGUE[command.id].group === "Go to"
-          ? "places"
-          : "surface";
-    rows[group].push({
-      key: keyOf(command),
+    const key = keyOf(command);
+    const label = labelOf(command);
+    if (about !== undefined && about === headed) {
+      its.push({ key, command, label, said: label });
+      continue;
+    }
+    const group = groupOf(command);
+    others.push({
+      key,
       command,
-      label: labelOf(command),
-      ...(on === undefined || group === "subject"
-        ? {}
-        : { about: headingOf(on) }),
+      label,
+      said: group === "General" ? label : `${group}: ${label}`,
+      ...(on === undefined ? {} : { about: headingOf(on) }),
     });
   }
 
@@ -147,17 +152,13 @@ export function listed(
     {
       key: "subject",
       heading: subject === undefined ? "" : headingOf(subject),
-      rows: rows.subject,
+      rows: its,
     },
     {
-      key: "surface",
-      heading: "Here",
-      rows: [
-        ...rows.surface.filter((row) => !everywhere(row)),
-        ...rows.surface.filter(everywhere),
-      ],
+      key: "commands",
+      heading: "Commands",
+      rows: others.sort((one, two) => standing(one) - standing(two)),
     },
-    { key: "places", heading: "Go to", rows: rows.places },
   ];
   return groups
     .filter((group) => group.rows.length > 0)
@@ -181,18 +182,10 @@ export function narrowed(
 ): readonly ListedGroup[] {
   if (typing.trim() === "") return groups;
   const found = search(
-    groups.flatMap((group) =>
-      group.rows.map((row) => ({
-        row,
-        names:
-          group.key === "places"
-            ? [row.label, `${group.heading} ${row.label}`]
-            : [row.label],
-      })),
-    ),
+    groups.flatMap((group) => group.rows),
     typing,
-    ({ names }) => names,
-  ).map(({ row }) => row);
+    ({ label, said }) => [label, said],
+  );
   const rank = new Map(found.map((row, at) => [row, at]));
   const first = (group: ListedGroup): number =>
     group.rows[0] === undefined ? Infinity : (rank.get(group.rows[0]) ?? 0);

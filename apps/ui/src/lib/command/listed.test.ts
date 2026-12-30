@@ -42,13 +42,12 @@ const ids = (groups: readonly ListedGroup[]) =>
   ]);
 
 describe("what is listed", () => {
-  it("stands the subject's first, headed by it, then the surface's, then the places", () => {
+  it("stands the subject's first, headed by it, then the others, the places last", () => {
     const layers = layer(...GO, { id: "filter", run }, { id: "copy", on, run });
 
     expect(ids(list(layers))).toEqual([
       ["subject", "copy"],
-      ["surface", "filter"],
-      ["places", "go-queue", "go-log", "go-storage"],
+      ["commands", "filter", "go-queue", "go-log", "go-storage"],
     ]);
     expect(list(layers)[0]?.heading).toBe("08-19 09:05: Buy a lamp");
   });
@@ -66,7 +65,7 @@ describe("what is listed", () => {
     );
   });
 
-  it("lists a command on something else among the surface's, saying what it is on", () => {
+  it("lists a command on something else among the others, saying what it is on", () => {
     const record: Subject = { kind: "record", id: "r", name: "Vault" };
     const groups = list(
       layer(
@@ -77,7 +76,7 @@ describe("what is listed", () => {
 
     expect(ids(groups)).toEqual([
       ["subject", "discard"],
-      ["surface", "cancel-route"],
+      ["commands", "cancel-route"],
     ]);
     expect(groups[1]?.rows[0]?.about).toBe("Vault");
   });
@@ -113,7 +112,7 @@ describe("what is listed", () => {
       ),
     );
 
-    expect(ids(groups)).toEqual([["surface", "mark-all", "next", "previous"]]);
+    expect(ids(groups)).toEqual([["commands", "mark-all", "next", "previous"]]);
   });
 
   it("lists one that is refused though there is nothing to pick, with why", () => {
@@ -121,6 +120,30 @@ describe("what is listed", () => {
       layer({ id: "take-back", on, refusal: "out of reach", choices: [] }),
     );
     expect(ids(groups)).toEqual([["subject", "take-back"]]);
+  });
+
+  it("says what a command belongs to, except under its subject and where that is nothing", () => {
+    const groups = list(
+      layer(
+        { id: "discard", on, run },
+        { id: "filter", run },
+        { id: "tag", group: "New capture", run },
+        { id: "notices", run },
+        ...GO,
+      ),
+    );
+
+    expect(groups.map((one) => one.rows.map((row) => row.said))).toEqual([
+      ["Discard"],
+      [
+        "List: Filter",
+        "New capture: Tag",
+        "Notices",
+        "Go to: Queue",
+        "Go to: Log",
+        "Go to: Settings → Storage",
+      ],
+    ]);
   });
 
   it("puts what is refused last in its group", () => {
@@ -139,7 +162,7 @@ it("puts what every page has after what is this one's own", () => {
     ...layer({ id: "filter", run }),
     ...layer({ id: "notices", run }),
   ];
-  expect(ids(list(layers))).toEqual([["surface", "filter", "notices"]]);
+  expect(ids(list(layers))).toEqual([["commands", "filter", "notices"]]);
 });
 
 describe("the subject it was opened on", () => {
@@ -154,7 +177,7 @@ describe("the subject it was opened on", () => {
     const opening = openingOn(layers);
     at = capture("two");
 
-    expect(ids(listed(layers, opening))).toEqual([["surface", "filter"]]);
+    expect(ids(listed(layers, opening))).toEqual([["commands", "filter"]]);
   });
 
   it("keeps them while the same capture changes", () => {
@@ -202,12 +225,12 @@ describe("typing", () => {
     ),
   );
 
-  it("orders whole groups by their closest match, a weak one in the first after an exact one in Go to", () => {
+  it("orders whole groups by their closest match, a weak one on the subject after an exact one", () => {
     const weak = list(
       layer({ id: "follow", label: "Follow on again", on, run }, ...GO),
     );
     expect(ids(narrowed(weak, "log"))).toEqual([
-      ["places", "go-log"],
+      ["commands", "go-log"],
       ["subject", "follow"],
     ]);
   });
@@ -215,17 +238,20 @@ describe("typing", () => {
   it("orders within a group by how close each is, and drops a group with none", () => {
     expect(ids(narrowed(groups, "tag"))).toEqual([
       ["subject", "tag"],
-      ["places", "go-storage"],
+      ["commands", "go-storage"],
     ]);
-    expect(ids(narrowed(groups, "filter"))).toEqual([["surface", "filter"]]);
+    expect(ids(narrowed(groups, "filter"))).toEqual([["commands", "filter"]]);
   });
 
   it("keeps the order it had until something is typed", () => {
     expect(narrowed(groups, "")).toEqual(groups);
   });
 
-  it("finds a place by its heading as well as its name", () => {
-    expect(ids(narrowed(groups, "go to log"))).toEqual([["places", "go-log"]]);
+  it("finds a command by what it belongs to as well as its name", () => {
+    expect(ids(narrowed(groups, "go to log"))).toEqual([
+      ["commands", "go-log"],
+    ]);
+    expect(ids(narrowed(groups, "list fil"))).toEqual([["commands", "filter"]]);
   });
 
   it("puts the closest match that can be taken first, a refused one never standing for its group", () => {
@@ -237,18 +263,18 @@ describe("typing", () => {
       ),
     );
     expect(ids(narrowed(some, "dis"))).toEqual([
-      ["surface", "filter"],
+      ["commands", "filter"],
       ["subject", "tag", "discard"],
     ]);
   });
 
   it("puts a group with nothing to take after one that has something", () => {
     const some = list(
-      layer({ id: "order", refusal: "being read", run }, ...GO),
+      layer({ id: "order", on, refusal: "being read", run }, ...GO),
     );
     expect(ids(narrowed(some, "or"))).toEqual([
-      ["places", "go-storage"],
-      ["surface", "order"],
+      ["commands", "go-storage"],
+      ["subject", "order"],
     ]);
     expect(narrowed(some, " ")).toEqual(some);
   });

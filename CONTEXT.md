@@ -626,7 +626,7 @@ subject it was opened on, and runs the one taken. Always in full.
 _Avoid_: palette alone, which is the colours; launcher, omnibox, quick open
 
 **Catalogue**:
-The closed list of command ids, each with its name, the heading it is listed under, and its default
+The closed list of command ids, each with its name, what it belongs to, and its default
 **binding** where it has one. It holds no deeds.
 _Avoid_: registry, bindings table, keymap
 

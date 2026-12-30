@@ -10,15 +10,14 @@ import { frameCommands } from "./frame";
 
 const places = () =>
   frameCommands().flatMap((command) =>
-    "href" in command ? [{ to: command.href, said: labelOf(command) }] : [],
+    "href" in command && command.id !== "new-capture"
+      ? [{ to: command.href, said: labelOf(command) }]
+      : [],
   );
 
-test("goes to each surface, the capture page and each section of settings, by its own name", () => {
-  const surfaces = SURFACES.filter((one) => one.label !== "settings");
-
+test("goes to each surface and each section of settings, by its own name", () => {
   expect(places().map(({ to }) => to)).toEqual([
-    ...surfaces.map((one) => one.href),
-    "/capture",
+    ...SURFACES.map((one) => one.href),
     ...SECTIONS.map((one) => settingsHref(one.slug)),
   ]);
   expect(
@@ -27,7 +26,8 @@ test("goes to each surface, the capture page and each section of settings, by it
       .map(({ said }) => said),
   ).toEqual(SECTIONS.map((one) => `Settings → ${one.label}`));
   for (const command of frameCommands()) {
-    if ("href" in command) expect(CATALOGUE[command.id].group).toBe("Go to");
+    if ("href" in command && command.id !== "new-capture")
+      expect(CATALOGUE[command.id].group).toBe("Go to");
   }
 });
 

@@ -2,6 +2,8 @@ import { resolve } from "$app/paths";
 
 import { settingsHref } from "$components/settings/href";
 
+import { newCapture } from "../capture/new-capture.svelte";
+import { width } from "../frame/breakpoint";
 import { theme, THEMES } from "../frame/theme.svelte";
 
 import type { Command } from "./command";
@@ -18,6 +20,9 @@ export function frameCommands(): readonly Command[] {
       whileWriting: true,
       run: () => commandPalette.open(),
     },
+    width.wide
+      ? { id: "new-capture", run: () => newCapture.ask() }
+      : { id: "new-capture", href: resolve("/capture") },
     {
       id: "theme",
       choices: THEMES.map((one) => ({
@@ -30,7 +35,7 @@ export function frameCommands(): readonly Command[] {
     { id: "go-queue", href: resolve("/") },
     { id: "go-feed", href: resolve("/feed") },
     { id: "go-log", href: resolve("/log") },
-    { id: "go-capture", href: resolve("/capture") },
+    { id: "go-settings", href: resolve("/settings") },
     { id: "go-destinations", href: settingsHref("destinations") },
     { id: "go-templates", href: settingsHref("templates") },
     { id: "go-accounts", href: settingsHref("accounts") },
