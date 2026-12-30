@@ -15,6 +15,7 @@
   } from "$lib/command/listed";
   import { published } from "$lib/command/stack.svelte";
   import { take } from "$lib/command/take";
+  import { heldCaret } from "$lib/input/caret";
   import { modality } from "$lib/input/modality.svelte";
   import { fade, rise } from "$lib/motion/motion";
 
@@ -105,7 +106,10 @@
   let line = $state<HTMLInputElement>();
   let list = $state<HTMLElement>();
 
+  let caretBack = (): void => undefined;
+
   function modal(dialog: HTMLDialogElement): () => void {
+    caretBack = heldCaret();
     dialog.showModal();
     line?.focus({ preventScroll: true });
     return () => {
@@ -128,6 +132,7 @@
     closed = true;
     // Closed by hand, so the focus is back before anything else is done.
     if (box?.open === true) box.close();
+    caretBack();
     onclose();
   }
 

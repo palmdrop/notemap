@@ -267,6 +267,20 @@ test("has gone, and given the caret back, before what is taken runs", async () =
   expect(shown()).toBeNull();
 });
 
+test("the caret is back where it was in its field, as well as the focus", async () => {
+  await offering(() => []);
+  const field = screen.getByLabelText<HTMLInputElement>("a field");
+  field.value = "half a thought";
+  field.focus();
+  field.setSelectionRange(4, 6);
+  await summon();
+  field.setSelectionRange(0, 0);
+  await press("Escape");
+
+  expect(document.activeElement).toBe(field);
+  expect([field.selectionStart, field.selectionEnd]).toEqual([4, 6]);
+});
+
 test("goes to a page by its name", async () => {
   await offering(() => []);
   await summon();
