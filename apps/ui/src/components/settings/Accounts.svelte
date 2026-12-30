@@ -113,13 +113,12 @@
 {#if adding}
   <AccountForm {kinds} disabled={!pool.yes} done={saved} />
 {:else if editing !== undefined}
-  {@const one = editing}
   <AccountForm
     {kinds}
-    editing={one}
+    {editing}
     disabled={!pool.yes}
     done={saved}
-    onremove={one.from === "stored" ? () => (doomed = one) : undefined}
+    onremove={editing?.from === "stored" ? () => (doomed = editing) : undefined}
   />
 {:else}
   <Section name="accounts">

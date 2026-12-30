@@ -2,10 +2,12 @@
 export type Group =
   | "Capture"
   | "List"
-  | "Capture box"
+  | "New capture"
+  | "Refused capture"
   | "Routing record"
   | "Settings"
-  | "General";
+  | "General"
+  | "Go to";
 
 export type Entry = {
   /** What it is called, where the surface publishing it gives no label of its own. */
@@ -15,6 +17,8 @@ export type Entry = {
   readonly chord?: string;
   /** Moves through a surface, or marks what is on it, rather than doing a deed. */
   readonly motion?: true;
+  /** Offered on every page, so listed after what is a page's own. */
+  readonly everywhere?: true;
   /** Its key is never another. */
   readonly fixed?: true;
 };
@@ -34,6 +38,9 @@ export const CATALOGUE = entries({
   copy: { name: "Copy", group: "Capture", chord: "c" },
   follow: { name: "Follow link", group: "Capture", chord: "l" },
   "undo-mark": { name: "Undo mark", group: "Capture" },
+  "copy-refused": { name: "Copy", group: "Refused capture" },
+  "edit-refused": { name: "Edit", group: "Refused capture" },
+  "delete-refused": { name: "Delete", group: "Refused capture" },
   open: { name: "Open", group: "Capture", chord: "o" },
   history: { name: "History", group: "Capture", chord: "o" },
 
@@ -64,15 +71,17 @@ export const CATALOGUE = entries({
     motion: true,
   },
   "mark-all": { name: "Select all", group: "List" },
-  previous: { name: "Previous item", group: "List", chord: "[", motion: true },
-  next: { name: "Next item", group: "List", chord: "]", motion: true },
+  previous: { name: "Previous item", group: "List", chord: "[" },
+  next: { name: "Next item", group: "List", chord: "]" },
   filter: { name: "Filter", group: "List", chord: "f" },
   "clear-filters": { name: "Clear filters", group: "List" },
   search: { name: "Search", group: "List", chord: "/" },
   view: { name: "Show as index", group: "List", chord: "v" },
+  order: { name: "Order", group: "List" },
+  "log-view": { name: "Views", group: "List" },
 
-  write: { name: "Write", group: "Capture box", chord: "e" },
-  "clear-draft": { name: "Clear draft", group: "Capture box" },
+  write: { name: "Write", group: "New capture", chord: "e" },
+  "clear-draft": { name: "Clear draft", group: "New capture" },
 
   "cancel-route": { name: "Cancel route", group: "Routing record" },
   "change-mark": { name: "Change mark", group: "Routing record" },
@@ -82,13 +91,18 @@ export const CATALOGUE = entries({
     name: "Open at the destination",
     group: "Routing record",
   },
+  "take-back": {
+    name: "Take back a routing record",
+    group: "Routing record",
+  },
   "copy-path": { name: "Copy path", group: "Routing record" },
   "save-template": { name: "Save as template", group: "Routing record" },
 
-  "new-destination": { name: "New destination", group: "Settings" },
-  "new-template": { name: "New template", group: "Settings" },
-  "new-account": { name: "New account", group: "Settings" },
-  "new-token": { name: "New token", group: "Settings" },
+  "new-destination": { name: "Add a destination", group: "Settings" },
+  "new-template": { name: "Add a template", group: "Settings" },
+  "new-account": { name: "Add an account", group: "Settings" },
+  "new-token": { name: "Add a token", group: "Settings" },
+  "revoke-token": { name: "Revoke a token", group: "Settings" },
   check: { name: "Check again", group: "Settings" },
   retire: { name: "Disable", group: "Settings" },
   unretire: { name: "Enable", group: "Settings" },
@@ -99,8 +113,28 @@ export const CATALOGUE = entries({
   back: { name: "Back", group: "General", chord: "escape", fixed: true },
   commit: { name: "Save", group: "General", chord: "mod+enter", fixed: true },
   attach: { name: "Attach", group: "General" },
-  notices: { name: "Notices", group: "General", chord: "n" },
+  "new-capture": { name: "New capture", group: "General", everywhere: true },
+  notices: { name: "Notices", group: "General", chord: "n", everywhere: true },
   "clear-notices": { name: "Clear notices", group: "General" },
+  theme: { name: "Theme", group: "General", everywhere: true },
+  "command-palette": {
+    name: "Command palette",
+    group: "General",
+    chord: "mod+k",
+  },
+
+  "go-queue": { name: "Queue", group: "Go to" },
+  "go-feed": { name: "Feed", group: "Go to" },
+  "go-log": { name: "Log", group: "Go to" },
+  "go-settings": { name: "Settings", group: "Go to" },
+  "go-destinations": { name: "Settings → Destinations", group: "Go to" },
+  "go-templates": { name: "Settings → Templates", group: "Go to" },
+  "go-accounts": { name: "Settings → Accounts", group: "Go to" },
+  "go-pool": { name: "Settings → Pool settings", group: "Go to" },
+  "go-access": { name: "Settings → Access", group: "Go to" },
+  "go-server": { name: "Settings → Server", group: "Go to" },
+  "go-storage": { name: "Settings → Storage", group: "Go to" },
+  "go-appearance": { name: "Settings → Appearance", group: "Go to" },
 });
 
 export type CommandId = keyof typeof CATALOGUE;

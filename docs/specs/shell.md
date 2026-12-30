@@ -1,7 +1,7 @@
 # Spec: The web shell
 
 **Status**: Implemented
-**Last updated**: 2026-12-15
+**Last updated**: 2026-12-30
 
 ---
 
@@ -832,10 +832,11 @@ on black. It is there so every view works in it, and it is not designed beyond t
 lifted and warmed and its band lightened, so what can be pressed and a heading do not read as one
 grey.
 
-**Which palette is on is the reader's**, chosen in settings under *Appearance*: `auto`, `light`
-or `dark`. `auto` is the browser's own answer and the default, because it is the only one that can
-be right before a person has said anything. The choice is remembered and applied **before first
-paint**, or the page shows one palette and corrects itself in front of the reader.
+**Which palette is on is the reader's**, chosen in settings under *Appearance*, or from any page as
+the theme in [the command palette](shell/actions.md#the-command-palette): `auto`, `light` or `dark`.
+`auto` is the browser's own answer and the default, because it is the only one that can be right
+before a person has said anything. The choice is remembered and applied **before first paint**, or
+the page shows one palette and corrects itself in front of the reader.
 
 ### Visual direction
 
@@ -884,12 +885,16 @@ where it has one:
   a press on the veil.
 - **A dialog** (`sheets/Dialog`) is for what needs an answer before anything else: losing changes,
   a delete that loses something. Its first way keeps things as they are and has the focus.
+- **The command palette** (`command/CommandPalette`) is a box of its own near the top of the window
+  at every width, over the same veil, which no button opens
+  ([the command palette](shell/actions.md#the-command-palette)).
 - **Under way** is the spinner (`marks/Spinner`); **waiting to send** is the dot (`marks/Dot`).
 
 **Type.** Syne, upright, at one weight, for headings, bands and titles; Arimo, which has Arial's
 metrics, for everything else. Eight sizes by role: five for everything in a list, and three for one job each.
 Both faces are self-hosted from `static/fonts/`, with their licences (SIL OFL 1.1), and served
-beside the app, so they are exactly as offline as the app. **Faces are asked for in the page's head
+beside the app, so they are exactly as offline as the app. Each is a Latin subset, and Arimo has a
+file more for `←` and `→`, which the subset leaves out. **Faces are asked for in the page's head
 and never swapped in**: a fallback laid out first and replaced would move every line on the page
 once. **The root does not grow with the screen**: the sizes are the scale, and a wide window spends
 its width on the menu and a readable measure, not on bigger type.

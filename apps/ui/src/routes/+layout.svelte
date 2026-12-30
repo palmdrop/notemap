@@ -4,6 +4,7 @@
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
 
+  import CommandPalette from "$components/command/CommandPalette.svelte";
   import Dropping from "$components/dropping/Dropping.svelte";
   import SignIn from "$components/session/SignIn.svelte";
   import Drawer from "$components/frame/Drawer.svelte";
@@ -23,11 +24,13 @@
   import { width } from "$lib/frame/breakpoint";
   import { client } from "$lib/client/client";
   import { chordFor } from "$lib/command/catalogue";
+  import { commandPalette } from "$lib/command/command-palette.svelte";
   import { dispatch } from "$lib/command/dispatch";
+  import { frameCommands } from "$lib/command/frame";
   import { firings } from "$lib/routing/firings.svelte";
   import { tallying } from "$lib/status/tallies";
   import { take } from "$lib/command/take";
-  import { published } from "$lib/command/stack.svelte";
+  import { publish, published } from "$lib/command/stack.svelte";
   import { held } from "$lib/frame/leaving.svelte";
   import { notices } from "$lib/status/notices.svelte";
   import { reachable, watched } from "$lib/client/reachable.svelte";
@@ -169,6 +172,7 @@
       notices.clear();
       firings.clear();
       tallying.clear();
+      commandPalette.close();
     });
   });
 
@@ -187,6 +191,8 @@
       location.assign(instead.href);
     }
   });
+
+  publish(() => (shut ? [] : frameCommands()));
 
   // The one key listener in the shell. Every chord is resolved against whatever is
   // on screen, and a command that only goes somewhere is gone to — which is
@@ -301,6 +307,13 @@
 
 {#if quick.item !== undefined && !shut}
   <Quick item={quick.item} mode={quick.mode} onclose={() => quick.close()} />
+{/if}
+
+{#if commandPalette.current !== undefined && !shut}
+  <CommandPalette
+    opening={commandPalette.current}
+    onclose={() => commandPalette.close()}
+  />
 {/if}
 
 <Dropping />

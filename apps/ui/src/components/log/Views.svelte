@@ -4,7 +4,8 @@
   import Order from "$components/order/Order.svelte";
   import Toggle from "$components/primitives/blocks/Toggle.svelte";
   import Sheet from "$components/primitives/sheets/Sheet.svelte";
-  import type { Command } from "$lib/command/command";
+  import type { Choice, Command } from "$lib/command/command";
+  import { orderCommand } from "$lib/command/order";
   import { take } from "$lib/command/take";
   import { publish } from "$lib/command/stack.svelte";
   import { log } from "$lib/log/log.svelte";
@@ -29,6 +30,15 @@
     });
   }
 
+  const views = $derived(
+    VIEWS.map((view): Choice & { readonly on: boolean } => ({
+      key: view.name,
+      label: view.name.charAt(0).toUpperCase() + view.name.slice(1),
+      on: taken.includes(view),
+      run: () => read(toggled(log.kinds, view)),
+    })),
+  );
+
   const clearing = $derived<Command>({
     id: "clear-filters",
     run: () => read(undefined),
@@ -43,6 +53,12 @@
         open = true;
       },
     },
+    { id: "log-view", choices: views },
+    orderCommand("log", {
+      order: log.order,
+      by: "capture",
+      reading: log.loading,
+    }),
   ]);
 </script>
 
@@ -55,10 +71,9 @@
     <section class="border-b border-rule px-gutter pt-3 pb-4">
       <h3 class="mb-2">Views</h3>
       <div class="flex flex-wrap gap-2" role="group" aria-label="Views">
-        {#each VIEWS as view (view.name)}
-          <Toggle
-            on={taken.includes(view)}
-            ontoggle={() => read(toggled(log.kinds, view))}>{view.name}</Toggle
+        {#each views as view (view.key)}
+          <Toggle on={view.on} ontoggle={() => void view.run()}
+            >{view.key}</Toggle
           >
         {/each}
       </div>

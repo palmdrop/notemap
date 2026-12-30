@@ -18,6 +18,7 @@
   import Icon from "$components/primitives/icon/Icon.svelte";
   import { width } from "$lib/frame/breakpoint";
   import { sayLanded } from "$lib/capture/landed";
+  import { newCapture } from "$lib/capture/new-capture.svelte";
   import { heldHint } from "$lib/list/held-hint.svelte";
   import { onDestroy, untrack } from "svelte";
 
@@ -30,6 +31,7 @@
   import { isCapture } from "$lib/capture/refused";
   import RefusedRow from "./RefusedRow.svelte";
   import { client } from "$lib/client/client";
+  import { refusedCommands } from "$lib/command/refused";
   import { placeOf } from "$lib/list/held";
   import { firings, phaseOf } from "$lib/routing/firings.svelte";
   import { leave } from "$lib/frame/leaving.svelte";
@@ -45,6 +47,8 @@
   const refused = $derived(
     $outbox.filter((held) => held.state === "refused").filter(isCapture),
   );
+
+  const refusedDrawn = $state<Record<string, RefusedRow | undefined>>({});
 
   /** Items read for a window, once each; one whose read failed is asked again. */
   const asked: Record<string, true> = {};
@@ -133,6 +137,8 @@
       return true;
     },
     ondeselect: () => (atCapture = false),
+    also: () =>
+      refusedCommands(refused, (held) => void refusedDrawn[held.id]?.ask()),
   });
 
   const list = $derived(queue.list);
@@ -194,6 +200,14 @@
     atCapture = true;
     capture?.take();
   }
+
+  $effect(() => {
+    if (!newCapture.wanted || capture === undefined) return;
+    untrack(() => {
+      newCapture.taken();
+      leave(toCapture);
+    });
+  });
 </script>
 
 <svelte:head>
@@ -236,7 +250,7 @@
 
 {#snippet refusedRows()}
   {#each refused as held (held.id)}
-    <RefusedRow {held} />
+    <RefusedRow bind:this={refusedDrawn[held.id]} {held} />
   {/each}
 {/snippet}
 

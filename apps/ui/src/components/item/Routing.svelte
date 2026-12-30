@@ -13,16 +13,15 @@
   import { firings, left } from "$lib/routing/firings.svelte";
   import Skeleton from "$components/primitives/marks/Skeleton.svelte";
   import Spinner from "$components/primitives/marks/Spinner.svelte";
-  import { nameFor } from "$lib/destinations/names.svelte";
   import { resolve } from "$lib/destinations/naming";
   import { notices } from "$lib/status/notices.svelte";
   import {
     cancelledKey,
     keyFor,
-    wentTo,
     wentWhere,
     type Went,
   } from "$lib/routing/routing";
+  import { wentHere } from "$lib/routing/taking-back";
 
   /** The records say more than the summary, and only a surface that read them has them. */
   let {
@@ -112,20 +111,7 @@
             ? readingHeld(target.destination, target.capability)
             : undefined;
 
-        const went = wentTo(
-          record,
-          nameOf,
-          (field, value) =>
-            target.kind === "destination"
-              ? nameFor({
-                  destination: target.destination,
-                  capability: target.capability,
-                  field,
-                  value,
-                })
-              : undefined,
-          reading,
-        );
+        const went = wentHere(record, nameOf);
         const { pending, ...stands } = went;
 
         return {

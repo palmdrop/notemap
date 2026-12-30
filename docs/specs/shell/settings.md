@@ -1,7 +1,7 @@
 # Spec: The web shell — settings
 
 **Status**: Implemented
-**Last updated**: 2026-12-15
+**Last updated**: 2026-12-30
 
 Part of [the web shell](../shell.md), which holds what every surface shares.
 
@@ -188,6 +188,8 @@ in it. **A pool with no password** says so in red instead, and how to set one wh
 runs: nothing sets a password over HTTP. Under the session's line, **access tokens**: one row per
 token with when it was made and last used, and **Revoke** inline in red; the once-shown minted
 string boxed with Copy and Done; and Add a token, opening a name field and **Create** in its place.
+Revoke asks first in a dialog, its focus on **Keep**, and is reached in
+[the command palette](actions.md#the-command-palette) too, which asks which token.
 
 **Sign in** is a page of its own under the header `sign in`: a name and a password in ruled boxes,
 and **Sign in** as the main action, dashed until a password is typed; a password that is not
@@ -258,7 +260,8 @@ reach the section says it is unavailable.
 
 **Appearance** is `theme`, `auto`, `light` or `dark`, and `hand`, `right` or `left`, each a
 segmented row kept on this device. Hand is the side the + stands on, on a phone. Nothing else
-follows it — swipes, bars and sheets stay where they are.
+follows it — swipes, bars and sheets stay where they are. The theme is also changed from any page,
+in [the command palette](actions.md#the-command-palette).
 
 **Pool settings** is one row per setting, its label in the shell's words, and a boolean as a
 segmented row, `yes` and `no`, under a line saying the pool keeps them for every device. It is not

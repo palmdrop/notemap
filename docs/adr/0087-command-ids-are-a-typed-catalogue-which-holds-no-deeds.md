@@ -118,4 +118,4 @@ which contexts meet.
 ## More information
 
 The plan was [commands everywhere](../plans/done/commands-everywhere.md). The
-[command palette](../plans/command-palette.md) is built on this.
+[command palette](../plans/done/command-palette.md) is built on this.

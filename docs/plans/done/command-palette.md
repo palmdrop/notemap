@@ -1,9 +1,9 @@
 # Command palette
 
 **Date**: 2026-12-30
-**Status**: Todo
+**Status**: Done
 **Spec**: `docs/specs/shell.md`, `docs/specs/shell/actions.md`, `docs/specs/shell/settings.md`, `docs/specs/shell/log.md`
-**Closed**:
+**Closed**: 2026-12-30
 
 ---
 
@@ -12,7 +12,7 @@
 `mod+k` opens a box that lists every command that can be reached where the person is, says what each
 one acts on, narrows as they type, and runs the one they take.
 
-Depends on [commands everywhere](done/commands-everywhere.md): the catalogue, `on`, `motion`, and the
+Depends on [commands everywhere](commands-everywhere.md): the catalogue, `on`, `motion`, and the
 surfaces' commands.
 
 ---
@@ -49,52 +49,72 @@ surfaces' commands.
 
 ### Phase 1: what is listed, pure (no dependencies here)
 
-- [ ] Branch `agent/command-palette`, from `agent/commands-everywhere` until that has merged
-- [ ] `choices` as a third form of `Command`, beside a deed and a place
-- [ ] From the live layers: one entry per id, the top-most winning; what is left out; the groups and
+- [x] Branch `agent/command-palette`, from `agent/commands-everywhere` until that has merged
+- [x] `choices` as a third form of `Command`, beside a deed and a place
+- [x] From the live layers: one entry per id, the top-most winning; what is left out; the groups and
       their order; refused last
-- [ ] Narrowing and ordering by best match, for commands and for choices
-- [ ] Tests for each rule above, a weak match in the first group against an exact one in Go to
+- [x] Narrowing and ordering by best match, for commands and for choices
+- [x] Tests for each rule above, a weak match in the first group against an exact one in Go to
       included
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm --filter ui test` passes, and mutation over `lib/command` if the package is opted in.
 
 ### Phase 2: the box (depends on 1)
 
-- [ ] The box, its line and its list: arrows, `⏎`, pointer, the second step, `esc` and backspace.
+- [x] The box, its line and its list: arrows, `⏎`, pointer, the second step, `esc` and backspace.
       Named and announced to a screen reader as a combobox with grouped options, refusals included
-- [ ] Opened by a command of its own, published by the frame, with Go to beside it
-- [ ] A subject's heading, from the words notices already use for a capture
-- [ ] Tests: opened from a field, refused over a dialog and signed out, `tag`, `search` and `edit`
+- [x] Opened by a command of its own, published by the frame, with Go to beside it
+- [x] A subject's heading, from the words notices already use for a capture
+- [x] Tests: opened from a field, refused over a dialog and signed out, `tag`, `search` and `edit`
       keeping the caret afterwards, the subject leaving while it is open, narrow and wide
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm check` passes. On a stage, with a row selected on the queue: `mod+k`, `dis`, `⏎`
 discards the row named in the heading.
 
 ### Phase 3: commands with a second step (depends on 1, 2)
 
-- [ ] Access: revoke a token
-- [ ] Item page: cancel, undo or otherwise take back one of its routing records, as each allows
-- [ ] Queue: a refused capture's Copy, Edit and Delete
-- [ ] Theme; a list's order; the log's views
-- [ ] Buttons and choices call one definition of each deed
-- [ ] Tests: each asks where its button asks, and none is listed with nothing to pick
-- [ ] Commit
+- [x] Access: revoke a token
+- [x] Item page: cancel, undo or otherwise take back one of its routing records, as each allows
+- [x] Queue: a refused capture's Copy, Edit and Delete
+- [x] Theme; a list's order; the log's views
+- [x] Buttons and choices call one definition of each deed
+- [x] Tests: each asks where its button asks, and none is listed with nothing to pick
+- [x] Commit
 
 Verify: `pnpm check` passes. On a stage, revoking a token through the box asks what the button asks.
 
 ### Phase 4: docs (lands with the rest)
 
-- [ ] ADR 88: commands only, the fixed subject, and the second step rather than an entry per thing. A
+- [x] ADR 88: commands only, the fixed subject, and the second step rather than an entry per thing. A
       line in the ADR README
-- [ ] The specs listed above. `actions.md` no longer says that no palette exists
-- [ ] **Command palette** in `CONTEXT.md`, with "palette" alone listed to avoid for it
-- [ ] `docs/todo.md`: the command palette ticked, and rebinding keys added
-- [ ] Status, `docs/plans/done/`, links; commit
+- [x] The specs listed above. `actions.md` no longer says that no palette exists
+- [x] **Command palette** in `CONTEXT.md`, with "palette" alone listed to avoid for it
+- [x] `docs/todo.md`: the command palette ticked, and rebinding keys added
+- [x] Status, `docs/plans/done/`, links; commit
 
 Verify: `pnpm lint` passes.
+
+---
+
+## As built
+
+- **A group is ranked by its first row**, which is its closest match that can be taken. Ranked by a
+  refused row, it would lead with a row `⏎` does nothing on.
+- **A command on something other than the heading's subject** is under "Here", saying what it is on.
+  The plan had no place for one.
+- **The theme is published by the frame**, so it is on every page, not only on Appearance.
+- **Taking back a record also offers Reinstate**, for one withdrawn while the item's page is open,
+  since the page still draws it.
+- **Revoking a token asks nothing**, as its button does not. The step that picks the token is the only
+  one there is.
+- **The box is a dialog of its own**, not `Sheet`, on the same veil and motion. It leaves without a
+  motion, since it has to be gone before the command runs.
+- **Fields under the box**: Manual's fields, open in place, used to close when the focus left them, and
+  now stay for a dialog. A half-typed `+ tag` line still closes.
+- **Commands read after their page had begun to go** threw in the destination, template and account
+  pages and on the route page, once something read every layer at once. Each now holds its last value.
 
 ---
 

@@ -22,6 +22,7 @@
   import { client } from "$lib/client/client";
   import { alarming, standingOf } from "$lib/destinations/destination-state";
   import { lookOf } from "$lib/destinations/looks";
+  import { lasting } from "$lib/frame/lasting.svelte";
   import { reachable } from "$lib/client/reachable.svelte";
   import { timeOf } from "$lib/time/stamp";
 
@@ -39,6 +40,8 @@
   const editing = $derived(page.url.searchParams.has("edit"));
   const adding = $derived(page.url.searchParams.has("new"));
   const one = $derived($destinations.find((each) => each.id === opened));
+  /** The one its page is drawn of, held while that page goes: what it published can still be read. */
+  const drawn = lasting(() => one);
 
   /** A form done with gives way to what it was opened from, in its place in history. */
   function back(): void {
@@ -183,23 +186,24 @@
     done={back}
     check={probing}
   />
-{:else if one !== undefined}
+{:else if one !== undefined && drawn.current !== undefined}
+  {@const shown = drawn.current}
   <DestinationPage
-    {one}
-    kind={kinds.find((each) => each.name === one.kind)}
-    described={described[one.id]}
-    probed={probed[one.id]}
-    checkedAt={checkedAt[one.id]}
-    asking={asking[one.id] === true}
-    probing={reaching[one.id] === true}
+    one={shown}
+    kind={kinds.find((each) => each.name === shown.kind)}
+    described={described[shown.id]}
+    probed={probed[shown.id]}
+    checkedAt={checkedAt[shown.id]}
+    asking={asking[shown.id] === true}
+    probing={reaching[shown.id] === true}
     offline={!pool.yes}
-    oncheck={() => void check(one)}
+    oncheck={() => void check(shown)}
     onretire={() =>
-      one.retired
-        ? client.destinations.unretire(one.id)
-        : client.destinations.retire(one.id)}
+      shown.retired
+        ? client.destinations.unretire(shown.id)
+        : client.destinations.retire(shown.id)}
     ondelete={async () => {
-      await client.destinations.delete(one.id);
+      await client.destinations.delete(shown.id);
       await goto(settingsHref("destinations"), { replaceState: true });
     }}
   />

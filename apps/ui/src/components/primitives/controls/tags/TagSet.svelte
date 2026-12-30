@@ -137,8 +137,9 @@
 
   /** Opens the line, for a key that asks for it from outside. */
   export function add(): void {
-    if (field) line?.focus({ preventScroll: true });
-    else open();
+    if (!field) open();
+    // `autofocus` takes no focus from a field that has it.
+    void tick().then(() => line?.focus({ preventScroll: true }));
   }
 
   function open(): void {

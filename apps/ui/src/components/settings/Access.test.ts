@@ -1,6 +1,12 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/svelte";
 import { commandOf } from "$lib/command/stack.svelte";
-import { taking } from "$testing/command";
+import { choicesOf, picking, taking } from "$testing/command";
 import { expect, test } from "vitest";
 
 import { json, routeOf } from "@notemap/client/testing";
@@ -32,6 +38,14 @@ const settled = (name: RegExp) =>
     expect(button.disabled).toBe(false);
     return button;
   });
+
+/** Answers the question a revoke asks. */
+const answer = async (way: "Keep" | "Revoke") => {
+  const dialog = (
+    await screen.findByRole("heading", { name: /^Revoke / })
+  ).closest("dialog")!;
+  await fireEvent.click(within(dialog).getByRole("button", { name: way }));
+};
 
 const holding = (
   tokens: readonly Record<string, unknown>[],
@@ -200,6 +214,11 @@ test("revoking one takes it off the list", async () => {
   });
 
   await fireEvent.click(await settled(/revoke/i));
+  await answer("Keep");
+  expect(asked()).not.toContain(`DELETE /v1/tokens/${HELD.id}`);
+
+  await fireEvent.click(await settled(/revoke/i));
+  await answer("Revoke");
 
   await waitFor(() => {
     expect(screen.queryByText(HELD.name)).toBeNull();
@@ -251,4 +270,31 @@ test("signing out is refused while it is under way", async () => {
   expect(
     screen.getByRole("button", { name: /sign out/i }).getAttribute("title"),
   ).toBeNull();
+});
+
+test("one token is revoked by command, as its button does, and none is offered with none held", async () => {
+  let held = [HELD, { ...HELD, id: "other", name: "a script" }];
+  holding([], (request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/tokens") return json(200, { values: held });
+    if (route.startsWith("DELETE /v1/tokens/")) {
+      held = held.filter((one) => !route.endsWith(one.id));
+      return new Response(null, { status: 204 });
+    }
+    return undefined;
+  });
+  render(Access);
+
+  await picking("revoke-token", "a script");
+  await answer("Revoke");
+  await waitFor(() =>
+    expect(choicesOf("revoke-token")).toMatchObject([
+      { label: HELD.name, said: "made 2026-08-30, never used" },
+    ]),
+  );
+  expect(asked()).toContain("DELETE /v1/tokens/other");
+
+  await picking("revoke-token", HELD.name);
+  await answer("Revoke");
+  await waitFor(() => expect(choicesOf("revoke-token")).toEqual([]));
 });

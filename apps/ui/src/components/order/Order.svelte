@@ -1,19 +1,12 @@
 <script lang="ts">
-  import { replaceState } from "$app/navigation";
   import { page } from "$app/state";
   import type { RouteId } from "$app/types";
-  import type { Key, Order } from "@notemap/client";
 
   import OrderSelector from "$components/primitives/controls/OrderSelector.svelte";
   import { client } from "$lib/client/client";
   import { log } from "$lib/log/log.svelte";
-  import {
-    remember,
-    rememberKey,
-    withKey,
-    withOrder,
-    type Surface,
-  } from "$lib/list/order";
+  import type { Surface } from "$lib/list/order";
+  import { turnTo } from "$lib/list/turn";
 
   const queue = client.queue;
   const feed = client.feed;
@@ -46,30 +39,14 @@
         ? $feed.loading
         : $queue.loading,
   );
-
-  function turn(wanted: Order, by: Key) {
-    if (reading === undefined) return;
-
-    remember(reading, wanted);
-    if (reading === "feed") {
-      rememberKey(by);
-      replaceState(withKey(withOrder(page.url, wanted), by), {});
-      void client.loadFeed(wanted, by);
-      return;
-    }
-    replaceState(withOrder(page.url, wanted), {});
-
-    if (reading === "queue") void client.loadQueue(wanted);
-    else log.turn(wanted);
-  }
 </script>
 
-{#if order !== undefined}
+{#if reading !== undefined && order !== undefined}
   <OrderSelector
     {order}
     by={reading === "feed" ? $feed.by : "capture"}
     keyed={reading === "feed"}
     reading={reloading}
-    onchoose={turn}
+    onchoose={(wanted, by) => turnTo(reading, wanted, by)}
   />
 {/if}

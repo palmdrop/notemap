@@ -2,6 +2,17 @@ import type { CommandId } from "./catalogue";
 import { activates, chord, writing } from "./keys";
 import type { Command } from "./command";
 
+/** What a press belongs to while it is open, a question drawn without a `<dialog>` included. */
+const MODAL = 'dialog[open], [aria-modal="true"]';
+
+/** Whether there is anything to take: not one refused, nor one with nothing to pick from. */
+function takeable(command: Command): boolean {
+  return (
+    command.refusal === undefined &&
+    !("choices" in command && command.choices.length === 0)
+  );
+}
+
 /**
  * Resolves one keydown against however many layers are live, top-most last.
  * Four rules live here rather than in any command, none being about a deed:
@@ -19,7 +30,7 @@ export function dispatch(
   // either has taken the press, and a command taking it too would act twice
   // on one of them.
   if (event.defaultPrevented || activates(event)) return undefined;
-  if (document.querySelector("dialog[open]") !== null) return undefined;
+  if (document.querySelector(MODAL) !== null) return undefined;
 
   const key = chord(event);
   const inField = writing(event.target);
@@ -37,7 +48,7 @@ export function dispatch(
     const found = get().find(
       (command) =>
         chordFor(command.id) === key &&
-        command.refusal === undefined &&
+        takeable(command) &&
         (!inField || command.whileWriting === true),
     );
     if (found === undefined) continue;

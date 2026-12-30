@@ -2,6 +2,7 @@
   import type { Key, Order } from "@notemap/client";
 
   import Segmented from "$components/primitives/blocks/Segmented.svelte";
+  import { ENDS, KEYS } from "$lib/list/order";
 
   const SLOW = 400;
 
@@ -35,16 +36,6 @@
     const timer = setTimeout(() => (slow = true), SLOW);
     return () => clearTimeout(timer);
   });
-
-  const ENDS: readonly { value: Order; word: string }[] = [
-    { value: "oldest-first", word: "Oldest first" },
-    { value: "newest-first", word: "Newest first" },
-  ];
-
-  const KEYS: readonly { value: Key; word: string }[] = [
-    { value: "capture", word: "When captured" },
-    { value: "processed", word: "When processed" },
-  ];
 </script>
 
 <div class="flex flex-col gap-2">

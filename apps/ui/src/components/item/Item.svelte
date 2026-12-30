@@ -2,7 +2,12 @@
   import { quick } from "$lib/routing/quicking.svelte";
   import { untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
-  import { saidBy, type ItemState, type ManualMark } from "@notemap/client";
+  import {
+    saidBy,
+    type ItemState,
+    type ManualMark,
+    type RoutingRecord,
+  } from "@notemap/client";
 
   import Edit from "$components/item/Edit.svelte";
   import { Editing } from "$components/item/editing.svelte";
@@ -16,14 +21,23 @@
   import Pending from "$components/primitives/marks/Pending.svelte";
   import Skeleton from "$components/primitives/marks/Skeleton.svelte";
   import Prose from "$components/primitives/text/Prose.svelte";
+  import Withdrawing from "$components/record/Withdrawing.svelte";
   import ManualFields from "$components/quick/ManualFields.svelte";
   import { client } from "$lib/client/client";
-  import type { Command } from "$lib/command/command";
+  import type { Choice, Command } from "$lib/command/command";
   import { commandsFor, whileEditing } from "$lib/command/item";
   import { publish } from "$lib/command/stack.svelte";
   import { firings } from "$lib/routing/firings.svelte";
   import { notices } from "$lib/status/notices.svelte";
+  import { cancelRouting } from "$lib/routing/firing";
   import { cancelledKey, keyFor } from "$lib/routing/routing";
+  import {
+    reinstateRecord,
+    takingBack,
+    wentHere,
+    withdrawRecord,
+    type TakingBack,
+  } from "$lib/routing/taking-back";
   import { pending } from "$lib/client/pending.svelte";
   import { width } from "$lib/frame/breakpoint";
   import { editOnOpen } from "$lib/item/edit-on-open.svelte";
@@ -121,6 +135,7 @@
     editing = undefined;
     placing = false;
     following = undefined;
+    withdrawing = undefined;
     untrack(() => standing.clear());
 
     void (async () => {
@@ -221,13 +236,25 @@
         },
       };
     });
-    if (marked === undefined || item.archived !== undefined) return offered;
+    const on = { kind: "capture", item } as const;
+    const mark = marked;
+    const undoing: Command[] =
+      mark === undefined || item.archived !== undefined
+        ? []
+        : [{ id: "undo-mark", on, run: () => undoManual(mark) }];
     return [
       ...offered,
+      ...undoing,
+      // Out of reach the records cannot be read, so whether one can be taken
+      // back is not known, only that there are some.
       {
-        id: "undo-mark" as const,
-        on: { kind: "capture" as const, item },
-        run: () => void undoManual(),
+        id: "take-back",
+        on,
+        refusal:
+          pool.yes || (item.routing === undefined && takeable.length === 0)
+            ? undefined
+            : "pool out of reach",
+        choices: takeable,
       },
     ];
   });
@@ -271,17 +298,83 @@
     ),
   );
 
-  async function undoManual(): Promise<void> {
-    if (marked === undefined) return;
+  async function undoManual(mark: RoutingRecord): Promise<void> {
     try {
-      await client.routing.cancel(marked.id, marked.item);
-      notices.settled(keyFor(marked.id));
-      notices.mark(cancelledKey(marked.id));
+      await client.routing.cancel(mark.id, mark.item);
+      notices.settled(keyFor(mark.id));
+      notices.mark(cancelledKey(mark.id));
       records.reread();
     } catch (error) {
       notices.raise({ what: saidBy(error), alarm: true });
     }
   }
+
+  /** The record Withdraw was picked for, while it is asked. */
+  let withdrawing = $state<RoutingRecord | undefined>(undefined);
+
+  async function changing(deed: () => Promise<unknown>): Promise<void> {
+    try {
+      await deed();
+      records.reread();
+    } catch (error) {
+      notices.raise({ what: saidBy(error), alarm: true });
+    }
+  }
+
+  async function cancel(record: string, name: string): Promise<void> {
+    await cancelRouting(record, id, name);
+    records.reread();
+  }
+
+  const BACK: Record<TakingBack, string> = {
+    cancel: "Cancel",
+    undo: "Undo",
+    withdraw: "Withdraw",
+    reinstate: "Reinstate",
+  };
+
+  const destinations = client.destinations.all;
+  const named = (destination: string): string =>
+    $destinations.find((one) => one.id === destination)?.name ??
+    "a destination";
+
+  /** Each of the item's records with the way it allows back, and the routes whose records are not read yet. */
+  const takeable = $derived.by((): readonly Choice[] => [
+    ...unread
+      .filter((firing) => firings.offer(firing.record) !== undefined)
+      .map((firing) => ({
+        key: firing.record,
+        label: `${BACK.cancel} ${firing.name}`,
+        ...(firing.where === undefined ? {} : { said: firing.where }),
+        run: () => cancel(firing.record, firing.name),
+      })),
+    ...drawn.flatMap((record): Choice[] => {
+      const way = takingBack(record);
+      if (way === undefined) return [];
+      const { name, place, note } = wentHere(record, named);
+      const said = place ?? note;
+      const ways: Record<TakingBack, () => void | Promise<void>> = {
+        cancel: () =>
+          cancel(
+            record.id,
+            flying.find((one) => one.record === record.id)?.name ?? name,
+          ),
+        undo: () => undoManual(record),
+        withdraw: () => {
+          withdrawing = record;
+        },
+        reinstate: () => changing(() => reinstateRecord(record)),
+      };
+      return [
+        {
+          key: record.id,
+          label: `${BACK[way]} ${name}`,
+          ...(said === undefined ? {} : { said }),
+          run: ways[way],
+        },
+      ];
+    }),
+  ]);
 
   // A route made here is drawn on its record's line, which is read for it.
   $effect(() => {
@@ -301,6 +394,18 @@
     return undefined;
   });
 </script>
+
+{#if withdrawing !== undefined}
+  <Withdrawing
+    record={withdrawing}
+    onanswer={(yes) => {
+      const record = withdrawing;
+      withdrawing = undefined;
+      if (yes && record !== undefined)
+        void changing(() => withdrawRecord(record));
+    }}
+  />
+{/if}
 
 <div
   class="-mx-3.5 flex flex-col gap-4 px-gutter pt-4 pb-4 wide:-mx-8 wide:px-5 {framing

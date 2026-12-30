@@ -118,16 +118,32 @@ row that is selected, so no table of deeds exists anywhere:
 - **A record's page** publishes what its bar and its band draw: the item, Save as template, Cancel,
   Change, Undo, Withdraw, Reinstate, opening it at the destination, and Copy path, each where the
   record allows it.
-- **The log** publishes its filter, and Everything while it is read by a view.
+- **The log** publishes its filter, its views and order, and Everything while it is read by a view.
 - **The status line** publishes `notices`, and its panel, while open, publishes clearing them and
   `back` over every surface.
 - **Settings** publish each section's add, an open destination's, template's or account's ways, the
   server's check, the reclaim, Sign out, and a form's Save.
 - **A page that draws its own head** publishes that head's way out as `back`.
 
-A deed on one of several things with none selected is not a command: revoking one token, taking
-back one of an item's records, or what becomes of a refused capture. Nor is a choice of a value: the
-theme, an order, a view of the log.
+- **The frame round every page** publishes the command palette's own command, the theme, and the
+  places it leads to: the queue, the feed, the log, settings and each of its sections; and New
+  capture, which on a wide window goes to the queue with the caret in its capture box, and on a
+  narrow one to the capture page. Signed out it publishes nothing.
+
+**A command may offer choices rather than a deed**, for one of several things on screen or one of
+several values. They are picked from in [the command palette](#the-command-palette), and a key on
+such a command would open it there. Each choice is the same deed its own button takes, asking what
+that button asks:
+
+- **The queue** offers Copy, Edit and Delete on the captures the pool refused. Delete asks on the
+  capture's own row, brought into view with the focus on Keep.
+- **The item's own surface** offers taking back one of its routing records, by whichever way that
+  record allows: Cancel, Undo, Withdraw, or Reinstate for one withdrawn since the page was opened.
+  Withdraw asks in the dialog the record's page asks in. Out of reach the records are not read, so
+  there is nothing to pick and it is not listed, unless a route is still in flight.
+- **A list** offers its order, and the feed the time it is read by; **the log** offers its views;
+  **Access** offers revoking a token.
+- **The frame** offers the theme.
 
 A chord reaches the most deeply nested surface that published one, so the same key means the nearest
 thing: `esc` deselects a row on the queue and leaves the surface on the route page, and neither has
@@ -154,7 +170,8 @@ puts it first. Once it is left the next press is the surface's own: deselecting 
 leaving the item on the item's own surface.
 
 **A press while a dialog is open is the dialog's**: no chord reaches past it, wherever the focus
-is, so its `esc` stays its own.
+is, so its `esc` stays its own. A question asked in place, which holds the focus as a dialog does, is
+one too.
 
 **Whatever has the press keeps it.** No chord fires while a field has the caret unless its command
 says otherwise, and `esc` in a field leaves the field rather than reaching anything (the place line
@@ -171,8 +188,53 @@ Manual's fields say a refused mark ([routing](routing.md#manual)).
 
 **The keys are not configurable, and are printed only in a wide window's tooltips**, beside the
 button that has one, and in the capture box as `Ctrl+Enter`. A tooltip is spelled from the catalogue,
-so a key changed there changes in both. A page for changing them, and a palette that lists the
-commands a surface published, do not exist.
+so a key changed there changes in both. The command palette shows them beside each command, at any
+width. A page for changing them does not exist.
+
+#### The command palette
+
+([ADR 88](../../adr/0088-the-command-palette-lists-commands-only-on-a-subject-fixed-when-it-opens.md).)
+
+**`mod+k` opens a box that lists every command that can be reached where the person is**, narrows
+them as they type, and runs the one they take. It opens at any width and while a field has the caret,
+and `mod+k` closes it. It does not open over a sheet or a dialog, nor signed out, and no button opens
+it. It lists commands alone: a capture is found by its list's own search.
+
+**The commands are in two groups**, each under a band drawn as a day's is on a list, which holds at
+the top while its rows scroll. The first is the **subject**'s, headed by what the capture is about, by
+how many are selected, or by the thing's name, and only what acts on that subject stands there. Under
+**commands** is the rest: the surface's own, then what every page has, then the places. A row there
+says what it belongs to before its name: `List: Filter`, `New capture: Tag`,
+`Settings: Add a destination`, `Go to: Settings → Appearance`. What belongs to nothing narrower, such
+as the notices, says its name alone, and a command on something other than the subject says what it
+is on. Each row shows its key where it has one, and `…` where it offers choices.
+
+**A command that cannot be taken is listed**, greyed, last in its group, with why. `⏎` on it does
+nothing. Previous and next at a list's ends are such rows. Left out are the motions, `back`, the
+command palette's own command, and one whose choices are none, unless it says why they cannot be read:
+out of reach, taking back a routing record is listed greyed on an item that was routed.
+
+**Typing keeps the groups whole**: a group that holds a match stays, the one whose first row is the
+closest match first, one with nothing that can be taken last, and the others go. The first row is
+the one marked, so `⏎` takes the closest match that can be taken. A command is found by its name
+and by what it belongs to before it. `↑` and `↓` walk the rows, round the ends, and a pointer that
+moves marks the one it is over. Recent use orders nothing.
+
+**A command with choices opens a second step**, which lists them under the command's name, even where
+there is only one, and is narrowed by a line of its own. A value that is on now is ticked. `esc`, or
+backspace on an empty line, goes back to the commands with what was typed still there; from there
+`esc` closes the box, as a press outside it does at either step.
+
+**The subject is fixed when the box opens.** If the capture leaves the surface, or the selection
+moves, while the box is open, its commands go from the list, and none is offered for another capture.
+
+**The box closes before the command runs**, and the focus and the caret are back where they were, so
+a command that takes the caret keeps it. The command is looked for once more then, and nothing is
+done where it has gone or is refused by now. Fields open in place on a row stay open under the box.
+
+It is a combobox over a list of options in named groups, so a screen reader hears each command, what
+heads it, and why it is refused. The box is near the top of the window at every width, over the same
+veil as a sheet.
 
 #### One way out of the queue
 

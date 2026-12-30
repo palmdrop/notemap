@@ -5,6 +5,7 @@
   import Box from "$components/primitives/blocks/Box.svelte";
   import Icon from "$components/primitives/icon/Icon.svelte";
   import LinkRow from "$components/primitives/rows/LinkRow.svelte";
+  import Dialog from "$components/primitives/sheets/Dialog.svelte";
   import Section from "$components/settings/Section.svelte";
   import type { Command } from "$lib/command/command";
   import { publish } from "$lib/command/stack.svelte";
@@ -43,8 +44,10 @@
   let addingToken = $state(false);
   let name = $state("");
   let going = $state(false);
-  /** Which token a `revoke` was pressed on, while it is asked. */
+  /** Which token is being revoked, while the pool is asked. */
   let revoking = $state<string | undefined>(undefined);
+  /** The one asked about before it is revoked. */
+  let confirming = $state<Token | undefined>(undefined);
   let minting = $state(false);
   let said = $state("");
 
@@ -140,10 +143,44 @@
     },
   });
 
+  const revokes = $derived<Command>({
+    id: "revoke-token",
+    alarm: true,
+    refusal: going && held.length > 0 ? "Being changed." : undefined,
+    choices: held.map((token) => ({
+      key: token.id,
+      label: token.name,
+      said: why(token),
+      run: () => {
+        confirming = token;
+      },
+    })),
+  });
+
   publish(() =>
-    who.canSignOut ? [leaves, ...(addingToken ? [] : [adds])] : [],
+    who.canSignOut ? [leaves, ...(addingToken ? [] : [adds]), revokes] : [],
   );
 </script>
+
+{#if confirming !== undefined}
+  <Dialog
+    title="Revoke {confirming.name}?"
+    ways={[
+      { label: "Keep", value: false },
+      { label: "Revoke", value: true, kind: "danger" },
+    ]}
+    onanswer={(yes) => {
+      const token = confirming;
+      confirming = undefined;
+      if (yes === true && token !== undefined) void revoke(token);
+    }}
+  >
+    <p class="m-0">
+      Whatever uses it is refused from its next request, and it cannot be
+      brought back.
+    </p>
+  </Dialog>
+{/if}
 
 <Section name="access">
   <div class="flex flex-col">
@@ -193,9 +230,9 @@
             </span>
             <Box
               danger
-              disabled={going}
+              disabled={revokes.refusal !== undefined}
               working={revoking === token.id}
-              onclick={() => void revoke(token)}>Revoke</Box
+              onclick={() => (confirming = token)}>Revoke</Box
             >
           </div>
         {:else}

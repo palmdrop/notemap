@@ -4,7 +4,10 @@
 
 - [ ] explore graph/canvas views
 
-- [ ] command palette
+- [x] command palette
+
+- [ ] rebinding keys: a page in settings, over the catalogue. It has to say where a new key hides
+  another command, or accept it ([ADR 87](adr/0087-command-ids-are-a-typed-catalogue-which-holds-no-deeds.md)).
 
 - [ ] more vim keybindings - full vim editor in capture input (desktop, configurable) and vim shortcuts like "gg" and "G" in other parts of the app.
 
