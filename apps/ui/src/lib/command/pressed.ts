@@ -28,8 +28,8 @@ const MODIFIERS = new Set([
 /** Closing a tab, opening one and opening a window, which no page is handed. */
 const BROWSER = new Set(["mod+w", "mod+t", "mod+n"]);
 
-/** Selecting all, copying, pasting, cutting and undoing, with shift or without. */
-const EDITING = new Set(["mod+a", "mod+c", "mod+v", "mod+x", "mod+z"]);
+/** Selecting all, copying, pasting, cutting, undoing and redoing, with shift or without. */
+const EDITING = new Set(["mod+a", "mod+c", "mod+v", "mod+x", "mod+z", "mod+y"]);
 
 const refused = (why: string): Pressed => ({ kind: "refused", why });
 

@@ -159,6 +159,9 @@ describe("the caret's own two rules", () => {
     [{ key: "Enter" }, "enter"],
     [{ key: "Backspace" }, "backspace"],
     [{ key: "ArrowDown", shiftKey: true }, "shift+arrowdown"],
+    [{ key: "Backspace", ctrlKey: true }, "mod+backspace"],
+    [{ key: "ArrowLeft", altKey: true }, "alt+arrowleft"],
+    [{ key: "Home", ctrlKey: true, shiftKey: true }, "mod+shift+home"],
   ])("leaves a field the keys it writes with: %j", (init, held) => {
     const found = dispatch(
       keydown(init, field("textarea")),

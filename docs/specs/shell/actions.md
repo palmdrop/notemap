@@ -175,7 +175,7 @@ one too.
 
 **Whatever has the press keeps it.** No chord fires while a field has the caret unless its command
 says otherwise, and none the field takes for itself does then whatever its command says: a character,
-or a key that writes, deletes or moves the caret, with shift or without. `esc` in a field leaves the field rather than reaching anything (the place line
+or a key that writes, deletes or moves the caret, `mod+⌫` and the like included. `esc` in a field leaves the field rather than reaching anything (the place line
 steps back a segment first, [the place is one line you type](routing.md#the-place-is-one-line-you-type)),
 so `esc` is the way from writing to working. The same rule covers a control reached by tab: a
 field that kept the press, or a button the browser is about to click, has answered for the press,

@@ -150,9 +150,10 @@
       aria-label={question}
       {@attach asked}
       onkeydown={(event) => {
+        // The question holds the press, as a dialog does.
+        event.stopPropagation();
         if (event.key !== "Escape") return;
         event.preventDefault();
-        event.stopPropagation();
         onanswer("cancel");
       }}
       class="flex flex-wrap items-center gap-2 pb-2"

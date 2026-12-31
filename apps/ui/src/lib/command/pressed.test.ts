@@ -49,6 +49,7 @@ describe("a press that cannot be a key", () => {
     [{ key: "v", ctrlKey: true }, "Ctrl+v is for editing text."],
     [{ key: "x", ctrlKey: true }, "Ctrl+x is for editing text."],
     [{ key: "z", ctrlKey: true }, "Ctrl+z is for editing text."],
+    [{ key: "y", ctrlKey: true }, "Ctrl+y is for editing text."],
   ])("%j says why", (init, why) => {
     expect(press(init)).toEqual({ kind: "refused", why });
   });

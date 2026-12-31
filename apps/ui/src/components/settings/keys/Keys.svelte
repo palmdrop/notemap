@@ -90,20 +90,23 @@
       : [{ command: id, key: key ?? null }];
   }
 
-  /** One after another, stopping at the first the pool does not take. */
+  /** One after another, stopping at the first the pool does not take, and answering why. */
   async function send(
     changes: readonly KeyChange[],
     of: CommandId | "all",
     done: string,
-  ): Promise<void> {
+  ): Promise<string | undefined> {
     changing = of;
     failed = undefined;
     told = "";
     try {
       for (const change of changes) await client.settings.change(KEYS, change);
       told = done;
+      return undefined;
     } catch (error) {
-      failed = { of, why: saidBy(error) };
+      const why = saidBy(error);
+      failed = { of, why };
+      return why;
     } finally {
       changing = undefined;
     }
@@ -135,7 +138,7 @@
       from.length === 0
         ? ""
         : ` ${from.map(nameOf).join(" and ")} ${from.length === 1 ? "has" : "have"} no key.`;
-    await send(
+    const why = await send(
       [
         ...changesTo(id, key),
         ...from.flatMap((other) => changesTo(other, undefined)),
@@ -143,6 +146,16 @@
       id,
       `${nameOf(id)} ${has}.${lost}`,
     );
+    // It has the key by now, and only the taking stopped.
+    if (why !== undefined && key !== undefined && chordFor(id) === key) {
+      const kept = from.filter((other) => chordFor(other) === key);
+      if (kept.length > 0) {
+        failed = {
+          of: id,
+          why: `${nameOf(id)} ${has}, but ${kept.map(nameOf).join(" and ")} still ${kept.length === 1 ? "has" : "have"} it too: ${why}`,
+        };
+      }
+    }
     await returnTo(id);
   }
 
@@ -194,7 +207,10 @@
     if (found.kind === "refused") {
       current = { id, doing: { kind: "waiting", why: found.why } };
     } else if (found.kind === "key") {
-      if (held || found.chord === chordFor(id)) current = undefined;
+      const own = found.chord === chordFor(id);
+      // Its own key, shared, is asked about again: the way to take it whole.
+      if (held || (own && clashes(found.chord, id).length === 0))
+        current = undefined;
       else choose(id, found.chord);
     }
   }

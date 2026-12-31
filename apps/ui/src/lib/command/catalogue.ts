@@ -158,7 +158,11 @@ function isCommand(id: string): id is CommandId {
  * have the same name it is a capture's, and the other's heading is said first.
  */
 export function nameOf(id: string): string {
-  const known = isCommand(id) ? id : RENAMED[id];
+  const known = isCommand(id)
+    ? id
+    : Object.hasOwn(RENAMED, id)
+      ? RENAMED[id]
+      : undefined;
   if (known === undefined) return id;
   const { name, group } = CATALOGUE[known];
   const alone = COMMAND_IDS.every(

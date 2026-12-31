@@ -285,10 +285,10 @@ key, one character matching only the key spelled that way. The section is drawn 
   which `⇥` does.
 - **A press that cannot be a key says why**, and the row goes on waiting: `mod+⏎`, which is always
   Save; what is only part of typing a character, a dead key or a composition; what editing needs,
-  `mod` with `a`, `c`, `v`, `x` or `z`; and what no page is handed, `mod` with `w`, `t` or `n`.
+  `mod` with `a`, `c`, `v`, `x`, `y` or `z`; and what no page is handed, `mod` with `w`, `t` or `n`.
 - **A key that is taken is asked about on the row, before anything is changed**: `D is Discard's.`,
   with **Take it**, which leaves the other with no key, **Use for both**, and **Cancel**, which has the
-  focus. A pair that shares a key by default is not asked about while both have it.
+  focus. The question holds the press, so no key on it reaches the page. A pair that shares a key by default is not asked about while both have it.
 - **Clear** takes a row's key away, and **Reset**, on a row that was changed, puts its default back,
   asking the same question where that is another's by now. Pressing a command's default is a reset.
   **Reset all** puts every default back, and asks in a dialog first.
@@ -298,7 +298,9 @@ key, one character matching only the key spelled that way. The section is drawn 
   key. **`esc` and `mod+⏎` are listed**, and cannot be changed.
 
 A key changes once the pool has answered, and what changed is said to a screen reader. A change that
-is refused is said in red on its row, and its key stands. Out of reach the keys are read and not
+is refused is said in red on its row, and its key stands. Take it gives this command the key before
+taking it from the other, so where the second is refused both have it. The row says so, and pressing
+the key again asks again. Out of reach the keys are read and not
 changed, which a line over the list says.
 
 ---

@@ -204,6 +204,8 @@ test("esc on the question cancels it, and goes no further", async () => {
   await opened();
   await waitingOn("tag");
   await press("D");
+  await press("n");
+  expect(words("tag")).toContain("D is Discard's.");
   await press("Escape");
 
   expect(words("tag")).toContain("Tag t");
@@ -348,4 +350,22 @@ test("a change the pool refuses is said on its row, and the key stands", async (
     ),
   );
   expect(words("tag")).toContain("Tag t");
+});
+
+test("a take that stops halfway says what did change, and can be finished", async () => {
+  await opened({}, "discard");
+  await waitingOn("tag");
+  await press("D");
+  await fireEvent.click(way("tag", "Take it"));
+
+  await waitFor(() =>
+    expect(words("tag")).toContain(
+      "Tag is now D, but Discard still has it too: that setting holds",
+    ),
+  );
+  await waitFor(() => expect(document.activeElement).toBe(button("tag")));
+
+  await waitingOn("tag");
+  await press("D");
+  expect(words("tag")).toContain("D is Discard's.");
 });

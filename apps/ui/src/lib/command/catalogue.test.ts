@@ -66,6 +66,7 @@ describe("the catalogue", () => {
     expect(nameOf("copy")).toBe("Copy");
     expect(nameOf("copy-refused")).toBe("Refused capture: Copy");
     expect(nameOf("nothing-is-called-this")).toBe("nothing-is-called-this");
+    expect(nameOf("constructor")).toBe("constructor");
   });
 
   it("still knows every id ever released, or what it was renamed to", () => {

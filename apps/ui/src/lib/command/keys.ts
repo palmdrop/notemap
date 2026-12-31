@@ -52,12 +52,16 @@ export function chord(event: KeyboardEvent): string {
   return parts.join("+");
 }
 
+/** A key that deletes or moves the caret, by more where a modifier is held. */
+const EDITS =
+  /(^|\+)(backspace|delete|home|end|pageup|pagedown|arrow(up|down|left|right))$/;
+
 /**
  * Whether a field takes this chord for itself: a character, or a key that
  * writes, deletes or moves the caret.
  */
 export function types(held: string): boolean {
-  if (held.length === 1) return true;
+  if (held.length === 1 || EDITS.test(held)) return true;
   return !/^(mod|alt)\+/.test(held) && !/^(shift\+)?(f\d+|escape)$/.test(held);
 }
 
