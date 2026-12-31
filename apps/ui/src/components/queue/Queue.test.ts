@@ -849,6 +849,74 @@ test("a marked row's line takes one tag after another, and is put away by the qu
   });
 });
 
+/** The queue read with "one" and "two" each carrying a tag, "two" under the pointer. */
+async function pointingAtTagged() {
+  const carrying = (id: string) =>
+    anItem(id, {
+      tags: [
+        {
+          name: "reading",
+          by: { kind: "person" },
+          addedAt: new Date().toISOString(),
+        },
+      ],
+    });
+  pool((request) =>
+    routeOf(request) === "GET /v1/queue"
+      ? json(200, { values: [carrying("one"), carrying("two")] })
+      : routeOf(request) === "POST /v1/items/two/untag"
+        ? json(200, anItem("two"))
+        : json(200, { values: [] }),
+  );
+  render(Listed);
+  await screen.findByText("two");
+  const row = document.querySelector("[data-row='two']") as HTMLElement;
+  return {
+    row,
+    point: async () => {
+      await fireEvent.pointerDown(row);
+      await fireEvent.pointerEnter(row);
+      await within(row).findByRole("button", { name: "Add a tag" });
+    },
+  };
+}
+
+test.each(["Add a tag", "remove reading"])(
+  "t with the focus on a row's `%s` opens that row's line, whichever row is selected",
+  async (name) => {
+    for (const other of [false, true]) {
+      const { row, point } = await pointingAtTagged();
+      if (other) await open(0);
+      await point();
+      within(row).getByRole("button", { name }).focus();
+      await fireEvent.keyDown(document.activeElement!, { key: "t" });
+
+      const line = await screen.findByRole("combobox", { name: "Add a tag" });
+      expect(row.contains(line)).toBe(true);
+      await vi.waitFor(() => expect(document.activeElement).toBe(line));
+      expect(stamps(true)).toHaveLength(1);
+      cleanup();
+    }
+  },
+);
+
+test("t after a tag is taken off a row that is not selected opens that row's line", async () => {
+  const { row, point } = await pointingAtTagged();
+  await open(0);
+  await point();
+  const off = within(row).getByRole("button", { name: "remove reading" });
+  off.focus();
+  await fireEvent.click(off);
+  await vi.waitFor(() => {
+    expect(row.querySelector("[data-tag='reading']")).toBeNull();
+  });
+  expect(row.contains(document.activeElement)).toBe(true);
+
+  await fireEvent.keyDown(document.activeElement!, { key: "t" });
+  const line = await screen.findByRole("combobox", { name: "Add a tag" });
+  expect(row.contains(line)).toBe(true);
+});
+
 /** The offer's rows are the chooser's, and a click on one is not a click on the row. */
 test("a tag taken from the offer with the mouse leaves the row selected", async () => {
   pool(queued("one"));

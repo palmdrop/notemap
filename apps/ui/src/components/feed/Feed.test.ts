@@ -186,6 +186,35 @@ test("offers a tag added on one row in the field on another", async () => {
   });
 });
 
+test.each(["Add a tag", "remove reading"])(
+  "t with the focus on the `%s` of a row that is not selected opens that row's line",
+  async (name) => {
+    const carrying = (id: string) =>
+      anItem(id, {
+        tags: [
+          {
+            name: "reading",
+            by: { kind: "person" },
+            addedAt: "2026-08-17T07:15:00.000Z",
+          },
+        ],
+      });
+    pool(held(carrying("one"), carrying("two")));
+    render(Feed);
+    await screen.findByText("two");
+    await open(0);
+
+    const row = document.querySelector("[data-row='two']") as HTMLElement;
+    await fireEvent.pointerDown(row);
+    await fireEvent.pointerEnter(row);
+    (await within(row).findByRole("button", { name })).focus();
+    await fireEvent.keyDown(document.activeElement!, { key: "t" });
+
+    const line = await screen.findByRole("combobox", { name: "Add a tag" });
+    expect(row.contains(line)).toBe(true);
+  },
+);
+
 test("says where a routed row went, without asking for its records", async () => {
   pool((request) => {
     if (routeOf(request) === "GET /v1/feed") {

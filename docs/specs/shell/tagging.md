@@ -41,12 +41,15 @@ another: by `⏎`, by pressing an offered row, by the last answer to what a trig
 the name of a tag already carried, which adds nothing. `⏎` on an empty line, `esc` and leaving the
 line put it away, and so does a dialog that comes up over it, such as the question a batch or an
 unsaved edit asks. **A row whose line is opened is selected**, as one whose Manual is, so it is held
-while the line is open, and a trigger tag that routes it does not take it from under the caret. **On
-a phone `+ tag` opens a sheet instead**: titled `tags`, held to what the keyboard leaves of the
-view, it is the set as a field — the line on top taking the caret, what is carried beneath it with
-each `×`, the offer beneath that — and Done at its foot, or in its head beside the `×` while the
-keyboard is up. **While the keyboard is up, what is carried is one row that scrolls sideways**, a
-tag's height even with none, so the offer stands at the same height however many tags there are. A
+while the line is open, and a trigger tag that routes it does not take it from under the caret.
+**`t` opens the line of the tags the focus is on**, the `+ tag` or a tag's `×`, whether or not their
+row is the selected one, and the selected row's otherwise; while rows are marked it is the batch's.
+A `×` that takes its tag off leaves the focus on the `+ tag` beside it, so `t` is still for those
+tags. **On a phone `+ tag` opens a sheet instead**: titled `tags`, held to what the keyboard leaves
+of the view, it is the set as a field — the line on top taking the caret, what is carried beneath it
+with each `×`, the offer beneath that — and Done at its foot, or in its head beside the `×` while
+the keyboard is up. **While the keyboard is up, what is carried is one row that scrolls sideways**,
+a tag's height even with none, so the offer stands at the same height however many tags there are. A
 tag taken is scrolled into view as it lands, along the row and nothing else; a press on a tag keeps
 the caret in the line, so the keyboard stays up. With the keyboard down the row wraps, and it is
 scrolled back to where it stood when the keyboard comes up. A tag taken lands at once and the line

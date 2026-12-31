@@ -130,6 +130,7 @@
   const turning = $derived(holding(turn, draft));
   const narrowing = $derived(holding(turn, draft) ? turn.typed : draft);
   let line = $state<HTMLInputElement | null>(null);
+  let plus = $state<HTMLButtonElement | null>(null);
 
   /** On a phone the `+` opens a sheet: a line hung under a tag, with the keyboard up, has no room. */
   let sheet = $state(false);
@@ -262,6 +263,12 @@
   const active = $derived(
     at !== undefined && rows[at] !== undefined ? `${id}-tag-${at}` : undefined,
   );
+
+  /** Its `×` goes with it, so the `+` is given the focus, which would else be lost to the page. */
+  function remove(name: string): void {
+    onremove(name);
+    if (!field) void tick().then(() => plus?.focus({ preventScroll: true }));
+  }
 
   function take(name: string): void {
     if (name === "" || names.includes(name)) {
@@ -431,7 +438,7 @@
       {addable}
       {field}
       {onadd}
-      {onremove}
+      onremove={remove}
     />
   {/each}
 {/snippet}
@@ -480,6 +487,7 @@
         <!-- Drawn only where it can be taken: selecting a row then moves nothing
          under it. -->
         <button
+          bind:this={plus}
           type="button"
           aria-label={addable ? label : undefined}
           aria-hidden={!addable || undefined}
