@@ -345,6 +345,25 @@ describe("a destination on disk", () => {
     expect(await files(harnessed)).toEqual([]);
   });
 
+  it("holds the keys as they stand, whichever one was changed", async () => {
+    const harnessed = pooled();
+    const keys = "keys" as PoolSettingName;
+    await harnessed.pool.settings.change(keys, { command: "copy", key: null });
+    await harnessed.pool.settings.change(keys, {
+      command: "discard",
+      key: "x",
+    });
+    await drainWith(harnessed)();
+
+    const stored = parseMirrorRecord(
+      await readFile(
+        join(harnessed.mirrorRoot, "settings", "keys.json"),
+        "utf8",
+      ),
+    );
+    expect(stored).toMatchObject({ value: { copy: null, discard: "x" } });
+  });
+
   it("writes beside items rather than instead of them", async () => {
     const harnessed = pooled();
     const created = await vault(harnessed);
@@ -431,6 +450,7 @@ describe("a pool setting on disk", () => {
     });
     expect(await harnessed.pool.settings.list()).toEqual([
       { name: "unfurl", value: true },
+      { name: "keys", value: {} },
     ]);
   });
 

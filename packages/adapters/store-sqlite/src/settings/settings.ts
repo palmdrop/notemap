@@ -26,7 +26,7 @@ export function settingWrites(
   return {
     setPoolSetting: async (record: PoolSettingRecord) => {
       writing.db
-        .query<never, [string, 0 | 1, number]>(
+        .query<never, [string, string, number]>(
           `INSERT INTO pool_settings (${POOL_SETTING_COLUMNS}) VALUES (?, ?, ?)
            ON CONFLICT (name) DO UPDATE SET value = excluded.value, changed_at = excluded.changed_at`,
         )

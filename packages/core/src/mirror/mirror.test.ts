@@ -723,14 +723,20 @@ describe("parsing", () => {
     );
   });
 
-  it("refuses a pool setting whose value is not a boolean", () => {
+  it("refuses a pool setting whose value is neither a yes or no nor a map of keys", () => {
     const record = JSON.parse(
       serialiseMirrorRecord(projectPoolSettingRecord(aPoolSetting())),
     ) as Record<string, unknown>;
-    record["value"] = "on";
+    for (const value of ["on", null, ["discard"]]) {
+      record["value"] = value;
+      expect(() => parseMirrorRecord(JSON.stringify(record))).toThrow(
+        /value is not a boolean or a map of keys/,
+      );
+    }
 
+    record["value"] = { discard: 4 };
     expect(() => parseMirrorRecord(JSON.stringify(record))).toThrow(
-      /value is not a boolean/,
+      /value\.discard is not a string/,
     );
   });
 

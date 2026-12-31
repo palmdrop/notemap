@@ -1,10 +1,10 @@
 import { answered, type Api } from "#api/http";
-import type { Unfurl } from "#api/types";
+import type { PoolSettingValue, Unfurl } from "#api/types";
 
 export type UnfurlDeps = {
   readonly api: Api;
   /** The pool setting as last read, absent where it has not been. */
-  readonly setting: () => boolean | undefined;
+  readonly setting: () => PoolSettingValue | undefined;
 };
 
 /** Neither cached nor queued: a link is asked about as it is drawn, and never while offline for later. */

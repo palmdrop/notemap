@@ -1,7 +1,7 @@
 # Rebinding keys
 
 **Date**: 2026-12-30
-**Status**: Todo
+**Status**: In progress
 **Spec**: `docs/specs/core.md`, `docs/specs/http-v1.md`, `docs/specs/client.md`, `docs/specs/shell/actions.md`, `docs/specs/shell/settings.md`
 **Closed**:
 
@@ -74,17 +74,17 @@ Confirmed on top:
 
 ### Phase 1: the pool holds the keys (no dependencies)
 
-- [ ] Branch `agent/rebinding-keys` from `main`
-- [ ] Core: a second type of pool setting beside boolean, the `keys` setting, its default of nothing
+- [x] Branch `agent/rebinding-keys` from `main`
+- [x] Core: a second type of pool setting beside boolean, the `keys` setting, its default of nothing
       changed, the merge, and what refuses a malformed one
-- [ ] The store: the column holds any setting's value, by a migration that carries over what is there
-- [ ] `/v1/settings` reads and changes it; the generated client types; the client's cache
-- [ ] The mirror's record and the log's entry carry the new value. The log says which command and which
+- [x] The store: the column holds any setting's value, by a migration that carries over what is there
+- [x] `/v1/settings` reads and changes it; the generated client types; the client's cache
+- [x] The mirror's record and the log's entry carry the new value. The log says which command and which
       key, not the whole set
-- [ ] Pool settings, the section, goes on drawing yes and no settings alone
-- [ ] Tests: the migration over a pool with `unfurl` stored on, off and not at all; two changes to two
+- [x] Pool settings, the section, goes on drawing yes and no settings alone
+- [x] Tests: the migration over a pool with `unfurl` stored on, off and not at all; two changes to two
       commands both kept; an entry removed; each refusal; a mirror record of each type read back
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm check` and `pnpm test:stack` pass. A copy of a pool made by the last release opens with its
 link preview setting as it was.

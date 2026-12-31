@@ -41,6 +41,19 @@ describe("the settings a pool holds", () => {
     ]);
   });
 
+  it("reads back a map of keys, a command with none included", async () => {
+    const { pool: p } = pool();
+    const value = { discard: "x", copy: null, search: '"' };
+    const record = {
+      name: "keys" as PoolSettingName,
+      value,
+      changedAt: at("2026-09-24T09:00:00.000Z"),
+    };
+    await p.transaction((tx) => tx.setPoolSetting(record));
+
+    expect(await p.poolSettings()).toEqual([record]);
+  });
+
   it("replaces a rewrite of the same name rather than accumulating a second row", async () => {
     const { pool: p } = pool();
     await p.transaction((tx) =>

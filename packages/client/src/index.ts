@@ -16,7 +16,7 @@ export type {
 export type { CountsApi } from "./counts/counts";
 export type { DestinationsApi } from "./destinations/destinations";
 export type { RoutingApi } from "./routing/routing";
-export type { PoolSettingsApi } from "./settings/settings";
+export type { KeyChange, PoolSettingsApi } from "./settings/settings";
 export type { SourcesApi } from "./sources/sources";
 export type { StorageApi } from "./storage/storage";
 export type { TagsApi } from "./tags/tags";

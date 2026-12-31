@@ -5465,7 +5465,7 @@ export interface paths {
         head?: never;
         /**
          * Change one of the pool's own settings
-         * @description The body names exactly one setting — `{ "unfurl": false }` — so two callers changing two different settings never clobber each other, and a refusal never follows a change that already landed. Answers the full list, on `GET`'s terms.
+         * @description The body names exactly one setting — `{ "unfurl": false }` — so two callers changing two different settings never clobber each other, and a refusal never follows a change that already landed. `keys` is changed one command at a time, for the same reason: `{ "keys": { "command": "discard", "key": "x" } }` gives it a key, a `key` of `null` takes its key away, and `{ "keys": { "command": "discard", "reset": true } }` puts its default back. Answers the full list, on `GET`'s terms.
          */
         patch: {
             parameters: {
@@ -5557,7 +5557,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description The value is not of the setting's type. */
+                /** @description The value is not of the setting's type, or the setting holds as many keys as it may. */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -5567,7 +5567,7 @@ export interface paths {
                             /** @description The refusal's kind, with its facts beside it. */
                             error: {
                                 /** @enum {string} */
-                                code: "pool-setting-invalid";
+                                code: "pool-setting-invalid" | "pool-setting-full";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -6637,7 +6637,10 @@ export interface components {
         };
         PoolSetting: {
             name: string;
-            value: boolean;
+            value: boolean | components["schemas"]["ChosenKeys"];
+        };
+        ChosenKeys: {
+            [key: string]: string | null;
         };
         UpdatePoolSettingsRequest: {
             [key: string]: unknown;

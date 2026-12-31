@@ -148,7 +148,10 @@ describe("what a config may leave out", () => {
 
   it("takes the pool settings from core rather than from the file", () => {
     expect(parse("").poolConfig.poolSettings).toBe(POOL_SETTINGS);
-    expect(POOL_SETTINGS.map((setting) => setting.name)).toEqual(["unfurl"]);
+    expect(POOL_SETTINGS.map((setting) => setting.name)).toEqual([
+      "unfurl",
+      "keys",
+    ]);
   });
 });
 

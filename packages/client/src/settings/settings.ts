@@ -1,5 +1,9 @@
 import { answered, type Api } from "#api/http";
-import type { PoolSetting, UpdatePoolSettingsRequest } from "#api/types";
+import type {
+  PoolSetting,
+  PoolSettingValue,
+  UpdatePoolSettingsRequest,
+} from "#api/types";
 import type { Observable } from "rxjs";
 
 /**
@@ -15,13 +19,24 @@ export interface PoolSettingsApi {
    * One setting's value as last read, absent where it has not been — so a
    * caller that must fail closed writes `value(name) === true`.
    */
-  value(name: string): boolean | undefined;
+  value(name: string): PoolSettingValue | undefined;
 
   /** Fills the cache `all` answers from, and answers the same list. */
   load(): Promise<readonly PoolSetting[]>;
-  /** One setting at a time, on the wire's own terms. Answers every setting, as it now stands. */
-  change(name: string, value: boolean): Promise<readonly PoolSetting[]>;
+  /**
+   * One setting at a time, on the wire's own terms, and one command at a time
+   * in a setting of keys. Answers every setting, as it now stands.
+   */
+  change(
+    name: string,
+    value: boolean | KeyChange,
+  ): Promise<readonly PoolSetting[]>;
 }
+
+/** One command, and its key, none, or its default back. */
+export type KeyChange =
+  | { readonly command: string; readonly key: string | null }
+  | { readonly command: string; readonly reset: true };
 
 export type PoolSettingsDeps = {
   readonly api: Api;
@@ -42,7 +57,7 @@ export function createPoolSettings(deps: PoolSettingsDeps): PoolSettingsApi {
       return deps.held();
     },
 
-    value(name: string): boolean | undefined {
+    value(name: string): PoolSettingValue | undefined {
       return deps.held()?.find((setting) => setting.name === name)?.value;
     },
 
@@ -54,7 +69,7 @@ export function createPoolSettings(deps: PoolSettingsDeps): PoolSettingsApi {
 
     async change(
       name: string,
-      value: boolean,
+      value: boolean | KeyChange,
     ): Promise<readonly PoolSetting[]> {
       const body: UpdatePoolSettingsRequest = { [name]: value };
       const answer = await answered(api.PATCH("/v1/settings", { body }));

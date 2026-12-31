@@ -86,7 +86,7 @@ export type DestinationRow = {
 
 export type PoolSettingRow = {
   readonly name: string;
-  readonly value: 0 | 1;
+  readonly value: string;
   readonly changed_at: number;
 };
 

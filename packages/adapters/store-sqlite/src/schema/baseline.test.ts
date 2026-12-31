@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import type { ItemId } from "@notemap/core";
+import type { ItemId, PoolSettingName, Timestamp } from "@notemap/core";
 import { migrate } from "@notemap/sqlite";
 import { fold } from "@notemap/text";
 import { afterEach, describe, expect, it } from "vitest";
@@ -247,6 +247,51 @@ describe("opening a pool", () => {
     ]);
     expect(bare.map((record) => record.target)).toEqual([{ kind: "user" }]);
   });
+
+  it.each([
+    ["on", 1, [{ name: "unfurl", value: true }]],
+    ["off", 0, [{ name: "unfurl", value: false }]],
+    ["never changed", undefined, []],
+  ] as const)(
+    "takes one at 41 onward, keeping a setting that was %s",
+    async (_, stored, kept) => {
+      const file = poolFile();
+      const raw = new DatabaseSync(file);
+      raw.exec("PRAGMA journal_mode = WAL");
+      raw.function("notemap_fold", (text) =>
+        fold(typeof text === "string" ? text : ""),
+      );
+      migrate(raw, MIGRATIONS.slice(0, 4), "pool", BASELINE);
+      raw.exec(
+        `INSERT INTO pool_identity (singleton, identity) VALUES (1, 'live')`,
+      );
+      if (stored !== undefined) {
+        raw
+          .prepare(
+            `INSERT INTO pool_settings (name, value, changed_at) VALUES ('unfurl', ?, 1758704400000)`,
+          )
+          .run(stored);
+      }
+      raw.close();
+
+      const pool = createSqlitePoolStore({ file, synchronous: "off" });
+      const settings = await pool.poolSettings();
+      await pool.transaction((tx) =>
+        tx.setPoolSetting({
+          name: "keys" as PoolSettingName,
+          value: { discard: "x" },
+          changedAt: "2026-12-31T09:00:00.000Z" as Timestamp,
+        }),
+      );
+      const after = await pool.poolSettings();
+      await pool.close();
+
+      expect(settings).toEqual(
+        kept.map((one) => ({ ...one, changedAt: "2025-09-24T09:00:00.000Z" })),
+      );
+      expect(after).toHaveLength(kept.length + 1);
+    },
+  );
 
   it("writes nothing to one already at the latest version, so its file is byte for byte what it was", async () => {
     const file = poolFile();

@@ -278,7 +278,14 @@ export const destination = (): fc.Arbitrary<Destination> =>
   );
 
 export const poolSettingRecord = (): fc.Arbitrary<PoolSettingRecord> =>
-  fc.record({ name: branded(), value: fc.boolean(), changedAt: stamp() });
+  fc.record({
+    name: branded(),
+    value: fc.oneof(
+      fc.boolean(),
+      fc.dictionary(name(), fc.option(name(), { nil: null }), { maxKeys: 4 }),
+    ),
+    changedAt: stamp(),
+  });
 
 export type PoolState = {
   readonly item: Item;

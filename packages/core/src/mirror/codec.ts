@@ -28,6 +28,7 @@ import type {
   MirrorRecord,
 } from "#types/domain/mirror";
 import type { Payload } from "#types/domain/payload";
+import type { PoolSettingValue } from "#types/domain/pool-setting";
 import type {
   AskedArguments,
   FolderMode,
@@ -84,12 +85,26 @@ export function parseMirrorRecord(source: string): MirrorRecord {
       return {
         kind: "pool-setting",
         setting: text(root["setting"], "setting") as PoolSettingName,
-        value: flag(root["value"], "value"),
+        value: readSettingValue(root["value"], "value"),
         modifiedAt: stamp(root["modifiedAt"], "modifiedAt"),
       };
     default:
       reject("kind", "a mirror record kind");
   }
+}
+
+/** By its shape alone: a record may name a setting the running code does not know. */
+function readSettingValue(value: unknown, at: string): PoolSettingValue {
+  if (typeof value === "boolean") return value;
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    reject(at, "a boolean or a map of keys");
+  }
+  return Object.fromEntries(
+    Object.entries(value).map(([command, key]) => [
+      command,
+      key === null ? null : text(key, `${at}.${command}`),
+    ]),
+  );
 }
 
 function readDestination(value: unknown, at: string): DestinationRecord {

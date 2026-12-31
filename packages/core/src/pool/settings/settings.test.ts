@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
 
+import { LONGEST_NAME, MOST_KEYS } from "./keys";
 import { change, list, POOL_SETTINGS } from "./settings";
 import type { PoolConfig } from "#types/api/config";
 import type { PoolPorts, PoolStore, PoolTx } from "#types/api/ports";
 import type { Action } from "#types/domain/action-log";
 import type { MintableId, PoolSettingName, Timestamp } from "#types/domain/ids";
 import type { Job } from "#types/domain/work";
-import type { PoolSettingRecord } from "#types/domain/pool-setting";
+import type { ChosenKeys, PoolSettingRecord } from "#types/domain/pool-setting";
 
 const UNFURL = "unfurl" as PoolSettingName;
 const SECOND = "second" as PoolSettingName;
+const KEYS = "keys" as PoolSettingName;
 
 const CONFIG: PoolConfig = {
   poolSettings: [
@@ -71,9 +73,10 @@ function ports(held: readonly PoolSettingRecord[] = []): Wired {
 }
 
 describe("POOL_SETTINGS", () => {
-  it("declares one known setting, unfurl, a boolean defaulting to on", () => {
+  it("declares unfurl, on until it is turned off, and keys, of which none is changed", () => {
     expect(POOL_SETTINGS).toEqual([
       { name: "unfurl", type: "boolean", default: true },
+      { name: "keys", type: "keys", default: {} },
     ]);
   });
 });
@@ -250,5 +253,156 @@ describe("changing a pool setting", () => {
       kind: "refused",
       refusal: { kind: "unknown-pool-setting", setting: UNFURL, allowed: [] },
     });
+  });
+});
+
+describe("changing the keys", () => {
+  const KEYED: PoolConfig = {
+    poolSettings: [{ name: KEYS, type: "keys", default: {} }],
+  } as unknown as PoolConfig;
+
+  const holding = (value: ChosenKeys) =>
+    ports([
+      {
+        name: KEYS,
+        value,
+        changedAt: "2026-09-24T09:00:00.000Z" as Timestamp,
+      },
+    ]);
+
+  it("keeps two commands' keys, each changed on its own", async () => {
+    const wired = ports();
+    await change(KEYED, wired, KEYS, { command: "discard", key: "x" });
+    await change(KEYED, wired, KEYS, { command: "copy", key: null });
+
+    expect(await list(KEYED, wired)).toEqual([
+      { name: KEYS, value: { discard: "x", copy: null } },
+    ]);
+  });
+
+  it("removes a command's entry when it is reset, and leaves the others", async () => {
+    const wired = holding({ discard: "x", copy: null });
+    const result = await change(KEYED, wired, KEYS, {
+      command: "discard",
+      reset: true,
+    });
+
+    expect(result).toEqual({
+      kind: "ok",
+      value: { name: KEYS, value: { copy: null } },
+    });
+    expect(wired.enqueued).toEqual([
+      expect.objectContaining({
+        subject: { kind: "pool-setting", setting: KEYS },
+      }),
+    ]);
+  });
+
+  it.each([
+    ["given one", {}, { command: "discard", key: "x" }, { to: "x" }],
+    [
+      "given another",
+      { discard: "x" },
+      { command: "discard", key: "y" },
+      { from: "x", to: "y" },
+    ],
+    [
+      "taken away",
+      { discard: "x" },
+      { command: "discard", key: null },
+      { from: "x", to: null },
+    ],
+    [
+      "put back",
+      { discard: null },
+      { command: "discard", reset: true },
+      { from: null },
+    ],
+  ] as const)(
+    "logs the one command and its key, and no other: %s",
+    async (_, held, sent, said) => {
+      const wired = holding({ ...held, copy: "k" });
+      await change(KEYED, wired, KEYS, sent);
+
+      expect(wired.appended.map((action) => action.detail)).toEqual([
+        { setting: KEYS, command: "discard", ...said },
+      ]);
+    },
+  );
+
+  it.each([
+    ["the key it has", { discard: "x" }, { command: "discard", key: "x" }],
+    [
+      "no key where it has none",
+      { copy: null },
+      { command: "copy", key: null },
+    ],
+    ["its default where it has it", {}, { command: "discard", reset: true }],
+    ["a name every object has", {}, { command: "toString", reset: true }],
+  ] as const)("writes nothing for %s", async (_, held, sent) => {
+    const wired = holding(held);
+    const result = await change(KEYED, wired, KEYS, sent);
+
+    expect(result).toEqual({ kind: "ok", value: { name: KEYS, value: held } });
+    expect(wired.appended).toEqual([]);
+    expect(wired.enqueued).toEqual([]);
+  });
+
+  it.each([
+    ["a yes or no", true],
+    ["nothing", null],
+    ["a list", ["discard", "x"]],
+    ["the whole map", { discard: "x" }],
+    ["no command", { key: "x" }],
+    ["an empty command", { command: "", key: "x" }],
+    ["neither key nor reset", { command: "discard" }],
+    ["both key and reset", { command: "discard", key: "x", reset: true }],
+    ["a reset that is not one", { command: "discard", reset: false }],
+    ["an empty key", { command: "discard", key: "" }],
+    ["a key that is no string", { command: "discard", key: 4 }],
+    ["something more", { command: "discard", key: "x", on: "queue" }],
+    [
+      "too long a key",
+      { command: "discard", key: "x".repeat(LONGEST_NAME + 1) },
+    ],
+    ["too long a command", { command: "x".repeat(LONGEST_NAME + 1), key: "x" }],
+  ])("refuses %s, and writes nothing", async (_, sent) => {
+    const wired = ports();
+
+    expect(await change(KEYED, wired, KEYS, sent as never)).toEqual({
+      kind: "refused",
+      refusal: {
+        kind: "pool-setting-invalid",
+        setting: KEYS,
+        expected: "key-change",
+      },
+    });
+    expect(wired.held).toEqual([]);
+  });
+
+  it("refuses one more than it may hold, and still changes and resets those it has", async () => {
+    const wired = holding(
+      Object.fromEntries(
+        Array.from({ length: MOST_KEYS }, (_, at) => [`c${String(at)}`, "x"]),
+      ),
+    );
+
+    expect(
+      await change(KEYED, wired, KEYS, { command: "more", key: "x" }),
+    ).toEqual({
+      kind: "refused",
+      refusal: { kind: "pool-setting-full", setting: KEYS, limit: MOST_KEYS },
+    });
+    expect(wired.appended).toEqual([]);
+
+    const changed = await change(KEYED, wired, KEYS, {
+      command: "c0",
+      key: "y",
+    });
+    const reset = await change(KEYED, wired, KEYS, {
+      command: "c1",
+      reset: true,
+    });
+    expect([changed.kind, reset.kind]).toEqual(["ok", "ok"]);
   });
 });

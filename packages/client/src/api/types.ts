@@ -47,6 +47,8 @@ export type CaptureOutcome = components["schemas"]["CaptureOutcome"];
 export type EditEnvelope = components["schemas"]["EditEnvelope"];
 
 export type PoolSetting = components["schemas"]["PoolSetting"];
+export type PoolSettingValue = PoolSetting["value"];
+export type ChosenKeys = components["schemas"]["ChosenKeys"];
 export type PoolSettings = components["schemas"]["PoolSettings"];
 export type UpdatePoolSettingsRequest =
   components["schemas"]["UpdatePoolSettingsRequest"];

@@ -11,6 +11,11 @@
 
   const settings = client.settings.all;
   const pool = reachable();
+  const yesOrNo = $derived(
+    ($settings ?? []).flatMap(({ name, value }) =>
+      typeof value === "boolean" ? [{ name, value }] : [],
+    ),
+  );
 
   let said = $state("");
   /** The value each setting is being changed to, while the pool is asked. */
@@ -66,7 +71,7 @@
     <p class="m-0 px-gutter pt-3 text-small text-muted">
       Kept by the pool, for every device.
     </p>
-    {#each $settings as setting (setting.name)}
+    {#each yesOrNo as setting (setting.name)}
       <div class="border-b border-rule px-gutter py-3">
         <span class="mb-1.5 block">{poolSettingLabel(setting.name)}</span>
         <Segmented

@@ -27,7 +27,7 @@ export const updatePoolSettingsRoute = createRoute({
   security: SIGNED_IN,
   summary: "Change one of the pool's own settings",
   description:
-    'The body names exactly one setting — `{ "unfurl": false }` — so two callers changing two different settings never clobber each other, and a refusal never follows a change that already landed. Answers the full list, on `GET`\'s terms.',
+    'The body names exactly one setting — `{ "unfurl": false }` — so two callers changing two different settings never clobber each other, and a refusal never follows a change that already landed. `keys` is changed one command at a time, for the same reason: `{ "keys": { "command": "discard", "key": "x" } }` gives it a key, a `key` of `null` takes its key away, and `{ "keys": { "command": "discard", "reset": true } }` puts its default back. Answers the full list, on `GET`\'s terms.',
   request: {
     body: {
       required: true,
@@ -58,7 +58,7 @@ export const updatePoolSettingsRoute = createRoute({
     ),
     415: errorResponse("The body was not JSON.", 415, BODY_STATUS),
     422: errorResponse(
-      "The value is not of the setting's type.",
+      "The value is not of the setting's type, or the setting holds as many keys as it may.",
       422,
       POOL_SETTING_STATUS,
     ),

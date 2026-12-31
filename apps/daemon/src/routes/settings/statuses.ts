@@ -4,4 +4,5 @@ import type { PoolSettingRefusal } from "@notemap/core";
 export const POOL_SETTING_STATUS = {
   "unknown-pool-setting": 404,
   "pool-setting-invalid": 422,
+  "pool-setting-full": 422,
 } as const satisfies Record<PoolSettingRefusal["kind"], number>;
