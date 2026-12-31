@@ -7,6 +7,7 @@ row's ruled strip and the process surface as one page.
 Amended by [ADR 76](0076-a-wide-window-draws-the-same-views-with-a-wide-form-of-each-piece.md): on a wide window the route page is one surface.
 Amended 2026-12-15: a first tap selects a row; Next where something is typed, there is more than one choice, or the one choice holds a value; a fact with no step is inert (see [Amendment](#amendment-2026-12-15)).
 Amended 2026-12-26: when wide, Manual opens in place on a row and on the item (see [Amendment](#amendment-2026-12-26)).
+Amended by [ADR 90](0090-a-wide-window-routes-by-one-form-in-two-places-walked-by-the-keys.md): when wide the quick route makes a route by hand too, by the form the route page draws.
 **Deciders**: palmdrop, with Claude
 
 ---

@@ -1,7 +1,7 @@
 # Keyboard routing
 
 **Date**: 2026-12-30
-**Status**: Todo
+**Status**: In progress
 **Spec**: `docs/specs/shell.md`, `docs/specs/shell/routing.md`, `docs/specs/shell/actions.md`
 **Closed**:
 
@@ -109,14 +109,14 @@ on the page and the quick route holds templates alone; and the spec's `esc` in
 ### Phase 0: confirm the design (blocks 2 and 3)
 
 - [x] The developer confirms how round 3 looks
-- [ ] ADR: one form in two places, locked answers, the two states, and the focus as cursor. Its row in the
+- [x] ADR: one form in two places, locked answers, the two states, and the focus as cursor. Its row in the
       ADR README, and its number against ADR 72, 76, 47 and 88
 
 Verify: the ADR says what this plan has decided.
 
 ### Phase 1: the walk, and commands in a dialog (no dependencies)
 
-- [ ] Branch `agent/keyboard-routing` from `main`
+- [x] Branch `agent/keyboard-routing` from `main`
 - [ ] A walk over a form's questions: up and down, into an open line's rows and out past either end, on to
       the next unanswered one, and where it goes on from when what it stood on has gone
 - [ ] A choice opened, walked, picked and left as it was. The segmented control stays where a phone and

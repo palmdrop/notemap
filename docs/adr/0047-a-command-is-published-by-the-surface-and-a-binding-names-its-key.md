@@ -1,7 +1,7 @@
 # 47. A command is published by the surface, and a binding names its key
 
 **Date**: 2026-09-15
-**Status**: Accepted
+**Status**: Accepted. Amended by [ADR 90](0090-a-wide-window-routes-by-one-form-in-two-places-walked-by-the-keys.md): a dialog may publish commands, and only its own are live while it is open.
 **Deciders**: palmdrop, with Claude
 
 ---
