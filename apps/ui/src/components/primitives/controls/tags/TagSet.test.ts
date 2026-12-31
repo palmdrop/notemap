@@ -145,21 +145,37 @@ test("the tags read again while the next is typed leave the mark on the row walk
   expect(added).toHaveBeenCalledWith("recipe");
 });
 
+test("the first row, walked back to, keeps the mark as the tags are read again", async () => {
+  const added = vi.fn();
+  const drawn = { names: [], onadd: added, onremove: vi.fn() };
+  const { rerender } = render(TagSet, {
+    ...drawn,
+    offered: ["a-reading", "a-recipe"],
+  });
+
+  const line = await opened();
+  await typed(line, "re");
+  await pressed(line, "ArrowDown");
+  await pressed(line, "ArrowUp");
+  await rerender({ ...drawn, offered: ["a-reading", "a-recipe", "research"] });
+  await pressed(line, "Enter");
+  expect(added).toHaveBeenCalledWith("a-reading");
+});
+
 test("a row the offer moves under a still pointer is not marked, and one the pointer moves to is", async () => {
   tagSet({ offered: ["reading", "recipe"] });
-  const enter = async (row: HTMLElement, screenX: number) => {
-    await fireEvent.mouseOver(row, { screenX });
-    await fireEvent.mouseEnter(row, { screenX });
-  };
 
   await opened();
   await fireEvent.mouseDown(screen.getByRole("option", { name: "reading" }), {
     screenX: 40,
   });
-  await enter(screen.getByRole("option", { name: "recipe" }), 40);
+  const beneath = screen.getByRole("option", { name: "recipe" });
+  await fireEvent.mouseOver(beneath, { screenX: 40 });
+  await fireEvent.mouseEnter(beneath, { screenX: 40 });
+  await fireEvent.mouseMove(beneath, { screenX: 40 });
   expect(screen.queryByRole("option", { selected: true })).toBeNull();
 
-  await enter(screen.getByRole("option", { name: "recipe" }), 41);
+  await fireEvent.mouseMove(beneath, { screenX: 41 });
   expect(screen.getByRole("option", { selected: true }).textContent).toContain(
     "recipe",
   );

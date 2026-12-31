@@ -33,10 +33,10 @@ test("the pointer rests where the layout moved something under it, and not where
   at("mousemove", 10);
   at("mouseover", 10);
   expect(modality.resting).toBe(true);
+  at("mousemove", 10);
+  expect(modality.resting).toBe(true);
 
   at("mouseover", 11);
-  expect(modality.resting).toBe(false);
-  at("mousemove", 11);
   expect(modality.resting).toBe(false);
 });
 

@@ -19,7 +19,7 @@ function moved(event: PointerEvent): void {
   }
 }
 
-/** Where the mouse was at its last event, and whether what it is over changed without it moving. */
+/** Where the mouse was at its last event, and whether that event came without it moving. */
 let mouse: { x: number; y: number } | undefined;
 let resting = false;
 
@@ -27,7 +27,7 @@ function moused(event: MouseEvent): void {
   const was = mouse;
   mouse = { x: event.screenX, y: event.screenY };
   resting =
-    event.type === "mouseover" &&
+    event.type !== "mousedown" &&
     was !== undefined &&
     was.x === mouse.x &&
     was.y === mouse.y;
@@ -62,7 +62,7 @@ export const modality = {
   get keys(): boolean {
     return keys;
   },
-  /** Whether the pointer is over what it is over because the layout moved, for a `mouseenter` to ask. */
+  /** Whether the pointer is over what it is over because the layout moved, for a mouse event to ask. */
   get resting(): boolean {
     return resting;
   },

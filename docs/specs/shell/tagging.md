@@ -39,7 +39,8 @@ is left of that row, and the offer opens downward from it. **A tag taken leaves 
 emptied and with the caret in it, nothing marked in the offer, so several are added one after
 another: by `⏎`, by pressing an offered row, by the last answer to what a trigger tag asks, and by
 the name of a tag already carried, which adds nothing. `⏎` on an empty line, `esc` and leaving the
-line put it away. **A row whose line is opened is selected**, as one whose Manual is, so it is held
+line put it away, and so does a dialog that comes up over it, such as the question a batch or an
+unsaved edit asks. **A row whose line is opened is selected**, as one whose Manual is, so it is held
 while the line is open, and a trigger tag that routes it does not take it from under the caret. **On
 a phone `+ tag` opens a sheet instead**: titled `tags`, held to what the keyboard leaves of the
 view, it is the set as a field — the line on top taking the caret, what is carried beneath it with

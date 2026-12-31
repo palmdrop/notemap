@@ -10,7 +10,6 @@
   import { completed } from "$lib/destinations/candidate-list";
   import { holding, turnedOn, type Turn } from "$lib/input/turn";
   import { width } from "$lib/frame/breakpoint";
-  import { modality } from "$lib/input/modality.svelte";
   import { keyboard } from "$lib/input/keyboard.svelte";
   import Hanging from "$components/primitives/controls/Hanging.svelte";
   import { growsWith } from "$lib/motion/growing.svelte";
@@ -124,6 +123,8 @@
   let draft = $state("");
   /** Where the walk stands, and the row that is marked. Nothing, until the line is typed into or walked. */
   let at = $state<number | undefined>(undefined);
+  /** The mark was put where it is by a key or the pointer, rather than on the first match. */
+  let walked = false;
   /** While `⇥` turns the line through the offer, which narrows by what was typed. */
   let turn = $state<Turn<Row> | undefined>(undefined);
   const turning = $derived(holding(turn, draft));
@@ -140,15 +141,26 @@
 
   /** Opens the line, for a key that asks for it from outside. */
   export function add(): void {
-    if (!field) open();
-    // `autofocus` takes no focus from a field that has it.
-    void tick().then(() => line?.focus({ preventScroll: true }));
+    if (field) void caret();
+    else open();
+  }
+
+  /**
+   * Gives the line the caret. One that cannot take it, a dialog having come up
+   * over it, would never be left and so never close: it is put away.
+   */
+  async function caret(): Promise<void> {
+    await tick();
+    line?.focus({ preventScroll: true });
+    if (adding && !asking.on && document.activeElement !== line) close();
   }
 
   function open(): void {
     askAhead?.();
-    if (width.wide) adding = true;
-    else sheet = true;
+    if (width.wide) {
+      adding = true;
+      void caret();
+    } else sheet = true;
   }
 
   /** Nothing typed, turned or marked. */
@@ -156,6 +168,7 @@
     draft = "";
     turn = undefined;
     at = undefined;
+    walked = false;
   }
 
   /** Puts the line away and takes nothing. A field only empties: its line is always there. */
@@ -175,7 +188,7 @@
     const asked = asking.on;
     empty();
     asking.clear();
-    if (asked) void tick().then(() => line?.focus({ preventScroll: true }));
+    if (asked) void caret();
   }
 
   const asking = new Asking();
@@ -221,21 +234,19 @@
       // not classify the item with whatever is offered first.
       const first = now.typed.trim() === "" ? undefined : 0;
       // The pool's tags read again under a walk leave it on the row it was on.
-      const walked =
-        now.typed === was.typed &&
-        now.step === was.step &&
-        at !== undefined &&
-        (turning || at !== first)
-          ? was.rows[at]?.label
+      const on =
+        walked && now.typed === was.typed && now.step === was.step
+          ? was.rows[at ?? -1]?.label
           : undefined;
-      const still = now.rows.findIndex((row) => row.label === walked);
-      at = still === -1 ? first : still;
+      const still = now.rows.findIndex((row) => row.label === on);
+      walked = still !== -1;
+      at = walked ? still : first;
     });
   });
 
-  /** A row the offer moved under a pointer at rest is not one it was moved to. */
-  function hover(index: number): void {
-    if (!modality.resting) at = index;
+  function mark(index: number): void {
+    at = index;
+    walked = true;
   }
 
   /** A field's offer, which stands in the flow and changes height in it. */
@@ -305,20 +316,19 @@
   function stepBack(): void {
     if (!asking.on) return;
     empty();
-    if (asking.back()) {
-      void tick().then(() => line?.focus({ preventScroll: true }));
-    }
+    if (asking.back()) void caret();
   }
 
   function walk(step: 1 | -1): void {
     if (rows.length === 0) return;
-    at =
+    const next =
       at === undefined
         ? step === 1
           ? 0
           : rows.length - 1
         : (at + step + rows.length) % rows.length;
-    reveal(at);
+    mark(next);
+    reveal(next);
   }
 
   function reveal(index: number): void {
@@ -366,7 +376,7 @@
       if (next === undefined) return;
       turn = next;
       draft = next.stops[next.at]?.line ?? draft;
-      at = next.at;
+      mark(next.at);
       reveal(next.at);
       return;
     }
@@ -493,7 +503,7 @@
     {at}
     label="Tags in use"
     {fires}
-    onhover={hover}
+    onhover={mark}
     ontake={(row) => take(row.label)}
   />
 {/snippet}
@@ -509,7 +519,7 @@
       {at}
       bind:draft
       {onkeydown}
-      onhover={hover}
+      onhover={mark}
       ontake={(row) => give(row.value ?? row.label)}
       onleave={close}
     />

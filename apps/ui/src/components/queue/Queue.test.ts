@@ -685,7 +685,7 @@ test("several tags typed one after another all land, and no letter of them reach
 });
 
 /** A template fired by `route/research`, its route `r1`, on a queue of "one" and "two". */
-async function firing() {
+async function firing(template: Record<string, unknown> = {}) {
   let routed = false;
   pool(async (request) => {
     const route = routeOf(request);
@@ -701,9 +701,13 @@ async function firing() {
             folder: "create",
             triggerTag: "route/research",
             fired: { records: 0 },
+            ...template,
           },
         ],
       });
+    }
+    if (route.endsWith("/description")) {
+      return json(200, { kind: "described", capabilities: [] });
     }
     if (route === "POST /v1/items/one/tag") {
       routed = true;
@@ -749,6 +753,75 @@ test("a row whose tag line the pointer opened is selected, so a trigger tag's ro
   expect((line as HTMLInputElement).value).toBe("Dr");
   expect(quick.item).toBeUndefined();
   expect(asked()).not.toContain("POST /v1/items/two/archive");
+});
+
+/** Nothing behind an open modal can take the focus, which jsdom lets it. */
+function modalsHoldFocus() {
+  const focus = HTMLElement.prototype.focus;
+  const held = vi
+    .spyOn(HTMLElement.prototype, "focus")
+    .mockImplementation(function (this: HTMLElement, options) {
+      const modal = document.querySelector("dialog[open]");
+      if (modal === null || modal.contains(this)) focus.call(this, options);
+    });
+  onTestFinished(() => held.mockRestore());
+}
+
+test("a tag line opened beside an unsaved edit is not left open under its question", async () => {
+  modalsHoldFocus();
+  pool(queued("one", "two"));
+  render(Listed);
+  await screen.findByText("one");
+  await open(0);
+  await fireEvent.keyDown(window, { key: "e" });
+  const field = await screen.findByLabelText("What it says");
+  await fireEvent.input(field, { target: { value: "rewritten" } });
+  field.blur();
+
+  const other = document.querySelector("[data-row='two']") as HTMLElement;
+  await fireEvent.pointerMove(other, { screenX: 2 });
+  await fireEvent.pointerEnter(other);
+  await fireEvent.click(
+    await within(other).findByRole("button", { name: "Add a tag" }),
+  );
+  expect(dialog()).not.toBeNull();
+  await vi.waitFor(() => {
+    expect(screen.queryByRole("combobox", { name: "Add a tag" })).toBeNull();
+  });
+});
+
+test("a marked row's trigger tag that asks leaves no line open under the batch's question", async () => {
+  modalsHoldFocus();
+  await firing({ asked: { heading: { label: "list" } } });
+  render(Listed);
+  await screen.findByText("one");
+  await fireEvent.click(stamps(false)[0]!, { ctrlKey: true });
+  await fireEvent.click(
+    screen.getByRole("button", { name: "Add a tag to every selected item" }),
+  );
+  await vi.waitFor(() =>
+    expect(document.activeElement?.getAttribute("role")).toBe("combobox"),
+  );
+  await typing("route/research");
+  await enter();
+  await fireEvent.input(await screen.findByRole("combobox", { name: "list" }), {
+    target: { value: "Next" },
+  });
+  await fireEvent.keyDown(screen.getByRole("combobox", { name: "list" }), {
+    key: "Enter",
+  });
+
+  const question = await screen.findByRole("dialog", {
+    name: /^Route 1 item/,
+  });
+  await fireEvent.click(within(question).getByRole("button", { name: "Back" }));
+  await vi.waitFor(() => {
+    expect(
+      screen.queryByRole("combobox", {
+        name: "Add a tag to every selected item",
+      }),
+    ).toBeNull();
+  });
 });
 
 test("a marked row's line takes one tag after another, and is put away by the question a trigger tag asks", async () => {
