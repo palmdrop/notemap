@@ -119,3 +119,9 @@ walked to. It needs a new, better-matching tag to arrive at that moment.
 - **The click on `+ tag` selects the row and does not also open the item** — `pickable` ignores clicks on controls.
 - **`tagging()` does nothing while rows are marked** — selecting there would change the marks.
 - **Scrolling the offer with the wheel no longer moves the mark** — the pointer is at rest, which the spec covers.
+
+---
+
+## Resolution
+
+All five findings were fixed on the branch the same day; each says where. Nothing was parked or left.
