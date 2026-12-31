@@ -917,6 +917,31 @@ test("t after a tag is taken off a row that is not selected opens that row's lin
   expect(row.contains(line)).toBe(true);
 });
 
+test("mod-enter on the emptied tag line saves an edit, and on a row with nothing to commit only closes the line", async () => {
+  pool(queued("one", "two"));
+  render(Listed);
+  await screen.findByText("one");
+  await open(0);
+  await fireEvent.keyDown(window, { key: "t" });
+  const bare = await screen.findByRole("combobox", { name: "Add a tag" });
+  await vi.waitFor(() => expect(document.activeElement).toBe(bare));
+  await fireEvent.keyDown(bare, { key: "Enter", ctrlKey: true });
+  expect(screen.queryByRole("combobox", { name: "Add a tag" })).toBeNull();
+  expect(quick.item).toBeUndefined();
+
+  await fireEvent.keyDown(window, { key: "e" });
+  const field = await screen.findByLabelText("What it says");
+  await fireEvent.input(field, { target: { value: "rewritten" } });
+  field.blur();
+  await fireEvent.keyDown(window, { key: "t" });
+  const line = await screen.findByRole("combobox", { name: "Add a tag" });
+  await vi.waitFor(() => expect(document.activeElement).toBe(line));
+  await fireEvent.keyDown(line, { key: "Enter", ctrlKey: true });
+  await vi.waitFor(() => {
+    expect(asked()).toContain("POST /v1/items/one/edit");
+  });
+});
+
 /** The offer's rows are the chooser's, and a click on one is not a click on the row. */
 test("a tag taken from the offer with the mouse leaves the row selected", async () => {
   pool(queued("one"));

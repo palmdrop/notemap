@@ -9,6 +9,7 @@
   import type { Ask, Supplied } from "$lib/templates/asked";
   import { completed } from "$lib/destinations/candidate-list";
   import { holding, turnedOn, type Turn } from "$lib/input/turn";
+  import { commits } from "$lib/command/keys";
   import { width } from "$lib/frame/breakpoint";
   import { keyboard } from "$lib/input/keyboard.svelte";
   import Hanging from "$components/primitives/controls/Hanging.svelte";
@@ -395,6 +396,12 @@
     }
 
     if (event.key === "Enter") {
+      // Nothing to take: the press is the surface's, to commit what it holds.
+      const bare = !asking.on && draft.trim() === "" && at === undefined;
+      if (!field && bare && commits(event)) {
+        close();
+        return;
+      }
       event.preventDefault();
       if (step !== undefined) {
         given();

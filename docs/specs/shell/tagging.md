@@ -40,7 +40,10 @@ emptied and with the caret in it, nothing marked in the offer, so several are ad
 another: by `⏎`, by pressing an offered row, by the last answer to what a trigger tag asks, and by
 the name of a tag already carried, which adds nothing. `⏎` on an empty line, `esc` and leaving the
 line put it away, and so does a dialog that comes up over it, such as the question a batch or an
-unsaved edit asks. **A row whose line is opened is selected**, as one whose Manual is, so it is held
+unsaved edit asks. **`mod+⏎` on an empty line with nothing marked puts it away and is the surface's
+press**, so a capture is sent, an edit saved and a route made without leaving the line first; where
+there is nothing to commit it only puts the line away. With something typed or marked it takes the
+tag, as `⏎` does. **A row whose line is opened is selected**, as one whose Manual is, so it is held
 while the line is open, and a trigger tag that routes it does not take it from under the caret.
 **`t` opens the line of the tags the focus is on**, the `+ tag` or a tag's `×`, whether or not their
 row is the selected one, and the selected row's otherwise; while rows are marked it is the batch's.

@@ -115,6 +115,40 @@ test("a tag walked to from an empty line leaves nothing marked, though it stays 
   ready(line);
 });
 
+test("mod-enter on an empty line puts it away and goes on, and with something to take takes it", async () => {
+  const { added } = tagSet({ offered: ["reading", "recipe"] });
+  const committed = (line: HTMLElement) =>
+    fireEvent.keyDown(line, { key: "Enter", ctrlKey: true });
+
+  let line = await opened();
+  line.focus();
+  await typed(line, "rec");
+  // `fireEvent` answers whether the press was left for the surface.
+  expect(await committed(line)).toBe(false);
+  expect(added).toHaveBeenLastCalledWith("recipe");
+  ready(line);
+
+  await pressed(line, "ArrowDown");
+  expect(await committed(line)).toBe(false);
+  expect(added).toHaveBeenLastCalledWith("reading");
+
+  expect(await committed(line)).toBe(true);
+  expect(screen.queryByRole("combobox")).toBeNull();
+  expect(added).toHaveBeenCalledTimes(2);
+
+  line = await opened();
+  await pressed(line, "Enter");
+  expect(screen.queryByRole("combobox")).toBeNull();
+});
+
+test("as a field, mod-enter on an empty line stays the field's", async () => {
+  tagSet({ field: true });
+  const line = screen.getByRole("combobox", { name: "Add a tag" });
+  expect(await fireEvent.keyDown(line, { key: "Enter", ctrlKey: true })).toBe(
+    false,
+  );
+});
+
 test("a name already carried adds nothing, and leaves the line emptied for the next", async () => {
   const { added } = tagSet({ names: ["reading"], offered: ["reading"] });
 

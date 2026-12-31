@@ -463,6 +463,39 @@ test("carries the tags chosen in the box on the capture, and clears them with it
   expect(screen.queryByRole("button", { name: "fresh" })).toBeNull();
 });
 
+test("mod-enter on the emptied tag line captures, and with a tag typed takes the tag", async () => {
+  const sent: (Envelope & { tags?: string[] })[] = [];
+  pool(async (request) => {
+    if (routeOf(request) !== "POST /v1/captures") return empty.clone();
+    const envelope = (await request.json()) as Envelope;
+    sent.push(envelope);
+    return json(201, {
+      kind: "captured",
+      item: anItem(envelope.id),
+      matchedOn: "id",
+    });
+  });
+  render(Capture);
+  await fireEvent.input(screen.getByLabelText("What to capture"), {
+    target: { value: "a thought" },
+  });
+  await fireEvent.click(
+    screen.getByRole("button", { name: "Tag the capture" }),
+  );
+  const line = screen.getByLabelText("Tag the capture");
+  await fireEvent.input(line, { target: { value: "research" } });
+  await fireEvent.keyDown(line, { key: "Enter", ctrlKey: true });
+  expect(screen.getByRole("button", { name: "remove research" })).toBeDefined();
+  expect(sent).toHaveLength(0);
+
+  await fireEvent.keyDown(line, { key: "Enter", ctrlKey: true });
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.tags).toEqual(["research"]);
+  expect(
+    screen.queryByRole("combobox", { name: "Tag the capture" }),
+  ).toBeNull();
+});
+
 function captured() {
   return pool(async (request) => {
     if (routeOf(request) !== "POST /v1/captures") return empty.clone();
