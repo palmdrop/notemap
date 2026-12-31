@@ -627,6 +627,155 @@ test("tagging says nothing in the corner", async () => {
   expect(notices.shown).toHaveLength(0);
 });
 
+/** What is typed goes to whatever has the focus, as a browser sends it. */
+async function typing(words: string) {
+  for (const key of words) {
+    const at = document.activeElement ?? document.body;
+    const went = await fireEvent.keyDown(at, { key });
+    if (went && at instanceof HTMLInputElement) {
+      await fireEvent.input(at, { target: { value: at.value + key } });
+    }
+  }
+}
+
+const enter = () =>
+  fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+
+test("several tags typed one after another all land, and no letter of them reaches a command", async () => {
+  const carried: string[] = [];
+  pool(async (request) => {
+    if (routeOf(request) !== "POST /v1/items/one/tag") {
+      return queued("one", "two")(request);
+    }
+    carried.push(((await request.clone().json()) as { tag: string }).tag);
+    return json(200, {
+      ...anItem("one"),
+      tags: carried.map((name) => ({
+        name,
+        by: { kind: "person" },
+        addedAt: new Date().toISOString(),
+      })),
+    });
+  });
+
+  render(Queue);
+  await screen.findByText("one");
+  await open(0);
+  await fireEvent.keyDown(window, { key: "t" });
+  const line = await screen.findByRole("combobox", { name: "Add a tag" });
+  await vi.waitFor(() => expect(document.activeElement).toBe(line));
+
+  await typing("urgent");
+  await enter();
+  await typing("rD");
+  expect(quick.item).toBeUndefined();
+  expect(asked()).not.toContain("POST /v1/items/one/archive");
+  await enter();
+  await vi.waitFor(() => expect(carried).toEqual(["urgent", "rD"]));
+  await vi.waitFor(() =>
+    expect(document.querySelector("[data-tag='rD']")).not.toBeNull(),
+  );
+  await typing("Dr");
+  await enter();
+
+  await vi.waitFor(() => expect(carried).toEqual(["urgent", "rD", "Dr"]));
+  expect(document.activeElement).toBe(line);
+  expect(asked()).not.toContain("POST /v1/items/one/archive");
+  expect(quick.item).toBeUndefined();
+});
+
+/** A template fired by `route/research`, its route `r1`, on a queue of "one" and "two". */
+async function firing() {
+  let routed = false;
+  pool(async (request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/templates") {
+      return json(200, {
+        values: [
+          {
+            id: "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a90",
+            name: "Research",
+            destination: "019a3f2c-0e6e-7c31-9f3a-6b1f2d5c4a77",
+            capability: "create",
+            arguments: {},
+            folder: "create",
+            triggerTag: "route/research",
+            fired: { records: 0 },
+          },
+        ],
+      });
+    }
+    if (route === "POST /v1/items/one/tag") {
+      routed = true;
+      return filedBy(["route/research"]);
+    }
+    if (route === "GET /v1/items/one/routing") {
+      return json(200, { values: [] });
+    }
+    return queued(...(routed ? ["two"] : ["one", "two"]))(request);
+  });
+  await client.templates.load();
+}
+
+test("a row whose tag line the pointer opened is selected, so a trigger tag's route ending leaves the row and the caret", async () => {
+  await firing();
+  render(Listed);
+  const row = (await screen.findByText("one")).closest(
+    "[data-row]",
+  ) as HTMLElement;
+
+  await fireEvent.pointerMove(row, { screenX: 1 });
+  await fireEvent.pointerEnter(row);
+  await fireEvent.click(
+    await within(row).findByRole("button", { name: "Add a tag" }),
+  );
+  expect(stamps(true)).toHaveLength(1);
+  const line = within(row).getByRole("combobox", { name: "Add a tag" });
+  await vi.waitFor(() => expect(document.activeElement).toBe(line));
+
+  await typing("route/research");
+  await enter();
+  await vi.waitFor(() => {
+    expect(read(client.queue).items.map((one) => one.id)).toEqual(["two"]);
+  });
+  await vi.waitFor(() => expect(firings.awaited).toEqual([]), {
+    timeout: 5_000,
+  });
+  await tick();
+
+  expect(row.isConnected).toBe(true);
+  expect(document.activeElement).toBe(line);
+  await typing("Dr");
+  expect((line as HTMLInputElement).value).toBe("Dr");
+  expect(quick.item).toBeUndefined();
+  expect(asked()).not.toContain("POST /v1/items/two/archive");
+});
+
+test("a marked row's line takes one tag after another, and is put away by the question a trigger tag asks", async () => {
+  await firing();
+  render(Listed);
+  await screen.findByText("one");
+  await fireEvent.click(stamps(false)[0]!, { ctrlKey: true });
+  const row = document.querySelector("[data-row='one']") as HTMLElement;
+
+  await fireEvent.click(
+    within(row).getByRole("button", {
+      name: "Add a tag to every selected item",
+    }),
+  );
+  await typing("idea");
+  await enter();
+  expect(within(row).getByRole("combobox")).toBe(document.activeElement);
+
+  await typing("route/research");
+  await enter();
+  const asking = await screen.findByRole("dialog", { name: /^Route 1 item/ });
+  await fireEvent.click(within(asking).getByRole("button", { name: "Route" }));
+  await vi.waitFor(() => {
+    expect(within(row).queryByRole("combobox")).toBeNull();
+  });
+});
+
 /** The offer's rows are the chooser's, and a click on one is not a click on the row. */
 test("a tag taken from the offer with the mouse leaves the row selected", async () => {
   pool(queued("one"));

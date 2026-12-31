@@ -60,14 +60,109 @@ const options = () =>
 test("a tag typed is taken on enter, trimmed, and an empty line takes nothing", async () => {
   const { added } = tagSet();
 
-  let line = await opened();
+  const line = await opened();
   await typed(line, "  design  ");
   await pressed(line, "Enter");
   expect(added).toHaveBeenCalledWith("design");
 
-  line = await opened();
   await pressed(line, "Enter");
   expect(added).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("combobox")).toBeNull();
+});
+
+/** The line, still the one the caret was in, with nothing in it and nothing marked. */
+function ready(line: HTMLElement) {
+  expect(screen.getByRole("combobox", { name: "Add a tag" })).toBe(line);
+  expect(document.activeElement).toBe(line);
+  expect((line as HTMLInputElement).value).toBe("");
+  expect(screen.queryByRole("option", { selected: true })).toBeNull();
+}
+
+test("a tag taken leaves the line open and emptied with the caret in it, for the next", async () => {
+  const added = vi.fn();
+  const drawn = {
+    offered: ["reading", "recipe", "design"],
+    onadd: added,
+    onremove: vi.fn(),
+  };
+  const { rerender } = render(TagSet, { ...drawn, names: [] });
+
+  const line = await opened();
+  await vi.waitFor(() => expect(document.activeElement).toBe(line));
+  await typed(line, "rea");
+  await pressed(line, "Enter");
+  ready(line);
+
+  await rerender({ ...drawn, names: ["reading"] });
+  ready(line);
+  expect(options()).toEqual(["recipe", "design"]);
+
+  await typed(line, "fresh");
+  await pressed(line, "Enter");
+  await fireEvent.mouseDown(screen.getByRole("option", { name: "design" }));
+  ready(line);
+  expect(added.mock.calls).toEqual([["reading"], ["fresh"], ["design"]]);
+});
+
+test("a tag walked to from an empty line leaves nothing marked, though it stays offered", async () => {
+  const { added } = tagSet({ offered: ["reading", "recipe"] });
+
+  const line = await opened();
+  line.focus();
+  await pressed(line, "ArrowDown");
+  await pressed(line, "Enter");
+  expect(added).toHaveBeenCalledTimes(1);
+  ready(line);
+});
+
+test("a name already carried adds nothing, and leaves the line emptied for the next", async () => {
+  const { added } = tagSet({ names: ["reading"], offered: ["reading"] });
+
+  const line = await opened();
+  line.focus();
+  await typed(line, "reading");
+  await pressed(line, "Enter");
+  expect(added).not.toHaveBeenCalled();
+  ready(line);
+});
+
+test("the tags read again while the next is typed leave the mark on the row walked to", async () => {
+  const added = vi.fn();
+  const drawn = { names: [], onadd: added, onremove: vi.fn() };
+  const { rerender } = render(TagSet, {
+    ...drawn,
+    offered: ["reading", "recipe", "research"],
+  });
+
+  const line = await opened();
+  await typed(line, "re");
+  await pressed(line, "ArrowDown");
+  await rerender({
+    ...drawn,
+    offered: ["design", "research", "recipe", "reading"],
+  });
+  await pressed(line, "Enter");
+  expect(added).toHaveBeenCalledWith("recipe");
+});
+
+test("a row the offer moves under a still pointer is not marked, and one the pointer moves to is", async () => {
+  tagSet({ offered: ["reading", "recipe"] });
+  const enter = async (row: HTMLElement, screenX: number) => {
+    await fireEvent.mouseOver(row, { screenX });
+    await fireEvent.mouseEnter(row, { screenX });
+  };
+
+  await opened();
+  await fireEvent.mouseDown(screen.getByRole("option", { name: "reading" }), {
+    screenX: 40,
+  });
+  await enter(screen.getByRole("option", { name: "recipe" }), 40);
+  expect(screen.queryByRole("option", { selected: true })).toBeNull();
+
+  await enter(screen.getByRole("option", { name: "recipe" }), 41);
+  expect(screen.getByRole("option", { selected: true }).textContent).toContain(
+    "recipe",
+  );
 });
 
 test("the offer is drawn beneath the line, minus what the item carries, narrowed as it is typed", async () => {
@@ -163,7 +258,6 @@ test("an offered tag is taken by pressing its row, and the line never blurs firs
   expect(await fireEvent.mouseDown(row)).toBe(false);
 
   expect(added).toHaveBeenCalledWith("reading");
-  expect(screen.queryByRole("combobox")).toBeNull();
 });
 
 const marked = () =>
@@ -492,7 +586,7 @@ test("an offer under a line hangs out of what holds it, and a field's, standing 
   ).toBeNull();
 });
 
-test("an offer on its way out hangs no longer, so a tag it gave grows the row", async () => {
+test("an offer on its way out hangs no longer, so what changes after grows the row", async () => {
   // jsdom animates nothing: an outro whose wait is over begins, and never ends.
   Object.defineProperty(Element.prototype, "animate", {
     configurable: true,
@@ -511,7 +605,7 @@ test("an offer on its way out hangs no longer, so a tag it gave grows the row", 
     document.documentElement.style.removeProperty("--duration-short");
     Reflect.deleteProperty(Element.prototype, "animate");
   });
-  const { added } = tagSet({ offered: ["reading"] });
+  tagSet({ offered: ["reading"] });
 
   const line = await opened();
   const offer = screen
@@ -519,11 +613,9 @@ test("an offer on its way out hangs no longer, so a tag it gave grows the row", 
     .closest(".offer")!;
   expect(offer.hasAttribute("data-hangs")).toBe(true);
 
-  await typed(line, "rea");
-  await pressed(line, "Enter");
+  await pressed(line, "Escape");
   await tick();
 
-  expect(added).toHaveBeenCalledWith("reading");
   expect(offer.isConnected).toBe(true);
   expect(offer.hasAttribute("data-hangs")).toBe(false);
 });
@@ -788,6 +880,37 @@ test("on a phone, a tag that asks opens its question at once, its field taking w
   await pressed(asked, "Enter");
   expect(added).toHaveBeenCalledWith("route/todo", { list: "Ne" });
   viewport(1024);
+});
+
+test("a tag that asks leaves the line ready again after its last answer", async () => {
+  const { ask, answer } = asking();
+  const { added } = tagSet({ offered: ["route/todo"], ask });
+
+  const line = await opened();
+  await typed(line, "route/todo");
+  await pressed(line, "Enter");
+  answer("route/todo", "list");
+  const asked = await screen.findByRole("combobox", { name: "list" });
+  await typed(asked, "Next");
+  await pressed(asked, "Enter");
+
+  expect(added).toHaveBeenCalledWith("route/todo", { list: "Next" });
+  await vi.waitFor(() => ready(line));
+});
+
+test("the question put away by its × closes the line, the tag left off", async () => {
+  const { ask } = asking();
+  const { added } = tagSet({ offered: ["route/todo"], ask });
+
+  const line = await opened();
+  await typed(line, "route/todo");
+  await pressed(line, "Enter");
+  await fireEvent.click(
+    screen.getByRole("button", { name: "Leave the tag off" }),
+  );
+
+  expect(added).not.toHaveBeenCalled();
+  expect(screen.queryByRole("combobox")).toBeNull();
 });
 
 test("an answer for a question put away does not reach the one asked after it", async () => {

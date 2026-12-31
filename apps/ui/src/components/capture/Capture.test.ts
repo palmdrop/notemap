@@ -448,15 +448,8 @@ test("carries the tags chosen in the box on the capture, and clears them with it
   await fireEvent.input(line, { target: { value: "research" } });
   await fireEvent.keyDown(line, { key: "Enter" });
 
-  await fireEvent.click(
-    screen.getByRole("button", { name: "Tag the capture" }),
-  );
-  await fireEvent.input(screen.getByLabelText("Tag the capture"), {
-    target: { value: "fresh" },
-  });
-  await fireEvent.keyDown(screen.getByLabelText("Tag the capture"), {
-    key: "Enter",
-  });
+  await fireEvent.input(line, { target: { value: "fresh" } });
+  await fireEvent.keyDown(line, { key: "Enter" });
 
   expect(screen.getByRole("button", { name: "remove research" })).toBeDefined();
   expect(screen.getByRole("button", { name: "remove fresh" })).toBeDefined();

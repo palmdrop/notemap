@@ -26,6 +26,20 @@ test("a pointer that moves ends the keys, and one the layout moved under does no
   expect(modality.keys).toBe(false);
 });
 
+test("the pointer rests where the layout moved something under it, and not where it moved", () => {
+  const at = (type: string, screenX: number) =>
+    window.dispatchEvent(new MouseEvent(type, { screenX }));
+
+  at("mousemove", 10);
+  at("mouseover", 10);
+  expect(modality.resting).toBe(true);
+
+  at("mouseover", 11);
+  expect(modality.resting).toBe(false);
+  at("mousemove", 11);
+  expect(modality.resting).toBe(false);
+});
+
 test("has seen a key pressed before anything asked", async () => {
   vi.resetModules();
   const fresh = await import("./modality.svelte");

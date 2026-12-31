@@ -19,6 +19,7 @@
     editing,
     fixed = false,
     onbatch,
+    onopen,
   }: {
     item: Item;
     filter?: readonly string[];
@@ -31,6 +32,8 @@
     fixed?: boolean;
     /** A row marked for a batch: what is added or taken off here is for every marked row. */
     onbatch?: (action: BatchAction) => void;
+    /** The line for a tag is opening. */
+    onopen?: () => void;
   } = $props();
 
   let set = $state<TagSet | undefined>(undefined);
@@ -102,7 +105,10 @@
     }}
     waiting={(name) => waiting.includes(name)}
     ask={askingFor}
-    {askAhead}
+    askAhead={() => {
+      askAhead();
+      onopen?.();
+    }}
     onadd={take}
     onremove={drop}
   />

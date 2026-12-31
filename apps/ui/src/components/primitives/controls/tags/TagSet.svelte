@@ -10,6 +10,7 @@
   import { completed } from "$lib/destinations/candidate-list";
   import { holding, turnedOn, type Turn } from "$lib/input/turn";
   import { width } from "$lib/frame/breakpoint";
+  import { modality } from "$lib/input/modality.svelte";
   import { keyboard } from "$lib/input/keyboard.svelte";
   import Hanging from "$components/primitives/controls/Hanging.svelte";
   import { growsWith } from "$lib/motion/growing.svelte";
@@ -24,20 +25,22 @@
 
   /**
    * A chooser over known names with free entry. What the item carries is a row
-   * of tags, each taken off by its `×` where tags can be changed. `+` opens a line with the pool's offer in a
-   * panel beneath it — on a phone, a sheet of its own holding the set as a
-   * field, over the keyboard and the words alike — narrowed as the line is typed into: the first match is
-   * marked as soon as the line is typed into, `⇥` completes what was typed as
-   * far as the offer agrees and once there is nothing left to complete walks
-   * the offer, `↑↓` and the pointer walk it too, `⏎` takes the marked row, and
-   * `esc` or leaving the line puts it away and takes nothing — a name
-   * half-typed is not a decision.
+   * of tags, each taken off by its `×` where tags can be changed. `+` opens a
+   * line with the pool's offer in a panel beneath it — on a phone, a sheet of
+   * its own holding the set as a field, over the keyboard and the words alike —
+   * narrowed as the line is typed into: the first match is marked as soon as the
+   * line is typed into, `⇥` completes what was typed as far as the offer agrees
+   * and once there is nothing left to complete walks the offer, `↑↓` and the
+   * pointer walk it too, and `⏎` takes the marked row. A tag taken leaves the
+   * line open and emptied for the next. `⏎` on an empty line, `esc` or leaving
+   * the line puts it away and takes nothing — a name half-typed is not a
+   * decision.
    *
    * A trigger tag whose template asks for something does not land when it is
    * taken: the line asks for each value in turn, the panel offering what the
-   * field allows, and the tag lands with them once the last is given. `⏎` on
-   * an empty line takes the default, `esc` steps back a field and then back to
-   * the tags.
+   * field allows, and the tag lands with them once the last is given, the line
+   * ready again. `⏎` on an empty line takes the default, `esc` steps back a
+   * field and then back to the tags.
    */
   let {
     names,
@@ -148,29 +151,29 @@
     else sheet = true;
   }
 
-  function close(): void {
-    adding = false;
+  /** Nothing typed, turned or marked. */
+  function empty(): void {
     draft = "";
     turn = undefined;
+    at = undefined;
+  }
+
+  /** Puts the line away and takes nothing. A field only empties: its line is always there. */
+  function close(): void {
+    if (field) {
+      ready();
+      return;
+    }
+    adding = false;
+    empty();
     asking.clear();
     keep.reset();
   }
 
-  /** The question put away unanswered: the tag stays off. */
-  function leaveOff(): void {
-    if (field) done();
-    else close();
-  }
-
-  /** A tag taken: the line is put away, or as a field emptied for the next. */
-  function done(): void {
-    if (!field) {
-      close();
-      return;
-    }
+  /** The line emptied for the next tag, the caret given back where a question took it. */
+  function ready(): void {
     const asked = asking.on;
-    draft = "";
-    turn = undefined;
+    empty();
     asking.clear();
     if (asked) void tick().then(() => line?.focus({ preventScroll: true }));
   }
@@ -183,7 +186,7 @@
   $effect(() => {
     if (!asking.on || typeof CloseWatcher === "undefined") return;
     const watcher = new CloseWatcher();
-    watcher.onclose = leaveOff;
+    watcher.onclose = close;
     return () => watcher.destroy();
   });
 
@@ -203,13 +206,37 @@
       : valueRows(asking.values, narrowing, step.closed !== undefined),
   );
 
+  /** The offer the mark was last put on, and what it was for. */
+  let offering: {
+    readonly rows: readonly Row[];
+    readonly typed: string;
+    readonly step: typeof step;
+  } = { rows: [], typed: "", step: undefined };
   $effect(() => {
-    // Whatever the walk was on stops meaning anything once the offer beneath
-    // it has changed. A line with nothing typed marks nothing: a reflex `⏎`
-    // after `+` must not classify the item with whatever is offered first.
-    void rows;
-    at = untrack(() => narrowing).trim() === "" ? undefined : 0;
+    const now = { rows, typed: narrowing, step };
+    untrack(() => {
+      const was = offering;
+      offering = now;
+      // A line with nothing typed marks nothing: a reflex `⏎` after `+` must
+      // not classify the item with whatever is offered first.
+      const first = now.typed.trim() === "" ? undefined : 0;
+      // The pool's tags read again under a walk leave it on the row it was on.
+      const walked =
+        now.typed === was.typed &&
+        now.step === was.step &&
+        at !== undefined &&
+        (turning || at !== first)
+          ? was.rows[at]?.label
+          : undefined;
+      const still = now.rows.findIndex((row) => row.label === walked);
+      at = still === -1 ? first : still;
+    });
   });
+
+  /** A row the offer moved under a pointer at rest is not one it was moved to. */
+  function hover(index: number): void {
+    if (!modality.resting) at = index;
+  }
 
   /** A field's offer, which stands in the flow and changes height in it. */
   let panel = $state<HTMLElement | null>(null);
@@ -227,20 +254,19 @@
 
   function take(name: string): void {
     if (name === "" || names.includes(name)) {
-      done();
+      ready();
       return;
     }
     const asked = ask?.(name);
     if (asked === undefined) {
-      done();
+      ready();
       onadd(name);
       return;
     }
 
-    draft = "";
-    turn = undefined;
+    empty();
     asking.begin(name, asked, () => {
-      done();
+      ready();
       onadd(name);
     });
   }
@@ -249,11 +275,10 @@
   function give(value: string | undefined): void {
     const landed = asking.give(value);
     if (landed === undefined) {
-      draft = "";
-      turn = undefined;
+      empty();
       return;
     }
-    done();
+    ready();
     onadd(landed.tag, landed.supplied);
   }
 
@@ -279,8 +304,7 @@
 
   function stepBack(): void {
     if (!asking.on) return;
-    draft = "";
-    turn = undefined;
+    empty();
     if (asking.back()) {
       void tick().then(() => line?.focus({ preventScroll: true }));
     }
@@ -360,8 +384,10 @@
         return;
       }
       const picked = at === undefined ? undefined : rows[at];
-      if (picked === undefined) done();
-      else take(picked.label);
+      if (picked !== undefined) take(picked.label);
+      // Typed, and nothing to take: the name is one already carried.
+      else if (draft.trim() !== "") ready();
+      else close();
       return;
     }
 
@@ -375,7 +401,7 @@
       event.stopPropagation();
       event.preventDefault();
       if (asking.on) stepBack();
-      else done();
+      else close();
     }
   }
 </script>
@@ -467,7 +493,7 @@
     {at}
     label="Tags in use"
     {fires}
-    onhover={(index) => (at = index)}
+    onhover={hover}
     ontake={(row) => take(row.label)}
   />
 {/snippet}
@@ -483,9 +509,9 @@
       {at}
       bind:draft
       {onkeydown}
-      onhover={(index) => (at = index)}
+      onhover={hover}
       ontake={(row) => give(row.value ?? row.label)}
-      onleave={leaveOff}
+      onleave={close}
     />
   {:else if field && rows.length > 0}
     <div class="basis-full">

@@ -177,6 +177,7 @@ test("offers a tag added on one row in the field on another", async () => {
   });
 
   // The other row, which selecting is what puts the `+` on.
+  await fireEvent.blur(field);
   await open(0);
   await fireEvent.click(screen.getByRole("button", { name: "Add a tag" }));
 
