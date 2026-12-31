@@ -106,12 +106,12 @@ key, no longer on `D`, and Discard's tooltip names it.
 
 ### Phase 3: which presses can be a key (depends on 2)
 
-- [ ] One function that takes a press and answers the chord, or why it cannot be one: `esc` and
+- [x] One function that takes a press and answers the chord, or why it cannot be one: `esc` and
       `mod+⏎`, `⇥`, a modifier alone, a dead key, a composition under way, what the browser never gives
       a page (`mod+w`, `mod+t`, `mod+n`), and what editing needs (`mod+a`, `c`, `v`, `x`, `z`)
-- [ ] Settle AltGr and Option (see Unknowns), in `chord` itself
-- [ ] Tests for each refusal, and for `[` typed the way Swedish keyboards type it
-- [ ] Commit
+- [x] Settle AltGr and Option (see Unknowns), in `chord` itself
+- [x] Tests for each refusal, and for `[` typed the way Swedish keyboards type it
+- [x] Commit
 
 Verify: `pnpm --filter ui test` passes, and `[` and `]` step between items on a Swedish layout on Linux.
 
