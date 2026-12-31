@@ -12,6 +12,9 @@
   offered only on their own section now. Perhaps settings too, each picked from in the command
   palette as the theme is.
 
+- [ ] `j` and `k` in the log, in settings and in a batch's route, tag and Manual sheets, which have no
+  walking. After [keyboard routing](plans/keyboard-routing.md), whose walk they would share.
+
 - [ ] more vim keybindings - full vim editor in capture input (desktop, configurable) and vim shortcuts like "gg" and "G" in other parts of the app.
 
 - [ ] **Nothing bounds a surface being drawn.** A page is exempt from the cache's 500-item cap and
