@@ -23,7 +23,7 @@
   import StatusLine from "$components/status/StatusLine.svelte";
   import { width } from "$lib/frame/breakpoint";
   import { client } from "$lib/client/client";
-  import { chordFor } from "$lib/command/catalogue";
+  import { chordFor } from "$lib/command/binding.svelte";
   import { commandPalette } from "$lib/command/command-palette.svelte";
   import { dispatch } from "$lib/command/dispatch";
   import { frameCommands } from "$lib/command/frame";

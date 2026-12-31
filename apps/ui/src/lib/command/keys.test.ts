@@ -1,4 +1,4 @@
-import { describe, expect, it, test } from "vitest";
+import { afterEach, describe, expect, it, test, vi } from "vitest";
 
 import { activates, chord, spoken, writing } from "./keys";
 
@@ -36,6 +36,50 @@ describe("the chord a keydown is", () => {
 
   it("carries alt as its own prefix, so an alt combination binds nothing", () => {
     expect(chord(keydown({ key: "d", altKey: true }))).toBe("alt+d");
+  });
+});
+
+describe("a character typed with AltGr or Option", () => {
+  const on = (platform: string) =>
+    vi.spyOn(navigator, "platform", "get").mockReturnValue(platform);
+  afterEach(() => vi.restoreAllMocks());
+
+  it("is the character on a Swedish layout, however the system says AltGr", () => {
+    on("Linux x86_64");
+    expect(chord(keydown({ key: "[", modifierAltGraph: true }))).toBe("[");
+    on("Win32");
+    expect(
+      chord(
+        keydown({
+          key: "[",
+          modifierAltGraph: true,
+          ctrlKey: true,
+          altKey: true,
+        }),
+      ),
+    ).toBe("[");
+    on("MacIntel");
+    expect(chord(keydown({ key: "[", altKey: true }))).toBe("[");
+  });
+
+  it("keeps ctrl where it is held as well", () => {
+    on("Linux x86_64");
+    expect(
+      chord(keydown({ key: "[", modifierAltGraph: true, ctrlKey: true })),
+    ).toBe("mod+[");
+    on("MacIntel");
+    expect(chord(keydown({ key: "[", altKey: true, metaKey: true }))).toBe(
+      "mod+alt+[",
+    );
+  });
+
+  it("is still a shortcut where Alt types nothing, and on a named key", () => {
+    on("Win32");
+    expect(chord(keydown({ key: "d", altKey: true }))).toBe("alt+d");
+    on("MacIntel");
+    expect(chord(keydown({ key: "ArrowUp", altKey: true }))).toBe(
+      "alt+arrowup",
+    );
   });
 });
 
@@ -86,6 +130,10 @@ describe("a chord as a tooltip says it", () => {
     [" ", "Space"],
     ["D", "D"],
     ["shift+tab", "Shift+Tab"],
+    ["mod+ ", "Ctrl+Space"],
+    ["+", "+"],
+    ["mod++", "Ctrl++"],
+    ["arrowup", "↑"],
   ])("%j is %j", (held, said) => {
     expect(spoken(held)).toBe(said);
   });

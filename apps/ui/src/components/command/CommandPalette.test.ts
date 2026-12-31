@@ -16,7 +16,7 @@ import { notices } from "$lib/status/notices.svelte";
 import { address } from "$testing/address.svelte";
 import { taking } from "$testing/command";
 import { viewport } from "$testing/dom";
-import { asked, pool } from "$testing/pool";
+import { asked, client, pool } from "$testing/pool";
 
 import Framed from "./CommandPalette.fixture.svelte";
 
@@ -576,4 +576,36 @@ test("a token is revoked from the box by its name", async () => {
   );
   await waitFor(() => expect(asked()).toContain("DELETE /v1/tokens/b"));
   expect(asked()).not.toContain("DELETE /v1/tokens/a");
+});
+
+test("a key changed while the box is open is redrawn beside its command", async () => {
+  pool((request) =>
+    routeOf(request) === "PATCH /v1/settings"
+      ? json(200, { values: [{ name: "keys", value: { notices: "x" } }] })
+      : json(200, { values: [] }),
+  );
+  render(Framed);
+  await summon();
+  await type("notices");
+  expect(options()[0]).toBe("Notices n");
+
+  await client.settings.change("keys", { command: "notices", key: "x" });
+  await waitFor(() => expect(options()[0]).toBe("Notices x"));
+});
+
+test("a character that is the box's own key is typed into its line, and closes nothing", async () => {
+  pool((request) =>
+    routeOf(request) === "GET /v1/settings"
+      ? json(200, {
+          values: [{ name: "keys", value: { "command-palette": "p" } }],
+        })
+      : json(200, { values: [] }),
+  );
+  await client.settings.load();
+  render(Framed);
+  await press("p");
+  await screen.findByRole("dialog", { name: "Command palette" });
+
+  await press("p");
+  expect(shown()).not.toBeNull();
 });

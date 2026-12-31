@@ -91,15 +91,15 @@ link preview setting as it was.
 
 ### Phase 2: a chosen key wins (depends on 1)
 
-- [ ] `chordFor` answers the chosen key, then the default. The catalogue stays a plain table of
+- [x] `chordFor` answers the chosen key, then the default. The catalogue stays a plain table of
       defaults, and its callers move to the answer that reacts
-- [ ] The dispatcher's rule for a one-character key in a field, tested for an input, a textarea, a select
+- [x] The dispatcher's rule for a one-character key in a field, tested for an input, a textarea, a select
       and an editable element, with a command that fires while writing
-- [ ] A test that holds every id released so far, failing when one is gone without a rename
-- [ ] Tests: chosen, taken away, reset, unknown id ignored, never read, read once and then out of reach;
+- [x] A test that holds every id released so far, failing when one is gone without a rename
+- [x] Tests: chosen, taken away, reset, unknown id ignored, never read, read once and then out of reach;
       `back` and `commit` not overridden by a stored value; a tooltip and a command palette row redrawn
       on a change
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm --filter ui test` passes. With Discard's key changed over `/v1`, a reload discards on that
 key, no longer on `D`, and Discard's tooltip names it.

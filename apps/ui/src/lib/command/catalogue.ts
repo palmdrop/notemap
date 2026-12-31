@@ -139,7 +139,25 @@ export const CATALOGUE = entries({
 
 export type CommandId = keyof typeof CATALOGUE;
 
-/** The chord a command answers to, or nothing where it has none. */
-export function chordFor(id: CommandId): string | undefined {
-  return CATALOGUE[id].chord;
+/**
+ * What a command was called in an earlier release, with what it is called now.
+ * A key somebody chose is held by the pool under the id it was chosen on.
+ */
+export const RENAMED: Readonly<Record<string, CommandId>> = {};
+
+export const COMMAND_IDS = Object.keys(CATALOGUE) as readonly CommandId[];
+
+function isCommand(id: string): id is CommandId {
+  return Object.hasOwn(CATALOGUE, id);
+}
+
+/** A command's name, with its heading where another has the same, or the id where this shell knows none. */
+export function nameOf(id: string): string {
+  const known = isCommand(id) ? id : RENAMED[id];
+  if (known === undefined) return id;
+  const { name, group } = CATALOGUE[known];
+  const alone = COMMAND_IDS.every(
+    (other) => other === known || CATALOGUE[other].name !== name,
+  );
+  return alone ? name : `${name} (${group})`;
 }

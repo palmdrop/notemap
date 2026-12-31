@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { dispatch } from "./dispatch";
-import { chordFor, type CommandId } from "./catalogue";
+import { chordFor } from "./binding.svelte";
+import type { CommandId } from "./catalogue";
 import type { Command } from "./command";
 
 function keydown(init: KeyboardEventInit, target?: EventTarget): KeyboardEvent {
@@ -128,6 +129,55 @@ describe("the caret's own two rules", () => {
     );
 
     expect(found).toBe(route);
+  });
+
+  const field = (made: string): HTMLElement => {
+    const element = document.createElement(made);
+    if (made === "div") {
+      Object.defineProperty(element, "isContentEditable", { value: true });
+    }
+    return element;
+  };
+  const opens: Command = {
+    id: "command-palette",
+    whileWriting: true,
+    run: vi.fn(),
+  };
+
+  it.each(["input", "textarea", "select", "div"])(
+    "leaves a key of one character to a field, whatever its command says: %s",
+    (made) => {
+      const press = (target: EventTarget) =>
+        dispatch(keydown({ key: "p" }, target), [() => [opens]], () => "p");
+
+      expect(press(field(made))).toBeUndefined();
+      expect(press(document.body)).toBe(opens);
+    },
+  );
+
+  it.each([
+    [{ key: "Enter" }, "enter"],
+    [{ key: "Backspace" }, "backspace"],
+    [{ key: "ArrowDown", shiftKey: true }, "shift+arrowdown"],
+  ])("leaves a field the keys it writes with: %j", (init, held) => {
+    const found = dispatch(
+      keydown(init, field("textarea")),
+      [() => [opens]],
+      () => held,
+    );
+    expect(found).toBeUndefined();
+  });
+
+  it.each([
+    [{ key: "p", ctrlKey: true }, "mod+p"],
+    [{ key: "F2" }, "f2"],
+  ])("fires from a field on a key it has no use for: %j", (init, held) => {
+    const found = dispatch(
+      keydown(init, field("textarea")),
+      [() => [opens]],
+      () => held,
+    );
+    expect(found).toBe(opens);
   });
 
   it("leaves the field on the first escape, reaching no command", () => {

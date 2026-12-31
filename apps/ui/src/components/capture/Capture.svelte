@@ -30,7 +30,7 @@
   } from "$lib/capture/draft";
   import { sayItFired } from "$lib/routing/firing";
   import type { Command } from "$lib/command/command";
-  import { chordFor } from "$lib/command/catalogue";
+  import { chordFor } from "$lib/command/binding.svelte";
   import { commits, spoken } from "$lib/command/keys";
   import { take as takeCommand } from "$lib/command/take";
   import { publish } from "$lib/command/stack.svelte";
