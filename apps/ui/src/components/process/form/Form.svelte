@@ -1,0 +1,477 @@
+<script lang="ts">
+  import { onMount, tick, untrack } from "svelte";
+
+  import type { RoutingTemplate } from "@notemap/client";
+
+  import ActionBar from "$components/primitives/blocks/ActionBar.svelte";
+  import BarAction from "$components/primitives/blocks/BarAction.svelte";
+  import Box from "$components/primitives/blocks/Box.svelte";
+  import Asking from "$components/primitives/marks/Asking.svelte";
+  import ComposerTags from "$components/routing/ComposerTags.svelte";
+  import type { Command, Subject } from "$lib/command/command";
+  import { reaches } from "$lib/command/dispatch";
+  import { writing } from "$lib/command/keys";
+  import { publish, published } from "$lib/command/stack.svelte";
+
+  import Preview from "../Preview.svelte";
+  import type { Route } from "../route.svelte";
+  import Locked from "./Locked.svelte";
+  import OpenChoice from "./OpenChoice.svelte";
+  import OpenListed from "./OpenListed.svelte";
+  import OpenPlace from "./OpenPlace.svelte";
+  import OpenText from "./OpenText.svelte";
+  import OpenWhere from "./OpenWhere.svelte";
+  import type { Question } from "./questions.svelte";
+  import { SEND, Walk, WHERE, type Stood } from "./walk.svelte";
+
+  /**
+   * A route decided as one form, on the page and in the box alike: its
+   * questions from the top down, each open or locked on its answer, then the
+   * tags, the words, what will be written, and Route. Where a person stands is
+   * where the focus is.
+   */
+  let {
+    route,
+    stood,
+    onsend,
+    onpage,
+    onleave,
+  }: {
+    route: Route;
+    /** Where the person stood, in a form drawn somewhere else before this. */
+    stood?: Stood | undefined;
+    onsend: () => Promise<void>;
+    /** To the route page with what is answered, from a form that is not on it. */
+    onpage?: (stood: Stood) => void;
+    /** Out of the surface it is on, where that is the form's to answer for. */
+    onleave?: () => void;
+  } = $props();
+
+  const { decision, questions, choosing, previewing, release } = untrack(
+    () => route,
+  );
+
+  const TAGS = "tags";
+  const WORDS = "words";
+  const PREVIEW = "preview";
+
+  const previewed = $derived(
+    decision.held.chosen !== undefined &&
+      questions.why === undefined &&
+      (previewing.shown !== undefined ||
+        previewing.pending ||
+        previewing.failed !== ""),
+  );
+
+  const walk = new Walk(() => [
+    ...questions.all,
+    { id: TAGS },
+    { id: WORDS },
+    ...(previewed ? [{ id: PREVIEW }] : []),
+    { id: SEND },
+  ]);
+
+  let root = $state<HTMLElement | undefined>(undefined);
+  let typing = $state<HTMLTextAreaElement | undefined>(undefined);
+
+  /** Asked for by a person, so the focus comes here from wherever it was. */
+  let claims = true;
+  let claimed = $state(0);
+
+  /** What a person does here, by key or by pointer. */
+  function act(deed: () => void): void {
+    deed();
+    claims = true;
+    claimed += 1;
+  }
+
+  function stopOf(id: string): HTMLElement | undefined {
+    return [...(root?.querySelectorAll<HTMLElement>("[data-stop]") ?? [])].find(
+      (one) => one.dataset["stop"] === id,
+    );
+  }
+
+  /** What holds the focus while a person stands where they stand. */
+  function standing(): HTMLElement | undefined {
+    const stop = stopOf(walk.at);
+    if (walk.at === SEND) return stop?.querySelector("button") ?? undefined;
+    if (!walk.open) return stop;
+    const inside = walk.typing
+      ? stop?.querySelector<HTMLElement>("input")
+      : stop?.querySelector<HTMLElement>('[data-walk="on"]');
+    return inside ?? stop;
+  }
+
+  /** Whether nothing outside the form has the focus. */
+  function free(): boolean {
+    const focused = document.activeElement;
+    return focused === null || (root !== undefined && nearby(focused, root));
+  }
+
+  function nearby(focused: Element, form: HTMLElement): boolean {
+    return form.contains(focused) || focused.contains(form);
+  }
+
+  $effect(() => {
+    void [walk.at, walk.open, walk.typing, walk.marked, walk.steps, claimed];
+    const mine = claims;
+    claims = false;
+    if (!mine && !untrack(free)) return;
+
+    const target = standing();
+    if (target === undefined) return;
+    const row = root?.querySelector('[data-walk="on"]');
+    (row ?? target).scrollIntoView({ block: "nearest" });
+
+    // In the tags and the words the focus is on something of their own.
+    const focused = document.activeElement;
+    if (target === focused) return;
+    if (!walk.open && target !== root && target.contains(focused)) return;
+    target.focus({ preventScroll: true });
+    if (target instanceof HTMLInputElement) {
+      target.setSelectionRange(target.value.length, target.value.length);
+    }
+  });
+
+  // An answer goes on once what it leads to is known, unless the person has
+  // gone elsewhere meanwhile.
+  $effect(() => {
+    if (walk.going && questions.known) untrack(() => walk.onward());
+  });
+
+  $effect(() => {
+    if (decision.editing) typing?.focus();
+  });
+
+  onMount(() => {
+    const { chosen, applied } = decision.held;
+    if (chosen === undefined && applied === undefined) walk.goTo(WHERE);
+    else if (questions.known) walk.resume(stood);
+    else {
+      walk.stand(WHERE);
+      walk.going = true;
+    }
+  });
+
+  /** The focus taken somewhere by the pointer or by `⇥` is where a person stands. */
+  function onfocusin(event: FocusEvent): void {
+    if (!(event.target instanceof HTMLElement)) return;
+    const { target } = event;
+    const id = target.closest<HTMLElement>("[data-stop]")?.dataset["stop"];
+    if (id === undefined) return;
+    if (id !== walk.at) {
+      walk.stand(id);
+      return;
+    }
+    if (!walk.open) return;
+    if (target instanceof HTMLInputElement) walk.typing = true;
+    else if (target.dataset["key"] !== undefined) {
+      walk.typing = false;
+      walk.mark = target.dataset["key"];
+    }
+  }
+
+  function open(question: Question): void {
+    if (question.how.by !== "template") {
+      walk.goTo(question.id);
+      return;
+    }
+    const { field } = question.how;
+    decision.unpin();
+    walk.meetAll();
+    walk.goTo(field.name);
+  }
+
+  /** Opens what is stood on, where that is not a row of an open question. */
+  function enter(): void {
+    const question = questions.all.find((one) => one.id === walk.at);
+    if (question !== undefined) open(question);
+    else if (walk.at === WORDS) edit();
+    else if (walk.at === SEND) void commit();
+    else stopOf(walk.at)?.querySelector("button")?.click();
+  }
+
+  function edit(): void {
+    walk.stand(WORDS);
+    if (decision.edit()) void tick().then(() => typing?.focus());
+  }
+
+  function settled(): void {
+    decision.done();
+    typing?.blur();
+  }
+
+  function take(template: RoutingTemplate): void {
+    walk.stand(WHERE);
+    walk.forget((id) => id !== WHERE);
+    walk.going = true;
+    void choosing.take(template);
+  }
+
+  /**
+   * Routes, what is open answered first by the row stood on. With a question
+   * unanswered it opens that one instead.
+   */
+  async function commit(): Promise<void> {
+    if (decision.busy || !walk.answer()) return;
+    if (!questions.known) return;
+    if (questions.missing !== undefined) {
+      const { missing } = questions;
+      act(() => walk.goTo(missing.id));
+      return;
+    }
+    if (questions.why !== undefined) return;
+    act(() => walk.stand(SEND));
+    await onsend();
+  }
+
+  const on = $derived<Subject>({ kind: "capture", item: decision.item });
+
+  const send = $derived<Command>({
+    id: "commit",
+    label: "Route",
+    on,
+    primary: true,
+    whileWriting: true,
+    run: () => void commit(),
+  });
+
+  const page = $derived<Command | undefined>(
+    onpage === undefined
+      ? undefined
+      : {
+          id: "open",
+          label: "Open as a page",
+          on,
+          run: () => onpage(walk.hold()),
+        },
+  );
+
+  /** What is open in the form closes before the surface does. */
+  const out = $derived.by((): Command | undefined => {
+    if (walk.choosing) {
+      return {
+        id: "back",
+        label: "Leave it as it was",
+        run: () => act(() => walk.close()),
+      };
+    }
+    if (decision.editing) {
+      return {
+        id: "back",
+        label: "Use these words",
+        run: () => act(settled),
+      };
+    }
+    return onleave === undefined ? undefined : { id: "back", run: onleave };
+  });
+
+  const commands = (): readonly Command[] => [
+    send,
+    { id: "down", run: () => act(() => walk.move(1)) },
+    { id: "up", run: () => act(() => walk.move(-1)) },
+    { id: "step-back", run: () => act(() => walk.back()) },
+    { id: "step-in", run: () => act(() => walk.into()) },
+    {
+      id: "select",
+      run: () => act(() => (walk.open ? walk.take() : enter())),
+    },
+    { id: "search", run: () => act(() => walk.toLine()) },
+    {
+      id: "edit",
+      on,
+      refusal: decision.assetsOnly ? "only the attachments go" : undefined,
+      run: () => act(edit),
+    },
+    ...(page === undefined ? [] : [page]),
+    ...(out === undefined ? [] : [out]),
+  ];
+  publish(commands);
+
+  /** The keys that are always the same, beside the ones a person can choose. */
+  function onkeydown(event: KeyboardEvent): void {
+    if (event.defaultPrevented || writing(event.target)) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
+      return;
+    }
+    const deed = {
+      ArrowDown: () => walk.move(1),
+      ArrowUp: () => walk.move(-1),
+      ArrowLeft: () => walk.back(),
+      ArrowRight: () => walk.into(),
+      Backspace: () => walk.back(),
+    }[event.key];
+    if (deed === undefined || !reaches(commands, published())) return;
+    event.preventDefault();
+    act(deed);
+  }
+</script>
+
+<svelte:window {onkeydown} />
+
+<div
+  bind:this={root}
+  {onfocusin}
+  data-form
+  class="flex min-h-0 flex-1 flex-col"
+>
+  <div class="min-h-0 flex-1 overflow-y-auto px-2 pt-1 pb-3">
+    {#each questions.all as question (question.id)}
+      {#if walk.open && walk.at === question.id}
+        {@const { how } = question}
+        {@const { chosen, capability } = decision.held}
+        {#if how.by === "where"}
+          <OpenWhere {question} {walk} {decision} {choosing} {release} />
+        {:else if how.by === "choice"}
+          <OpenChoice {question} {walk} {...how} />
+        {:else if how.by === "text"}
+          <OpenText {question} {walk} {decision} field={how.field.name} />
+        {:else if chosen !== undefined && capability !== undefined}
+          {#if how.by === "place"}
+            <OpenPlace
+              {question}
+              {walk}
+              {decision}
+              field={how.field}
+              destination={chosen}
+              {capability}
+            />
+          {:else if how.by === "listed"}
+            <OpenListed
+              {question}
+              {walk}
+              {decision}
+              field={how.field}
+              destination={chosen}
+              {capability}
+              icon={choosing.lookOf(chosen).icon}
+            />
+          {/if}
+        {/if}
+      {:else}
+        <Locked
+          id={question.id}
+          label={question.label}
+          value={question.value}
+          unset={question.unset}
+          stood={walk.at === question.id}
+          onopen={() => act(() => open(question))}
+        />
+      {/if}
+    {/each}
+    {#if !questions.known}
+      <p class="m-0 px-3 py-2"><Asking subject={questions.destination} /></p>
+    {/if}
+
+    <div
+      data-stop={TAGS}
+      tabindex="-1"
+      role="group"
+      aria-label="tags"
+      class="mt-2 grid min-h-9.5 grid-cols-[4.75rem_minmax(0,1fr)] items-baseline gap-2 rounded-control border px-3 py-1.5 outline-none {walk.at ===
+      TAGS
+        ? 'border-ink'
+        : 'border-transparent'}"
+    >
+      <span class="text-small" title="The item's own, on every route it takes"
+        >tags</span
+      >
+      <ComposerTags
+        item={decision.item.id}
+        names={route.tags}
+        templates={route.summary?.templates ?? []}
+        ontemplate={(template) => act(() => take(template))}
+      />
+    </div>
+
+    {#if decision.editing && !decision.assetsOnly}
+      <div
+        data-stop={WORDS}
+        class="my-1.5 rounded-control border border-ink p-3"
+      >
+        <textarea
+          bind:this={typing}
+          bind:value={decision.words}
+          aria-label="words"
+          rows="5"
+          onkeydown={(event) => {
+            if (event.key !== "Escape" || event.isComposing) return;
+            event.preventDefault();
+            act(settled);
+          }}
+          class="w-full resize-y bg-transparent outline-none"></textarea>
+        <div class="mt-2 flex gap-2">
+          <Box icon="undo" onclick={() => act(() => decision.keep())}
+            >Restore</Box
+          >
+          <Box icon="check" onclick={() => act(settled)}>Use these words</Box>
+        </div>
+      </div>
+    {:else}
+      <Locked
+        id={WORDS}
+        label="words"
+        value={decision.assetsOnly
+          ? undefined
+          : decision.carried().content === undefined
+            ? "as captured"
+            : "changed for this route"}
+        unset="only the attachments go"
+        stood={walk.at === WORDS}
+        onopen={() => act(edit)}
+      />
+    {/if}
+
+    {#if previewed}
+      <div
+        data-stop={PREVIEW}
+        tabindex="-1"
+        role="group"
+        aria-label="What will be written"
+        class="mt-3 rounded-control border outline-none {walk.at === PREVIEW
+          ? 'border-ink'
+          : 'border-transparent'}"
+      >
+        {#if previewing.shown !== undefined || previewing.pending}
+          <Preview
+            title="What will be written"
+            shown={previewing.shown}
+            place={decision.previewPlace}
+            attachments={decision.attachments}
+            asking={previewing.pending}
+            subject={questions.destination}
+          />
+        {:else}
+          <p role="status" class="m-0 px-3 py-2 text-danger">
+            {previewing.failed}
+          </p>
+        {/if}
+      </div>
+    {/if}
+
+    {#if decision.said !== ""}
+      <p role="status" class="m-0 px-3 py-2 text-danger">{decision.said}</p>
+    {/if}
+  </div>
+
+  <div class="flex-none">
+    <ActionBar label="Route">
+      {#if page !== undefined}
+        <BarAction icon="next" command={page} />
+      {/if}
+      <small class="min-w-0 flex-1 text-right text-small text-muted"
+        >{decision.busy ? "" : (questions.why ?? "")}</small
+      >
+      <div class="contents" data-stop={SEND}>
+        <BarAction
+          icon="route"
+          working={decision.busy}
+          command={send}
+          why={decision.busy ? undefined : questions.why}
+          stood={walk.at === SEND}
+          onrefused={() => void commit()}
+        />
+      </div>
+    </ActionBar>
+  </div>
+</div>

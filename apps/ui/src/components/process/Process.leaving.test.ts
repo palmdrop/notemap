@@ -1,3 +1,4 @@
+import { viewport } from "$testing/dom";
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { expect, test, vi } from "vitest";
 import { anItem } from "@notemap/client/testing";
@@ -24,11 +25,14 @@ import {
   routing,
   drawAbout,
   aTarget,
+  onPhone,
 } from "./process.fixture";
 
 vi.mock("$app/navigation", () => import("./app.fixture"));
 vi.mock("$app/paths", () => import("./app.fixture"));
 vi.mock("$app/state", () => import("./app.fixture"));
+
+onPhone();
 
 /**
  * `esc` leaves the surface with the row still selected, and the decision is
@@ -159,9 +163,9 @@ test("Next item after a route moves on without asking", async () => {
 test("a decision made on the page moves on without asking", async () => {
   routing(RECORDED, [aCapture(), anItem("two")]);
   await client.enter("queue");
+  viewport(1024);
   draw();
-  await choose(/Vault/);
-  await screen.findByText(/Append/i);
+  await fireEvent.click(await screen.findByRole("option", { name: /Vault/ }));
 
   await choose("Manual");
   await markInSheet();
@@ -286,8 +290,9 @@ const ON_ESC: readonly (readonly [
     "a tag added in the composer is not a draft",
     async () => {
       serving();
+      viewport(1024);
       draw();
-      await screen.findByRole("button", { name: /Vault/ });
+      await screen.findByRole("option", { name: /Vault/ });
       const line = await addingTag();
       await fireEvent.input(line, { target: { value: "research" } });
       await fireEvent.keyDown(line, { key: "Enter" });

@@ -34,6 +34,7 @@
     attachments = [],
     asking = false,
     subject,
+    title,
   }: {
     shown?: RoutingPreview;
     place?: string;
@@ -41,6 +42,8 @@
     asking?: boolean;
     /** What is being asked, named once it is slow to answer. */
     subject?: string;
+    /** Said over it where nothing else does, which leaves it no edge: it is read, not pressed. */
+    title?: string;
   } = $props();
 
   const LINES = 5;
@@ -83,10 +86,20 @@
   });
 </script>
 
-<div class="rounded-control border border-tag-line bg-tag px-3 py-2">
+<div
+  class="rounded-control bg-tag px-3 py-2 {title === undefined
+    ? 'border border-tag-line'
+    : ''}"
+>
+  {#if title !== undefined}
+    <small class="mb-1 block text-small text-muted">{title}</small>
+  {/if}
   {#if place !== undefined || (asking && shown !== undefined)}
     <div
-      class="mb-2 flex items-baseline justify-between gap-x-[2ch] border-b border-tag-line pb-2"
+      class="flex items-baseline justify-between gap-x-[2ch] {title ===
+      undefined
+        ? 'mb-2 border-b border-tag-line pb-2'
+        : 'mb-1.5'}"
     >
       <span class="min-w-0 font-semibold break-words">{place ?? ""}</span>
       {#if asking && shown !== undefined}

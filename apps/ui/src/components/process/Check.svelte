@@ -10,7 +10,6 @@
   import type { Decision } from "./decision.svelte";
   import Preview from "./Preview.svelte";
   import type { Previewing } from "./previewing.svelte";
-  import StepHead from "./StepHead.svelte";
   import { NOTHING_PICKED, type Steps } from "./steps.svelte";
 
   /**
@@ -49,12 +48,7 @@
   aria-label="check"
   class={steps.shows("check") ? "" : "hidden"}
 >
-  <StepHead name="check" phone={steps.onPhone} />
-  {#if decision.held.chosen === undefined && !steps.onPhone}
-    <p class="m-0 px-gutter py-3 text-muted">{NOTHING_PICKED}</p>
-  {:else}
-    <Facts facts={steps.facts} />
-  {/if}
+  <Facts facts={steps.facts} />
 
   <Band>tags</Band>
   <div class="px-gutter py-3">

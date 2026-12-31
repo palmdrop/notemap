@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { itemHref } from "$components/item/href";
   import Band from "$components/primitives/blocks/Band.svelte";
   import Spinner from "$components/primitives/marks/Spinner.svelte";
   import Facts from "$components/primitives/rows/Facts.svelte";
+  import type { IconName } from "$components/primitives/icon/Icon.svelte";
   import LinkRow from "$components/primitives/rows/LinkRow.svelte";
-  import { templateFromHref } from "$components/settings/href";
+  import type { CommandId } from "$lib/command/catalogue";
+  import { labelOf, type Command } from "$lib/command/command";
   import { rise } from "$lib/motion/motion";
 
   import type { Routed, Sending } from "./sending.svelte";
@@ -16,14 +17,19 @@
   let {
     routed,
     sending,
-    item,
-    onagain,
+    after,
   }: {
     routed: Routed;
     sending: Sending;
-    item: string;
-    onagain: () => void;
+    /** What to do next, as the page publishes it. */
+    after: readonly Command[];
   } = $props();
+
+  const ICONS: Partial<Record<CommandId, IconName>> = {
+    process: "route",
+    "save-template": "template",
+    open: "file",
+  };
 </script>
 
 <div in:rise>
@@ -49,13 +55,7 @@
     </div>
   {/if}
   <Band>and then</Band>
-  <LinkRow icon="route" title="Route it somewhere else too" onclick={onagain} />
-  {#if sending.savable}
-    <LinkRow
-      icon="template"
-      title="Save this as a template"
-      href={templateFromHref(item, routed.record.id)}
-    />
-  {/if}
-  <LinkRow icon="file" title="Open the item" href={itemHref(item)} />
+  {#each after as command (command.id)}
+    <LinkRow icon={ICONS[command.id]} title={labelOf(command)} {command} />
+  {/each}
 </div>

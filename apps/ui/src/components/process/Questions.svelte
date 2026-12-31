@@ -1,6 +1,5 @@
 <script lang="ts">
   import Band from "$components/primitives/blocks/Band.svelte";
-  import RadioRows from "$components/primitives/blocks/RadioRows.svelte";
   import Asking from "$components/primitives/marks/Asking.svelte";
   import LinkRow from "$components/primitives/rows/LinkRow.svelte";
   import { labelFor } from "$lib/routing/vocabulary";
@@ -25,23 +24,14 @@
     {#if question === undefined || offered === undefined}
       <div class="px-gutter py-3"><Asking /></div>
     {:else}
-      {#if steps.onPhone}
-        {#each offered as value (value)}
-          <LinkRow
-            title={value}
-            label={value}
-            hit={decision.held.args[field.name] === value}
-            onclick={() => steps.answer(field.name, value)}
-          />
-        {/each}
-      {:else if offered.length > 0}
-        <RadioRows
-          label={title}
-          value={decision.held.args[field.name]}
-          options={offered.map((value) => ({ value, word: value }))}
-          onchoose={(value) => steps.answer(field.name, value)}
+      {#each offered as value (value)}
+        <LinkRow
+          title={value}
+          label={value}
+          hit={decision.held.args[field.name] === value}
+          onclick={() => steps.answer(field.name, value)}
         />
-      {/if}
+      {/each}
       {#if question.closed === undefined}
         <form
           class="flex items-center gap-2 border-b border-rule px-gutter py-3"
@@ -60,13 +50,6 @@
                 [field.name]: typedNow,
               };
               decision.give(field.name, typedNow.trim());
-            }}
-            {@attach (input) => {
-              if (
-                !steps.onPhone &&
-                field.name === decision.askedFields[0]?.name
-              )
-                input.focus();
             }}
             aria-label={title}
             placeholder={offered.length === 0 ? title : `Another ${title}`}

@@ -9,7 +9,6 @@
 
   import Control from "./Control.svelte";
   import type { Decision } from "./decision.svelte";
-  import StepHead from "./StepHead.svelte";
   import { NOTHING_PICKED, type Steps } from "./steps.svelte";
 
   /** Where in the destination: the typed line where it draws one, and the fields beside it. */
@@ -26,7 +25,6 @@
   aria-label="place"
   class={steps.shows("place") ? "" : "hidden"}
 >
-  <StepHead name="place" phone={steps.onPhone} />
   {#if decision.held.chosen === undefined}
     <p class="m-0 px-gutter py-3 text-muted">{NOTHING_PICKED}</p>
   {:else if decision.held.described === undefined}
@@ -48,7 +46,7 @@
         onchange={(value) => decision.give(line.name, value)}
         {onrelease}
         onforecast={(word) => decision.foresee(word)}
-        claims={!steps.onPhone}
+        claims={false}
       />
     </div>
     {#each decision.placeFields as field (field.name)}

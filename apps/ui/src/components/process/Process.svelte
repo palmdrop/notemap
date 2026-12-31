@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
 
   import type { Item } from "@notemap/client";
 
@@ -31,25 +31,22 @@
   import { DISCARD, MANUAL } from "$lib/routing/processing";
   import { reachable } from "$lib/client/reachable.svelte";
   import { trail } from "$lib/frame/trail.svelte";
-  import { saidBy } from "@notemap/client";
+  import { itemHref } from "$components/item/href";
+  import { templateFromHref } from "$components/settings/href";
 
   import Check from "./Check.svelte";
-  import { Choosing } from "./choosing.svelte";
-  import { Decision } from "./decision.svelte";
   import Discarding from "./Discarding.svelte";
+  import Form from "./form/Form.svelte";
   import How from "./How.svelte";
   import Place from "./Place.svelte";
-  import { Previewing } from "./previewing.svelte";
   import Questions from "./Questions.svelte";
+  import { Route, taken } from "./route.svelte";
   import Routed from "./Routed.svelte";
-  import { Sending } from "./sending.svelte";
-  import { Steps } from "./steps.svelte";
   import Where from "./Where.svelte";
 
   /**
-   * The route page: the item beside the steps that decide where it goes,
-   * every step at once when wide and one at a time on a phone, then the route
-   * just made in the check's place.
+   * The route page: the item beside the form that decides where it goes, or on
+   * a phone its steps one at a time, then the route just made in their place.
    */
   let { item }: { item: Item } = $props();
 
@@ -63,31 +60,16 @@
    * the row draws it taken the moment it does.
    */
   const held = $derived(client.held(item.id));
-  const tags = $derived((($held ?? item).tags ?? []).map((tag) => tag.name));
-  const summary = $derived(($held ?? item).routing);
+  const route = new Route(
+    () => item,
+    () => $held ?? item,
+    () => offline,
+  );
+  const { decision, steps, previewing, sending, choosing, release } = route;
 
-  const decision = new Decision(() => item);
-  const steps = new Steps(decision);
-  const previewing = new Previewing(decision);
-  const sending = new Sending(decision, steps, {
-    tags: () => tags,
-    summary: () => summary,
-    offline: () => offline,
-    release,
-  });
-  const choosing = new Choosing(decision, {
-    offline: () => offline,
-    release,
-    advance: () => sending.advance(),
-  });
-
-  /** A wrong choice is not a reason to leave the surface. */
-  function release(): void {
-    sending.routed = undefined;
-    decision.release();
-    previewing.clear();
-    steps.at = 0;
-  }
+  /** Begun in the quick route, and opened here to be gone on with. */
+  const carried = untrack(() => taken(item.id));
+  if (carried !== undefined) route.resume(carried);
 
   function edit(): void {
     if (decision.edit() && steps.onPhone) void steps.goTo("check");
@@ -108,17 +90,9 @@
     return () => watcher.destroy();
   });
 
-  // Which destinations exist is not stable for the life of a connection, so
-  // arriving reads them again rather than trusting what is held. The queue is
-  // what `next` walks, and a deep link arrives without one.
+  // The queue is what `next` walks, and a deep link arrives without one.
   onMount(() => {
-    void client.destinations.load().catch((error: unknown) => {
-      decision.said = saidBy(error);
-    });
-
-    // Separately, and quietly: a pool that cannot answer for templates is a
-    // band that stays empty, not a surface that cannot route to a destination.
-    void client.templates.load().catch(() => undefined);
+    route.load();
 
     if (!$queue.items.some((one) => one.id === item.id)) {
       void client
@@ -156,8 +130,7 @@
     get about() {
       return aboutItem(item);
     },
-    changed: () =>
-      decision.entered && sending.routed === undefined && !sending.movingOn,
+    changed: () => route.begun,
     save: () => Promise.resolve(false),
     revert: () => undefined,
     resume: () => undefined,
@@ -226,14 +199,49 @@
     };
   });
 
+  /** Where a route just made leads, besides on to the next item. */
+  const after = $derived.by((): readonly Command[] => {
+    if (sending.routed === undefined) return [];
+    const { record } = sending.routed;
+    return [
+      {
+        id: "process",
+        label: "Route it somewhere else too",
+        on,
+        run: () => {
+          sending.routed = undefined;
+          steps.at = 0;
+        },
+      },
+      ...(sending.savable
+        ? [
+            {
+              id: "save-template" as const,
+              label: "Save this as a template",
+              on,
+              href: templateFromHref(item.id, record.id),
+            },
+          ]
+        : []),
+      { id: "open", label: "Open the item", on, href: itemHref(item.id) },
+    ];
+  });
+
   publish(() => [
-    send,
-    {
-      id: "edit",
-      on,
-      refusal: decision.assetsOnly ? "only the attachments go" : undefined,
-      run: edit,
-    },
+    // The form publishes its own.
+    ...(steps.onPhone && sending.routed === undefined
+      ? [
+          send,
+          {
+            id: "edit" as const,
+            on,
+            refusal: decision.assetsOnly
+              ? "only the attachments go"
+              : undefined,
+            run: edit,
+          },
+        ]
+      : after),
     {
       id: "previous",
       refusal:
@@ -269,10 +277,14 @@
           <Stamp at={item.createdAt} inline />
         </div>
 
-        {#if summary !== undefined}
+        {#if route.summary !== undefined}
           <div class="mb-2 flex min-w-0 items-baseline gap-x-4">
             <div class="min-w-0">
-              <Routing {summary} records={sending.records.all} short />
+              <Routing
+                summary={route.summary}
+                records={sending.records.all}
+                short
+              />
             </div>
             {#if cancel !== undefined}
               <button
@@ -311,83 +323,74 @@
   {/if}
 
   <section aria-label="steps" class="flex min-h-0 flex-1 flex-col">
-    <div class="min-h-0 flex-1 overflow-auto">
-      {#if sending.routed !== undefined}
-        <Routed
-          routed={sending.routed}
-          {sending}
-          item={item.id}
-          onagain={() => {
-            sending.routed = undefined;
-            steps.at = 0;
-          }}
-        />
-      {:else}
-        {#key steps.onPhone ? steps.step : "all"}
-          <div in:rise>
-            <Where {decision} {steps} {choosing} onrelease={release} />
-            {#if decision.templated}
-              <Questions {decision} {steps} />
-            {:else}
-              <How {decision} {steps} />
-              <Place {decision} {steps} onrelease={release} />
-            {/if}
-            <Check
-              {decision}
-              {steps}
-              {previewing}
-              {tags}
-              templates={summary?.templates ?? []}
-              ontemplate={(template) => void choosing.take(template)}
-              onedit={edit}
-            />
-          </div>
-        {/key}
-      {/if}
-    </div>
+    {#if !steps.onPhone && sending.routed === undefined}
+      <Form {route} stood={carried?.stood} onsend={() => sending.send()} />
+    {:else}
+      <div class="min-h-0 flex-1 overflow-auto">
+        {#if sending.routed !== undefined}
+          <Routed routed={sending.routed} {sending} {after} />
+        {:else}
+          {#key steps.step}
+            <div in:rise>
+              <Where {decision} {steps} {choosing} onrelease={release} />
+              {#if decision.templated}
+                <Questions {decision} {steps} />
+              {:else}
+                <How {decision} {steps} />
+                <Place {decision} {steps} onrelease={release} />
+              {/if}
+              <Check
+                {decision}
+                {steps}
+                {previewing}
+                tags={route.tags}
+                templates={route.summary?.templates ?? []}
+                ontemplate={(template) => void choosing.take(template)}
+                onedit={edit}
+              />
+            </div>
+          {/key}
+        {/if}
+      </div>
 
-    <div class="flex-none">
-      {#if sending.routed !== undefined}
-        <ActionBar label="Routed">
-          {#if cancel !== undefined}
-            <BarAction icon="close" label="Cancel" command={cancel} />
-          {/if}
-          <BarAction icon="next" command={next} />
-        </ActionBar>
-      {:else if steps.onPhone}
-        <ActionBar label="Route">
-          {#snippet say()}{#if steps.step === "check" && !decision.ready && !decision.busy}{steps.whyNot}{/if}{/snippet}
-          <BarAction
-            icon="back"
-            label="Back"
-            disabled={steps.at === 0}
-            onclick={() => steps.backward()}
-          />
-          {#if steps.step === "check"}
-            <BarAction icon="route" working={decision.busy} command={send} />
-          {:else if steps.offersNext}
+      <div class="flex-none">
+        {#if sending.routed !== undefined}
+          <ActionBar label="Routed">
+            {#if cancel !== undefined}
+              <BarAction icon="close" label="Cancel" command={cancel} />
+            {/if}
+            <BarAction icon="next" command={next} />
+          </ActionBar>
+        {:else}
+          <ActionBar label="Route">
+            {#snippet say()}{#if steps.step === "check" && !decision.ready && !decision.busy}{steps.whyNot}{/if}{/snippet}
             <BarAction
-              icon="next"
-              label="Next"
-              primary
-              disabled={decision.held.chosen === undefined}
-              onclick={() => {
-                const step = steps.step;
-                if (step?.startsWith("ask:") === true) {
-                  steps.answer(step.slice(4), steps.typedHere);
-                  return;
-                }
-                steps.forward();
-              }}
+              icon="back"
+              label="Back"
+              disabled={steps.at === 0}
+              onclick={() => steps.backward()}
             />
-          {/if}
-        </ActionBar>
-      {:else}
-        <ActionBar label="Route">
-          {#snippet say()}{#if !decision.ready && !decision.busy}{steps.whyNot}{/if}{/snippet}
-          <BarAction icon="route" working={decision.busy} command={send} />
-        </ActionBar>
-      {/if}
-    </div>
+            {#if steps.step === "check"}
+              <BarAction icon="route" working={decision.busy} command={send} />
+            {:else if steps.offersNext}
+              <BarAction
+                icon="next"
+                label="Next"
+                primary
+                disabled={decision.held.chosen === undefined}
+                onclick={() => {
+                  const step = steps.step;
+                  if (step?.startsWith("ask:") === true) {
+                    steps.answer(step.slice(4), steps.typedHere);
+                    return;
+                  }
+                  steps.forward();
+                }}
+              />
+            {/if}
+          </ActionBar>
+        {/if}
+      </div>
+    {/if}
   </section>
 </div>

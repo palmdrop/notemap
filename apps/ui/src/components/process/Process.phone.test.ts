@@ -374,16 +374,6 @@ test("on a phone a template still resolving stays at where, drawn as picked", as
   }
 });
 
-test("when wide every step is on the one surface", async () => {
-  viewport(1440);
-  serving();
-  draw();
-
-  await screen.findByRole("button", { name: "Vault" });
-  expect(onScreen()).toEqual(["where", "how", "place", "check"]);
-  expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
-});
-
 test("on a phone the header says which step of how many, and a fact on the check opens its step", async () => {
   viewport(390);
   serving();

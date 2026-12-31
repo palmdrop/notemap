@@ -1,9 +1,5 @@
 <script lang="ts">
-  import {
-    saidBy,
-    type CandidateEntry,
-    type DestinationCandidates,
-  } from "@notemap/client";
+  import type { CandidateEntry } from "@notemap/client";
 
   import Box from "$components/primitives/blocks/Box.svelte";
   import Icon from "$components/primitives/icon/Icon.svelte";
@@ -22,7 +18,7 @@
     takenAs,
     type Form,
   } from "$lib/destinations/candidate-list";
-  import { recall, remember } from "$lib/destinations/candidate-cache";
+  import { Listing } from "$lib/destinations/listing.svelte";
   import { following } from "$lib/motion/motion";
   import { learn } from "$lib/destinations/names.svelte";
 
@@ -113,10 +109,6 @@
    */
   let line = $state<string | undefined>(undefined);
   let filter = $state<string | undefined>(undefined);
-  let entries = $state<readonly CandidateEntry[]>([]);
-  let truncated = $state(false);
-  let loading = $state(false);
-  let refusal = $state<string | undefined>(undefined);
   let input = $state<HTMLInputElement | undefined>(undefined);
 
   /** Where `↑↓` stands, and whether it has been used since the list last changed. */
@@ -145,6 +137,19 @@
   const HANDFUL = 8;
 
   const scope = $derived(history.at(-1)?.scope);
+
+  const listing = new Listing(() => ({
+    destination,
+    capability,
+    field,
+    scope,
+    given,
+  }));
+  const entries = $derived(listing.entries);
+  const truncated = $derived(listing.truncated);
+  const loading = $derived(listing.loading);
+  const refusal = $derived(listing.refusal);
+
   const here = $derived(history.at(-1));
 
   /** The form the field keeps, and the form the line is typed in. */
@@ -202,15 +207,6 @@
     if (claims && given === undefined) input?.focus();
   });
 
-  /**
-   * The same string for the same `given`, so typing into this field — which
-   * hands down a fresh object every keystroke — does not ask again.
-   */
-  const givenKey = $derived(given === undefined ? "" : JSON.stringify(given));
-  const waiting = $derived(
-    given !== undefined && Object.values(given).some((each) => each === ""),
-  );
-
   $effect(() => {
     // Whatever the caret was on stops meaning anything once the list beneath it
     // has changed — and a handful of a *different* set is a handful again.
@@ -218,68 +214,6 @@
     at = 0;
     moved = false;
     expanded = false;
-  });
-
-  // Every answer but the newest is dropped: descending and coming straight
-  // back leaves two asks in flight, and without this the slower one paints
-  // its entries under the crumb trail of the scope already left.
-  let asking = 0;
-
-  $effect(() => {
-    const held =
-      givenKey === ""
-        ? undefined
-        : (JSON.parse(givenKey) as Record<string, string>);
-    const asked = {
-      destination,
-      capability,
-      field,
-      ...(scope === undefined ? {} : { scope }),
-      ...(held === undefined ? {} : { given: held }),
-    };
-    const mine = (asking += 1);
-
-    if (waiting) {
-      entries = [];
-      truncated = false;
-      refusal = undefined;
-      loading = false;
-      return;
-    }
-
-    // What it answered last time, drawn while it answers again. The ask still
-    // goes out, so this is only ever stale for as long as the round trip —
-    // which is exactly the wait it exists to fill.
-    const kept = recall(asked);
-    if (kept === undefined) {
-      loading = true;
-    } else {
-      entries = kept.entries;
-      truncated = kept.truncated;
-      loading = false;
-    }
-    refusal = undefined;
-
-    void (async () => {
-      try {
-        const answer = await client.destinations.candidates(destination, asked);
-        if (mine !== asking) return;
-        if (answer.kind === "answered") remember(asked, answer);
-        applied(answer);
-      } catch (error) {
-        if (mine !== asking) return;
-        // What was held is kept rather than blanked: a browse that failed is
-        // not evidence the last answer was wrong, and the field is typed
-        // either way.
-        if (kept === undefined) {
-          entries = [];
-          truncated = false;
-        }
-        refusal = saidBy(error);
-      } finally {
-        if (mine === asking) loading = false;
-      }
-    })();
   });
 
   // Every answer but the newest is dropped, on the browse's own terms.
@@ -334,39 +268,6 @@
       // A name that could not be asked for is a name nobody has: the field
       // reads as it stands, which is what it did before anyone asked.
       if (mine === namingAsk) named = undefined;
-    }
-  }
-
-  function applied(answer: DestinationCandidates): void {
-    if (answer.kind === "answered") {
-      entries = answer.entries;
-      truncated = answer.truncated;
-      refusal = undefined;
-      remembered(answer.entries);
-      return;
-    }
-
-    entries = [];
-    truncated = false;
-    refusal =
-      answer.kind === "not-offered" ? "cannot be browsed here" : answer.detail;
-  }
-
-  /**
-   * Every name this answer carries, kept for the surfaces that ask nothing —
-   * a template list, a routing record. Browsing once is what teaches them.
-   */
-  function remembered(answered: readonly CandidateEntry[]): void {
-    for (const entry of answered) {
-      for (const form of ["value", "durable"] as const) {
-        const held = entry[form];
-        if (held !== undefined) {
-          learn(
-            { destination, capability, field, value: String(held) },
-            entry.label,
-          );
-        }
-      }
     }
   }
 
@@ -621,7 +522,7 @@
             >
               <span
                 class="-mx-gutter flex min-h-target items-center gap-2 border-b border-rule px-gutter {picked
-                  ? 'bg-ink text-paper'
+                  ? 'bg-off'
                   : ''}"
               >
                 {#if entry.scope !== undefined}<Icon

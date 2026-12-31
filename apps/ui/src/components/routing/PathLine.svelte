@@ -1,11 +1,6 @@
 <script lang="ts">
   import Icon from "$components/primitives/icon/Icon.svelte";
-  import {
-    saidBy,
-    type CandidateEntry,
-    type DestinationCandidates,
-    type RememberedPlace,
-  } from "@notemap/client";
+  import type { CandidateEntry, RememberedPlace } from "@notemap/client";
 
   import { untrack } from "svelte";
 
@@ -14,17 +9,17 @@
   import Asking from "$components/primitives/marks/Asking.svelte";
   import { commits } from "$lib/command/keys";
   import { nameOf } from "$lib/destinations/destinations";
-  import { recall, remember } from "$lib/destinations/candidate-cache";
   import { following } from "$lib/motion/motion";
   import { caretFollows } from "$lib/input/caret";
-  import { client } from "$lib/client/client";
   import { forecastOf, type Said } from "$lib/routing/forecast";
   import {
-    alignedTo,
+    Levels,
+    placeable as placeableEntry,
+  } from "$lib/routing/levels.svelte";
+  import {
     completionOf,
     continuationOf,
     ghostFor,
-    isFolder,
     landedOn,
     levelAt,
     marked,
@@ -35,15 +30,12 @@
     popped,
     reachable,
     rowsOf,
-    scopesAlong,
     steppedBack,
     textOf,
     upTo,
     walkStart,
     withTyping,
-    type Level,
     type Row,
-    type Refusal,
   } from "$lib/routing/path-line";
   import { holding, stopsOf, turnedOn, type Turn } from "$lib/input/turn";
 
@@ -92,7 +84,6 @@
 
   const id = $props.id();
 
-  let levels = $state<readonly Level[]>([]);
   let at = $state(0);
   /** Whether `↑↓` has been used since the list last changed, which is what makes `⏎` mean *take this one*. */
   let moved = $state(false);
@@ -108,6 +99,16 @@
    */
   let floor = $state<number | undefined>(undefined);
 
+  const asking = new Levels(
+    () => ({ destination, capability, field }),
+    () => value,
+    {
+      ondropped: () => (floor ??= list?.offsetHeight),
+      onanswered: () => (floor = undefined),
+    },
+  );
+  const levels = $derived(asking.all);
+
   /**
    * The input's own text is transparent and the layer beneath is what is read,
    * so a line longer than the box has to be scrolled by the same amount or the
@@ -121,7 +122,6 @@
   }
 
   const path = $derived(parsePath(value));
-  const scopes = $derived(scopesAlong(path));
   /**
    * The level the caret is in, which is not the deepest that answered: inside a
    * folder that is not there yet, that would be the folder above, and
@@ -156,10 +156,7 @@
    * nothing a note can be written into, so it is not offered as one.
    */
   const placeable = (row: Row): boolean =>
-    said === undefined ||
-    row.made === true ||
-    isFolder(row.entry) ||
-    /\.(md|markdown)$/i.test(row.entry.label);
+    said === undefined || row.made === true || placeableEntry(row.entry);
 
   const drawn = $derived(drawnRows().filter(placeable));
 
@@ -190,114 +187,6 @@
   $effect(() => {
     if (claims) input?.focus();
   });
-
-  // Every answer but the newest is dropped: typing a segment leaves several
-  // rounds of asks in flight, and without this a slower one paints the entries
-  // of a scope already left.
-  let asking = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  /** The newest round of asks is still out. */
-  let unanswered = $state(false);
-
-  // Before the DOM moves, so the height held is the one the list stood at.
-  $effect.pre(() => {
-    const asked = scopes;
-    const mine = (asking += 1);
-
-    // What is still true is drawn while everything is asked for again: the
-    // levels the path still runs through, then whatever was last told about
-    // the rest. Untracked: the answer below writes `levels`, and an effect
-    // depending on it would ask again for every answer it drew.
-    untrack(() => {
-      const kept = [...alignedTo(levels, asked), ...heldPast(levels, asked)];
-      if (kept.length < asked.length) floor ??= list?.offsetHeight;
-      levels = kept;
-    });
-
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      unanswered = true;
-      void (async () => {
-        const answers = await Promise.all(asked.map(askAbout));
-        if (mine !== asking) return;
-
-        levels = answers;
-        unanswered = false;
-        floor = undefined;
-      })();
-    }, 120);
-
-    return () => clearTimeout(timer);
-  });
-
-  async function askAbout(scope: string): Promise<Level> {
-    const asked = {
-      destination,
-      capability,
-      field,
-      ...(scope === "" ? {} : { scope }),
-    };
-
-    try {
-      const answer = await client.destinations.candidates(destination, asked);
-
-      if (answer.kind === "answered") {
-        remember(asked, answer);
-        return { scope, entries: answer.entries, truncated: answer.truncated };
-      }
-      return { scope, ...refused(answer) };
-    } catch (error) {
-      return {
-        scope,
-        refusal: "unreachable",
-        why: saidBy(error),
-      };
-    }
-  }
-
-  /**
-   * What each level past the ones still drawn was last told, so a line opened
-   * a second time, or a folder gone back to, draws at once. A level per segment
-   * is a request per segment, and this control asks them all again on every
-   * keystroke that changes the path — the debounce spends 120ms of that wait,
-   * and this fills the rest of it with what was true a moment ago. It stops at
-   * the first scope nothing is held for, since levels are held by depth.
-   */
-  function heldPast(
-    levels: readonly Level[],
-    scopes: readonly string[],
-  ): readonly Level[] {
-    const held: Level[] = [];
-    for (const scope of scopes.slice(alignedTo(levels, scopes).length)) {
-      const kept = recall({
-        destination,
-        capability,
-        field,
-        ...(scope === "" ? {} : { scope }),
-      });
-      if (kept === undefined) break;
-      held.push({ scope, entries: kept.entries, truncated: kept.truncated });
-    }
-    return held;
-  }
-
-  /**
-   * A word and a mark, never a sentence. **`unreachable` here is the
-   * destination**, not the pool, whose being out of reach the shell says once,
-   * on its own line. It is an ordinary state and not one of the three
-   * alarms: the line is still typed, the record is still made, and the delivery
-   * is deferred, which is exactly what `best effort` says. The detail is kept
-   * where a hover reaches it rather than spent on a line.
-   */
-  function refused(
-    answer: Exclude<DestinationCandidates, { kind: "answered" }>,
-  ): { refusal: Refusal; why?: string } {
-    if (answer.kind === "not-offered") return { refusal: "not offered" };
-    if (answer.kind === "unusable") {
-      return { refusal: "unusable", why: answer.detail };
-    }
-    return { refusal: "unreachable", why: answer.detail };
-  }
 
   $effect(() => {
     // Whatever the caret was on stops meaning anything once the list beneath it
@@ -554,7 +443,7 @@
           ? undefined
           : `${String(floor)}px`}
       >
-        {#if drawn.length === 0 && unanswered}
+        {#if drawn.length === 0 && asking.unanswered}
           <Asking subject={nameOf(destination)} />
         {/if}
         {#each drawn as row (`${row.depth}:${row.made === true ? "+" : ""}${row.entry.label}`)}
@@ -574,7 +463,7 @@
             {@const label = textOf(row.entry)}
             <span
               class="-mx-gutter flex min-h-target items-center gap-2 border-b border-rule px-gutter {picked
-                ? 'bg-ink text-paper'
+                ? 'bg-off'
                 : ''}"
             >
               <Icon
@@ -588,9 +477,8 @@
                   : ''}">{row.made === true ? `+ ${label}` : label}</span
               >
               {#if row.held === true}<span
-                  class="ml-auto text-small font-normal {picked
-                    ? ''
-                    : 'text-muted'}">append here</span
+                  class="ml-auto text-small font-normal text-muted"
+                  >append here</span
                 >{/if}
             </span>
           </Walked>

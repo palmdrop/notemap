@@ -59,6 +59,8 @@ export type Held = {
   places: readonly RememberedPlace[];
   /** What committing the line now would do, which decides what else is asked. */
   forecast: "create" | "append" | undefined;
+  /** Whether it would make a folder too, taken to be so where nobody looked. */
+  makes: boolean;
   /**
    * Whether the form is drawn — the capability choice, the line, the fields —
    * over the read-only summary of what a taken template resolved to. A
@@ -73,6 +75,7 @@ export type Held = {
     | {
         readonly capability: string;
         readonly args: Readonly<Record<string, string>>;
+        readonly forecast: "create" | "append" | undefined;
       }
     | undefined;
 };
@@ -86,6 +89,7 @@ const NOTHING: Readonly<Held> = {
   args: {},
   places: [],
   forecast: undefined,
+  makes: true,
   placing: true,
   firstOrLastGiven: false,
   before: undefined,
@@ -625,6 +629,7 @@ export class Decision {
     if (capability === undefined || attachmentsOnly === this.assetsOnly) return;
     this.#held.placing = true;
     this.opened.place = true;
+    const { forecast } = this.#held;
     this.#held.forecast = undefined;
 
     const folder = folderIn(
@@ -646,13 +651,17 @@ export class Decision {
     };
 
     if (attachmentsOnly) {
-      this.#held.before = { capability, args: this.#held.args };
+      this.#held.before = { capability, args: this.#held.args, forecast };
       this.#held.capability = carrier.name;
       this.#held.args = carried(carrier.argumentsSchema, {});
       return;
     }
 
-    const back = this.#held.before ?? { capability: implied, args: {} };
+    const back = this.#held.before ?? {
+      capability: implied,
+      args: {},
+      forecast: undefined,
+    };
     this.#held.before = undefined;
     this.#held.capability = back.capability;
     this.#held.args = carried(
@@ -660,6 +669,10 @@ export class Decision {
         ?.argumentsSchema,
       back.args,
     );
+    // What was seen of the note holds while it is the same one.
+    if (this.#held.args[LINE_FIELD] === back.args[LINE_FIELD]) {
+      this.#held.forecast = back.forecast;
+    }
   }
 
   /**
@@ -779,8 +792,27 @@ export class Decision {
   }
 
   /** What committing the line now would do, as the line forecasts it. */
-  foresee(word: "create" | "append" | undefined): void {
+  foresee(word: "create" | "append" | undefined, makes = true): void {
     this.#held.forecast = word;
+    this.#held.makes = makes;
+  }
+
+  /**
+   * A field answered, and what was said of its last value dropped: a heading is
+   * one of a note. Says which fields that were.
+   */
+  answer(field: string, value: string): readonly string[] {
+    const gone =
+      this.#held.args[field] === value
+        ? []
+        : this.declared
+            .filter((one) => one.given?.includes(field) === true)
+            .map((one) => one.name);
+    this.#held.args = Object.fromEntries(
+      Object.entries(this.#held.args).filter(([name]) => !gone.includes(name)),
+    );
+    this.give(field, value);
+    return gone;
   }
 
   /** The decision as it stands, for `restore` to give back. */
