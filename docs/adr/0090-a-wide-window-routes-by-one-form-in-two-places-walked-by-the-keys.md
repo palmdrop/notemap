@@ -113,5 +113,5 @@ keeps every press, as before.
 
 ## More information
 
-The plan is [keyboard routing](../plans/keyboard-routing.md). How the form behaves is in
+The plan is [keyboard routing](../plans/done/keyboard-routing.md). How the form behaves is in
 [the routing spec](../specs/shell/routing.md).

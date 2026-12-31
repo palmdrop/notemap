@@ -1,7 +1,7 @@
 # Spec: The web shell — routing an item
 
 **Status**: Implemented
-**Last updated**: 2026-12-26
+**Last updated**: 2026-12-31
 
 Part of [the web shell](../shell.md), which holds what every surface shares.
 
@@ -11,9 +11,18 @@ Part of [the web shell](../shell.md), which holds what every surface shares.
 
 ### The quick route
 
-**Routing starts in a sheet**
-([ADR 72](../../adr/0072-processing-is-a-quick-sheet-and-a-route-in-steps.md)), titled `route`, a
-dialog in the middle when wide. It names the item by its first words, then lists the templates whose
+**Routing starts over the list**
+([ADR 72](../../adr/0072-processing-is-a-quick-sheet-and-a-route-in-steps.md),
+[ADR 90](../../adr/0090-a-wide-window-routes-by-one-form-in-two-places-walked-by-the-keys.md)),
+titled `route` and naming the item by its first words. **When wide it is a box** in the middle
+holding [the route form](#the-route-form-when-wide), where a route is made by a template or by hand,
+with **Open as a page** beside Route at its foot. It is one box however it is opened: `r`, a row's
+Route, or Route in the command palette. Once the route is made the box goes, and the row stands in
+its place saying where the item is going. With the pool out of reach the box says so over the form,
+whose templates and destinations stay drawn and cannot be taken. A window made narrow while the box
+is open keeps it.
+
+**On a phone it is a sheet of templates**, those whose
 destination is still offered, each a row with an icon for what it files into (a note for one that
 appends, else the icon of its destination kind's form), its name, and where it files — `todo.md in
 Vault`. **A destination is drawn by what its kind says**, read from the kinds the client caches, so
@@ -54,7 +63,8 @@ setting out at the speed the finger left it at and slowing into place, on `--eas
 uncovered stays drawn under it until it is home. **A flick does what a full swipe would**: a swipe
 of at least 30px, released at 0.6px/ms or more in the way it went, opens the route or the shelf, or
 puts an open row back. A swipe slowed or pulled back before it is let go is no flick. `process` is
-the quick route's command; the route page is reached through the sheet's More options.
+the quick route's command; the route page is reached through the sheet's More options, or the box's
+Open as a page.
 
 **A route made from it is in its window at once** ([below](../shell.md#the-status-line)): drawn on
 the line, and on its row.
@@ -62,7 +72,8 @@ the line, and on its row.
 **A route in its window keeps its row**, by hand or by trigger tag. The pool has already taken the
 item off the queue, so the row is drawn from the client's copy of it, at its place in the order,
 with a box-grey line: the spinner, `Routing by **Todo**, list Next`, the seconds left, and
-**Cancel** (not offline). **Each route in its window has a line of its own**: two trigger tags on
+**Cancel** (not offline), which `x` takes on the selected row: with several routes in their windows it
+opens the command palette on them, to pick which. **Each route in its window has a line of its own**: two trigger tags on
 one item are two lines, oldest first, each with its Cancel. Cancelled, it is work again and stays.
 When the window closes the row **slides out sideways and the rows below close up**; the line goes on
 saying the delivery's next step, `Sending to Vault`, until it lands. A template's route is said on
@@ -144,10 +155,11 @@ mark says, the caret in the note where it said a place and on the line where it 
 
 ### The process surface
 
-**The route page**, `/items/{id}/process`, is where a route is made by hand, reached from the quick
-route's More options
+**The route page**, `/items/{id}/process`, is where a route is made beside the whole item, reached from the quick
+route's More options, or Open as a page when wide
 ([ADR 72](../../adr/0072-processing-is-a-quick-sheet-and-a-route-in-steps.md),
-[ADR 76](../../adr/0076-a-wide-window-draws-the-same-views-with-a-wide-form-of-each-piece.md)).
+[ADR 76](../../adr/0076-a-wide-window-draws-the-same-views-with-a-wide-form-of-each-piece.md),
+[ADR 90](../../adr/0090-a-wide-window-routes-by-one-form-in-two-places-walked-by-the-keys.md)).
 **Below 900px its steps come one at a time** — where (templates, then destinations), how where the
 destination offers a choice of output, action or shape, the place where a template does not fix it,
 then the check (the facts, the tags, and the preview under the band **body**, since it can be
@@ -157,14 +169,13 @@ edited) — each taking the screen, with a bar docked at the foot: **Back**, and
 moves on by itself, and **the system's back takes a step back** before it leaves the page, where the browser lets a page
 hear it (`CloseWatcher`); elsewhere back leaves the page. **At
 900px and wider it is one surface**: the item, whole, on the left with **Discard** and **Manual** at
-its foot, and every step at once on the right under its own heading, a step that waits on an earlier
-one saying so in a line (`Pick a template or a destination first.`), and Route alone at the foot of
-the steps. What the steps do is the same at every width.
+its foot, and [the route form](#the-route-form-when-wide) on the right, with Route at its foot.
+**Steps, the check and the folded rows below are a phone's**; what a question means, what it offers
+and what is sent are the same at every width.
 
 **The header** says which step of how many on a phone (`where  1 of 4`), with the item's time and
 first words under it. A template's questions are steps of their own (`question  2 of 3`), whose
-answers move on as they are tapped on a phone and are radio rows when wide, picked and stayed on; a
-typed answer has **Next**. **On a phone Next is on a step where something is typed, that holds more
+answers move on as they are tapped; a typed answer has **Next**. **On a phone Next is on a step where something is typed, that holds more
 than one choice, or whose one choice holds a value**: a typed answer, the place line, a field typed
 in or browsed, a how step with more than one choice, a place step with more than one field, and a
 step of a single pick — a how step of one segmented row, a place step of one field drawn as rows —
@@ -183,20 +194,21 @@ rows, a folder or a note icon beside each name, the one walked to filled, a note
 
 **The check** lists the decision's facts in the one vocabulary — destination, template, action, the
 place, shape, if missing — each opening the step that set it where there is one (an action with no how
-step, and a template's shape and folder mode, open nothing), or scrolling to it when wide. A place
+step, and a template's shape and folder mode, open nothing). A place
 a template fixed says `set by Todo; change it for this route`, and changing it carries the route on
 by hand. Under the facts, the band **tags**, holding the item's own tags and saying they are the
 item's (`The item's own tags: a change here is a change to the item.`), and the band **body**: the
 preview, **as it will be written**, with **Edit** under it for the words this route alone carries.
 
-**After routing** the steps give way to **the routed state**, titled `routed`: the facts, a state
+**After routing** the steps, or the form, give way to **the routed state**, titled `routed`: the facts, a state
 row saying where the route stands (in its window with the seconds to cancel, sending, waiting for
 the destination, delivered, or rejected in the destination's words), and **and then**: Route it
-somewhere else too, Save this as a template (for a route made by hand), Open the item. When wide,
+somewhere else too, Save this as a template (for a route made by hand), Open the item. The three are commands too, by `r`,
+by name in the command palette, and by `o`. When wide,
 the item's Discard and Manual go. The bar is **Cancel** while the window is open or the pool is
 retrying, and **Next item**. **Cancel inside the window goes back into the steps**: it calls the
-route off and returns to the check holding the decision as it was sent, every fact as it stood, so
-it can be changed and routed again; `cancel` beside the item's line when wide does the same while the
+route off and returns to the check, or to the form standing on Route, holding the decision as it was
+sent, every fact as it stood, so it can be changed and routed again; `cancel` beside the item's line when wide does the same while the
 routed state stands. Once the window has closed and the pool is retrying, the decision has reached
 the pool and there is no step to go back to: Cancel calls the route off, and the routed state stays.
 **A route called off however it was** — here, on the status line, on the item's line, on another
@@ -211,7 +223,8 @@ and × goes back past every one of them to where the route began, not to the ite
 
 **Processing has two tiers.** The quick tier needs no destination argument: Manual and Discard on
 the item and on a swiped row ([Actions](actions.md#actions)), and a template from the quick route.
-The deep tier is the route page. It is a page, not a modal.
+The deep tier is a route by hand: the route page, and the same form in the quick route's box when
+wide.
 
 **When wide, the item is drawn whole** on the left. First its stamp; **under it, where the item has
 gone already** — one line, the records as the item's routing names them, cut where the line runs
@@ -224,7 +237,8 @@ went. Under that, the capture's pictures, the words at the prose measure, its ot
 block per link the words name ([Content](../shell.md#content)). On a phone the item is not drawn
 beside the steps; the header names it.
 
-**`e`, or Edit under the preview, opens the words for this route**: a box under the preview holding
+**`e`, or Edit under the preview, opens the words for this route** — when wide, the form's `words`
+line: a box holding
 them, with **Restore**, which puts the capture's words back, and **Use these words**, which closes
 the box. On a phone `e` goes to the check. The item on the left reads the words as they are edited.
 **The edited words are this delivery's alone** — the record's `content`
@@ -233,9 +247,10 @@ nobody changed carry nothing, and wanting the fix everywhere is wanting the item
 
 **Where is one line that narrows the bands under it** as it is typed, `Find a template or a
 destination`: `templates`, each with where it files under its name and a mark where it asks
-something; `destinations`; and, on a phone, `other` — **Manual**, `Processed by hand`, and
-**Discard** in red. When wide, Manual and Discard are at the foot of the item instead. The line
-takes the caret when wide, and not on a phone, where it would raise the keyboard over the bands. **A
+something; `destinations`; and `other` — **Manual**, `Processed by hand`, and
+**Discard** in red. When wide, Manual and Discard are at the foot of the item instead, and the first
+two are the groups under the form's first line. The line does not take the caret on a phone, where it
+would raise the keyboard over the bands. **A
 disabled destination is not in the band**: disabling one is saying it is not somewhere to route to,
 and it is not about the item, so leaving it out does not make the list change shape by what
 happened to the item. The bands narrow together by the one matching rule every line uses; the one
@@ -296,11 +311,12 @@ surprise. Never a pattern: expansion is statically total.
 ([ADR 63](../../adr/0063-a-template-may-ask-for-an-argument-each-time-it-is-applied.md)), one per
 question, each under a band with the question's label: the destination's answers as rows, the
 default it resolved with picked, and a line for a typed answer where the answers are not a fixed
-set. When wide, the first question's line takes the caret, being the one thing left to decide. Route
+set. Route
 waits until each holds a value, and commits as the template with them: changing what it asks is
 applying it, and only correcting what it fixed makes the decision the person's own.
 
-**The check's tags offer no trigger tag.** A trigger tag is a way to route, and this page already
+**The route's tags offer no trigger tag**, on the check or in the form. A trigger tag is a way to
+route, and a route already
 has one: where offers the templates. The offer leaves out every tag a template declares, whether or
 not anything has carried it, and a trigger tag typed in **takes its template** in where, as choosing
 it there would: nothing is tagged and nothing routes until the decision is committed. A tag under
@@ -312,7 +328,8 @@ the pool through the outbox on its own, and a route that then fails leaves it ap
 
 **The preview is asked for as soon as the destination and its required arguments are settled**,
 and again whenever they or the words change, once the typing has settled. Until then the band says
-`Shown once the place is settled.` It is a ruled block holding the first five lines of what the
+`Shown once the place is settled.`; the wide form draws nothing there until then. It is a block
+holding the first five lines of what the
 destination would write, `more ▾` at its foot expanding to all of it; while the next answer is in
 flight the last one stays up, and one that resolves after the decision moved on is dropped. **The
 capture's picture stands above what would be written**, as a delivered record's block draws it, and
@@ -349,15 +366,16 @@ feed — goes on from its top. **A route does not move on**: the routed state st
 destination is one more decision away (Route it somewhere else too), and Next item is what moves
 on. The status line says what happened, with the way to the item it was about.
 
-**The keyboard on the page**: `e` edit, `esc` back, `⌘/ctrl+⏎` route, `[` and `]` the previous and
+**The keyboard on the page**: the form's keys ([below](#the-route-form-when-wide)), and beside them
+`e` edit, `esc` back, `⌘/ctrl+⏎` route, `[` and `]` the previous and
 next item on the queue, walking it in its current order without deciding anything. `D` discards and
 `m` opens Manual, until the item is routed here; from then on `]` is Next item. No double
 tap or double click on the item's words edits them here, at any width: the item page is where words
 are edited, and `e` is the way in from this one. Only
 `⌘/ctrl+⏎` fires while a field has the caret, the decision being finished there and reaching for the
 mouse to send it being the gesture this page exists to spare. `esc` in a field leaves the field, and
-the next one leaves the page; while the words are being edited, `esc` closes the box. **The place
-line is the exception**: `esc` there steps back one segment — the half-typed name if there is one,
+the next one leaves the page; while the words are being edited, `esc` closes the box. **A place
+line on a phone or in the template form is the exception**: `esc` there steps back one segment — the half-typed name if there is one,
 the last folder taken otherwise, so `seeded/new` becomes `seeded/` and then empty — and only on an
 empty line is it the field's own, as it is while a composition is under way. **Every way off the
 page asks before leaving where something was entered** since it opened or last routed — ×, `esc`,
@@ -380,7 +398,83 @@ outbox. So every destination and template, and Manual, are drawn unavailable wit
 and Discard is live. Routing and marking processed still reach the pool or do
 not happen ([client.md](../client.md#the-outbox)); what differs is where the shell says so.
 
+### The route form, when wide
+
+([ADR 90](../../adr/0090-a-wide-window-routes-by-one-form-in-two-places-walked-by-the-keys.md).)
+
+**A route is decided as one stack of questions**, asked from the top down and ending on Route, the
+same form in the quick route's box and on the route page. Under the questions stand the item's
+**tags**, the **words** this route carries, and **what will be written**.
+
+**One question is open at a time**, drawn as one box: its line, or what it asks where it is a choice,
+and under that the rows it offers, each with the icon of what it is. **`⏎` takes the marked row**,
+which is beige and bold; the question locks and the next one opens. A **locked answer** is one plain
+line, its label beside its value. It stays locked until the person goes to it and presses `⏎`, or
+presses it with the pointer, and left again unanswered it keeps what it said.
+
+**The questions, in order**: where, the action where the destination offers a choice, the place, the
+heading, first or last, whether to make a folder that is not there, each choice of shape, and what
+goes along. Only those the decision asks are drawn. A question that comes of another's answer waits
+for it: a heading for its note, and everything about how it is written for where it goes. **Each is
+opened once on the way down**, a choice standing on its default, so `⏎` alone keeps it; after that
+one is opened only by going to it. **An answer that changes what follows** drops what no longer
+applies, such as a heading of another note, which is asked again. The rest stays. Taking another
+template or destination starts over.
+
+**A person is in a line, or in the keys.** The caret opens in the first question's line. In a line,
+letters are typed, `↑` and `↓` walk its rows round the ends, `⏎` and `⇥` take the marked row, `⇧⇥` goes
+back a question, and **`esc` leaves it at once** for the keys. In the keys:
+
+- `j`, `k` and the arrows walk the rows of an open line and, past either end, the questions. In an open
+  choice they stay inside it, round its ends.
+- `⏎` takes the marked row, opens what is stood on, or presses Route. `/` puts the caret in the line.
+- `h`, `←` and `⌫` go **one step back**: up a folder, standing on the folder left; or what was typed is
+  cleared; or the question before opens on its answer. On the first question they do nothing. `⌫` does
+  the same in a line that is empty, and held down it stops there. Going back drops no answer.
+- `l` and `→` go into the folder stood on.
+- `esc` leaves an open choice as it was, and otherwise leaves the surface, asking first where a route is
+  begun. **Stay** puts the focus back where the person stood.
+- `e` opens the words, and in the box `o` opens the form as a page.
+
+**`⌘/ctrl+⏎` routes from anywhere**, in a line too. What is open is answered first by the marked row,
+where it is a choice or where something was typed or walked to. With a question still unanswered it
+opens that one instead, and on a folder, which is not an answer, it does nothing.
+
+**The cursor is the focus.** An ink outline is where the person stands, on a question or on Route, and
+the page's focus is there, so a screen reader follows the walk and a press of the pointer moves it. A
+route begun with the pointer goes on with the keys from the question it was in. Rows that arrive late
+do not move the marked one, and an answer that arrives after the person went elsewhere does not
+bring them back.
+
+**Where** offers the templates and then the destinations under one line, each found by its name, with
+where it files or its kind. One that cannot be taken is greyed, says why, and is passed over. A
+template's own questions follow. A place it fixed is a locked line, and opening it changes it for this
+route alone.
+
+**The place is walked one folder at a time**, under the path in its line: the folders there, its notes,
+each `append here`, and **a new note**, named as the delivery would name it and saying when its folder
+is new too. In a folder with nothing typed the new note comes first; elsewhere what is there does. What
+is typed narrows the rows, `/` goes into a folder, and `⌫` at a `/` takes the whole folder off. A name
+the folder already holds is offered as an append, and typing nothing more offers a name that is free.
+A place routed to before is the line's greyed end, as [below](#the-place-is-one-line-you-type), taken by
+`→`. A place that is a folder offers the one stood in, `into this folder`, before those inside it. A
+destination that cannot list its places says so, and what is typed is taken as it stands.
+
+**A listed field offers what the destination lists**, narrowed as it is typed, and what is typed where no
+row says it: `a new heading`, or `as typed`. A field that may be left empty offers that first, a heading
+as `the whole note`. A list that cannot be had says why.
+
+**What will be written** is drawn once nothing needed is unanswered: a grey block with no edge, naming
+the destination and the place. **Route is dashed until then**, with what is missing beside it (`Pick
+where it goes`, `place is not answered`).
+
+**Open as a page takes the answers along**, the words and where the person stood included, and asks
+nothing on the way.
+
 ### The place is one line you type
+
+This is the line as a phone's place step and the template form draw it. The wide form's differs as
+[above](#the-route-form-when-wide); how names are matched, resolved and remembered is the same in both.
 
 **For a place field marked as a path, the place is one line.** Typing filters the entries at the
 deepest settled scope, `/` descends, `⇥` completes the segment under the caret as far as the matches
@@ -468,10 +562,8 @@ either, because the pool holds those and is reachable whenever a place line is d
 destination that cannot be taken has no line under it.
 
 **The page says a word, never a sentence.** A field's own `description` is a sentence written for a
-schema and is not drawn here; what a field means is its label and its control. When wide the where
-line has the caret from the moment the page opens; the place line takes it when a destination is
-taken, and the where line takes it back when the place is released. On a phone neither takes it,
-the keyboard it would raise covering the step it lands in. The line's `↑↓` walk the tree
+schema and is not drawn here; what a field means is its label and its control. On a phone neither the where line nor the place line takes the
+caret, the keyboard it would raise covering the step it lands in. The line's `↑↓` walk the tree
 alone.
 
 **A field beside the line is drawn only where the page does not know a new note is being made.** The
@@ -515,7 +607,8 @@ drawn as the place's is, with a placeholder (`Under a heading (optional)`, or th
 × that clears what was typed, and **Back** and **Use …** as boxes beneath it while a level is
 browsed into. The template form does the same.
 
-**First or last is drawn beside the heading**, as a two-part toggle, `first` and `last`, wherever the
+**First or last is drawn beside the heading**, as a two-part toggle, `first` and `last` — in the wide
+route form as the question after it, `lands` — wherever the
 heading is drawn and the capability publishes `at`. The page knows the argument by its name, as it
 knows `path` and `heading`. It is not asked under how. **A route of one's own starts where the last
 one into the same note and heading went**, by any capability the destination has that publishes
@@ -650,7 +743,8 @@ that capability's form rather than the line. Left as the template set it, the re
 ([ADR 57](../../adr/0057-a-capture-can-be-routed-as-its-attachments-alone.md)). Where the chosen
 destination settles a capability and also declares one that carries a capture's assets alone, and
 the item has attachments, how draws an **output** row with two options: Everything, taken by
-default, and Attachments only. It comes before the place because it decides what the place is. Two
+default, and Attachments only. On a phone it comes before the place because it decides what the place
+is; the wide form asks it last, with the other choices, and the place then holds the folder. Two
 options rather than one: a lone option that is not taken reads as plain text. Taking Attachments
 only takes that capability, found by its annotation and never by its name, and opens the place: the
 line gives way to the folder the files go in, drawn as any field marked `folders` is and holding the
@@ -674,7 +768,7 @@ wherever the destination declares such a capability, whatever item it will meet,
 capability out of `action`; while `attachments only` is taken, `action` is not drawn, there being
 nothing else it could be, and `everything` gives back the action held before.
 
-**The words a route carries are edited under the preview**
+**The words a route carries are edited beside the preview**
 ([ADR 45](../../adr/0045-a-delivery-may-carry-its-own-content.md)), so rewriting and previewing are
 one loop: the preview is asked again as the words change.
 
@@ -716,30 +810,38 @@ suggestion all produce.
 - **Processing is a quick sheet and a route in steps**
   ([ADR 72](../../adr/0072-processing-is-a-quick-sheet-and-a-route-in-steps.md)). The quick case
   stays two presses, a swipe and a template, with its question in the same sheet; a route by hand
-  asks one thing per screen and ends on a check that shows what will land. A wide window draws the
-  same steps as one surface beside the item
+  asks one thing per screen and ends on a check that shows what will land. On the page a wide window
+  draws the item beside the route
   ([ADR 76](../../adr/0076-a-wide-window-draws-the-same-views-with-a-wide-form-of-each-piece.md)), so
-  the note stays in sight beside every step.
+  the note stays in sight throughout.
+- **A wide window routes by one form in two places, walked by the keys**
+  ([ADR 90](../../adr/0090-a-wide-window-routes-by-one-form-in-two-places-walked-by-the-keys.md)). One
+  set of keys and one drawing of a template's questions, at the cost of a press more for a template
+  that asks nothing, and of the whole decision no longer being on the page at once.
 
 ---
 
 ## Acceptance criteria
 
-- Routing an item by a template that asks nothing is two presses from a row — a swipe left, or its
-  Route, and the template — and the sheet names the item it is about by its first words.
+- On a phone, routing an item by a template that asks nothing is a swipe left and a press on the
+  template, and the sheet names the item it is about by its first words. When wide it is `r`, the
+  template and Route.
+- When wide, an item is routed by a template with a question, to a new note in a folder, under a heading
+  placed first, to an are.na channel, and as its attachments only, each from a row and on the page
+  without the pointer.
+- A route begun with the pointer is finished with the keys.
+- An answer opened and left, by `esc` or by walking on, is what it was.
 - The route page is left with `esc` alone, asking first where a decision was begun, as every other
   way off it does; `esc` in a field
-  leaves the field, and the place line's `esc` steps back one segment without leaving the page.
-- Every entry in where is reachable from the keyboard alone through the where line, including Manual
-  and Discard and the templates above the destinations.
-- Taking a template draws what it resolved to on the check, a place it fixed changeable there for
+  leaves the field, and a phone's place line steps back one segment on it without leaving the page.
+- Taking a template draws what it resolved to on the check, or in the form's locked lines, a place it fixed changeable there for
   this route, and commits as the template where nothing it fixed was changed and as a plain decision
   where something was.
 - A template whose destination was deleted is drawn in where with that as its reason, not removed.
 - A disabled destination is not offered on the route page; a template filing to one is drawn with
   `its destination is disabled`.
 - When wide, the route page says where an item has gone already on one line under its stamp, and the
-  check's tags can be added to without pressing anything first.
+  route's tags can be added to without pressing anything first.
 - A change to a settled decision marks the preview as awaited before the next preview is asked.
 - On a phone a destination that refuses to describe itself, or a template that cannot apply, leaves
   the page at where with the reason on its row, never on a step with nothing on it.

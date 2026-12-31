@@ -129,7 +129,8 @@ typed value is placed the same way. When wide, `esc` or leaving the line puts it
 nothing: a name half-typed is not a decision, and an offered row is taken without the line ever
 losing focus.
 
-**The route page's check carries the chooser too**, in its `tags` band, because classifying and
+**The route page's check carries the chooser too**, in its `tags` band, and the wide route form in its
+`tags` line, because classifying and
 filing are one thought and making the person close one surface to finish the other splits it. A
 change there is a change to the item, said under it. It is an outbox gesture like the row's, drawn
 whatever the pool is doing — a person discarding an item offline may say what it was on the way. It

@@ -1,9 +1,9 @@
 # Keyboard routing
 
 **Date**: 2026-12-30
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/shell.md`, `docs/specs/shell/routing.md`, `docs/specs/shell/actions.md`
-**Closed**:
+**Closed**: 2026-12-31
 
 ---
 
@@ -81,9 +81,9 @@ How it looks, as drawn in round 3 and confirmed by the developer:
 - **What will be written** is a grey block with no edge, since it is read and not pressed.
 
 This reverses parts of the record, each amended in the same change:
-[ADR 72](../adr/0072-processing-is-a-quick-sheet-and-a-route-in-steps.md), where a route by hand is made
+[ADR 72](../../adr/0072-processing-is-a-quick-sheet-and-a-route-in-steps.md), where a route by hand is made
 on the page and the quick route holds templates alone; and the spec's `esc` in
-[the place line](../specs/shell/routing.md#the-place-is-one-line-you-type).
+[the place line](../../specs/shell/routing.md#the-place-is-one-line-you-type).
 
 ---
 
@@ -117,55 +117,55 @@ Verify: the ADR says what this plan has decided.
 ### Phase 1: the walk, and commands in a dialog (no dependencies)
 
 - [x] Branch `agent/keyboard-routing` from `main`
-- [ ] A walk over a form's questions: up and down, into an open line's rows and out past either end, on to
+- [x] A walk over a form's questions: up and down, into an open line's rows and out past either end, on to
       the next unanswered one, and where it goes on from when what it stood on has gone
-- [ ] A choice opened, walked, picked and left as it was. The segmented control stays where a phone and
+- [x] A choice opened, walked, picked and left as it was. The segmented control stays where a phone and
       the other views draw it
-- [ ] A dialog's commands live while it is open, and no others; the command palette and the questions
+- [x] A dialog's commands live while it is open, and no others; the command palette and the questions
       asked in dialogs unchanged
-- [ ] The new catalogue entries
-- [ ] Tests: each move, refused and disabled rows passed over, an open choice keeping `j` and `k`, a
+- [x] The new catalogue entries
+- [x] Tests: each move, refused and disabled rows passed over, an open choice keeping `j` and `k`, a
       press in a dialog with commands and in one without
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm --filter ui test` passes, and every existing keyboard test passes unchanged.
 
 ### Phase 2: the route page, wide (depends on 0, 1)
 
-- [ ] The questions as one form: open, locked and changed again, in the order settled
-- [ ] An answer goes on to the next question, by key or by pointer, unless the person has put the caret
+- [x] The questions as one form: open, locked and changed again, in the order settled
+- [x] An answer goes on to the next question, by key or by pointer, unless the person has put the caret
       elsewhere meanwhile
-- [ ] `esc`, `h`, `l` and `⌫` in the place line, and in the browser a listed field draws
-- [ ] Tags, the words this route carries, and the preview reached by the same walk
-- [ ] What follows a route as commands: route it again, save it as a template, open the item
-- [ ] Tests: a template with a question, a new note, an append under a heading placed first, an are.na
+- [x] `esc`, `h`, `l` and `⌫` in the place line, and in the browser a listed field draws
+- [x] Tags, the words this route carries, and the preview reached by the same walk
+- [x] What follows a route as commands: route it again, save it as a template, open the item
+- [x] Tests: a template with a question, a new note, an append under a heading placed first, an are.na
       channel, and attachments only, each by keys alone; one begun with the pointer; a changed answer; an
       answer left unchanged; the question on leaving still asked; a phone's steps unchanged
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm check` passes. On a stage: open the page with the pointer, press a destination, let go of the
 pointer, and route by keys.
 
 ### Phase 3: the box, wide (depends on 2)
 
-- [ ] The quick route draws the same form, with templates and destinations under one line
-- [ ] `mod+⏎` from anywhere in it; what is unanswered said on Route until then
-- [ ] Open as a page carries the answers, and leaving with a route begun asks what the page asks
-- [ ] Out of reach, a refusal, and a template that cannot apply said as the sheet says them now
-- [ ] `x` on a row in its window
-- [ ] Tests: each route of phase 2 from a row, one from the command palette, out of reach, and a phone
+- [x] The quick route draws the same form, with templates and destinations under one line
+- [x] `mod+⏎` from anywhere in it; what is unanswered said on Route until then
+- [x] Open as a page carries the answers, and leaving with a route begun asks what the page asks
+- [x] Out of reach, a refusal, and a template that cannot apply said as the sheet says them now
+- [x] `x` on a row in its window
+- [x] Tests: each route of phase 2 from a row, one from the command palette, out of reach, and a phone
       still getting the sheet
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm check` and `pnpm test:stack` pass. On a stage: `mod+k`, `rou`, `⏎`, then a new note in a
 folder without the pointer, the row left in place saying where it goes.
 
 ### Phase 4: docs (lands with the rest)
 
-- [ ] The specs listed above
-- [ ] `CONTEXT.md`: words for the cursor, the two states and a locked answer, and **quick route** as it
+- [x] The specs listed above
+- [x] `CONTEXT.md`: words for the cursor, the two states and a locked answer, and **quick route** as it
       now is
-- [ ] `docs/todo.md`; Status, `docs/plans/done/`, links; commit
+- [x] `docs/todo.md`; Status, `docs/plans/done/`, links; commit
 
 Verify: `pnpm lint` passes.
 

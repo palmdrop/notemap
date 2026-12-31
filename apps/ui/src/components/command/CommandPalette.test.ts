@@ -12,6 +12,7 @@ import type { Command, Subject } from "$lib/command/command";
 import { newCapture } from "$lib/capture/new-capture.svelte";
 import { commandOf } from "$lib/command/stack.svelte";
 import { theme } from "$lib/frame/theme.svelte";
+import { quick } from "$lib/routing/quicking.svelte";
 import { notices } from "$lib/status/notices.svelte";
 import { address } from "$testing/address.svelte";
 import { taking } from "$testing/command";
@@ -608,4 +609,22 @@ test("a character that is the box's own key is typed into its line, and closes n
 
   await press("p");
   expect(shown()).not.toBeNull();
+});
+
+test("Route taken from it opens the route form, the caret in its first line", async () => {
+  await queue();
+  await fireEvent.click(stamps()[0]!);
+  await summon();
+  await type("rou");
+  expect(marked()).toMatch(/^Route/);
+  await press("Enter");
+
+  await screen.findByRole("dialog", { name: "route" });
+  expect(shown()).toBeNull();
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole("combobox", { name: "where" }),
+    ),
+  );
+  quick.close();
 });

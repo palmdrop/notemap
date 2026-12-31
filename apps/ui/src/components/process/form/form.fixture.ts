@@ -44,7 +44,7 @@ export const caret = (): boolean =>
   document.activeElement instanceof HTMLInputElement;
 
 /** Where a person stands: the stop holding the focus. */
-export const standsOn = (): string | undefined =>
+const standsOn = (): string | undefined =>
   document.activeElement?.closest<HTMLElement>("[data-stop]")?.dataset["stop"];
 
 /** The rows of the open question, and the one `⏎` takes. */
