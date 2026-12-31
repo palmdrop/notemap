@@ -64,6 +64,7 @@
   ]);
 
   let root = $state<HTMLElement | undefined>(undefined);
+  let list = $state<HTMLElement>();
   let typing = $state<HTMLTextAreaElement | undefined>(undefined);
   let tagging = $state<ComposerTags>();
 
@@ -244,6 +245,7 @@
     }
     if (!questions.settled) return;
     act(() => walk.stand(SEND));
+    route.scrolled = list?.scrollTop ?? 0;
     await onsend();
     // The button could not hold the focus while it was sending.
     if (decision.said !== "" && free()) claim();
@@ -344,7 +346,7 @@
   data-form
   class="flex min-h-0 flex-1 flex-col"
 >
-  <div class="min-h-0 flex-1 overflow-y-auto px-2 pt-1 pb-3">
+  <div bind:this={list} class="min-h-0 flex-1 overflow-y-auto px-2 pt-1 pb-3">
     {#each questions.all as question (question.id)}
       {#if walk.open && walk.at === question.id}
         {@const { how } = question}

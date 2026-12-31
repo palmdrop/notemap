@@ -25,6 +25,9 @@ export class Route {
 
   readonly #held: () => Item;
 
+  /** How far the form was scrolled as it was sent, for what is drawn in its place. */
+  scrolled = 0;
+
   /** `held` is what the client holds of the item now: a tag taken here lands on it first. */
   constructor(item: () => Item, held: () => Item, offline: () => boolean) {
     this.#held = held;

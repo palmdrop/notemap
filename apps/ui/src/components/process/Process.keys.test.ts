@@ -1015,8 +1015,15 @@ test("once routed, the keys walk from the state to what may follow and on to Nex
   draw();
   await toThe();
   await stands("send");
+  const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
+  scrolled.mockClear();
   await press("Enter");
   await stands("state");
+  const moved = () =>
+    scrolled.mock.contexts.filter(
+      (one) => (one as Element).closest("[data-sent]") !== null,
+    );
+  expect(moved()).toHaveLength(0);
   // A second press is not a second decision.
   went.to = [];
   await press("Enter");
@@ -1025,6 +1032,8 @@ test("once routed, the keys walk from the state to what may follow and on to Nex
 
   await press("j");
   await stands("process");
+  expect(moved()).toHaveLength(1);
+  scrolled.mockRestore();
   await press("ArrowDown");
   await stands("save-template");
   await press("j");

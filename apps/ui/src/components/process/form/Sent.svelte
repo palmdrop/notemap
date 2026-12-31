@@ -61,16 +61,27 @@
   ]);
 
   let root = $state<HTMLElement>();
+  let list = $state<HTMLElement>();
+  /** Taking the form's place moves nothing; only a person's walk scrolls. */
+  let walked = false;
 
   // On the state, so that a second press of `⏎` does nothing by itself.
-  onMount(() => walk.stand(STATE));
+  onMount(() => {
+    walk.stand(STATE);
+    if (list !== undefined) list.scrollTop = route.scrolled;
+  });
+
+  function move(by: 1 | -1): void {
+    walked = true;
+    walk.move(by);
+  }
 
   $effect(() => {
     void walk.steps;
     const stop = root?.querySelector<HTMLElement>(`[data-stop="${walk.at}"]`);
     const target = walk.at === NEXT ? stop?.querySelector("button") : stop;
     if (target === null || target === undefined) return;
-    target.scrollIntoView({ block: "nearest" });
+    if (walked) target.scrollIntoView({ block: "nearest" });
     if (target !== document.activeElement) {
       target.focus({ preventScroll: true });
     }
@@ -89,8 +100,8 @@
   }
 
   const commands = (): readonly Command[] => [
-    { id: "down", run: () => walk.move(1) },
-    { id: "up", run: () => walk.move(-1) },
+    { id: "down", run: () => move(1) },
+    { id: "up", run: () => move(-1) },
     { id: "select", run: enter },
   ];
   publish(commands);
@@ -104,7 +115,7 @@
     const by = { ArrowDown: 1, ArrowUp: -1 }[event.key] as 1 | -1 | undefined;
     if (by === undefined || !reaches(commands, published())) return;
     event.preventDefault();
-    walk.move(by);
+    move(by);
   }
 </script>
 
@@ -116,7 +127,7 @@
   data-sent
   class="flex min-h-0 flex-1 flex-col"
 >
-  <div class="min-h-0 flex-1 overflow-y-auto px-2 pt-1 pb-3">
+  <div bind:this={list} class="min-h-0 flex-1 overflow-y-auto px-2 pt-1 pb-3">
     {#each routed.drawn.answers as answer (answer.id)}
       <Locked {...answer} />
     {/each}
@@ -150,7 +161,8 @@
         data-stop={STATE}
         tabindex="-1"
         role="status"
-        class="mt-3 {PAIR} outline-none {walk.at === STATE
+        class="sticky bottom-0 z-1 mt-3 bg-paper {PAIR} outline-none {walk.at ===
+        STATE
           ? 'border-ink'
           : 'border-transparent'}"
       >
