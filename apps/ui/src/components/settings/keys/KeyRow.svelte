@@ -1,21 +1,29 @@
 <script lang="ts">
   import Box from "$components/primitives/blocks/Box.svelte";
+  import Icon, { type IconName } from "$components/primitives/icon/Icon.svelte";
   import Working from "$components/primitives/marks/Working.svelte";
   import { chordFor, chosenUnder, othersOn } from "$lib/command/binding.svelte";
-  import { CATALOGUE, nameOf, type CommandId } from "$lib/command/catalogue";
+  import {
+    CATALOGUE,
+    nameOf,
+    saidUnder,
+    type CommandId,
+  } from "$lib/command/catalogue";
   import { spoken, types } from "$lib/command/keys";
   import { mayBeTaken } from "$lib/command/pressed";
 
-  import { belongingTo, type Doing } from "./doing";
+  import { namesOf, type Doing } from "./doing";
 
   /**
-   * One command and its key. Pressed, it waits for another key; where that one
-   * is taken it asks, on the row, before anything is changed.
+   * One command and its key, drawn as a chip. Pressed, anywhere on the row, the
+   * chip waits for another key; where that one is taken the row asks, before
+   * anything is changed.
    */
   let {
     id,
     doing,
     held,
+    away,
     working,
     failure,
     onwait,
@@ -29,6 +37,8 @@
     doing: Doing | undefined;
     /** Whether no key can be changed now. */
     held: boolean;
+    /** Whether that is for longer than a change takes, and worth drawing. */
+    away: boolean;
     working: boolean;
     /** Why the last change to its key was not made. */
     failure: string | undefined;
@@ -39,31 +49,31 @@
     onreset: () => void;
   } = $props();
 
-  const { name, chord: byDefault, fixed } = $derived(CATALOGUE[id]);
+  const { name, group, chord: byDefault, fixed } = $derived(CATALOGUE[id]);
   const chord = $derived(chordFor(id));
   const chosen = $derived(chosenUnder(id).length > 0);
 
+  const waiting = $derived(doing?.kind === "waiting");
+
   const remarks = $derived.by((): readonly string[] => {
     if (doing?.kind === "waiting") {
-      return [...(doing.why === undefined ? [] : [doing.why]), "Esc cancels."];
+      return doing.why === undefined ? [] : [doing.why];
     }
-    if (fixed) return ["This key cannot be changed."];
+    if (failure !== undefined) return [failure];
+    if (fixed) return ["Cannot be changed"];
     if (chord === undefined) return [];
     const others = othersOn(chord, id);
     return [
-      ...(others.length === 0
-        ? []
-        : [
-            `Also ${belongingTo(others)}: the nearer one answers where both can be reached.`,
-          ]),
+      ...(others.length === 0 ? [] : [`Also used by ${namesOf(others)}`]),
       ...(types(chord) && byDefault !== undefined && !types(byDefault)
-        ? ["Does not work while you are typing."]
+        ? ["Not while typing"]
         : []),
-      ...(chosen && mayBeTaken(chord)
-        ? ["A browser may keep this key for itself."]
-        : []),
+      ...(chosen && mayBeTaken(chord) ? ["The browser may keep it"] : []),
     ];
   });
+
+  const CHIP =
+    "inline-flex min-h-8 min-w-8 flex-none items-center justify-center rounded-control border px-2.5 whitespace-nowrap tabular-nums";
 
   /** Opens with the focus on leaving things as they are. */
   function asked(question: HTMLElement): void {
@@ -72,32 +82,69 @@
 </script>
 
 {#snippet key()}
-  <span class="flex-none text-muted tabular-nums">
-    {#if doing?.kind === "waiting"}
-      press a key
-    {:else}
-      <Working {working} size="size-4"
-        >{chord === undefined ? "no key" : spoken(chord)}</Working
-      >
-    {/if}
-  </span>
+  {#if waiting}
+    Press a key…
+  {:else}
+    <Working {working} size="size-4"
+      >{chord === undefined ? "Not bound" : spoken(chord)}</Working
+    >
+  {/if}
 {/snippet}
 
-<li data-command={id} class="border-b border-rule px-gutter py-1">
-  <div class="flex items-center gap-2">
+{#snippet quiet(icon: IconName, word: string, onclick: () => void)}
+  <button
+    type="button"
+    title="{word} the shortcut"
+    aria-label="{word} the shortcut of {nameOf(id)}"
+    disabled={held}
+    {onclick}
+    class="relative z-1 grid size-11 flex-none place-items-center rounded-control text-muted group-focus-within/key:opacity-100 group-hover/key:opacity-100 hover:text-ink wide:size-8 [@media(hover:hover)]:opacity-0"
+  >
+    <Icon name={icon} class="size-4" />
+  </button>
+{/snippet}
+
+<li data-command={id} class="border-b border-rule">
+  <div
+    class="group/key relative flex min-h-bar items-center gap-2 px-gutter py-1.5 {waiting
+      ? 'bg-picked'
+      : fixed || away
+        ? ''
+        : 'hover:bg-hover'}"
+  >
+    <div
+      class="flex min-w-0 flex-1 flex-col wide:flex-row wide:items-center wide:gap-3"
+    >
+      <span id="key-name-{id}" class="min-w-0 wide:flex-1"
+        >{saidUnder(group, name)}</span
+      >
+      {#if remarks.length > 0}
+        <span
+          id="key-about-{id}"
+          class="min-w-0 text-small wrap-anywhere wide:text-right {failure !==
+            undefined && !waiting
+            ? 'text-danger'
+            : 'text-muted'}">{remarks.join(" · ")}</span
+        >
+      {/if}
+    </div>
+    {#if !fixed && doing === undefined}
+      {#if chosen}{@render quiet("undo", "Reset", onreset)}{/if}
+      {#if chord !== undefined}{@render quiet("close", "Clear", onclear)}{/if}
+    {/if}
     {#if fixed}
-      <span class="flex min-h-11 flex-1 items-center gap-3 wide:min-h-9">
-        <span class="min-w-0 flex-1">{name}</span>
-        {@render key()}
-      </span>
+      <span class="{CHIP} border-rule text-muted">{@render key()}</span>
     {:else}
+      <!-- Its hit area is the row, so the tint says what a press does. -->
       <button
+        id="key-of-{id}"
         type="button"
         data-key
+        aria-labelledby="key-name-{id} key-of-{id}"
         aria-disabled={held || undefined}
         aria-describedby={remarks.length > 0 ? `key-about-${id}` : undefined}
         onclick={(event) => {
-          if (doing?.kind === "waiting") {
+          if (waiting) {
             onleave();
             return;
           }
@@ -107,43 +154,21 @@
           onwait();
         }}
         onblur={() => {
-          if (doing?.kind === "waiting") onleave();
+          if (waiting) onleave();
         }}
-        class="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left wide:min-h-9 {doing?.kind ===
-        'waiting'
-          ? 'bg-picked'
-          : held
-            ? ''
-            : 'hover:bg-hover'}"
+        class="{CHIP} after:absolute after:inset-0 {waiting
+          ? 'border-dashed border-ink bg-paper text-ink'
+          : chord === undefined
+            ? 'border-rule text-muted'
+            : 'border-edge bg-paper text-ink'} {away ? 'opacity-60' : ''}"
       >
-        <span class="min-w-0 flex-1">{name}</span>
         {@render key()}
       </button>
-      {#if doing === undefined && chord !== undefined}
-        <Box disabled={held} onclick={onclear}
-          >Clear<span class="sr-only">&nbsp;the key of {nameOf(id)}</span></Box
-        >
-      {/if}
-      {#if doing === undefined && chosen}
-        <Box disabled={held} onclick={onreset}
-          >Reset<span class="sr-only">&nbsp;the key of {nameOf(id)}</span></Box
-        >
-      {/if}
     {/if}
   </div>
 
-  {#if remarks.length > 0}
-    <p id="key-about-{id}" class="m-0 pb-1 text-small text-muted">
-      {remarks.join(" ")}
-    </p>
-  {/if}
-
-  {#if failure !== undefined}
-    <p role="status" class="m-0 pb-1 text-small text-danger">{failure}</p>
-  {/if}
-
   {#if doing?.kind === "asking"}
-    {@const question = `${spoken(doing.chord)} is ${belongingTo(doing.others)}.`}
+    {@const question = `${spoken(doing.chord)} is used by ${namesOf(doing.others)}.`}
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
       role="group"
@@ -156,9 +181,9 @@
         event.preventDefault();
         onanswer("cancel");
       }}
-      class="flex flex-wrap items-center gap-2 pb-2"
+      class="flex flex-wrap items-center gap-2 px-gutter py-2"
     >
-      <span class="text-small">{question}</span>
+      <span class="w-full text-small wide:w-auto">{question}</span>
       <Box disabled={held} onclick={() => onanswer("take")}>Take it</Box>
       <Box disabled={held} onclick={() => onanswer("share")}
         >{doing.others.length === 1 ? "Use for both" : "Use for all"}</Box

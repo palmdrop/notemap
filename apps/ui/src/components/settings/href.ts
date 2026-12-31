@@ -10,7 +10,12 @@ export const SECTIONS = [
   { slug: "templates", label: "Templates", group: "routing", icon: "template" },
   { slug: "accounts", label: "Accounts", group: "routing", icon: "link" },
   { slug: "pool", label: "Pool settings", group: "the pool", icon: "settings" },
-  { slug: "keys", label: "Keys", group: "the pool", icon: "edit" },
+  {
+    slug: "keys",
+    label: "Keyboard shortcuts",
+    group: "the pool",
+    icon: "edit",
+  },
   { slug: "access", label: "Access", group: "the pool", icon: "lock" },
   { slug: "server", label: "Server", group: "the pool", icon: "cloud" },
   { slug: "storage", label: "Storage", group: "the pool", icon: "folder" },

@@ -634,7 +634,8 @@ _Avoid_: registry, bindings table, keymap
 The chord one command answers to: the one a person chose, held by the pool as a **pool setting**, or
 else the default the **catalogue** holds. The dispatcher reads it to resolve a keydown, and a button
 to say what key does the same. One chord may bind two commands, the innermost live one having it. The
-other direction — what chord is this — is a display question, answered by looking a chord up.
+other direction — what chord is this — is a display question, answered by looking a chord up. The shell
+says **keyboard shortcut** where a person changes one.
 _Avoid_: keybinding, shortcut, hotkey
 
 **Selected row**:

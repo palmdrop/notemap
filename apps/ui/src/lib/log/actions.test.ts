@@ -88,14 +88,16 @@ describe("a changed setting", () => {
     const to = (rest: Record<string, unknown>) =>
       said({ setting: "keys", command: "discard", ...rest });
 
-    expect(to({ to: "mod+d" })).toBe("key for Discard → Ctrl+d");
-    expect(to({ from: "x", to: null })).toBe("key for Discard → none");
-    expect(to({ from: "x" })).toBe("key for Discard → default");
+    expect(to({ to: "mod+d" })).toBe("shortcut for Discard → Ctrl+d");
+    expect(to({ from: "x", to: null })).toBe(
+      "shortcut for Discard → not bound",
+    );
+    expect(to({ from: "x" })).toBe("shortcut for Discard → default");
   });
 
   it("says a command this shell does not know by its id", () => {
     expect(said({ setting: "keys", command: "gone", to: "x" })).toBe(
-      "key for gone → x",
+      "shortcut for gone → x",
     );
   });
 });

@@ -60,6 +60,9 @@ whatever the pool holds.
 **A client that has not read the pool uses the defaults.** This is the one place a pool setting does
 not fail closed: no keys at all would be worse, and a default key asks nothing of anybody.
 
+**A person reads "keyboard shortcut"** for what the pool and the code call a key: a **binding** in
+the glossary.
+
 **Sharing a key is allowed, and said.** The page asks before a key is taken from another command, and
 says on both rows where one is shared. It cannot say where one hides the other, since nothing
 declares where a command is live.

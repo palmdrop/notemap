@@ -9,9 +9,9 @@ export type Doing =
       readonly others: readonly CommandId[];
     };
 
-/** Whose a key is: `Edit's and Write's`. */
-export function belongingTo(ids: readonly CommandId[]): string {
-  const names = ids.map((id) => `${nameOf(id)}'s`);
+/** Several commands said as one: `Edit, Write and Open`. */
+export function namesOf(ids: readonly CommandId[]): string {
+  const names = ids.map(nameOf);
   const last = names.at(-1) ?? "";
   return names.length < 2
     ? last

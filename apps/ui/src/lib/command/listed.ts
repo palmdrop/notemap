@@ -2,7 +2,7 @@ import { search } from "@notemap/text";
 
 import { aboutItem } from "../item/excerpt";
 
-import { CATALOGUE, type CommandId, type Group } from "./catalogue";
+import { CATALOGUE, saidUnder, type CommandId, type Group } from "./catalogue";
 import { labelOf, type Choice, type Command, type Subject } from "./command";
 
 /** What the command palette was opened on, which does not change while it is open. */
@@ -143,7 +143,7 @@ export function listed(
       key,
       command,
       label,
-      said: group === "General" ? label : `${group}: ${label}`,
+      said: saidUnder(group, label),
       ...(on === undefined ? {} : { about: headingOf(on) }),
     });
   }

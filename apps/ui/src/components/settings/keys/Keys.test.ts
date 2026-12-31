@@ -54,26 +54,26 @@ const row = (id: CommandId): HTMLElement => {
 const words = (id: CommandId) => row(id).textContent?.replace(/\s+/g, " ");
 const button = (id: CommandId) =>
   row(id).querySelector<HTMLElement>("[data-key]");
-const way = (id: CommandId, word: string) => {
-  const found = [...row(id).querySelectorAll("button")].find((one) =>
-    one.textContent?.trim().startsWith(word),
+const ways = (id: CommandId) =>
+  [...row(id).querySelectorAll<HTMLElement>("button:not([data-key])")].map(
+    (one) => ({
+      one,
+      word: (one.getAttribute("aria-label") ?? one.textContent ?? "").trim(),
+    }),
   );
+const way = (id: CommandId, word: string) => {
+  const found = ways(id).find((each) => each.word.startsWith(word));
   if (found === undefined) throw new Error(`${id} offers no ${word}`);
-  return found;
+  return found.one;
 };
 const offers = (id: CommandId) =>
-  [...row(id).querySelectorAll("button:not([data-key])")].map((one) =>
-    one.textContent
-      ?.trim()
-      .split(/\sthe key/)[0]
-      ?.trim(),
-  );
+  ways(id).map(({ word }) => word.split(" the shortcut")[0]);
 
 const press = (key: string, more: KeyboardEventInit = {}) =>
   fireEvent.keyDown(document.activeElement ?? document.body, { key, ...more });
 async function waitingOn(id: CommandId) {
   await fireEvent.click(button(id) as HTMLElement);
-  expect(words(id)).toContain("press a key");
+  expect(words(id)).toContain("Press a key…");
 }
 
 /** Every press that got past the section. */
@@ -84,29 +84,29 @@ beforeEach(() => {
 });
 afterEach(() => window.removeEventListener("keydown", past));
 
-test("lists every command once, under its heading, with its key", async () => {
+const shown = () =>
+  [...document.querySelectorAll<HTMLElement>("[data-command]")].map(
+    (one) => one.dataset["command"] as CommandId,
+  );
+
+test("lists every command once, group by group, named as the command palette names it", async () => {
   await opened({ discard: "x", copy: null });
 
-  expect(document.querySelectorAll("[data-command]")).toHaveLength(
-    COMMAND_IDS.length,
-  );
-  expect(
-    screen
-      .getAllByRole("heading", { level: 3 })
-      .map((one) => one.textContent?.trim()),
-  ).toEqual([...new Set(COMMAND_IDS.map((id) => CATALOGUE[id].group))]);
-  expect(words("discard")).toContain("Discard x");
-  expect(words("copy")).toContain("no key");
-  expect(words("down")).toContain("Next row j");
-  expect(words("go-feed")).toContain("no key");
+  expect([...shown()].sort()).toEqual([...COMMAND_IDS].sort());
+  const groups = shown().map((id) => CATALOGUE[id].group);
+  expect(groups.filter((one, at) => one !== groups[at - 1])).toEqual([
+    ...new Set(groups),
+  ]);
+  expect(words("discard")).toContain("Capture: Discard x");
+  expect(words("copy")).toContain("Capture: Copy Not bound");
+  expect(words("down")).toContain("List: Next row j");
+  expect(words("notices")).toMatch(/^ ?Notices n/);
+  expect(words("go-feed")).toContain("Go to: Feed Not bound");
+  screen.getByRole("button", { name: "Capture: Discard x" });
 });
 
 test("the line narrows by name and by key, a letter as it is spelled", async () => {
   await opened();
-  const shown = () =>
-    [...document.querySelectorAll<HTMLElement>("[data-command]")].map(
-      (one) => one.dataset["command"],
-    );
   const type = (value: string) =>
     fireEvent.input(screen.getByLabelText("Find a command"), {
       target: { value },
@@ -114,6 +114,8 @@ test("the line narrows by name and by key, a letter as it is spelled", async () 
 
   await type("undiscard");
   expect(shown()).toEqual(["undiscard"]);
+  await type("refused capture: cop");
+  expect(shown()).toEqual(["copy-refused"]);
   await type("ctrl+k");
   expect(shown()).toEqual(["command-palette"]);
   await type("/");
@@ -128,7 +130,7 @@ test("a row pressed takes the next key, which reaches nothing else", async () =>
   await waitingOn("discard");
 
   await press("Shift");
-  expect(words("discard")).toContain("press a key");
+  expect(words("discard")).toContain("Press a key…");
   await press("x");
 
   await waitFor(() => expect(words("discard")).toContain("Discard x"));
@@ -147,7 +149,7 @@ test("the key that pressed the row, held down, is not taken for it", async () =>
   await waitingOn("discard");
 
   await press("Enter", { repeat: true });
-  expect(words("discard")).toContain("press a key");
+  expect(words("discard")).toContain("Press a key…");
 });
 
 test("a press that cannot be a key says why, and the row goes on waiting", async () => {
@@ -156,7 +158,7 @@ test("a press that cannot be a key says why, and the row goes on waiting", async
 
   await press("a", { ctrlKey: true });
   expect(words("discard")).toContain("Ctrl+a is for editing text.");
-  expect(words("discard")).toContain("press a key");
+  expect(words("discard")).toContain("Press a key…");
   expect(asked()).not.toContain("PATCH /v1/settings");
 });
 
@@ -189,7 +191,7 @@ test("a key that is taken is asked about before anything is sent", async () => {
   await waitingOn("tag");
   await press("D");
 
-  expect(words("tag")).toContain("D is Discard's.");
+  expect(words("tag")).toContain("D is used by Discard.");
   expect(offers("tag")).toEqual(["Take it", "Use for both", "Cancel"]);
   expect(document.activeElement).toBe(way("tag", "Cancel"));
   expect(asked()).not.toContain("PATCH /v1/settings");
@@ -205,7 +207,7 @@ test("esc on the question cancels it, and goes no further", async () => {
   await waitingOn("tag");
   await press("D");
   await press("n");
-  expect(words("tag")).toContain("D is Discard's.");
+  expect(words("tag")).toContain("D is used by Discard.");
   await press("Escape");
 
   expect(words("tag")).toContain("Tag t");
@@ -216,18 +218,18 @@ test("taking it leaves the other with no key, once this one has it", async () =>
   await opened();
   await waitingOn("tag");
   await press("e");
-  expect(words("tag")).toContain("e is Edit's and Write's.");
+  expect(words("tag")).toContain("e is used by Edit and Write.");
   await fireEvent.click(way("tag", "Take it"));
 
-  await waitFor(() => expect(words("write")).toContain("no key"));
-  expect(words("edit")).toContain("no key");
+  await waitFor(() => expect(words("write")).toContain("Not bound"));
+  expect(words("edit")).toContain("Not bound");
   expect(words("tag")).toContain("Tag e");
   expect(await sent()).toEqual([
     { keys: { command: "tag", key: "e" } },
     { keys: { command: "edit", key: null } },
     { keys: { command: "write", key: null } },
   ]);
-  await screen.findByText("Tag is now e. Edit and Write have no key.");
+  await screen.findByText("Tag is now e. Edit and Write are not bound.");
 });
 
 test("using it for both says so on both rows", async () => {
@@ -236,11 +238,10 @@ test("using it for both says so on both rows", async () => {
   await press("D");
   await fireEvent.click(way("tag", "Use for both"));
 
-  const nearer = "the nearer one answers where both can be reached";
-  await waitFor(() => expect(words("tag")).toContain("Also Discard's"));
-  expect(words("tag")).toContain(nearer);
-  expect(words("discard")).toContain("Also Tag's");
-  expect(words("discard")).toContain(nearer);
+  await waitFor(() =>
+    expect(words("tag")).toContain("Tag Also used by Discard"),
+  );
+  expect(words("discard")).toContain("Also used by Tag");
   expect(await sent()).toHaveLength(1);
 });
 
@@ -250,7 +251,7 @@ test("clear takes a key away, and reset puts the default back", async () => {
   expect(offers("go-feed")).toEqual([]);
 
   await fireEvent.click(way("discard", "Clear"));
-  await waitFor(() => expect(words("discard")).toContain("no key"));
+  await waitFor(() => expect(words("discard")).toContain("Not bound"));
   expect(offers("discard")).toEqual(["Reset"]);
   await waitFor(() => expect(document.activeElement).toBe(button("discard")));
 
@@ -276,7 +277,7 @@ test("a key of its own cleared from a command that came with none is no change a
   await opened({ "go-feed": "g" });
   await fireEvent.click(way("go-feed", "Clear"));
 
-  await waitFor(() => expect(words("go-feed")).toContain("no key"));
+  await waitFor(() => expect(words("go-feed")).toContain("Not bound"));
   expect(await sent()).toEqual([{ keys: { command: "go-feed", reset: true } }]);
 });
 
@@ -284,7 +285,7 @@ test("a default that is another's by now is asked about when it is put back", as
   await opened({ discard: "x", tag: "D" });
   await fireEvent.click(way("discard", "Reset"));
 
-  expect(words("discard")).toContain("D is Tag's.");
+  expect(words("discard")).toContain("D is used by Tag.");
   expect(asked()).not.toContain("PATCH /v1/settings");
 });
 
@@ -301,7 +302,9 @@ test("reset all asks first, and leaves a command this shell does not know", asyn
   expect(words("discard")).toContain("Discard D");
   expect(client.settings.value("keys")).toEqual({ later: "q" });
   await waitFor(() =>
-    expect(commandOf("reset-keys")?.refusal).toBe("No key has been changed."),
+    expect(commandOf("reset-keys")?.refusal).toBe(
+      "No shortcut has been changed.",
+    ),
   );
 });
 
@@ -309,7 +312,7 @@ test("esc and save are listed with their key, and nothing to press", async () =>
   await opened();
   for (const id of ["back", "commit"] as const) {
     expect(row(id).querySelector("button")).toBeNull();
-    expect(words(id)).toContain("This key cannot be changed.");
+    expect(words(id)).toContain("Cannot be changed");
   }
   expect(words("back")).toContain("Esc");
   expect(words("commit")).toContain("Ctrl+Enter");
@@ -318,11 +321,9 @@ test("esc and save are listed with their key, and nothing to press", async () =>
 test("says what a chosen key cannot do", async () => {
   await opened({ "command-palette": "p", tag: "mod+j" });
 
-  expect(words("command-palette")).toContain(
-    "Does not work while you are typing.",
-  );
-  expect(words("discard")).not.toContain("typing");
-  expect(words("tag")).toContain("A browser may keep this key for itself.");
+  expect(words("command-palette")).toContain("Not while typing");
+  expect(words("discard")).not.toContain("Not while typing");
+  expect(words("tag")).toContain("The browser may keep it");
 });
 
 test("out of reach the keys are read and not changed", async () => {
@@ -331,11 +332,11 @@ test("out of reach the keys are read and not changed", async () => {
   await client.settings.load().catch(() => undefined);
 
   await screen.findByText(
-    "The pool is out of reach. Keys can be read but not changed.",
+    "The pool is out of reach. Shortcuts can be read but not changed.",
   );
   expect(words("discard")).toContain("Discard x");
   await fireEvent.click(button("discard") as HTMLElement);
-  expect(words("discard")).not.toContain("press a key");
+  expect(words("discard")).not.toContain("Press a key…");
   expect(way("discard", "Clear").hasAttribute("disabled")).toBe(true);
 });
 
@@ -346,10 +347,10 @@ test("a change the pool refuses is said on its row, and the key stands", async (
 
   await waitFor(() =>
     expect(words("tag")).toContain(
-      "that setting holds 500 changes, the most it can",
+      "500 shortcuts have been changed, the most this pool can keep",
     ),
   );
-  expect(words("tag")).toContain("Tag t");
+  expect(button("tag")?.textContent?.trim()).toBe("t");
 });
 
 test("a take that stops halfway says what did change, and can be finished", async () => {
@@ -360,12 +361,12 @@ test("a take that stops halfway says what did change, and can be finished", asyn
 
   await waitFor(() =>
     expect(words("tag")).toContain(
-      "Tag is now D, but Discard still has it too: that setting holds",
+      "Tag is now D, but Discard still has it too: 500 shortcuts",
     ),
   );
   await waitFor(() => expect(document.activeElement).toBe(button("tag")));
 
   await waitingOn("tag");
   await press("D");
-  expect(words("tag")).toContain("D is Discard's.");
+  expect(words("tag")).toContain("D is used by Discard.");
 });

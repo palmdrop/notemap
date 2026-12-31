@@ -3,7 +3,6 @@
 
   import { saidBy, type KeyChange } from "@notemap/client";
 
-  import Band from "$components/primitives/blocks/Band.svelte";
   import Box from "$components/primitives/blocks/Box.svelte";
   import Dialog from "$components/primitives/sheets/Dialog.svelte";
   import Section from "$components/settings/Section.svelte";
@@ -26,9 +25,9 @@
   import { pressed } from "$lib/command/pressed";
   import { publish } from "$lib/command/stack.svelte";
 
-  import { belongingTo, type Doing } from "./doing";
+  import { namesOf, type Doing } from "./doing";
   import KeyRow from "./KeyRow.svelte";
-  import { keySections } from "./sections";
+  import { commandsFound } from "./found";
 
   /**
    * Every command there is and its key, each of which can be another, none, or
@@ -52,10 +51,10 @@
   let list = $state<HTMLElement>();
   let line = $state<HTMLInputElement>();
 
-  const held = $derived(
-    !pool.yes || $settings === undefined || changing !== undefined,
-  );
-  const sections = $derived(keySections(typed));
+  /** Out of reach, or not read yet, rather than only busy with a change. */
+  const away = $derived(!pool.yes || $settings === undefined);
+  const held = $derived(away || changing !== undefined);
+  const shown = $derived(commandsFound(typed));
   const changed = $derived(
     COMMAND_IDS.filter((id) => chosenUnder(id).length > 0),
   );
@@ -133,11 +132,11 @@
     from: readonly CommandId[] = [],
   ): Promise<void> {
     current = undefined;
-    const has = key === undefined ? "has no key" : `is now ${spoken(key)}`;
+    const has = key === undefined ? "is not bound" : `is now ${spoken(key)}`;
     const lost =
       from.length === 0
         ? ""
-        : ` ${from.map(nameOf).join(" and ")} ${from.length === 1 ? "has" : "have"} no key.`;
+        : ` ${namesOf(from)} ${from.length === 1 ? "is" : "are"} not bound.`;
     const why = await send(
       [
         ...changesTo(id, key),
@@ -152,7 +151,7 @@
       if (kept.length > 0) {
         failed = {
           of: id,
-          why: `${nameOf(id)} ${has}, but ${kept.map(nameOf).join(" and ")} still ${kept.length === 1 ? "has" : "have"} it too: ${why}`,
+          why: `${nameOf(id)} ${has}, but ${namesOf(kept)} still ${kept.length === 1 ? "has" : "have"} it too: ${why}`,
         };
       }
     }
@@ -217,13 +216,12 @@
 
   const resets = $derived<Command>({
     id: "reset-keys",
-    label: "Reset all",
     refusal: !pool.yes
       ? "The pool is out of reach."
       : held
         ? "Being changed."
         : changed.length === 0
-          ? "No key has been changed."
+          ? "No shortcut has been changed."
           : undefined,
     run: () => {
       current = undefined;
@@ -237,7 +235,7 @@
     void send(
       changed.flatMap((id) => changesTo(id, CATALOGUE[id].chord)),
       "all",
-      "Every key is its default.",
+      "Every shortcut is its default.",
     );
   }
 </script>
@@ -246,7 +244,7 @@
 
 {#if confirming}
   <Dialog
-    title="Reset all keys?"
+    title="Reset all shortcuts?"
     ways={[
       { label: "Keep", value: false },
       { label: "Reset", value: true, kind: "danger" },
@@ -258,22 +256,22 @@
   >
     <p class="m-0">
       {changed.length === 1
-        ? `${belongingTo(changed)} key goes`
-        : `The keys of ${String(changed.length)} commands go`} back to the default,
+        ? `${namesOf(changed)} goes back to its default shortcut`
+        : `${String(changed.length)} commands go back to their default shortcuts`},
       on every device.
     </p>
   </Dialog>
 {/if}
 
-<Section name="keys">
+<Section name="keyboard shortcuts">
   {#if !pool.yes}
     <p role="status" class="m-0 px-gutter py-3 text-small text-muted">
-      The pool is out of reach. Keys can be read but not changed.
+      The pool is out of reach. Shortcuts can be read but not changed.
     </p>
   {/if}
 
   <p class="m-0 px-gutter pt-3 text-small text-muted">
-    Kept by the pool, for every device. Press a command to give it another key.
+    Kept by the pool, for every device. Press a shortcut to change it.
   </p>
   <div class="flex items-center gap-3 px-gutter py-3">
     <input
@@ -281,13 +279,13 @@
       bind:value={typed}
       type="search"
       aria-label="Find a command"
-      placeholder="Find by name or key"
+      placeholder="Find by name or shortcut"
       autocapitalize="off"
       autocomplete="off"
       spellcheck="false"
       class="min-h-11 w-full min-w-0 rounded-control border border-edge bg-paper px-3 outline-none focus:border-ink wide:min-h-9"
     />
-    <Box command={resets} working={changing === "all"} />
+    <Box command={resets} working={changing === "all"}>Reset all</Box>
   </div>
 
   {#if failed?.of === "all"}
@@ -295,30 +293,27 @@
   {/if}
   <p role="status" class="sr-only">{announced}</p>
 
-  <div bind:this={list}>
-    {#each sections as section (section.heading)}
-      <Band level={3}>{section.heading}</Band>
-      <ul class="m-0 list-none p-0">
-        {#each section.ids as id (id)}
-          <KeyRow
-            {id}
-            {held}
-            doing={current?.id === id ? current.doing : undefined}
-            working={changing === id}
-            failure={failed?.of === id ? failed.why : undefined}
-            onwait={() => {
-              told = "";
-              current = { id, doing: { kind: "waiting" } };
-            }}
-            onleave={() => (current = undefined)}
-            onanswer={(answered) => answer(id, answered)}
-            onclear={() => void give(id, undefined)}
-            onreset={() => reset(id)}
-          />
-        {/each}
-      </ul>
+  <ul bind:this={list} class="m-0 list-none border-t border-rule p-0">
+    {#each shown as id (id)}
+      <KeyRow
+        {id}
+        {held}
+        {away}
+        doing={current?.id === id ? current.doing : undefined}
+        working={changing === id}
+        failure={failed?.of === id ? failed.why : undefined}
+        onwait={() => {
+          told = "";
+          failed = undefined;
+          current = { id, doing: { kind: "waiting" } };
+        }}
+        onleave={() => (current = undefined)}
+        onanswer={(answered) => answer(id, answered)}
+        onclear={() => void give(id, undefined)}
+        onreset={() => reset(id)}
+      />
     {:else}
-      <p class="m-0 px-gutter py-3 text-muted">Nothing matches.</p>
+      <li class="px-gutter py-3 text-muted">Nothing matches.</li>
     {/each}
-  </div>
+  </ul>
 </Section>

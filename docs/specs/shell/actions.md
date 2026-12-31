@@ -187,7 +187,8 @@ and why a failed `copy` and a failed `undiscard` do too. Fields a command opened
 matter: they are on screen and hold the caret, so what they could not do is said beside them, as
 Manual's fields say a refused mark ([routing](routing.md#manual)).
 
-**Every key but the two fixed ones can be changed**, in [settings](settings.md#settings), for the
+**Every key but the two fixed ones can be changed**, under
+[Keyboard shortcuts in settings](settings.md#settings), for the
 whole pool ([ADR 89](../../adr/0089-the-keys-are-the-pools-and-only-what-was-changed-is-kept.md)). A
 command answers to the key chosen for it, or to none where its key was taken away, and otherwise to
 the catalogue's. A device that has not read the pool, or has just signed in again, uses the

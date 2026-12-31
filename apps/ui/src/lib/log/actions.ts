@@ -139,18 +139,20 @@ export const reason: Reading = (detail) => {
   return said === undefined ? undefined : { said };
 };
 
-/** The one command a change of keys is about: its key, or that it has none or its default. */
-function keySaid(detail: Record<string, unknown>): string {
+/** What the one command a change of keys is about was given: a key, none, or its default. */
+function shortcutSaid(detail: Record<string, unknown>): string {
   if (!("to" in detail)) return "default";
   const key = text(detail["to"]);
-  return key === undefined ? "none" : spoken(key);
+  return key === undefined ? "not bound" : spoken(key);
 }
 
 export const setting: Reading = (detail) => {
   const setting = text(detail["setting"]);
   const command = text(detail["command"]);
   if (setting === "keys" && command !== undefined) {
-    return { said: `key for ${nameOf(command)} → ${keySaid(detail)}` };
+    return {
+      said: `shortcut for ${nameOf(command)} → ${shortcutSaid(detail)}`,
+    };
   }
   return setting === undefined
     ? undefined

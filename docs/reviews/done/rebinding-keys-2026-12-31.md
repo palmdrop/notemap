@@ -1,21 +1,21 @@
 # Review: Rebinding keys (PR #200)
 
 **Date**: 2026-12-31
-**Status**: Open
+**Status**: Resolved
 **Scope**: `git diff origin/HEAD...HEAD` on `agent/rebinding-keys`, at `511cdeff`
 **Plan**: `docs/plans/done/rebinding-keys.md`
 **Spec**: `docs/specs/core.md`, `docs/specs/http-v1.md`, `docs/specs/client.md`, `docs/specs/shell/actions.md`, `docs/specs/shell/settings.md`
 
 ---
 
-## Outcome
+## Resolution
 
 | # | Outcome | Why |
 | --- | --- | --- |
 | 1 | Fixed in `7fc9af37` | The row says what did change and who still has the key, and pressing the key again asks again. `/v1` is unchanged. |
 | 2 | Fixed in `7fc9af37` | |
 | 3 | Fixed in `7fc9af37` | |
-| 4 | Parked | The plan asks for a test that fails when an id is gone without a rename. No command has been removed yet. |
+| 4 | Left | The developer wants no way to remove a command yet. The test stays as the plan asks. |
 | 5 | Fixed in `7fc9af37` | The question holds the press. |
 | 6 | Fixed in `7fc9af37` | `mod+y` is refused, and `settings.md` says so. |
 
