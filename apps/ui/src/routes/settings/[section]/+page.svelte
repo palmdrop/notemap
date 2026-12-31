@@ -3,6 +3,7 @@
   import Accounts from "$components/settings/Accounts.svelte";
   import Appearance from "$components/settings/Appearance.svelte";
   import Destinations from "$components/settings/Destinations.svelte";
+  import Keys from "$components/settings/keys/Keys.svelte";
   import PoolSettings from "$components/settings/PoolSettings.svelte";
   import Server from "$components/settings/Server.svelte";
   import Storage from "$components/settings/Storage.svelte";
@@ -26,6 +27,8 @@
   <Storage />
 {:else if data.section === "pool"}
   <PoolSettings />
+{:else if data.section === "keys"}
+  <Keys />
 {:else}
   <Appearance />
 {/if}

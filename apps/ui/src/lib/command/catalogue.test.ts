@@ -63,8 +63,8 @@ describe("the catalogue", () => {
 
   it("says each command by a name no other has", () => {
     expect(new Set(ids.map(nameOf)).size).toBe(ids.length);
-    expect(nameOf("discard")).toBe("Discard");
-    expect(nameOf("copy-refused")).toBe("Copy (Refused capture)");
+    expect(nameOf("copy")).toBe("Copy");
+    expect(nameOf("copy-refused")).toBe("Refused capture: Copy");
     expect(nameOf("nothing-is-called-this")).toBe("nothing-is-called-this");
   });
 
