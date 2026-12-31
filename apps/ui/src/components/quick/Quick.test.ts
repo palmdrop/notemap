@@ -31,7 +31,12 @@ import {
   VAULT,
 } from "$components/process/process.fixture";
 import { taken } from "$components/process/route.svelte";
-import { held as guarded } from "$lib/frame/leaving.svelte";
+import {
+  answer,
+  held as guarded,
+  opened as openEdit,
+  question,
+} from "$lib/frame/leaving.svelte";
 import { firings } from "$lib/routing/firings.svelte";
 import { quick } from "$lib/routing/quicking.svelte";
 import Framed from "./Quick.fixture.svelte";
@@ -259,4 +264,33 @@ test("a phone gets the sheet of templates", async () => {
   await client.templates.load();
   await screen.findByRole("button", { name: /research/ });
   expect(document.querySelector("[data-form]")).toBeNull();
+});
+
+test("o over an edit with changes asks about it with the box still open", async () => {
+  await open();
+  await offers("Vault");
+  const edit = {
+    about: "another capture",
+    changed: () => true,
+    save: () => Promise.resolve(true),
+    revert: () => undefined,
+    resume: () => undefined,
+  };
+  const close = openEdit(edit);
+  await press("Enter");
+  await asks("place");
+  await press("Escape");
+  await press("o");
+  expect(question.about).toBe(edit);
+  expect(quick.item).toBe("one");
+  await answer("stay");
+  expect(went.to).toEqual([]);
+  expect(quick.item).toBe("one");
+
+  await press("o");
+  await answer("revert");
+  expect(went.to).toEqual(["/items/one/process"]);
+  await vi.waitFor(() => expect(quick.item).toBeUndefined());
+  went.to = [];
+  close();
 });

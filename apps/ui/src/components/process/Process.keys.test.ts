@@ -1,9 +1,11 @@
 /** The route page's form when wide, gone through by keys. */
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { expect, test, vi } from "vitest";
 
 import { asked, client } from "$testing/pool";
 import { went } from "./app.fixture";
+import { carry } from "./route.svelte";
 import {
   asks,
   caret,
@@ -22,6 +24,7 @@ import {
   aDestination,
   answered,
   aPaper,
+  aTarget,
   ASKABLE,
   capability,
   CARRIER,
@@ -32,6 +35,7 @@ import {
   RESEARCH,
   RESEARCHING,
   routed,
+  routing,
   serving,
   VAULT,
 } from "./process.fixture";
@@ -701,4 +705,253 @@ test("a list that cannot be had says why, and not that nothing is there", async 
     expect(listed.parentElement?.textContent).toMatch(/asleep/),
   );
   expect(screen.queryByText("Nothing here.")).toBeNull();
+});
+
+/** To `lands` on the note named, its heading answered by `heading`. */
+async function under(note: string, heading: () => Promise<void>) {
+  await toThe();
+  await asks("place");
+  await type(note);
+  await marks(note);
+  await press("Enter");
+  await asks("under");
+  await offers("Next");
+  await heading();
+  await press("Enter");
+  await asks("lands");
+}
+
+test.each([
+  ["listed", "Next", () => press("ArrowDown")],
+  ["typed", "Brand new", () => type("Brand new")],
+])(
+  "going back to a %s heading stands on it, and ⏎ keeps it",
+  async (_, name, heading) => {
+    vault();
+    draw();
+    await under("todo.md", heading);
+    await press("h");
+    await asks("under");
+    expect(marked()).toBe(name);
+    await offers("Soon");
+    await marks(name);
+    await press("Enter");
+    await stands("send");
+    expect(locked()).toContain(`under: ${name}`);
+  },
+);
+
+/** A press as a browser makes it: the focus first, and the click only at its end. */
+async function pointer(target: HTMLElement): Promise<string | undefined> {
+  await fireEvent.pointerDown(target);
+  target.focus();
+  await tick();
+  const during = opened();
+  await fireEvent.mouseUp(target);
+  await fireEvent.click(target);
+  return during;
+}
+
+test("a pointer press under an open question moves nothing until it is over", async () => {
+  vault();
+  draw();
+  await toThe();
+  await asks("place");
+  const words = screen.getByRole("button", { name: /^words/ });
+  expect(await pointer(words)).toBe("place");
+  await screen.findByRole("textbox", { name: "words" });
+});
+
+test("the focus a pointer leaves on what it does not open is where a person stands", async () => {
+  vault();
+  draw();
+  await toThe();
+  await asks("place");
+  const tags = screen.getByRole("group", { name: "tags" });
+  await fireEvent.pointerDown(tags);
+  tags.focus();
+  await fireEvent.mouseUp(tags);
+  await waitFor(() => expect(opened()).toBeUndefined());
+  await stands("tags");
+});
+
+const ASKS_PLACE = {
+  ...RESEARCH,
+  name: "todo",
+  capability: "create-or-append",
+  arguments: { path: "inbox/" },
+  asked: { path: { label: "note" } },
+};
+
+test("a template that asks for a place is answered at the top by the note's name", async () => {
+  const transport = vault({
+    templates: [ASKS_PLACE],
+    resolved: {
+      destination: VAULT,
+      capability: "create-or-append",
+      arguments: { path: "inbox/" },
+    },
+  });
+  draw();
+  await toThe("todo");
+  await asks("note");
+  await type("");
+  await marks("projects/");
+  await press("ArrowUp");
+  await marks("a-note.md");
+  await press("Enter");
+  await stands("send");
+  await press("Enter");
+  await vi.waitFor(() => expect(sent()).toHaveLength(1));
+  expect(await routed(transport)).toEqual({
+    template: ASKS_PLACE.id,
+    arguments: { path: "a-note.md" },
+  });
+});
+
+test("a template's place changed to a new note routes, though it asked for a heading", async () => {
+  const transport = vault({
+    templates: [
+      {
+        ...ASKS_PLACE,
+        arguments: { path: "todo.md" },
+        asked: { heading: { label: "under" } },
+      },
+    ],
+    resolved: {
+      destination: VAULT,
+      capability: "create-or-append",
+      arguments: { path: "todo.md" },
+    },
+  });
+  draw();
+  await toThe("todo");
+  await asks("under");
+  await fireEvent.click(screen.getByRole("button", { name: /^place/ }));
+  await asks("place");
+  await type("other.md");
+  await marks("other.md");
+  await press("Enter");
+  await stands("send");
+  await press("Enter");
+  await vi.waitFor(() => expect(sent()).toHaveLength(1));
+  expect(await routed(transport)).toMatchObject({
+    destination: VAULT,
+    arguments: { path: "other.md" },
+  });
+});
+
+test("⏎ on the tags opens the line one is added in, and takes none off", async () => {
+  vault();
+  const tagged = aCapture({
+    tags: [{ name: "keepme", at: "2026-09-03T10:00:00.000Z", by: "user" }],
+  });
+  draw(tagged);
+  await asks("where");
+  await press("Escape");
+  screen.getByRole("group", { name: "tags" }).focus();
+  await stands("tags");
+  await press("Enter");
+  await screen.findByRole("combobox", { name: "Add a tag" });
+  expect(asked().join()).not.toContain("untag");
+});
+
+test("another action asks its questions again", async () => {
+  const list = { ...ASKABLE, title: "list" };
+  serving({
+    description: describes(
+      capability("bookmark", { list }),
+      capability("note", { list }),
+    ),
+    candidates: () => answered([{ label: "Reading", value: "reading" }]),
+  });
+  draw();
+  await toThe();
+  await asks("action");
+  await press("Enter");
+  await asks("list");
+  await offers("Reading");
+  await press("ArrowDown");
+  await press("Enter");
+  await stands("send");
+  await fireEvent.click(screen.getByRole("button", { name: /^action/ }));
+  await asks("action");
+  await press("j");
+  await press("Enter");
+  await asks("list");
+});
+
+test.each([
+  ["left as it stood gives way to what the note last took", [], "First"],
+  ["picked stands", ["k", "j"], "Last"],
+])("last, %s", async (_, keys, lands) => {
+  let answer = (): void => undefined;
+  const late = new Promise<void>((done) => (answer = done));
+  vault({
+    remembered: async (wanted) => {
+      if (wanted.get("field") !== "at") return { places: [] };
+      await late;
+      return {
+        places: [
+          { value: "first", uses: 1, lastAt: "2026-09-03T10:00:00.000Z" },
+        ],
+      };
+    },
+  });
+  draw();
+  await under("todo.md", () => press("ArrowDown"));
+  await vi.waitFor(() => expect(asked().join()).toContain("/remembered"));
+  await new Promise((done) => setTimeout(done, 400));
+  for (const key of keys) await press(key);
+  await press("Enter");
+  await stands("send");
+  expect(locked()).toContain("lands: Last");
+  answer();
+  await new Promise((done) => setTimeout(done, 50));
+  expect(locked()).toContain(`lands: ${lands}`);
+});
+
+test("a route carried over from the box comes back from Cancel standing on Route", async () => {
+  routing(
+    {
+      id: "u",
+      item: "one",
+      at: "2026-09-03T10:00:00.000Z",
+      until: new Date(Date.now() + 60_000).toISOString(),
+      state: "pending",
+      target: aTarget,
+    },
+    [],
+  );
+  await client.item("one");
+  const first = draw();
+  await toThe();
+  await stands("send");
+  const words = screen.getByRole("button", { name: /^words/ });
+  words.focus();
+  carry({
+    item: "one",
+    held: {
+      applied: undefined,
+      resolved: undefined,
+      chosen: VAULT,
+      described: describes(capability("append")) as never,
+      capability: "append",
+      args: {},
+      places: [],
+      forecast: undefined,
+      makes: true,
+      placing: true,
+      firstOrLastGiven: false,
+      before: undefined,
+    },
+    words: undefined,
+    stood: { at: "words", met: ["where"] },
+  });
+  first.unmount();
+  draw();
+  await stands("words");
+  await press("Enter", { mod: true });
+  await fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+  await stands("send");
 });

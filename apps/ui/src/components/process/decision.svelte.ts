@@ -451,7 +451,7 @@ export class Decision {
   readonly ready = $derived(
     this.#held.chosen !== undefined &&
       this.#held.capability !== undefined &&
-      this.askedSettled,
+      (this.askedSettled || !this.templated),
   );
 
   readonly line = $derived(this.fields.find((one) => one.name === LINE_FIELD));
@@ -778,11 +778,12 @@ export class Decision {
     this.refusing = rest;
   }
 
-  /** What it does there, picked. */
-  act(capability: string): void {
+  /** What it does there, picked. Says which fields are to be answered anew. */
+  act(capability: string): readonly string[] {
     this.#held.capability = capability;
     this.#held.args = {};
     this.#held.firstOrLastGiven = false;
+    return this.declared.map((one) => one.name);
   }
 
   /** A place a template fixed, opened to be changed for this one route. */
@@ -843,6 +844,7 @@ export class Decision {
     const untouched =
       applied !== undefined &&
       resolved !== undefined &&
+      this.askedSettled &&
       this.#held.capability === resolved.capability &&
       sameArguments(
         this.#fixedOf(wanted),

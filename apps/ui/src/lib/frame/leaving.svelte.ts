@@ -60,6 +60,11 @@ export function opened(edit: Open): () => void {
   };
 }
 
+/** What else is open and would lose something, for a surface over it that goes on to another page. */
+export function beneath(edit: Open): Open | undefined {
+  return standing.findLast((one) => one !== edit && one.changed());
+}
+
 /** Whether leaving now would lose something. */
 export function unsaved(): boolean {
   return losing() !== undefined;

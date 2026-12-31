@@ -186,7 +186,7 @@
           aria-checked={row.on}
           aria-disabled={row.refusal === undefined ? undefined : "true"}
           onmousedown={(event) => event.preventDefault()}
-          onclick={() => walk.take(row)}
+          onclick={() => walk.press(row)}
           class="flex min-h-9 cursor-default items-center gap-2 rounded-tag px-2 py-0.5 outline-none {on
             ? 'bg-off'
             : row.refusal === undefined

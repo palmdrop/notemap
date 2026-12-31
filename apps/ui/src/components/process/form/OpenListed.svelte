@@ -97,6 +97,16 @@
     ),
   );
 
+  /** What it holds where no entry here is it: typed, inside another, or still to be listed. */
+  const unlisted = $derived(
+    held !== "" &&
+      written === "" &&
+      within === undefined &&
+      !listing.entries.some(
+        (entry) => entry.scope === undefined && takenAs(entry) === held,
+      ),
+  );
+
   const rows = $derived.by((): readonly Option[] => [
     ...(question.none !== undefined && written === "" && within === undefined
       ? [
@@ -118,6 +128,17 @@
             said: "this one",
             on: held === String(within.value),
             take: () => answer(String(within.value)),
+          },
+        ]
+      : []),
+    ...(unlisted
+      ? [
+          {
+            key: `at ${held}`,
+            label: question.value ?? held,
+            icon: headings ? ("#" as const) : icon,
+            on: true,
+            take: () => answer(held),
           },
         ]
       : []),

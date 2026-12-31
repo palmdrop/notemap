@@ -85,7 +85,7 @@ export class Walk {
 
   /** What the line held as the rows drawn now were offered. */
   #offeredFor = "";
-  /** The line was typed in or its rows walked since it opened. */
+  /** The line was typed in, or a row walked to or pressed, since it opened. */
   #touched = $state(false);
   #met = $state.raw<readonly string[]>([]);
 
@@ -117,11 +117,20 @@ export class Walk {
    */
   offered(offer: Offer): void {
     const same = this.stop?.asks === "line" && this.typed === this.#offeredFor;
+    // Until a person moves, what the question holds is stood on once it is there.
+    const holds =
+      !this.#touched &&
+      offer.rows.some((row) => row.on === true && row.refusal === undefined);
     if (same && this.marked !== undefined) {
-      this.mark = this.marked.key;
+      this.mark = holds ? undefined : this.marked.key;
     }
     this.#offeredFor = this.typed;
     this.offer = offer;
+  }
+
+  /** Whether what is taken now was picked, and not only left as it stood. */
+  get touched(): boolean {
+    return this.#touched;
   }
 
   hold(): Stood {
@@ -225,7 +234,13 @@ export class Walk {
     return at === -1 ? undefined : stops[at + by]?.id;
   }
 
-  /** Takes a row, the one stood on unless another is pressed. */
+  /** Takes the row a pointer pressed. */
+  press(row: Option): void {
+    this.#touched = true;
+    this.take(row);
+  }
+
+  /** Takes a row, the one stood on unless another is given. */
   take(row = this.marked): void {
     if (row === undefined || row.refusal !== undefined) return;
     if (row.into !== undefined) {

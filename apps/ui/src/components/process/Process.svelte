@@ -126,6 +126,13 @@
   }
 
   let form = $state<Form>();
+  /** Where the form begins, until it has been sent: it comes back standing on Route. */
+  let stood = $state.raw(carried?.stood);
+
+  function sendForm(): Promise<void> {
+    stood = undefined;
+    return sending.send();
+  }
 
   /** A route begun and not sent, which every way off the page asks about. */
   const begun: Open = {
@@ -326,12 +333,7 @@
 
   <section aria-label="steps" class="flex min-h-0 flex-1 flex-col">
     {#if !steps.onPhone && sending.routed === undefined}
-      <Form
-        bind:this={form}
-        {route}
-        stood={carried?.stood}
-        onsend={() => sending.send()}
-      />
+      <Form bind:this={form} {route} {stood} onsend={sendForm} />
     {:else}
       <div class="min-h-0 flex-1 overflow-auto">
         {#if sending.routed !== undefined}

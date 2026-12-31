@@ -14,6 +14,7 @@
   import { reachable } from "$lib/client/reachable.svelte";
   import {
     answer,
+    beneath,
     leave,
     opened,
     question,
@@ -54,12 +55,18 @@
     if (route.sending.routed !== undefined) onclose();
   }
 
+  /** An edit left open under the box is asked about while the box still stands. */
   function onpage(stood: Stood): void {
-    carry(route.hold(stood));
-    carried = true;
-    const href = processHref(item.id);
-    onclose();
-    void goto(href);
+    const go = (): void => {
+      carry(route.hold(stood));
+      carried = true;
+      const href = processHref(item.id);
+      onclose();
+      void goto(href);
+    };
+    const under = beneath(begun);
+    if (under === undefined) go();
+    else leave(go, under);
   }
 </script>
 

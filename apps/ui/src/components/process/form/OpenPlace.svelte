@@ -16,6 +16,7 @@
     walk,
     decision,
     field,
+    named,
     destination,
     capability,
   }: {
@@ -23,6 +24,8 @@
     walk: Walk;
     decision: Decision;
     field: Field;
+    /** Whether the top left blank is no answer. */
+    named: boolean;
     destination: string;
     capability: string;
   } = $props();
@@ -53,6 +56,7 @@
       levels: levels.all,
       typed: walk.typed,
       held: decision.held.args[field.name],
+      named,
       into: (folder: string) => walk.type(folder),
     };
     if (!notes) {

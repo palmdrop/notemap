@@ -15,8 +15,13 @@
     walk: Walk;
     picks: readonly Pick[];
     held: string | undefined;
-    pick: (value: string) => void;
+    pick: (value: string, said: boolean) => readonly string[];
   } = $props();
+
+  function answer(value: string): void {
+    const gone = pick(value, walk.touched);
+    walk.forget((id) => gone.includes(id));
+  }
 
   const offer = $derived<Offer>({
     rows: picks.map((one) => ({
@@ -25,7 +30,7 @@
       icon: one.value === held ? "circle-check" : "circle",
       ...(one.line === undefined ? {} : { said: one.line }),
       on: one.value === held,
-      take: () => pick(one.value),
+      take: () => answer(one.value),
     })),
   });
 </script>

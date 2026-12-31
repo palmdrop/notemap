@@ -457,7 +457,9 @@ is new too. In a folder with nothing typed the new note comes first; elsewhere w
 is typed narrows the rows, `/` goes into a folder, and `⌫` at a `/` takes the whole folder off. A name
 the folder already holds is offered as an append, and typing nothing more offers a name that is free.
 A place routed to before is the line's greyed end, as [below](#the-place-is-one-line-you-type), taken by
-`→`. A place that is a folder offers the one stood in, `into this folder`, before those inside it. A
+`→`. A place that is a folder offers the one stood in, `into this folder`, before those inside it. Where a
+template asks for the place, the top alone is no answer: a new note there is given by its name, and
+no row takes the top as a folder. A
 destination that cannot list its places says so, and what is typed is taken as it stands.
 
 **A listed field offers what the destination lists**, narrowed as it is typed, and what is typed where no

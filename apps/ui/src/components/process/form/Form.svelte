@@ -73,6 +73,7 @@
 
   let root = $state<HTMLElement | undefined>(undefined);
   let typing = $state<HTMLTextAreaElement | undefined>(undefined);
+  let tagging = $state<ComposerTags>();
 
   /** Asked for by a person, so the focus comes here from wherever it was. */
   let claims = true;
@@ -158,10 +159,34 @@
     }
   });
 
+  /**
+   * A press is under way. The open question stays open until it is over:
+   * closing it moves everything under it from below the pointer.
+   */
+  let pressing = false;
+
+  function onpointerdown(event: PointerEvent): void {
+    pressing =
+      event.target instanceof Node && root?.contains(event.target) === true;
+  }
+
+  /** Over once the click it makes, if any, has been heard. */
+  function released(): void {
+    if (!pressing) return;
+    setTimeout(() => {
+      pressing = false;
+      const focused = document.activeElement;
+      if (root?.contains(focused) === true) standAt(focused);
+    });
+  }
+
   /** The focus taken somewhere by the pointer or by `⇥` is where a person stands. */
   function onfocusin(event: FocusEvent): void {
-    if (!(event.target instanceof HTMLElement)) return;
-    const { target } = event;
+    if (!pressing) standAt(event.target);
+  }
+
+  function standAt(target: EventTarget | null): void {
+    if (!(target instanceof HTMLElement)) return;
     const id = target.closest<HTMLElement>("[data-stop]")?.dataset["stop"];
     if (id === undefined) return;
     if (id !== walk.at) {
@@ -193,7 +218,7 @@
     if (question !== undefined) open(question);
     else if (walk.at === WORDS) edit();
     else if (walk.at === SEND) void commit();
-    else stopOf(walk.at)?.querySelector("button")?.click();
+    else if (walk.at === TAGS) tagging?.add();
   }
 
   function edit(): void {
@@ -312,7 +337,12 @@
   }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window
+  {onkeydown}
+  {onpointerdown}
+  onmouseup={released}
+  onpointercancel={released}
+/>
 
 <div
   bind:this={root}
@@ -338,6 +368,7 @@
               {walk}
               {decision}
               field={how.field}
+              named={how.named}
               destination={chosen}
               {capability}
             />
@@ -382,6 +413,7 @@
         >tags</span
       >
       <ComposerTags
+        bind:this={tagging}
         item={decision.item.id}
         names={route.tags}
         templates={route.summary?.templates ?? []}

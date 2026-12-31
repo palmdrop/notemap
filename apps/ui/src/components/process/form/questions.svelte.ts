@@ -22,14 +22,23 @@ export type Pick = {
 /** How a question is answered: what is drawn under it once it is open. */
 type Asks =
   | { readonly by: "where" }
-  | { readonly by: "place"; readonly field: Field }
+  | {
+      readonly by: "place";
+      readonly field: Field;
+      /** Asked by a template, which a place left unnamed does not answer. */
+      readonly named: boolean;
+    }
   | { readonly by: "listed"; readonly field: Field }
   | { readonly by: "text"; readonly field: Field }
   | {
       readonly by: "choice";
       readonly picks: readonly Pick[];
       readonly held: string | undefined;
-      readonly pick: (value: string) => void;
+      /**
+       * `said` where a person moved to it, rather than leaving it as it stood.
+       * Says which questions it leaves to be asked again.
+       */
+      readonly pick: (value: string, said: boolean) => readonly string[];
     }
   /** A template set it: opening it is changing it for this route. */
   | { readonly by: "template"; readonly field: Field };
@@ -186,9 +195,7 @@ export class Questions {
           value: one.name,
           word: actionOf(one.name),
         })),
-        pick: (one) => {
-          if (one !== held) decision.act(one);
-        },
+        pick: (one) => (one === held ? [] : decision.act(one)),
       },
     };
   }
@@ -211,7 +218,10 @@ export class Questions {
         by: "choice",
         held: held.value,
         picks,
-        pick: (one) => decision.output(one === "assets"),
+        pick: (one) => {
+          decision.output(one === "assets");
+          return [];
+        },
       },
     };
   }
@@ -255,13 +265,15 @@ export class Questions {
           word: said(one),
           line: lineFor(field.name, one),
         })),
-        // What a field left alone comes to stays the destination's to say. First
-        // or last is said, or what the note last took would answer over it.
-        pick: (one) => {
-          const untouched = given === "" && one === implied;
-          if (!untouched || field.name === FIRST_OR_LAST) {
-            decision.give(field.name, one);
-          }
+        // What a field left alone comes to stays the destination's to say, and
+        // first or last what the note last took, which may still be on its way.
+        pick: (one, picked) => {
+          const untouched =
+            field.name === FIRST_OR_LAST
+              ? one === held && !picked
+              : given === "" && one === implied;
+          if (!untouched) decision.give(field.name, one);
+          return [];
         },
       },
     };
@@ -284,7 +296,7 @@ export class Questions {
     const blank = (held ?? "").trim() === "";
     const optional = !asked && !field.required;
     const none = optional && !place ? noneOf(field, label) : undefined;
-    const answered = place ? held !== undefined : !blank;
+    const answered = place && !asked ? held !== undefined : !blank;
     return {
       id: field.name,
       asks: "line",
@@ -303,7 +315,9 @@ export class Questions {
       wanting:
         !answered &&
         (asked || field.required || (place && field.path === true)),
-      how: { by: place ? "place" : field.listable ? "listed" : "text", field },
+      how: place
+        ? { by: "place", field, named: asked }
+        : { by: field.listable ? "listed" : "text", field },
     };
   }
 

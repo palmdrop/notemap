@@ -26,6 +26,8 @@ type Asked = {
   readonly levels: readonly Level[];
   readonly typed: string;
   readonly held: string | undefined;
+  /** The place has to be spelled out: the top left blank is no answer. */
+  readonly named?: boolean;
   readonly into: (folder: string) => void;
 };
 
@@ -65,7 +67,7 @@ export function noteRows({
   readonly said: Said;
   readonly take: (taken: Taken) => void;
 }): readonly Option[] {
-  const { levels, typed, held } = asked;
+  const { levels, typed, held, named: spelled } = asked;
   const folder = folderOf(typed);
   const { typing } = parsePath(typed);
 
@@ -90,6 +92,7 @@ export function noteRows({
       : `${folder}${typing}.md`;
 
   if (levels[0]?.refusal !== undefined) {
+    if (spelled === true && named === "") return rows;
     return [
       ...rows,
       {
@@ -107,11 +110,14 @@ export function noteRows({
   if (forecast === undefined) return rows;
 
   const makes = forecast.making.length > 0;
+  const label = `${folder}${forecast.beside ?? forecast.leaf}`;
   const path =
-    forecast.beside === undefined ? named : `${folder}${forecast.beside}`;
+    forecast.beside !== undefined || (spelled === true && named === "")
+      ? label
+      : named;
   const made: Option = {
     key: "new",
-    label: `${folder}${forecast.beside ?? forecast.leaf}`,
+    label,
     icon: "plus",
     said: makes ? "a new note, in a new folder" : "a new note",
     on: held === path,
@@ -138,9 +144,10 @@ export function folderRows({
 
   const path = typing === "" ? typed : `${typed}/`;
   const there =
-    typing === "" ||
-    levels[0]?.refusal !== undefined ||
-    !rows.some((row) => row.key === path);
+    typing === ""
+      ? path !== "" || asked.named !== true
+      : levels[0]?.refusal !== undefined ||
+        !rows.some((row) => row.key === path);
   if (!there) return rows;
   const here: Option = {
     key: "here",
