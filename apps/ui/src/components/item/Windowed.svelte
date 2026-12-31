@@ -1,5 +1,6 @@
 <script lang="ts">
   import Spinner from "$components/primitives/marks/Spinner.svelte";
+  import { tooltip } from "$lib/command/tooltip";
   import { cancelRouting } from "$lib/routing/firing";
   import { firings, left, type Firing } from "$lib/routing/firings.svelte";
 
@@ -30,6 +31,7 @@
     <button
       type="button"
       class="underline underline-offset-[0.2em]"
+      title={tooltip("Cancel", "cancel-route")}
       aria-label={`Cancel routing ${firing.name}`}
       onclick={(event) => {
         event.stopPropagation();
