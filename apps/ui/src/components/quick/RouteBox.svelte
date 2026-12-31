@@ -36,6 +36,8 @@
   /** Gone on with on the page, so closing loses nothing. */
   let carried = false;
 
+  let form = $state<Form>();
+
   const begun: Open = {
     get about() {
       return aboutItem(item);
@@ -43,7 +45,7 @@
     changed: () => route.begun && !carried,
     save: () => Promise.resolve(false),
     revert: () => undefined,
-    resume: () => undefined,
+    resume: () => form?.claim(),
   };
   onMount(() => opened(begun));
 
@@ -83,5 +85,11 @@
       answers.
     </p>
   {/if}
-  <Form {route} onsend={send} {onpage} onleave={() => leave(onclose, begun)} />
+  <Form
+    bind:this={form}
+    {route}
+    onsend={send}
+    {onpage}
+    onleave={() => leave(onclose, begun)}
+  />
 </Sheet>

@@ -155,15 +155,19 @@ test.each([
   await offers("Vault");
   await press("Enter");
   await asks("place");
+  await offers("projects/");
   await leave();
   await screen.findByText("Leave without routing?");
   expect(quick.item).toBe("one");
 
+  // A browser hands no focus back from this question.
+  (document.activeElement as HTMLElement).blur();
   await fireEvent.click(screen.getByRole("button", { name: "Stay" }));
   await vi.waitFor(() =>
     expect(screen.queryByText("Leave without routing?")).toBeNull(),
   );
   expect(locked()).toContain("where: Vault");
+  await stands("path");
   await fireEvent.click(screen.getByRole("button", { name: "Close" }));
   await fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
   await vi.waitFor(() => expect(quick.item).toBeUndefined());

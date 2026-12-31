@@ -87,7 +87,7 @@ export class Questions {
         one.given?.some((name) => decision.held.args[name] === undefined) !==
         true,
     );
-    return [
+    const to = [
       where,
       ...(decision.chooses ? [this.#action()] : []),
       ...(decision.lined && decision.line !== undefined
@@ -98,6 +98,11 @@ export class Questions {
       !beside.some((one) => one.name === HEADING_FIELD)
         ? []
         : [this.#lands(decision.firstOrLast)]),
+    ];
+    // How it is written is asked once where it goes is known.
+    if (to.some((one) => one.wanting === true)) return to;
+    return [
+      ...to,
       ...(decision.folderMode === undefined || !decision.held.makes
         ? []
         : [this.#choice(decision.folderMode, "new folder")]),

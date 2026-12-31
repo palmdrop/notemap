@@ -85,6 +85,11 @@
     claimed += 1;
   }
 
+  /** Back to where the person stood, once something over the form has gone. */
+  export function claim(): void {
+    act(() => undefined);
+  }
+
   function stopOf(id: string): HTMLElement | undefined {
     return [...(root?.querySelectorAll<HTMLElement>("[data-stop]") ?? [])].find(
       (one) => one.dataset["stop"] === id,

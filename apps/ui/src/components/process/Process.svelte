@@ -125,6 +125,8 @@
     leave(() => trail.leave(resolve("/")));
   }
 
+  let form = $state<Form>();
+
   /** A route begun and not sent, which every way off the page asks about. */
   const begun: Open = {
     get about() {
@@ -133,7 +135,7 @@
     changed: () => route.begun,
     save: () => Promise.resolve(false),
     revert: () => undefined,
-    resume: () => undefined,
+    resume: () => form?.claim(),
   };
 
   onMount(() => opened(begun));
@@ -324,7 +326,12 @@
 
   <section aria-label="steps" class="flex min-h-0 flex-1 flex-col">
     {#if !steps.onPhone && sending.routed === undefined}
-      <Form {route} stood={carried?.stood} onsend={() => sending.send()} />
+      <Form
+        bind:this={form}
+        {route}
+        stood={carried?.stood}
+        onsend={() => sending.send()}
+      />
     {:else}
       <div class="min-h-0 flex-1 overflow-auto">
         {#if sending.routed !== undefined}

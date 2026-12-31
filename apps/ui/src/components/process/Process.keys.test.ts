@@ -648,3 +648,36 @@ test("restoring the capture's words draws them again", async () => {
   expect(head().textContent.trim()).toBe("a note");
   expect(locked()).toContain("words: as captured");
 });
+
+test("staying on a route begun puts the focus back where it was", async () => {
+  vault();
+  draw();
+  await toThe();
+  await asks("place");
+  await offers("projects/");
+  await press("Escape");
+  // A browser hands no focus back from this question.
+  (document.activeElement as HTMLElement).blur();
+  await press("Escape");
+  await fireEvent.click(await screen.findByRole("button", { name: "Stay" }));
+  await stands("path");
+});
+
+test("how it is written waits for where it goes", async () => {
+  vault({
+    description: describes(
+      capability("create-or-append", {
+        path: { ...ASKABLE, title: "place", "x-notemap-path": true },
+        shape: { type: "string", enum: ["raw", "bullet"], default: "raw" },
+      }),
+    ),
+  });
+  draw();
+  await toThe();
+  await asks("place");
+  expect(locked()).toEqual(["where: Vault", "words: as captured"]);
+  await type("todo.md");
+  await marks("todo.md");
+  await press("Enter");
+  await asks("shape");
+});
