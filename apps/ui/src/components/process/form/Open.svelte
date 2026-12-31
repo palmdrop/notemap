@@ -220,7 +220,7 @@
     </div>
     {#if offer.asking !== undefined}
       <p class="m-0 px-2 py-1.5"><Asking subject={offer.asking} /></p>
-    {:else if offer.rows.length === 0}
+    {:else if offer.rows.length === 0 && offer.refusal === undefined}
       <p role="status" class="m-0 px-2 py-1.5 text-muted">
         {walk.typed === "" ? "Nothing here." : "Nothing matches."}
       </p>

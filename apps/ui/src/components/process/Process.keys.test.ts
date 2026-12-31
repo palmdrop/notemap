@@ -681,3 +681,24 @@ test("how it is written waits for where it goes", async () => {
   await press("Enter");
   await asks("shape");
 });
+
+test("a list that cannot be had says why, and not that nothing is there", async () => {
+  serving({
+    description: describes(
+      capability(
+        "connect",
+        { channel: { ...ASKABLE, title: "channel" } },
+        { required: ["channel"] },
+      ),
+    ),
+    candidates: () => ({ kind: "unreachable", detail: "the board is asleep" }),
+  });
+  draw();
+  await toThe();
+  await asks("channel");
+  const listed = await screen.findByRole("listbox", { name: "channel" });
+  await waitFor(() =>
+    expect(listed.parentElement?.textContent).toMatch(/asleep/),
+  );
+  expect(screen.queryByText("Nothing here.")).toBeNull();
+});
