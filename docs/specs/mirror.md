@@ -1,7 +1,7 @@
 # Spec: The mirror on disk
 
 **Status**: Draft
-**Last updated**: 2026-12-14
+**Last updated**: 2026-12-31
 
 ---
 
@@ -115,7 +115,7 @@ repairable template into one nobody can find.
 ([ADR 50](../adr/0050-pool-settings-are-pool-state.md)). A pool setting is a value someone changed
 about the pool itself rather than about anything in it, and it is material a person set up and
 would otherwise have to redo, which is the destination's argument a third time. The unit is the
-setting itself: its name and its value. **There is no removal.** Writing always writes a row, a
+setting itself: its name and its value, a boolean or the whole map of keys. **There is no removal.** Writing always writes a row, a
 value equal to the default included, so reverting a setting is an ordinary write rather than a
 delete — the mirror never needs a job or a repair path to take a settings record away, which is the
 one way this unit is simpler than the other three.

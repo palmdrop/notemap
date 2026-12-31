@@ -1,9 +1,9 @@
 # Rebinding keys
 
 **Date**: 2026-12-30
-**Status**: In progress
+**Status**: Done
 **Spec**: `docs/specs/core.md`, `docs/specs/http-v1.md`, `docs/specs/client.md`, `docs/specs/shell/actions.md`, `docs/specs/shell/settings.md`
-**Closed**:
+**Closed**: 2026-12-31
 
 ---
 
@@ -21,7 +21,7 @@ and best landed first: what that plan adds to the catalogue then turns up here b
 ## Decided with the developer
 
 - **Keys are global**: one set for the pool, whichever device it is used from. That makes them a
-  **pool setting** ([ADR 50](../adr/0050-pool-settings-are-pool-state.md)), and the change to the
+  **pool setting** ([ADR 50](../../adr/0050-pool-settings-are-pool-state.md)), and the change to the
   pool that takes is agreed. Keys per device, copied from one to another, would be held in the pool all
   the same, need devices to be named and listed, and go stale. A device overriding single keys on top of
   the pool's can be added later without changing what is stored, and is not part of this plan.
@@ -56,13 +56,13 @@ Confirmed on top:
   change over `/v1` names one command and its key, or resets it, which removes the entry.
 - **Core checks the shape and not the words**: ids and keys are strings to it, of a bounded number and
   length. The catalogue is the shell's, and core does not learn it.
-- **A chosen key survives a release** ([ADR 81](../adr/0081-a-live-pool-changes-only-by-migration.md)).
+- **A chosen key survives a release** ([ADR 81](../../adr/0081-a-live-pool-changes-only-by-migration.md)).
   An id the running shell does not know is kept and ignored, and renaming an id carries its key over.
 - **Everything in the catalogue is listed**, motions, places and commands with no default key
   included, under the catalogue's own headings.
 - **Two commands on one key say so on both rows.** The page cannot say where one hides the other,
   since the catalogue does not hold where a command is live
-  ([ADR 87](../adr/0087-command-ids-are-a-typed-catalogue-which-holds-no-deeds.md)). It says `the
+  ([ADR 87](../../adr/0087-command-ids-are-a-typed-catalogue-which-holds-no-deeds.md)). It says `the
   nearer one answers where both can be reached`.
 - **One press, not a sequence.** `gg` stays in `docs/todo.md`.
 - **Keys inside a control are not commands and are not listed**: the arrows, `⇥`, `⏎` and `⌫` of a
@@ -117,17 +117,17 @@ Verify: `pnpm --filter ui test` passes, and `[` and `]` step between items on a 
 
 ### Phase 4: the section (depends on 1, 2, 3)
 
-- [ ] **Keys**, under `the pool` in settings, and its `Go to` entry in the catalogue
-- [ ] The list by heading, with a line that narrows it by name and by key
-- [ ] A row pressed waits for a key and says so. The press goes no further, `esc` cancels, and leaving
+- [x] **Keys**, under `the pool` in settings, and its `Go to` entry in the catalogue
+- [x] The list by heading, with a line that narrows it by name and by key
+- [x] A row pressed waits for a key and says so. The press goes no further, `esc` cancels, and leaving
       the row cancels
-- [ ] The question where the key is taken; `Clear` on a row that has a key, `Reset` on a changed one, and
+- [x] The question where the key is taken; `Clear` on a row that has a key, `Reset` on a changed one, and
       `Reset all`, which asks first
-- [ ] Out of reach, a change under way and a change refused, each said as Pool settings says them
-- [ ] Usable by keyboard alone, and what changed is announced to a screen reader
-- [ ] Tests: each way a row changes, each answer to the question, fixed rows inert, a press while
+- [x] Out of reach, a change under way and a change refused, each said as Pool settings says them
+- [x] Usable by keyboard alone, and what changed is announced to a screen reader
+- [x] Tests: each way a row changes, each answer to the question, fixed rows inert, a press while
       waiting reaching no command
-- [ ] Commit
+- [x] Commit
 
 Verify: `pnpm check` passes. On a stage: give Discard `x`, see it on the row's hover icon and in the
 command palette, and discard with it. In a second browser, reload, and it is `x` there too. Reset all, and
@@ -135,13 +135,13 @@ command palette, and discard with it. In a second browser, reload, and it is `x`
 
 ### Phase 5: docs (lands with the rest)
 
-- [ ] ADR: keys are the pool's, only changes stored and merged one at a time, a second type of pool
+- [x] ADR: keys are the pool's, only changes stored and merged one at a time, a second type of pool
       setting, and that sharing a key is allowed and said. A row in the ADR README, and its number
       against ADR 47, 50 and 87
-- [ ] `core.md`, `http-v1.md` and `client.md`: a pool setting is no longer always yes or no; `actions.md` no longer says the keys are not configurable; `settings.md` describes the section
-- [ ] `CONTEXT.md`: **Binding** is the default, or the key a person chose
-- [ ] `docs/todo.md`: rebinding ticked
-- [ ] Status, `docs/plans/done/`, links; commit
+- [x] `core.md`, `http-v1.md` and `client.md`: a pool setting is no longer always yes or no; `actions.md` no longer says the keys are not configurable; `settings.md` describes the section
+- [x] `CONTEXT.md`: **Binding** is the default, or the key a person chose
+- [x] `docs/todo.md`: rebinding ticked
+- [x] Status, `docs/plans/done/`, links; commit
 
 Verify: `pnpm lint` passes.
 
