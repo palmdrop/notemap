@@ -123,14 +123,15 @@ export class Questions {
   /** The first one Route waits for. */
   readonly missing = $derived(this.all.find((one) => one.wanting === true));
 
-  /** Why Route cannot be taken yet. */
-  readonly why = $derived.by(() => {
-    if (this.missing?.id === WHERE) return "Pick where it goes";
-    if (this.missing !== undefined)
-      return `${this.missing.label} is not answered`;
-    if (!this.known) return `Waiting for ${this.destination}`;
-    return this.#decision.ready ? undefined : "Nothing can be routed there";
-  });
+  /** Nothing is left to answer, and Route can be taken. */
+  readonly settled = $derived.by(
+    () => this.known && this.missing === undefined && this.#decision.ready,
+  );
+
+  /** Every question asked is answered, and still it cannot be: no question says why. */
+  readonly stuck = $derived.by(
+    () => this.known && this.missing === undefined && !this.#decision.ready,
+  );
 
   /** The one it goes to, or will once its template is resolved. */
   get destination(): string {

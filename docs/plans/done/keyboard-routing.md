@@ -80,6 +80,13 @@ How it looks, as drawn in round 3 and confirmed by the developer:
   note, and a circle or a checked circle in a choice.
 - **What will be written** is a grey block with no edge, since it is read and not pressed.
 
+After trying it on a stage, the developer decided two things more, which replace what round 3 shows:
+
+- **Nothing beside Route says why it cannot be pressed.** Greyed is enough, and `mod+⏎` or a press still
+  opens the first question unanswered. A reason stays where the form cannot show it.
+- **After Route the page stays the form**: the answers where they stood, then the state and what may
+  follow as lines of it, and the actions in the same bar. Nothing moves as Route is pressed.
+
 This reverses parts of the record, each amended in the same change:
 [ADR 72](../../adr/0072-processing-is-a-quick-sheet-and-a-route-in-steps.md), where a route by hand is made
 on the page and the quick route holds templates alone; and the spec's `esc` in

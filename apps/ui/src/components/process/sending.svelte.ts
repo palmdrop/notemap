@@ -2,8 +2,10 @@ import { observed } from "$lib/client/observed.svelte";
 
 import {
   saidBy,
+  type Attachment,
   type Item,
   type RoutedRecord,
+  type RoutingPreview,
   type RoutingRecord,
 } from "@notemap/client";
 
@@ -15,7 +17,8 @@ import { cancelRouting, routeHere } from "$lib/routing/firing";
 import { firings, left, offerOf, phaseOf } from "$lib/routing/firings.svelte";
 import { notices } from "$lib/status/notices.svelte";
 import { recordsOf } from "$lib/routing/records.svelte";
-import { cancelledKey, keyFor } from "$lib/routing/routing";
+import { turnedDown } from "$lib/log/action-log";
+import { cancelledKey } from "$lib/routing/routing";
 import { templatable } from "$lib/templates/template-draft";
 import { trail } from "$lib/frame/trail.svelte";
 import type { Fact } from "$lib/routing/vocabulary";
@@ -23,11 +26,34 @@ import type { Fact } from "$lib/routing/vocabulary";
 import type { Decision, Held } from "./decision.svelte";
 import type { Steps } from "./steps.svelte";
 
+/** The route form as it stood when it was sent. */
+export type Drawn = {
+  readonly answers: readonly {
+    readonly id: string;
+    readonly label: string;
+    readonly value: string | undefined;
+    readonly unset: string;
+  }[];
+  readonly words: {
+    readonly value: string | undefined;
+    readonly unset: string;
+  };
+  readonly written:
+    | {
+        /** Nothing, where it was sent before the answer came. */
+        readonly shown: RoutingPreview | undefined;
+        readonly place: string | undefined;
+        readonly attachments: readonly Attachment[];
+      }
+    | undefined;
+};
+
 /** The route just made, drawn in the check's place until the next decision. */
 export type Routed = {
   readonly record: RoutedRecord;
   readonly to: string;
   readonly facts: readonly Fact[];
+  readonly drawn: Drawn;
   /** The decision as it was sent, which Cancel inside the window gives back to the steps. */
   readonly sent: Held;
 };
@@ -40,6 +66,7 @@ export class Sending {
   readonly #decision: Decision;
   readonly #steps: Steps;
   readonly #tags: () => readonly string[];
+  readonly #drawn: () => Drawn;
   /** Everything but the item back as the surface opened it. */
   readonly #release: () => void;
 
@@ -72,17 +99,20 @@ export class Sending {
       tags,
       summary,
       offline,
+      drawn,
       release,
     }: {
       tags: () => readonly string[];
       summary: () => Item["routing"];
       offline: () => boolean;
+      drawn: () => Drawn;
       release: () => void;
     },
   ) {
     this.#decision = decision;
     this.#steps = steps;
     this.#tags = tags;
+    this.#drawn = drawn;
     this.#release = release;
 
     /** Only a change of item or of the records counted asks again, not every change to the held copy. */
@@ -148,11 +178,16 @@ export class Sending {
     if (landed?.state === "delivered") {
       return { tone: "good" as const, said: `Delivered to ${to}` };
     }
-    const turned = notices.history.find(
-      (one) => one.key === keyFor(record.id) && one.alarm === true,
+    const turned = notices.history.findLast(
+      (one) => one.alarm === true && turnedDown(record.id, one.key),
     );
     if (turned !== undefined) {
-      return { tone: "danger" as const, said: turned.what };
+      const { what, subject, why } = turned;
+      const lead = [what, subject].filter((one) => one !== undefined).join(" ");
+      return {
+        tone: "danger" as const,
+        said: why === undefined ? lead : `${lead}: ${why}`,
+      };
     }
     if (notices.said(cancelledKey(record.id))) {
       return { tone: "plain" as const, said: "Routing cancelled" };
@@ -203,6 +238,7 @@ export class Sending {
         record,
         to: nameOf(chosen),
         facts: this.#steps.facts.map(({ label, value }) => ({ label, value })),
+        drawn: this.#drawn(),
         sent: decision.hold(),
       };
       // The surface stays, cleared: an item may go to more than one place,

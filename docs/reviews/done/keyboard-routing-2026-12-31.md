@@ -180,3 +180,10 @@ come back unannounced.
 - **`commandOf` skips layers in a dialog**: the header's icons stand for the page.
 - **Specs against the Done plan**: the three listed specs, `CONTEXT.md` and ADR 90 describe what was
   built. Findings 1, 6 and 7 are the code falling short of them.
+
+---
+
+## Resolution
+
+Resolved 2026-12-31, on the same branch, in `da10679a`. All nine are fixed, each with a test that fails
+without its fix. The outcome of each stands under it.

@@ -3,6 +3,11 @@ import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { expect, test, vi } from "vitest";
 
+import type { Action } from "@notemap/client";
+import { json } from "@notemap/client/testing";
+
+import { noticeOf } from "$lib/log/action-log";
+import { notices } from "$lib/status/notices.svelte";
 import { asked, client } from "$testing/pool";
 import { went } from "./app.fixture";
 import { carry } from "./route.svelte";
@@ -31,6 +36,7 @@ import {
   CREATE_OR_APPEND_HEADED,
   describes,
   draw,
+  holding,
   left,
   RESEARCH,
   RESEARCHING,
@@ -88,6 +94,14 @@ function vault(more: Parameters<typeof serving>[0] = {}) {
   });
 }
 
+/** The answers of a form that has been sent, as `locked` reads one that has not. */
+const stood = () =>
+  [...document.querySelectorAll("[data-answer]")].map((one) =>
+    [...one.querySelectorAll("span")]
+      .map((part) => part.textContent.trim())
+      .join(": "),
+  );
+
 const sent = () => asked().filter((one) => one === "POST /v1/items/one/route");
 
 /** The destination taken, from the line. */
@@ -104,9 +118,6 @@ test("the caret is in the first question as the page opens", async () => {
   draw();
   await asks("where");
   expect(caret()).toBe(true);
-  expect(screen.getByRole("button", { name: "Route" }).title).toBe(
-    "Pick where it goes",
-  );
 });
 
 test("a new note in a folder, by keys alone", async () => {
@@ -460,7 +471,6 @@ test("routing with something unanswered opens it", async () => {
   await press("Enter", { mod: true });
   await asks("place");
   expect(sent()).toHaveLength(0);
-  expect(screen.getByText("place is not answered")).toBeDefined();
   await fireEvent.click(screen.getByRole("button", { name: "Route" }));
   expect(opened()).toBe("place");
 });
@@ -577,8 +587,10 @@ test("what follows a route is reached by its keys", async () => {
   await press("ArrowUp");
   await press("Enter");
   await stands("send");
+  const before = locked();
   await press("Enter");
   await screen.findByRole("button", { name: "Route it somewhere else too" });
+  expect(stood()).toEqual(before);
   await press("r");
   await asks("where");
   expect(caret()).toBe(true);
@@ -953,5 +965,141 @@ test("a route carried over from the box comes back from Cancel standing on Route
   await stands("words");
   await press("Enter", { mod: true });
   await fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+  await stands("send");
+});
+
+/** What the bar at the foot says, its buttons' words and all. */
+const bar = () =>
+  screen.getByRole("toolbar", { name: "Route" }).textContent.trim();
+
+test("Route waits greyed, told to a reader, with nothing beside it saying why", async () => {
+  vault();
+  draw();
+  const route = await screen.findByRole("button", { name: "Route" });
+  expect(route.getAttribute("aria-disabled")).toBe("true");
+  expect(route.title).toBe("Route (Ctrl+Enter)");
+  expect(bar()).toBe("Route");
+  await toThe();
+  await asks("place");
+  expect(route.getAttribute("aria-disabled")).toBe("true");
+  expect(bar()).toBe("Route");
+  await offers("todo.md");
+  await press("ArrowUp");
+  await press("Enter");
+  await stands("send");
+  expect(route.getAttribute("aria-disabled")).toBeNull();
+});
+
+test("a destination nothing can be routed to says so in the form", async () => {
+  serving({ description: describes() });
+  draw();
+  await toThe();
+  await screen.findByText("Nothing can be routed to Vault");
+  expect(bar()).toBe("Route");
+});
+
+test("once routed, the keys walk from the state to what may follow and on to Next item", async () => {
+  routing({
+    id: "r",
+    item: "one",
+    at: "2026-09-03T10:00:00.000Z",
+    until: new Date(Date.now() + 60_000).toISOString(),
+    state: "pending",
+    target: {
+      kind: "destination",
+      destination: VAULT,
+      capability: "append",
+      arguments: {},
+    },
+  });
+  draw();
+  await toThe();
+  await stands("send");
+  await press("Enter");
+  await stands("state");
+  // A second press is not a second decision.
+  went.to = [];
+  await press("Enter");
+  await stands("state");
+  expect(went.to).toEqual([]);
+
+  await press("j");
+  await stands("process");
+  await press("ArrowDown");
+  await stands("save-template");
+  await press("j");
+  await stands("open");
+  await press("j");
+  await stands("next");
+  await press("k");
+  await stands("open");
+  await press("k");
+  await press("k");
+  await press("Enter");
+  await asks("where");
+});
+
+test("a delivery turned down is said on the state, in the destination's words", async () => {
+  routing({
+    id: "r",
+    item: "one",
+    at: "2026-09-03T10:00:00.000Z",
+    until: "2026-09-03T10:00:05.000Z",
+    state: "pending",
+    target: aTarget,
+  });
+  draw();
+  await toThe();
+  await stands("send");
+  await press("Enter");
+  await stands("state");
+  const said = noticeOf(
+    {
+      id: "a1",
+      kind: "work-abandoned",
+      subject: "one",
+      by: { kind: "notemap" },
+      at: "2026-09-03T10:00:06.000Z",
+      detail: {
+        work: "delivery",
+        record: "r",
+        destination: VAULT,
+        failure: {
+          code: "rejected-by-destination",
+          detail: "gone/ is missing",
+        },
+      },
+    } as Action,
+    { nameOf: () => "Vault", about: () => "/items/one" },
+  );
+  notices.raise(said!);
+  await waitFor(() =>
+    expect(document.activeElement?.textContent).toMatch(
+      /Rejected by Vault: gone\/ is missing/,
+    ),
+  );
+  notices.clear();
+});
+
+test("a refusal leaves the person standing on Route, to press it again", async () => {
+  const releases = holding("POST /v1/items/one/route");
+  draw();
+  await toThe();
+  await asks("directory");
+  await type("inbox");
+  await press("Enter");
+  await asks("filename");
+  await press("Enter");
+  await stands("send");
+  await press("Enter");
+  await vi.waitFor(() => expect(releases).toHaveLength(1));
+  // Chromium takes the focus off a button that is disabled, as jsdom does not.
+  const gone = document.body.appendChild(document.createElement("button"));
+  gone.focus();
+  gone.remove();
+  releases.forEach((release) =>
+    release(json(400, { error: { code: "arguments-invalid" } })),
+  );
+  await screen.findByText(/that destination needs different arguments/);
   await stands("send");
 });

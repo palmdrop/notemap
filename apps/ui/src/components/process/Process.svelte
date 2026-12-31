@@ -37,6 +37,7 @@
   import Check from "./Check.svelte";
   import Discarding from "./Discarding.svelte";
   import Form from "./form/Form.svelte";
+  import Sent from "./form/Sent.svelte";
   import How from "./How.svelte";
   import Place from "./Place.svelte";
   import Questions from "./Questions.svelte";
@@ -282,12 +283,14 @@
       class="flex min-h-0 flex-col overflow-auto border-r border-rule"
     >
       <div class="px-gutter py-5">
-        <div class="mb-2 text-small text-muted">
-          <Stamp at={item.createdAt} inline />
-        </div>
-
-        {#if route.summary !== undefined}
-          <div class="mb-2 flex min-w-0 items-baseline gap-x-4">
+        <!-- One line at every moment, so a route landing on it moves nothing. -->
+        <div class="mb-2 flex min-h-6 min-w-0 items-baseline gap-x-4">
+          <div class="flex-none">
+            <span class="text-small text-muted"
+              ><Stamp at={item.createdAt} inline /></span
+            >
+          </div>
+          {#if route.summary !== undefined}
             <div class="min-w-0">
               <Routing
                 summary={route.summary}
@@ -302,8 +305,8 @@
                 onclick={() => take(cancel)}>{sending.takeable?.offer}</button
               >
             {/if}
-          </div>
-        {/if}
+          {/if}
+        </div>
 
         <AttachedPictures
           attachments={decision.attachments}
@@ -321,12 +324,12 @@
       <!-- Discard and Manual at the foot of the item, level with Route at
            the foot of the steps. -->
       <div class="mt-auto">
-        {#if sending.routed === undefined}
-          <ActionBar label="Item">
+        <ActionBar label="Item">
+          {#if sending.routed === undefined}
             <BarAction icon="trash" command={discard} />
             <BarAction icon="check" command={manual} />
-          </ActionBar>
-        {/if}
+          {/if}
+        </ActionBar>
       </div>
     </section>
   {/if}
@@ -334,6 +337,18 @@
   <section aria-label="steps" class="flex min-h-0 flex-1 flex-col">
     {#if !steps.onPhone && sending.routed === undefined}
       <Form bind:this={form} {route} {stood} onsend={sendForm} />
+    {:else if !steps.onPhone && sending.routed !== undefined}
+      <Sent
+        {route}
+        routed={sending.routed}
+        {after}
+        {cancel}
+        {next}
+        ontemplate={(template) => {
+          sending.routed = undefined;
+          void choosing.take(template);
+        }}
+      />
     {:else}
       <div class="min-h-0 flex-1 overflow-auto">
         {#if sending.routed !== undefined}

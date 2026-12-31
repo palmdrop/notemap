@@ -7,7 +7,7 @@ import { Decision, type Held } from "./decision.svelte";
 import { Questions } from "./form/questions.svelte";
 import type { Stood } from "./form/walk.svelte";
 import { Previewing } from "./previewing.svelte";
-import { Sending } from "./sending.svelte";
+import { Sending, type Drawn } from "./sending.svelte";
 import { Steps } from "./steps.svelte";
 
 /**
@@ -33,12 +33,13 @@ export class Route {
     this.steps = new Steps(this.decision);
     this.previewing = new Previewing(
       this.decision,
-      () => this.steps.onPhone || this.questions.why === undefined,
+      () => this.steps.onPhone || this.questions.settled,
     );
     this.sending = new Sending(this.decision, this.steps, {
       tags: () => this.tags,
       summary: () => this.summary,
       offline,
+      drawn: () => this.#drawn(),
       release: this.release,
     });
     this.choosing = new Choosing(this.decision, {
@@ -52,6 +53,48 @@ export class Route {
     (this.#held().tags ?? []).map((tag) => tag.name),
   );
   readonly summary = $derived.by(() => this.#held().routing);
+
+  /** Whether what will be written has anything to be drawn. */
+  readonly previewed = $derived.by(
+    () =>
+      this.decision.held.chosen !== undefined &&
+      this.questions.settled &&
+      (this.previewing.shown !== undefined ||
+        this.previewing.pending ||
+        this.previewing.failed !== ""),
+  );
+
+  /** What becomes of the words, as the form's line says it. */
+  readonly wordsGone = $derived.by(() => ({
+    value: this.decision.assetsOnly
+      ? undefined
+      : this.decision.carried().content === undefined
+        ? "as captured"
+        : "changed for this route",
+    unset: "only the attachments go",
+  }));
+
+  /** The form's answers as they stand, to be read once the decision is let go. */
+  #drawn(): Drawn {
+    const { decision, previewing } = this;
+    return {
+      answers: this.questions.all.map(({ id, label, value, unset }) => ({
+        id,
+        label,
+        value,
+        unset,
+      })),
+      words: this.wordsGone,
+      written:
+        this.previewed && previewing.failed === ""
+          ? {
+              shown: previewing.pending ? undefined : previewing.shown,
+              place: decision.previewPlace,
+              attachments: decision.attachments,
+            }
+          : undefined,
+    };
+  }
 
   /** A wrong choice is not a reason to leave the surface. */
   readonly release = (): void => {

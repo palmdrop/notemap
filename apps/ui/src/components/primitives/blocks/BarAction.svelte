@@ -26,6 +26,7 @@
     disabled = false,
     working = false,
     why: reason,
+    waiting = false,
     stood = false,
     command,
     href: address,
@@ -41,6 +42,8 @@
     working?: boolean;
     /** Why it cannot be taken: the main action is then dashed, any other greyed. */
     why?: string;
+    /** Dashed as for a `why`, where what it waits for is already in view. */
+    waiting?: boolean;
     /** Where the keys stand, drawn whether or not it has the focus. */
     stood?: boolean;
     command?: Command;
@@ -62,12 +65,13 @@
   );
 
   function press(): void {
-    if (why !== undefined) onrefused?.();
+    if (unready) onrefused?.();
     else if (onclick !== undefined) onclick();
     else if (command !== undefined) take(command);
   }
 
-  const held = $derived(disabled || why !== undefined);
+  const unready = $derived(waiting || why !== undefined);
+  const held = $derived(disabled || unready);
   const head = $derived(width.wide);
   const shortBar = getContext<(() => boolean) | undefined>(SHORT);
   const short = $derived(!head && (shortBar?.() ?? false));
@@ -80,7 +84,7 @@
     (stood ? "outline-2 outline-offset-2 outline-ink " : "") +
       (primary
         ? `flex-row gap-2 rounded-control px-4 ${head ? "flex-1 max-w-48 min-h-9 ml-auto" : short ? "flex-none min-h-9 ml-auto" : "flex-1 min-h-12"} ${
-            why !== undefined
+            unready
               ? "border border-dashed border-off-line bg-paper text-muted"
               : "border border-ink bg-ink text-paper active:bg-muted disabled:opacity-40"
           }`
@@ -101,7 +105,7 @@
   <button
     type="button"
     disabled={disabled || working}
-    aria-disabled={why !== undefined ? "true" : undefined}
+    aria-disabled={unready ? "true" : undefined}
     aria-busy={working || undefined}
     {title}
     onclick={press}

@@ -866,8 +866,7 @@ where it has one:
   word and the main one at the right, and a button with a key says it in its tooltip ("Manual (m)"),
   spelled from [its command](shell/actions.md#a-command-is-what-a-key-and-a-button-both-reach).
   The route page's item has its Discard and Manual at its foot, level with Route at the foot of the
-  form. In that form the reason Route cannot be taken stands beside it, and a press opens the
-  question it waits for.
+  form. That form's Route is dashed with no reason said, the questions above it showing what is missing, and a press opens the first one it waits for.
 - **A main action that cannot be taken yet** stays in its place, dashed, and the ruled line over
   the bar says why ("Pick a destination to save."). Pressing it does nothing but say what is
   missing. **Any other action that cannot be taken** is greyed as a disabled one is, and says why in

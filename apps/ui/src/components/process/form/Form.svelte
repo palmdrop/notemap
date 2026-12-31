@@ -55,19 +55,11 @@
   const WORDS = "words";
   const PREVIEW = "preview";
 
-  const previewed = $derived(
-    decision.held.chosen !== undefined &&
-      questions.why === undefined &&
-      (previewing.shown !== undefined ||
-        previewing.pending ||
-        previewing.failed !== ""),
-  );
-
   const walk = new Walk(() => [
     ...questions.all,
     { id: TAGS },
     { id: WORDS },
-    ...(previewed ? [{ id: PREVIEW }] : []),
+    ...(route.previewed ? [{ id: PREVIEW }] : []),
     { id: SEND },
   ]);
 
@@ -250,9 +242,11 @@
       act(() => walk.goTo(missing.id));
       return;
     }
-    if (questions.why !== undefined) return;
+    if (!questions.settled) return;
     act(() => walk.stand(SEND));
     await onsend();
+    // The button could not hold the focus while it was sending.
+    if (decision.said !== "" && free()) claim();
   }
 
   const on = $derived<Subject>({ kind: "capture", item: decision.item });
@@ -448,18 +442,13 @@
       <Locked
         id={WORDS}
         label="words"
-        value={decision.assetsOnly
-          ? undefined
-          : decision.carried().content === undefined
-            ? "as captured"
-            : "changed for this route"}
-        unset="only the attachments go"
+        {...route.wordsGone}
         stood={walk.at === WORDS}
         onopen={() => act(edit)}
       />
     {/if}
 
-    {#if previewed}
+    {#if route.previewed}
       <div
         data-stop={PREVIEW}
         tabindex="-1"
@@ -486,8 +475,19 @@
       </div>
     {/if}
 
+    {#if questions.stuck}
+      <p role="status" class="m-0 px-3 py-2">
+        Nothing can be routed to {questions.destination}
+      </p>
+    {/if}
     {#if decision.said !== ""}
-      <p role="status" class="m-0 px-3 py-2 text-danger">{decision.said}</p>
+      <p
+        role="status"
+        {@attach (said) => said.scrollIntoView({ block: "nearest" })}
+        class="m-0 px-3 py-2 text-danger"
+      >
+        {decision.said}
+      </p>
     {/if}
   </div>
 
@@ -496,15 +496,12 @@
       {#if page !== undefined}
         <BarAction icon="next" command={page} />
       {/if}
-      <small class="min-w-0 flex-1 text-right text-small text-muted"
-        >{decision.busy ? "" : (questions.why ?? "")}</small
-      >
       <div class="contents" data-stop={SEND}>
         <BarAction
           icon="route"
           working={decision.busy}
           command={send}
-          why={decision.busy ? undefined : questions.why}
+          waiting={!decision.busy && !questions.settled}
           stood={walk.at === SEND}
           onrefused={() => void commit()}
         />

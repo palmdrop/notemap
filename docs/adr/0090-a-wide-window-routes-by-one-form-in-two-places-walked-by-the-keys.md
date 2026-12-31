@@ -69,6 +69,8 @@ questions, `h` and `⌫` go back one step, `l` goes into a folder.
 the pointer moves it too. What the person stands on is outlined in ink, and the option `⏎` takes is
 beige. Where the thing that held the focus has gone, the next key goes on from the question it was in.
 
+**What follows a route is the same form.** On the page the answers stay where they stood once Route is pressed, with the state and what may follow under them.
+
 **A dialog may publish commands.** While it is open only its own are live. A dialog that publishes none
 keeps every press, as before.
 

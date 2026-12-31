@@ -206,7 +206,7 @@ the destination, delivered, or rejected in the destination's words), and **and t
 somewhere else too, Save this as a template (for a route made by hand), Open the item. The three are commands too, by `r`,
 by name in the command palette, and by `o`. When wide,
 the item's Discard and Manual go. The bar is **Cancel** while the window is open or the pool is
-retrying, and **Next item**. **Cancel inside the window goes back into the steps**: it calls the
+retrying, and **Next item**. **When wide the form stays as it stood**: the answers, the tags, the words and what will be written are where they were, the answers only read now, and nothing moves as Route is pressed. Under them come the state and what may follow, as lines of the same form, and Cancel and Next item stand in the bar where Route did. The keys walk those lines, `j` and `k` or the arrows, from the state on to Next item, and `⏎` takes the one stood on. The person stands on the state first, where `⏎` does nothing, so a second press moves nothing on. A delivery turned down is said there in red, in the destination's words. **Cancel inside the window goes back into the steps**: it calls the
 route off and returns to the check, or to the form standing on Route, holding the decision as it was
 sent, every fact as it stood, so it can be changed and routed again; `cancel` beside the item's line when wide does the same while the
 routed state stands. Once the window has closed and the pool is retrying, the decision has reached
@@ -226,8 +226,7 @@ the item and on a swiped row ([Actions](actions.md#actions)), and a template fro
 The deep tier is a route by hand: the route page, and the same form in the quick route's box when
 wide.
 
-**When wide, the item is drawn whole** on the left. First its stamp; **under it, where the item has
-gone already** — one line, the records as the item's routing names them, cut where the line runs
+**When wide, the item is drawn whole** on the left. First its stamp; **beside it, where the item has gone already** — one line, the records as the item's routing names them, cut where the line runs
 out and whole in its title. It is a fact about the item rather than the decision, and it is drawn where the steps'
 scrolling cannot take it out of view, so a second route is made knowing the first. It is read again
 after every route, and when a record on it lands. **The route just made here offers `cancel` beside
@@ -467,8 +466,7 @@ row says it: `a new heading`, or `as typed`. A field that may be left empty offe
 as `the whole note`. A list that cannot be had says why.
 
 **What will be written** is drawn once nothing needed is unanswered: a grey block with no edge, naming
-the destination and the place. **Route is dashed until then**, with what is missing beside it (`Pick
-where it goes`, `place is not answered`).
+the destination and the place. **Route is dashed until then**, with nothing beside it saying why: the form above it shows what is unanswered. A screen reader hears it as unavailable, and pressed it opens the first question it waits for. What the form cannot show is said in the form: the pool out of reach, a destination's refusal, a route refused, or a destination nothing can be routed to.
 
 **Open as a page takes the answers along**, the words and where the person stood included, and asks
 nothing on the way.
@@ -842,7 +840,7 @@ suggestion all produce.
 - A template whose destination was deleted is drawn in where with that as its reason, not removed.
 - A disabled destination is not offered on the route page; a template filing to one is drawn with
   `its destination is disabled`.
-- When wide, the route page says where an item has gone already on one line under its stamp, and the
+- When wide, the route page says where an item has gone already on one line beside its stamp, and the
   route's tags can be added to without pressing anything first.
 - A change to a settled decision marks the preview as awaited before the next preview is asked.
 - On a phone a destination that refuses to describe itself, or a template that cannot apply, leaves

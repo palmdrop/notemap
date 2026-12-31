@@ -52,6 +52,14 @@ export const REJECTED = "Rejected by";
 /** One the pool gave up on after trying again. */
 export const NOT_DELIVERED = "Not delivered to";
 
+const failedKey = (record: string) => `failed:${record}`;
+const abandonedKey = (id: string) => `abandoned:${id}`;
+
+/** Whether a notice's key is that of this record's delivery failing or given up on. */
+export function turnedDown(record: string, key: string | undefined): boolean {
+  return key === failedKey(record) || key === abandonedKey(record);
+}
+
 /** A delivery that is over: turned down by the destination, or not delivered. */
 function over(
   detail: Record<string, unknown>,
@@ -336,7 +344,7 @@ export function noticeOf(
         alarm: true,
         ...(record === undefined ? {} : { strip: true }),
         ...runOf(record),
-        ...(record === undefined ? {} : { key: `failed:${record}` }),
+        ...(record === undefined ? {} : { key: failedKey(record) }),
       };
     }
     return {
@@ -346,7 +354,7 @@ export function noticeOf(
       ...(again ? {} : { alarm: true }),
       ...(again || record === undefined ? {} : { strip: true }),
       ...runOf(record),
-      ...(record === undefined ? {} : { key: `failed:${record}` }),
+      ...(record === undefined ? {} : { key: failedKey(record) }),
     };
   }
 
@@ -366,7 +374,7 @@ export function noticeOf(
       alarm: true,
       ...(record === undefined ? {} : { strip: true }),
       ...runOf(record),
-      key: `abandoned:${record ?? action.id}`,
+      key: abandonedKey(record ?? action.id),
     };
   }
 
