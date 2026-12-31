@@ -26,6 +26,7 @@
     disabled = false,
     working = false,
     why: reason,
+    stood = false,
     command,
     href: address,
     onclick,
@@ -40,6 +41,8 @@
     working?: boolean;
     /** Why it cannot be taken: the main action is then dashed, any other greyed. */
     why?: string;
+    /** Where the keys stand, drawn whether or not it has the focus. */
+    stood?: boolean;
     command?: Command;
     href?: string;
     onclick?: () => void;
@@ -74,15 +77,16 @@
   );
 
   const look = $derived(
-    primary
-      ? `flex-row gap-2 rounded-control px-4 ${head ? "flex-1 max-w-48 min-h-9 ml-auto" : short ? "flex-none min-h-9 ml-auto" : "flex-1 min-h-12"} ${
-          why !== undefined
-            ? "border border-dashed border-off-line bg-paper text-muted"
-            : "border border-ink bg-ink text-paper active:bg-muted disabled:opacity-40"
-        }`
-      : `rounded-control px-2.5 ${head ? "flex-row gap-1.5 min-h-9" : short ? "min-h-9 min-w-9" : "flex-col gap-1 min-h-target text-small leading-none"} ${
-          danger ? "text-danger" : "text-ink"
-        } ${held ? "opacity-40" : "active:bg-off-down disabled:opacity-40"}`,
+    (stood ? "outline-2 outline-offset-2 outline-ink " : "") +
+      (primary
+        ? `flex-row gap-2 rounded-control px-4 ${head ? "flex-1 max-w-48 min-h-9 ml-auto" : short ? "flex-none min-h-9 ml-auto" : "flex-1 min-h-12"} ${
+            why !== undefined
+              ? "border border-dashed border-off-line bg-paper text-muted"
+              : "border border-ink bg-ink text-paper active:bg-muted disabled:opacity-40"
+          }`
+        : `rounded-control px-2.5 ${head ? "flex-row gap-1.5 min-h-9" : short ? "min-h-9 min-w-9" : "flex-col gap-1 min-h-target text-small leading-none"} ${
+            danger ? "text-danger" : "text-ink"
+          } ${held ? "opacity-40" : "active:bg-off-down disabled:opacity-40"}`),
   );
 </script>
 

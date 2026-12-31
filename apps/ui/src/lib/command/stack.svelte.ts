@@ -7,8 +7,24 @@ type Getter = () => readonly Command[];
 type Layer = { readonly depth: number; readonly get: Getter };
 
 const DEPTH = Symbol("how deeply nested a publishing surface is");
+const DIALOG = Symbol("the dialog a publishing surface is drawn in");
+
+type Drawn = () => Element | undefined;
+
+/** The dialog each layer is drawn in, for the ones that are. */
+const inside = new WeakMap<Getter, Drawn>();
 
 let layers = $state<Layer[]>([]);
+
+/** Called by a dialog as it is set up: what is drawn in it publishes to it alone. */
+export function publishesTo(dialog: Drawn): void {
+  setContext(DIALOG, dialog);
+}
+
+/** The dialog a layer is drawn in, or nothing where it is the page's. */
+export function dialogOf(get: Getter): Element | undefined {
+  return inside.get(get)?.();
+}
 
 /**
  * Publishes one surface's commands for as long as it is mounted. Sorted by
@@ -26,6 +42,9 @@ export function publish(get: Getter, { atop = false } = {}): void {
   const depth = atop ? Number.POSITIVE_INFINITY : nested;
   setContext(DEPTH, depth);
 
+  const dialog = getContext<Drawn | undefined>(DIALOG);
+  if (dialog !== undefined) inside.set(get, dialog);
+
   onMount(() => {
     layers = [...layers, { depth, get }].sort(
       (one, two) => one.depth - two.depth,
@@ -41,9 +60,10 @@ export function published(): readonly Getter[] {
   return layers.map((layer) => layer.get);
 }
 
-/** The top-most live command with this id, for a control that stands for it elsewhere: the header's icons. */
+/** The page's top-most command with this id, for a control that stands for it elsewhere: the header's icons. */
 export function commandOf(id: CommandId): Command | undefined {
   for (const layer of [...layers].reverse()) {
+    if (inside.has(layer.get)) continue;
     const found = layer.get().find((command) => command.id === id);
     if (found !== undefined) return found;
   }

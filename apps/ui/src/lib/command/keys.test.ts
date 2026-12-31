@@ -102,6 +102,13 @@ describe("whether a key was pressed while writing", () => {
 });
 
 describe("whether the browser will click what has the focus", () => {
+  it("is not for a press held with mod, which is a chord", () => {
+    const button = document.createElement("button");
+    expect(activates(aimed({ key: "Enter", ctrlKey: true }, button))).toBe(
+      false,
+    );
+  });
+
   it("is true for ⏎ and space on a control it activates", () => {
     const button = document.createElement("button");
     const link = document.createElement("a");
