@@ -423,6 +423,12 @@ things are asked though they have a default**: whether to make a folder that is 
 where a mistyped folder is caught, and whatever a taken template asks for, since asking each time is what
 it says to do. Each opens on its default, marked or already typed, so `⏎` alone takes it.
 
+**Route waits for what to do about a folder that is not there**, its default being no answer until it is
+taken, whether the folder is a note's or the attachments' alone. So no way of routing by hand makes one
+unasked. Said once, it holds for that folder, whatever the note in it is called; another that is not there
+is asked about anew, from the default. Where the destination cannot list its places nobody knows, and it
+is not asked. A template's folder mode is the template's.
+
 **An answer that changes what follows** drops what no longer applies, such as a heading of another note,
 which is asked again. The rest stays. Taking another template or destination starts over.
 
@@ -447,7 +453,8 @@ shell's rounding.
 
 **`⌘/ctrl+⏎` routes from anywhere**, in a line too. What is open is answered first by the marked row,
 where it is a choice or where something was typed or walked to. On a folder, which is not an answer, it
-goes into it as `⏎` does, and routes nothing. With a question still unanswered it opens that one instead.
+goes into it as `⏎` does, and routes nothing. With a question still unanswered it opens that one instead,
+so a new note in a folder that is not there stops at the folder, and a second press makes it and routes.
 Route pressed with the pointer does the same.
 
 **The cursor is the focus.** An ink outline is where the person stands, on a question or on Route, and

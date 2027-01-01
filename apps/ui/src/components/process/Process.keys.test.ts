@@ -378,6 +378,106 @@ test("a folder that is not there asks what to do about it", async () => {
   });
 });
 
+test.each([
+  ["mod+⏎", () => press("Enter", { mod: true })],
+  [
+    "Route",
+    () => fireEvent.click(screen.getByRole("button", { name: "Route" })),
+  ],
+])(
+  "%s stops at a folder that is not there, and again at the next one",
+  async (_, route) => {
+    const transport = vault();
+    draw();
+    await toThe();
+    await asks("place");
+    await type("ideas/bikes");
+    await marks("ideas/bikes.md");
+    await route();
+    await asks("new folder");
+    expect(marked()).toBe("Make it");
+    await press("j");
+    await press("Enter");
+    await stands("send");
+
+    // Another name in the folder is still in the folder answered for.
+    const place = () => screen.getByRole("button", { name: /^place/ });
+    await fireEvent.click(place());
+    await asks("place");
+    await type("ideas/trains");
+    await marks("ideas/trains.md");
+    await press("Enter");
+    await stands("send");
+    expect(locked()).toContain("new folder: Must exist");
+
+    await fireEvent.click(place());
+    await asks("place");
+    await type("idaes/bikes");
+    await marks("idaes/bikes.md");
+    await route();
+    await asks("new folder");
+    expect(marked()).toBe("Make it");
+    expect(sent()).toHaveLength(0);
+
+    await route();
+    await vi.waitFor(() => expect(sent()).toHaveLength(1));
+    expect((await routed(transport)).arguments).toMatchObject({
+      path: "idaes/bikes.md",
+      folder: "create",
+    });
+  },
+);
+
+test("left without an answer, a folder that is not there keeps Route waiting", async () => {
+  vault();
+  draw();
+  await toThe();
+  await asks("place");
+  await type("ideas/bikes");
+  await marks("ideas/bikes.md");
+  await press("Enter");
+  await asks("new folder");
+  await press("Escape");
+  expect(locked()).toContain("new folder: not answered");
+  await press("Enter", { mod: true });
+  await asks("new folder");
+  expect(sent()).toHaveLength(0);
+});
+
+test("a folder for the attachments alone is asked about as a note's is", async () => {
+  const transport = serving({
+    ...CARRIER,
+    candidates: (wanted) => answered(TREE[wanted.get("scope") ?? ""] ?? []),
+  });
+  draw(aPaper());
+  await toThe();
+  await asks("place");
+  await type("projects/");
+  await marks("projects/a-note.md");
+  await press("Enter");
+  await stands("send");
+  await press("h");
+  await asks("output");
+  await press("j");
+  await press("Enter");
+  await stands("send");
+  expect(locked().join()).not.toContain("new folder");
+
+  await fireEvent.click(screen.getByRole("button", { name: /^folder/ }));
+  await asks("folder");
+  await type("ideas");
+  await marks("ideas/");
+  await press("Enter", { mod: true });
+  await asks("new folder");
+  expect(sent()).toHaveLength(0);
+  await press("Enter", { mod: true });
+  await vi.waitFor(() => expect(sent()).toHaveLength(1));
+  expect((await routed(transport)).arguments).toEqual({
+    directory: "ideas/",
+    folder: "create",
+  });
+});
+
 test("an answer goes on by the pointer as by a key, and the keys carry on", async () => {
   vault();
   draw();
@@ -1081,7 +1181,8 @@ test("a route carried over from the box comes back from Cancel standing on Route
       args: {},
       places: [],
       forecast: undefined,
-      makes: true,
+      makes: false,
+      folderAnswered: undefined,
       placing: true,
       firstOrLastGiven: false,
       before: undefined,

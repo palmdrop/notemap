@@ -59,8 +59,10 @@ export type Held = {
   places: readonly RememberedPlace[];
   /** What committing the line now would do, which decides what else is asked. */
   forecast: "create" | "append" | undefined;
-  /** Whether it would make a folder too, taken to be so where nobody looked. */
+  /** Whether it would make a folder too, as far as anybody looked. */
   makes: boolean;
+  /** The folder a person said what to do about, were it not there. */
+  folderAnswered: string | undefined;
   /**
    * Whether the form is drawn — the capability choice, the line, the fields —
    * over the read-only summary of what a taken template resolved to. A
@@ -89,7 +91,8 @@ const NOTHING: Readonly<Held> = {
   args: {},
   places: [],
   forecast: undefined,
-  makes: true,
+  makes: false,
+  folderAnswered: undefined,
   placing: true,
   firstOrLastGiven: false,
   before: undefined,
@@ -490,6 +493,22 @@ export class Decision {
       : undefined,
   );
 
+  readonly #folder = $derived(
+    folderIn(this.chosenCapability?.argumentsSchema, this.#held.args),
+  );
+
+  /** Notemap's own folder mode, where the route would make the folder it goes into. */
+  readonly folderMade = $derived(
+    this.#held.makes && this.#held.forecast !== "append" && this.#folder !== ""
+      ? this.fields.find((one) => OWN_ARGUMENTS.includes(one.name))
+      : undefined,
+  );
+
+  /** What to do about the folder it goes into was said of that one, and not of another. */
+  readonly folderAnswered = $derived(
+    this.#held.folderAnswered === this.#folder,
+  );
+
   /** What the place step asks beside the line, or every field where there is no line. */
   readonly placeFields = $derived(
     (this.lined ? this.#beside : this.fields).filter(
@@ -615,6 +634,7 @@ export class Decision {
   give(field: string, value: string): void {
     this.#held.args = { ...this.#held.args, [field]: value };
     if (field === FIRST_OR_LAST) this.#held.firstOrLastGiven = true;
+    if (field === FOLDER_MODE) this.#held.folderAnswered = this.#folder;
   }
 
   /**
@@ -716,7 +736,8 @@ export class Decision {
     this.#held.firstOrLastGiven = false;
     this.said = "";
     this.#held.places = [];
-    this.#held.forecast = undefined;
+    this.foresee(undefined, false);
+    this.#held.folderAnswered = undefined;
     this.opened.place = true;
     this.#held.placing = true;
   }
@@ -783,6 +804,8 @@ export class Decision {
     this.#held.capability = capability;
     this.#held.args = {};
     this.#held.firstOrLastGiven = false;
+    this.foresee(undefined, false);
+    this.#held.folderAnswered = undefined;
     return this.declared.map((one) => one.name);
   }
 
@@ -813,7 +836,17 @@ export class Decision {
       Object.entries(this.#held.args).filter(([name]) => !gone.includes(name)),
     );
     this.give(field, value);
+    this.#forgetFolder();
     return gone;
+  }
+
+  /** What was said of a folder is not said of the next one, which starts on the default. */
+  #forgetFolder(): void {
+    if (this.#held.folderAnswered === undefined || this.folderAnswered) return;
+    const { [FOLDER_MODE]: _said, ...rest } = this.#held.args;
+    const mode = this.declared.filter((one) => one.name === FOLDER_MODE);
+    this.#held.args = { ...rest, ...presetsFrom(mode) };
+    this.#held.folderAnswered = undefined;
   }
 
   /** The decision as it stands, for `restore` to give back. */

@@ -117,6 +117,36 @@ test("a new note in a folder by keys alone, and the box goes", async () => {
   expect(screen.queryByText("Leave without routing?")).toBeNull();
 });
 
+test("mod+⏎ stops at a folder that is not there, and a second makes it", async () => {
+  const transport = await open({
+    description: describes(
+      capability("create-or-append", {
+        path: { ...ASKABLE, title: "place", "x-notemap-path": true },
+        folder: {
+          type: "string",
+          enum: ["create", "require"],
+          default: "create",
+        },
+      }),
+    ),
+  });
+  await offers("Vault");
+  await press("Enter");
+  await asks("place");
+  await offers("projects/");
+  await type("porjects/list");
+  await marks("porjects/list.md");
+  await press("Enter", { mod: true });
+  await asks("new folder");
+  expect(sent()).toHaveLength(0);
+  await press("Enter", { mod: true });
+  await vi.waitFor(() => expect(sent()).toHaveLength(1));
+  expect((await routed(transport)).arguments).toEqual({
+    path: "porjects/list.md",
+    folder: "create",
+  });
+});
+
 test("a template by keys alone, its question answered", async () => {
   const transport = await open({
     templates: [TODO],

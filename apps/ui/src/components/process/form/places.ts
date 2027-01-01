@@ -1,6 +1,6 @@
 import type { CandidateEntry } from "@notemap/client";
 
-import { forecastOf, type Said } from "$lib/routing/forecast";
+import { forecastOf, makingOf, type Said } from "$lib/routing/forecast";
 import { placeable } from "$lib/routing/levels.svelte";
 import {
   isFolder,
@@ -134,7 +134,7 @@ export function folderRows({
 }: Asked & {
   /** What the top is called. */
   readonly top: string;
-  readonly take: (path: string) => void;
+  readonly take: (path: string, makes: boolean) => void;
 }): readonly Option[] {
   const { levels, typed, held } = asked;
   const { typing } = parsePath(typed);
@@ -149,13 +149,17 @@ export function folderRows({
       : levels[0]?.refusal !== undefined ||
         !rows.some((row) => row.key === path);
   if (!there) return rows;
+  // A level still to answer is taken to be missing, and one that cannot is not.
+  const makes =
+    levels[0]?.refusal === undefined &&
+    makingOf(levels, path.replace(/\/+$/, ""))?.length !== 0;
   const here: Option = {
     key: "here",
     label: path === "" ? top : path,
     icon: typing === "" ? "folder" : "plus",
     said: typing === "" ? "into this folder" : "a new folder",
     on: held !== undefined && same(held, path),
-    take: () => take(path),
+    take: () => take(path, makes),
   };
   return typing === "" ? [here, ...rows] : [...rows, here];
 }

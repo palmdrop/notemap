@@ -112,15 +112,9 @@ export class Questions {
     if (to.some((one) => one.wanting === true)) return to;
     return [
       ...to,
-      ...(decision.folderMode === undefined || !decision.held.makes
+      ...(decision.folderMade === undefined
         ? []
-        : [
-            {
-              ...this.#choice(decision.folderMode, "new folder"),
-              // A mistyped folder is caught here, before it is made.
-              passed: false,
-            },
-          ]),
+        : [this.#newFolder(decision.folderMade)]),
       ...decision.howFields.map((one) => this.#choice(one)),
       ...(decision.offersOutput ? [this.#output()] : []),
     ];
@@ -234,6 +228,14 @@ export class Questions {
     };
   }
 
+  /** Route waits for it, whatever its default: a mistyped folder is caught before it is made. */
+  #newFolder(field: Field): Question {
+    const asked = this.#choice(field, "new folder", undefined, true);
+    return this.#decision.folderAnswered
+      ? asked
+      : { ...asked, value: undefined, wanting: true };
+  }
+
   #lands(field: Field): Question {
     const said = (one: string) => (one === "first" ? "First" : "Last");
     const asked = this.#choice(field, "lands", said);
@@ -250,7 +252,7 @@ export class Questions {
     field: Field,
     label = labelFor(field),
     said = (one: string) => wordFor(field.name, labelOf(field, one)),
-    /** By a template, each time: a default is offered, and answers nothing until taken. */
+    /** Whatever it comes to by itself: a default is offered, and answers nothing until taken. */
     asked = false,
   ): Question {
     const decision = this.#decision;

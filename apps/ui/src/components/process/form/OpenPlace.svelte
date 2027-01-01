@@ -60,14 +60,21 @@
       into: (folder: string) => walk.type(folder),
     };
     if (!notes) {
-      return folderRows({ ...asked, top: question.unset, take: answer });
+      return folderRows({
+        ...asked,
+        top: question.unset,
+        take: (path, makes) => {
+          answer(path);
+          decision.foresee(undefined, makes);
+        },
+      });
     }
     return noteRows({
       ...asked,
       said: decision.spoken,
       take: ({ path, word, makes }) => {
         answer(path);
-        decision.foresee(word, makes);
+        decision.foresee(word, makes ?? false);
       },
     });
   });

@@ -130,6 +130,30 @@ test("a folder is taken from inside it, or made by its name", () => {
   expect(rows("projects")).toEqual([["projects/", false]]);
 });
 
+test("a folder taken says whether it is made, and not where nobody could look", () => {
+  const makes = (typed: string, levels = LEVELS): boolean | undefined => {
+    let made: boolean | undefined;
+    folderRows({
+      levels,
+      typed,
+      held: undefined,
+      into: () => undefined,
+      top: "the top",
+      take: (_, makes) => (made = makes),
+    })
+      .find((row) => row.take !== undefined)
+      ?.take?.();
+    return made;
+  };
+  expect(makes("")).toBe(false);
+  expect(makes("projects/")).toBe(false);
+  expect(makes("projects/new")).toBe(true);
+  expect(makes("nowhere/")).toBe(true);
+  expect(makes("projects/new", [{ scope: "", refusal: "unreachable" }])).toBe(
+    false,
+  );
+});
+
 test("up is what is typed gone, then a folder at a time", () => {
   expect(above("a/b/c")).toBe("a/b/");
   expect(above("a/b/")).toBe("a/");

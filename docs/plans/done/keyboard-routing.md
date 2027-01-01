@@ -88,11 +88,13 @@ After trying it on a stage, the developer decided two things more, which replace
 - **After Route the page stays the form**: the answers where they stood, then the state and what may
   follow as lines of it, and the actions in the same bar. Nothing moves as Route is pressed.
 
-And, trying it again, four more:
+And, trying it again, five more:
 
 - **A choice with a default is not asked on the way down**, except making a folder that is not there and
   what a template asks for, which open on their default. Any other stands as an answered line and is
   reached by going to it. One with no default is asked.
+- **`mod+⏎` and Route stop at a folder that is not there**, on "Make it". A second press takes it and
+  routes. Answered, it is not asked again for that folder, and is for another.
 - **`mod+⏎` and Route on a folder go into it**, as `⏎` does.
 - **`t` opens the tag line** in the form, as it does on a row.
 - **The form and its box are square.** Buttons and the fields the shell rounds stay rounded.
