@@ -115,7 +115,7 @@ export class Questions {
       ...(decision.folderMode === undefined || !decision.held.makes
         ? []
         : [this.#choice(decision.folderMode, "new folder")]),
-      ...decision.howFields.map((one) => this.#how(one)),
+      ...decision.howFields.map((one) => this.#choice(one)),
       ...(decision.offersOutput ? [this.#output()] : []),
     ];
   });
@@ -215,6 +215,7 @@ export class Questions {
       hint: "What goes along?",
       value: held.word,
       unset: held.word,
+      defaulted: true,
       how: {
         by: "choice",
         held: held.value,
@@ -239,12 +240,6 @@ export class Questions {
     };
   }
 
-  /** How it is written, which is asked only where nothing is held for it. */
-  #how(field: Field): Question {
-    const asked = this.#choice(field);
-    return { ...asked, defaulted: asked.value !== undefined };
-  }
-
   #choice(
     field: Field,
     label = labelFor(field),
@@ -264,6 +259,7 @@ export class Questions {
       value: held === undefined ? undefined : said(held),
       unset: NOT_ANSWERED,
       wanting: held === undefined && field.required,
+      defaulted: held !== undefined,
       how: {
         by: "choice",
         held,

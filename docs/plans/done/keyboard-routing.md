@@ -90,8 +90,8 @@ After trying it on a stage, the developer decided two things more, which replace
 
 And, trying it again, four more:
 
-- **Shape, frontmatter and hashtags are passed over on the way down**, standing as answered lines on their
-  defaults. They are reached by going back. One with no default is asked.
+- **A choice with a default is never asked on the way down.** It stands as an answered line on its default
+  and is reached by going to it. One with no default is asked.
 - **`mod+⏎` and Route on a folder go into it**, as `⏎` does.
 - **`t` opens the tag line** in the form, as it does on a row.
 - **The form and its box are square.** Buttons and the fields the shell rounds stay rounded.

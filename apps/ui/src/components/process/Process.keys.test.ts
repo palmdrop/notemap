@@ -75,7 +75,7 @@ const PLAIN = capability("create-or-append", {
     "x-notemap-candidates-given": ["path"],
   },
   at: { type: "string", enum: ["first", "last"], default: "last" },
-  folder: { type: "string", enum: ["create", "require"] },
+  folder: { type: "string", enum: ["create", "require"], default: "create" },
 });
 
 function vault(more: Parameters<typeof serving>[0] = {}) {
@@ -161,6 +161,8 @@ test("an append under a heading placed first, by keys alone", async () => {
   await press("ArrowDown");
   await press("Tab");
 
+  await stands("send");
+  await press("h");
   await asks("lands");
   expect(marked()).toBe("Last");
   await press("k");
@@ -174,6 +176,7 @@ test("an append under a heading placed first, by keys alone", async () => {
     path: "todo.md",
     heading: "Next",
     at: "first",
+    folder: "create",
   });
 });
 
@@ -227,7 +230,10 @@ test("attachments only, by keys alone", async () => {
   await press("Enter");
   await marks("projects/a-note.md");
   await press("Enter");
+  await stands("send");
+  await press("h");
   await asks("output");
+  expect(marked()).toBe("Everything");
   await press("j");
   expect(marked()).toBe("Attachments only");
   await press("Enter");
@@ -301,7 +307,7 @@ test("a place a template set opens to be changed, and the route is then the pers
   });
 });
 
-test("a folder that is not there asks what to do about it", async () => {
+test("a folder that is not there is made, unless a person goes back to say otherwise", async () => {
   const transport = vault();
   draw();
   await toThe();
@@ -309,6 +315,9 @@ test("a folder that is not there asks what to do about it", async () => {
   await type("ideas/bikes");
   await marks("ideas/bikes.md");
   await press("Enter");
+  await stands("send");
+  expect(locked()).toContain("new folder: Make it");
+  await press("h");
   await asks("new folder");
   expect(rows()).toEqual(["Make it", "Must exist"]);
   await press("j");
@@ -333,8 +342,6 @@ test("an answer goes on by the pointer as by a key, and the keys carry on", asyn
   await fireEvent.click(screen.getByRole("option", { name: /todo\.md/ }));
   await asks("under");
   await press("Escape");
-  await press("Enter");
-  await asks("lands");
   await press("Enter");
   await stands("send");
 });
@@ -364,6 +371,8 @@ test("esc on an open choice leaves it as it was, and keeps the page", async () =
   await press("Enter");
   await asks("under");
   await press("Enter");
+  await stands("send");
+  await press("h");
   await asks("lands");
   await press("k");
   await press("Escape");
@@ -441,6 +450,8 @@ test("another note asks for its heading again, and keeps the rest", async () => 
   await offers("Next");
   await press("ArrowDown");
   await press("Enter");
+  await stands("send");
+  await press("h");
   await asks("lands");
   await press("k");
   await press("Enter");
@@ -485,6 +496,8 @@ test("routing from an open choice takes the option stood on", async () => {
   await press("Enter");
   await asks("under");
   await press("Enter");
+  await stands("send");
+  await press("h");
   await asks("lands");
   await press("k");
   await press("Enter", { mod: true });
@@ -759,6 +772,8 @@ async function under(note: string, heading: () => Promise<void>) {
   await offers("Next");
   await heading();
   await press("Enter");
+  await stands("send");
+  await press("h");
   await asks("lands");
 }
 

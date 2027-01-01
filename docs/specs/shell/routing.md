@@ -415,11 +415,10 @@ presses it with the pointer, and left again unanswered it keeps what it said.
 heading, first or last, whether to make a folder that is not there, each choice of shape, and what
 goes along. Only those the decision asks are drawn. A question that comes of another's answer waits
 for it: a heading for its note, and everything about how it is written for where it goes. **Each is
-opened once on the way down**, and after that only by going to it. **How it is written is not asked
-where it has a default**: shape, frontmatter and hashtags stand as answered lines, the way down goes past
-them to the next question or to Route, and a person who wants another goes back to them. One with no
-default is asked. First or last, the folder to be made and what goes along are asked, standing on their
-default, so `⏎` alone keeps it. **An answer that changes what follows** drops what no longer
+opened once on the way down**, and after that only by going to it. **A choice with a default is never
+asked on the way down**: it stands as an answered line on its default, and the way down goes past it to
+the next question or to Route. A person who wants another goes to it. **A choice with none is asked.**
+**An answer that changes what follows** drops what no longer
 applies, such as a heading of another note, which is asked again. The rest stays. Taking another
 template or destination starts over.
 
