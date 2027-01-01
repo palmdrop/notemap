@@ -140,7 +140,7 @@ attachments alone — and `place`; then **each asked field**, a fact of its own 
 asked as, reading `asked each time` and its default or `no default`; then **one fact per setting the
 template takes for its deliveries**; then `if missing` and `used`, which names the count and when
 it last fired. The place leaves those settings out, and names no asked field, ending `asks each
-time` instead. A stranded template is repointed by an ordinary edit of its destination, and draws
+time` instead. First or last is not drawn on the page; the form holds it. A stranded template is repointed by an ordinary edit of its destination, and draws
 no Check again. Its band, **delete**, holds **Delete…**, which asks in a dialog.
 
 **A template's form** has bands for the template (its name, and its trigger tag after `#route/`,

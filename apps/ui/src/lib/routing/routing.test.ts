@@ -382,6 +382,18 @@ test.each([
     "…/a.md, To do / later",
     "projects/a.md, To do / later",
   ],
+  [
+    "a heading stored before the path",
+    { heading: "To do / later", path: "projects/a.md" },
+    "…/a.md, To do / later",
+    "projects/a.md, To do / later",
+  ],
+  [
+    "a heading in the top folder",
+    { heading: "To do / later" },
+    "To do / later",
+    "To do / later",
+  ],
 ])(
   "%s is drawn without first or last, described or not",
   (_, args, place, title) => {

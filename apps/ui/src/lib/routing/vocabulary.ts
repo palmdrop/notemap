@@ -65,7 +65,7 @@ const FOLDER_MODES: Readonly<Record<string, { word: string; line: string }>> = {
 };
 
 /** The argument a file destination names its place through. */
-const PLACE_FIELD = "path";
+export const PLACE_FIELD = "path";
 
 /**
  * A field's label as this shell draws it: one word for each argument a route

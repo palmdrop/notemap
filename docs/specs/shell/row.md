@@ -168,10 +168,11 @@ where it stood last, on the queue and the feed alike.
 completely, so routed and discarded items are in it. A routed row carries a line per record — the
 route icon and the destination, then the place, `…/2026-09-13.md` — or, for a Manual mark, the
 check icon and where it went, a destination's name or the person's own words, with the note the
-person wrote: `✓ Vault  margins of p.12`. It says `Manual` only for a mark by hand. **The place's path is cut to its last segment**,
-prefixed `…/` where more than that came before it, so a long path does not wrap the line into
-several, and nothing but a path is cut: a heading or a channel's name holding a `/` is whole; the full place is in the element's own `title`, a hover away. **On a phone the place is
-always on the second line, and when wide always beside the destination, cut**, so a place read
+person wrote: `✓ Vault  margins of p.12`. It says `Manual` only for a mark by hand. **The place's
+path is cut to its last segment**, prefixed `…/` where more than that came before it, so a long path
+does not wrap the line into several, and nothing but a path is cut: a heading or a channel's name
+holding a `/` is whole. The full place is in the element's own `title`, a hover away. **On a phone
+the place is always on the second line, and when wide always beside the destination, cut**, so a place read
 late, or named after it was read, does not change the row's height. **Each record's line is the
 way to its page** ([The record page](#the-record-page)). Before the records are read the row draws
 its summary in the same shape — a line per place it went, the place held by a skeleton while the
@@ -486,7 +487,7 @@ folders field and the leaf completing it join with `/`, so a pending `create` re
 `…/a-rather-long-filename.md`; with no leaf the folders end in `/` and are cut to their last folder,
 `…/2026/`, until the pointer says what the file was called. A whole path is one field, and every
 field that is no part of the path follows after `, `, as `append`'s heading does, joined to the path
-once it is cut. A new note keeping its suggested name is a whole path ending in `/`, and reads as
+once it is cut, whatever order the arguments were stored in. A new note keeping its suggested name is a whole path ending in `/`, and reads as
 the folder, `projects/`, until it is delivered; one in the top folder names no place, and its line
 is the destination alone. **Until the
 capability has been described the line names the destination alone**, the place held by a skeleton,
@@ -496,9 +497,8 @@ be described — a deleted one — has its pointer win. **A setting is never par
 argument the schema marks `x-notemap-inherits` is a destination setting taken for one delivery, how
 a note is written rather than where, and `research.md, none` read as two places. **Nor is first or
 last**, which the form sends whether or not the note is new, nor the shape, nor the folder mode. The
-description
-is asked once a session per destination and reaches nothing past the daemon. The capability is not
-said on the line, `create` being the adapter's vocabulary rather than a person's, and nor is
+description is asked once a session per destination and reaches nothing past the daemon. The
+capability is not said on the line, `create` being the adapter's vocabulary rather than a person's, and nor is
 `delivered`, which is what a line not saying otherwise already means. **A state is said only where
 it is not that** — a spinner for a record the pool has recorded and not carried out. A decision made
 by hand reads as where the person said it went, or `Manual` where they said nothing, with their

@@ -6,7 +6,7 @@ import type {
 } from "@notemap/client";
 
 import { OWN_ARGUMENTS } from "../templates/arguments";
-import { saysFirstOrLast, SHAPE_FIELD } from "./vocabulary";
+import { PLACE_FIELD, saysFirstOrLast, SHAPE_FIELD } from "./vocabulary";
 import {
   fieldsOf,
   type Field,
@@ -157,9 +157,10 @@ export function placeNamed(
 }
 
 /**
- * The place an argument set names, its path cut before anything is joined to
- * it: a heading or a channel's name may hold a `/` that separates nothing.
- * With no reading to say which field is the path, the first is taken for it.
+ * The place an argument set names: its path first, whatever order the arguments
+ * were stored in, and cut before anything is joined to it, since a heading or a
+ * channel's name may hold a `/` that separates nothing. With no reading to say
+ * which field is the path, it is the one a file destination names its place by.
  */
 function placedBy(
   args: Readonly<Record<string, unknown>>,
@@ -167,6 +168,7 @@ function placedBy(
   reading?: Reading,
 ): Placed | undefined {
   const settings = reading?.settings ?? [];
+  const whole = reading === undefined ? PLACE_FIELD : reading.whole;
   const split = reading?.split;
   const path = split === undefined ? undefined : joined(args, split, called);
   const inPath = (name: string) =>
@@ -189,17 +191,16 @@ function placedBy(
         : [
             {
               said: called?.(name, known) ?? known,
-              path: name === reading?.whole,
+              path: name === whole,
             },
           ];
-    });
+    })
+    .sort((one, other) => Number(other.path) - Number(one.path));
 
   if (parts.length === 0) return undefined;
   return {
     place: parts
-      .map(({ said, path }, at) =>
-        path || (reading === undefined && at === 0) ? placeShort(said) : said,
-      )
+      .map(({ said, path }) => (path ? placeShort(said) : said))
       .join(", "),
     title: parts.map(({ said }) => said).join(", "),
   };
