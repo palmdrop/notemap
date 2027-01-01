@@ -151,7 +151,7 @@ describe("answering", () => {
   it("passes over one its default answers, unless it is still wanting", () => {
     const lands = (more: Partial<Stop>): void => {
       stops = STOPS.map((one) =>
-        one.id === "lands" ? { ...one, defaulted: true, ...more } : one,
+        one.id === "lands" ? { ...one, passed: true, ...more } : one,
       );
     };
     lands({});

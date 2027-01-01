@@ -310,7 +310,8 @@ surprise. Never a pattern: expansion is statically total.
 ([ADR 63](../../adr/0063-a-template-may-ask-for-an-argument-each-time-it-is-applied.md)), one per
 question, each under a band with the question's label: the destination's answers as rows, the
 default it resolved with picked, and a line for a typed answer where the answers are not a fixed
-set. Route
+set. The wide form asks the same as questions of its own, each opened though its default would answer it.
+Route
 waits until each holds a value, and commits as the template with them: changing what it asks is
 applying it, and only correcting what it fixed makes the decision the person's own.
 
@@ -415,12 +416,15 @@ presses it with the pointer, and left again unanswered it keeps what it said.
 heading, first or last, whether to make a folder that is not there, each choice of shape, and what
 goes along. Only those the decision asks are drawn. A question that comes of another's answer waits
 for it: a heading for its note, and everything about how it is written for where it goes. **Each is
-opened once on the way down**, and after that only by going to it. **A choice with a default is never
+opened once on the way down**, and after that only by going to it. **A choice with a default is not
 asked on the way down**: it stands as an answered line on its default, and the way down goes past it to
-the next question or to Route. A person who wants another goes to it. **A choice with none is asked.**
-**An answer that changes what follows** drops what no longer
-applies, such as a heading of another note, which is asked again. The rest stays. Taking another
-template or destination starts over.
+the next question or to Route. A person who wants another goes to it. A choice with none is asked. **Two
+things are asked though they have a default**: whether to make a folder that is not there, which is
+where a mistyped folder is caught, and whatever a taken template asks for, since asking each time is what
+it says to do. Each opens on its default, marked or already typed, so `⏎` alone takes it.
+
+**An answer that changes what follows** drops what no longer applies, such as a heading of another note,
+which is asked again. The rest stays. Taking another template or destination starts over.
 
 **A person is in a line, or in the keys.** The caret opens in the first question's line. In a line,
 letters are typed, `↑` and `↓` walk its rows round the ends, `⏎` and `⇥` take the marked row, `⇧⇥` goes

@@ -114,7 +114,13 @@ export class Questions {
       ...to,
       ...(decision.folderMode === undefined || !decision.held.makes
         ? []
-        : [this.#choice(decision.folderMode, "new folder")]),
+        : [
+            {
+              ...this.#choice(decision.folderMode, "new folder"),
+              // A mistyped folder is caught here, before it is made.
+              passed: false,
+            },
+          ]),
       ...decision.howFields.map((one) => this.#choice(one)),
       ...(decision.offersOutput ? [this.#output()] : []),
     ];
@@ -215,7 +221,7 @@ export class Questions {
       hint: "What goes along?",
       value: held.word,
       unset: held.word,
-      defaulted: true,
+      passed: true,
       how: {
         by: "choice",
         held: held.value,
@@ -244,11 +250,14 @@ export class Questions {
     field: Field,
     label = labelFor(field),
     said = (one: string) => wordFor(field.name, labelOf(field, one)),
+    /** By a template, each time: a default is offered, and answers nothing until taken. */
+    asked = false,
   ): Question {
     const decision = this.#decision;
     const given = decision.held.args[field.name] ?? "";
     const implied = impliedOf(field, decision.inherited);
     const held = given === "" ? implied : given;
+    const answered = asked ? given !== "" : held !== undefined;
     return {
       id: field.name,
       asks: "choice",
@@ -256,10 +265,10 @@ export class Questions {
       hint: OWN_ARGUMENTS.includes(field.name)
         ? "If the folder is not there"
         : `Which ${label}?`,
-      value: held === undefined ? undefined : said(held),
+      value: answered && held !== undefined ? said(held) : undefined,
       unset: NOT_ANSWERED,
-      wanting: held === undefined && field.required,
-      defaulted: held !== undefined,
+      wanting: !answered && (asked || field.required),
+      passed: answered && !asked,
       how: {
         by: "choice",
         held,
@@ -275,7 +284,7 @@ export class Questions {
             field.name === FIRST_OR_LAST
               ? one === held && !picked
               : given === "" && one === implied;
-          if (!untouched) decision.give(field.name, one);
+          if (asked || !untouched) decision.give(field.name, one);
           return [];
         },
       },
@@ -287,10 +296,7 @@ export class Questions {
     const decision = this.#decision;
     const label = decision.asking[field.name]?.label ?? labelFor(field);
     if (field.options !== undefined && !field.listable) {
-      const choice = this.#choice(field, label);
-      return asked && (decision.held.args[field.name] ?? "") === ""
-        ? { ...choice, wanting: true }
-        : choice;
+      return this.#choice(field, label, undefined, asked);
     }
 
     const place =

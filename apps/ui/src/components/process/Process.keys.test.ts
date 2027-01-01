@@ -281,6 +281,50 @@ test("a template asks only its question, and says where it files", async () => {
   });
 });
 
+test.each([
+  ["a heading it filled in", "heading", { heading: "Soon" }, "Soon", "Soon"],
+  ["a choice it filled in", "at", { at: "first" }, "first", "first"],
+  ["a choice it left to its default", "at", {}, "last", "last"],
+  [
+    "a place it filled in",
+    "path",
+    { path: "projects/" },
+    "projects/a-note.md",
+    "projects/",
+  ],
+])(
+  "a template asks %s, and ⏎ alone takes it",
+  async (_, field, filled, stood, given) => {
+    const TODO = {
+      ...RESEARCH,
+      name: "todo",
+      capability: "create-or-append",
+      arguments: { path: "todo.md", ...filled },
+      asked: { [field]: { label: "which" } },
+    };
+    const transport = vault({
+      templates: [TODO],
+      resolved: {
+        destination: VAULT,
+        capability: "create-or-append",
+        arguments: TODO.arguments,
+      },
+    });
+    draw();
+    await toThe("todo");
+    await asks("which");
+    await marks(stood);
+    await press("Enter");
+    await stands("send");
+    await press("Enter");
+    await vi.waitFor(() => expect(sent()).toHaveLength(1));
+    expect(await routed(transport)).toEqual({
+      template: TODO.id,
+      arguments: { [field]: given },
+    });
+  },
+);
+
 test("a place a template set opens to be changed, and the route is then the person's own", async () => {
   const transport = vault({
     templates: [{ ...RESEARCH, capability: "create-or-append" }],
@@ -307,7 +351,7 @@ test("a place a template set opens to be changed, and the route is then the pers
   });
 });
 
-test("a folder that is not there is made, unless a person goes back to say otherwise", async () => {
+test("a folder that is not there asks what to do about it", async () => {
   const transport = vault();
   draw();
   await toThe();
@@ -315,11 +359,14 @@ test("a folder that is not there is made, unless a person goes back to say other
   await type("ideas/bikes");
   await marks("ideas/bikes.md");
   await press("Enter");
+  await asks("new folder");
+  expect(rows()).toEqual(["Make it", "Must exist"]);
+  expect(marked()).toBe("Make it");
+  await press("Enter");
   await stands("send");
   expect(locked()).toContain("new folder: Make it");
   await press("h");
   await asks("new folder");
-  expect(rows()).toEqual(["Make it", "Must exist"]);
   await press("j");
   await press("Enter");
   await stands("send");

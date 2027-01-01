@@ -49,8 +49,8 @@ export type Stop = {
   readonly begins?: string;
   /** Route waits for it, and it holds no answer. */
   readonly wanting?: boolean;
-  /** Answered by what it comes to by itself, so the way down goes past it. */
-  readonly defaulted?: boolean;
+  /** Stands answered without being asked, so the way down goes past it. */
+  readonly passed?: boolean;
 };
 
 /** The last stop, which is where answering ends. */
@@ -68,7 +68,7 @@ export type Stood = {
  * Where a person stands in a form of questions asked from the top down, and
  * what each key does from there. An open question has the caret in its line,
  * `typing`, or the keys on its rows. One is opened as it is reached on the way
- * down, once, unless it is `defaulted`, and after that where a person goes to it.
+ * down, once, unless it is `passed`, and after that where a person goes to it.
  */
 export class Walk {
   readonly #stops: () => readonly Stop[];
@@ -271,7 +271,7 @@ export class Walk {
       rest.find(
         (one) =>
           one.wanting === true ||
-          (one.defaulted !== true && !this.#met.includes(one.id)),
+          (one.passed !== true && !this.#met.includes(one.id)),
       ) ?? stops.find((one) => one.wanting === true);
     if (next === undefined) this.stand(SEND);
     else this.goTo(next.id);
