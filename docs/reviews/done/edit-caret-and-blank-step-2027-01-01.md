@@ -150,3 +150,92 @@ half. Correct the first and drop the second.
 | 4. A comment on the rejected alternative | Fixed in `dae4bab2` |
 | 5. The spec and a test for templates nobody took | Fixed in `e42a6474` |
 | 6. A stale test comment | Fixed in `e42a6474` |
+
+---
+
+# Third pass
+
+**Date**: 2027-01-01
+**Status**: Resolved
+**Scope**: PR #203, `git diff e8c3182d...1a73edbe`
+**Spec**: `docs/specs/shell/routing.md`, `docs/specs/shell/row.md`
+
+## Overall
+
+Both commits do what the specs now say. Naming the taking on a destination's answers is the right
+fix: an earlier refusal no longer lets go of the one being asked again, and every caller in the app
+passes it. What is left is one ordering the refusals themselves do not follow, one untested
+condition, and one loose signature. The three test files the diff touches pass (95 tests). The
+findings come from reading the code; nothing was tried in a browser, and no fix was reverted to
+watch its test fail.
+
+## Bugs
+
+None.
+
+## Design
+
+None.
+
+## Minor
+
+### 7. An earlier asking's refusal overwrites a later answer
+
+`apps/ui/src/components/process/decision.svelte.ts:741` — `refuse` writes `refusing` before it looks
+at the taking, and `describe` (`:719`) clears it the same way. The pick is safe, but the reason
+follows whichever answer lands last, not whichever was asked last:
+
+```
+Check again on Vault (hangs) → Change → take Vault again → described, picked
+  → the first asking times out → refusing = { [VAULT]: why }, Vault still picked
+  → Change → Vault's row, and every template into it, says a refusal that no longer stands
+```
+
+`routing.md` says that once it has answered "no row says the refusal any more". It also says a late
+refusal is still drawn, which is right where something else was picked since, but not where the same
+destination has answered since. Check again gets the person out of it, so the cost is a wrong reason
+and one more press. The new unit test (`decision.svelte.test.ts:252`) covers the other order only:
+refusal first, then the description.
+
+Fix: keep the last taking that answered for each id, and drop a reason or a clearing from an earlier
+one. Say in the spec which of the two wins.
+
+### 8. Nothing tests that Check again is absent while the pool is out of reach
+
+`apps/ui/src/components/process/choosing.svelte.ts:123` — without the offline line, `unusable` holds
+`pool out of reach` for every destination, and each row would offer Check again. `routing.md` says
+it is not offered then. `Process.again.test.ts` covers the unspoken kind and the deleted and disabled
+destinations, not this, and the offline test in `Process.where.test.ts:409` does not look for the
+button. Add the assertion there.
+
+### 9. `describe` takes the taking as optional, for the tests alone
+
+`apps/ui/src/components/process/decision.svelte.ts:717` — `taking = this.#taking` makes an answer
+that names no taking count as the current one, which is the mistake this change removes. `refuse`
+requires it. The one caller in the app passes it; only `decision.svelte.test.ts` leaves it out.
+Require it, and have the tests pass what `settle` returned.
+
+## Non-issues
+
+- **The refused row itself stays disabled** — the spec says it cannot be taken as it stands, and
+  Check again is the way.
+- **Check again shows on a template nobody took** — its destination's refusal is drawn on every
+  template into it, and trying the template asks that destination.
+- **On a phone, Check again moves to the next step before the answer** — the same as a first taking,
+  with the asking mark there, and back to where if it is refused again.
+- **Kinds not read yet still offer Check again** — stated in the spec.
+- **Several buttons named `Check again`** — each sits in a group named for its row, and its title
+  names the row too.
+- **`settle` now starts a new taking** — `resolve` settles through `#settleOn`, so a template's own
+  taking is not ended by its destination being settled on.
+- **Whether the keyboard rises after a double tap on a row** — the field is focused after a
+  navigation, and `row.md` says the keyboard is raised. The PR description lists it as not verified
+  on a real phone, and it was not checked here.
+
+## Resolution of the third pass
+
+| Finding | Outcome |
+| --- | --- |
+| 7. An earlier refusal overwrites a later answer | Fixed in `8557e012` |
+| 8. Check again offline is untested | Fixed in `8557e012` |
+| 9. `describe` takes the taking as optional | Fixed in `8557e012` |
