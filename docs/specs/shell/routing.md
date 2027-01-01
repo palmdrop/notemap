@@ -278,8 +278,9 @@ client has not sent leaves the outbox unsent, and one already on its way is let 
 route is called off, since a tag reaching the pool after the record is gone would find nothing to
 absorb it and file the item again. **A template that cannot apply is drawn with its reason and not
 removed** — its destination deleted (`its destination was deleted`) or disabled
-(`its destination is disabled`), or what the destination said when the template was taken. A
-template is the person's own decision, and hiding it because of a setting elsewhere is the worse
+(`its destination is disabled`), what the pool said when the template was taken, or what its
+destination said when it refused, whichever way that was asked: **a destination's refusal is drawn on
+every template into it**. A template is the person's own decision, and hiding it because of a setting elsewhere is the worse
 surprise. Never a pattern: expansion is statically total.
 
 **A taken template that asks for something asks it in steps of its own**
