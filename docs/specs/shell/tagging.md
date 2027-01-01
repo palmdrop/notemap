@@ -45,19 +45,20 @@ press**, so a capture is sent, an edit saved and a route made without leaving th
 there is nothing to commit it only puts the line away. With something typed or marked it takes the
 tag, as `⏎` does. **A row whose line is opened is selected**, as one whose Manual is, so it is held
 while the line is open, and a trigger tag that routes it does not take it from under the caret.
-**`t` opens the line of the tags the focus is on**, the `+ tag` or a tag's `×`, whether or not their
-row is the selected one, and the selected row's otherwise; while rows are marked it is the batch's.
-A `×` that takes its tag off leaves the focus on the `+ tag` beside it, so `t` is still for those
-tags. **On a phone `+ tag` opens a sheet instead**: titled `tags`, held to what the keyboard leaves
-of the view, it is the set as a field — the line on top taking the caret, what is carried beneath it
-with each `×`, the offer beneath that — and Done at its foot, or in its head beside the `×` while
-the keyboard is up. **While the keyboard is up, what is carried is one row that scrolls sideways**,
-a tag's height even with none, so the offer stands at the same height however many tags there are. A
-tag taken is scrolled into view as it lands, along the row and nothing else; a press on a tag keeps
-the caret in the line, so the keyboard stays up. With the keyboard down the row wraps, and it is
-scrolled back to where it stood when the keyboard comes up. A tag taken lands at once and the line
-empties for the next; Done, `×`, `esc` on an empty line or the veil put the sheet away. A press in
-the sheet is the sheet's, never the row it was opened from.
+**The tagging key, `t` unless it was [changed](settings.md#settings), opens the line of the tags the
+focus is on**, the `+ tag` or a tag's `×`, whether or not their row is the selected one, and the
+selected row's otherwise; while rows are marked it is the batch's. A `×` that takes its tag off
+leaves the focus on the `+ tag` beside it, so the key is still for those tags. On `⏎` or `space` it
+leaves a focused button its press. **On a phone `+ tag` opens a sheet instead**: titled `tags`, held
+to what the keyboard leaves of the view, it is the set as a field — the line on top taking the
+caret, what is carried beneath it with each `×`, the offer beneath that — and Done at its foot, or
+in its head beside the `×` while the keyboard is up. **While the keyboard is up, what is carried is
+one row that scrolls sideways**, a tag's height even with none, so the offer stands at the same
+height however many tags there are. A tag taken is scrolled into view as it lands, along the row and
+nothing else; a press on a tag keeps the caret in the line, so the keyboard stays up. With the
+keyboard down the row wraps, and it is scrolled back to where it stood when the keyboard comes up. A
+tag taken lands at once and the line empties for the next; Done, `×`, `esc` on an empty line or the
+veil put the sheet away. A press in the sheet is the sheet's, never the row it was opened from.
 
 **The offer is a ruled box of 44px rows.** A tag is its name after the `#`; a trigger tag is the
 route icon and its name, with its template's name muted at the right; a typed name no offer holds

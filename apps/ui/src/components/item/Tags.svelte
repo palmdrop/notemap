@@ -5,7 +5,7 @@
   import { askAhead, askingFor, type Supplied } from "$lib/templates/asked";
   import { client } from "$lib/client/client";
   import { chordFor } from "$lib/command/binding.svelte";
-  import { chord, writing } from "$lib/command/keys";
+  import { activates, chord, writing } from "$lib/command/keys";
   import { tagged } from "$lib/routing/firing";
   import { offerable, triggeredBy } from "$lib/templates/templates";
   import { TRIGGER_NAMESPACE } from "$lib/templates/trigger";
@@ -67,7 +67,7 @@
   function onkey(event: KeyboardEvent): void {
     const at = event.target;
     if (event.defaultPrevented || onbatch !== undefined || writing(at)) return;
-    if (chord(event) !== chordFor("tag")) return;
+    if (activates(event) || chord(event) !== chordFor("tag")) return;
     // A sheet or a question opened from the tags is drawn over them.
     if (
       at instanceof Element &&
