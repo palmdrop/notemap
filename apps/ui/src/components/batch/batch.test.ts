@@ -110,6 +110,32 @@ test("a batch is routed only by a template with a trigger tag, as that tag", asy
   expect(onbatch).toHaveBeenCalledWith({ kind: "tag", tag: "route/vault" });
 });
 
+test("a template filing into the top folder is said by its destination alone", async () => {
+  pool((request) =>
+    routeOf(request) === "GET /v1/templates"
+      ? json(200, {
+          values: [
+            {
+              id: "t1",
+              name: "To the vault",
+              destination: "v",
+              capability: "create-or-append",
+              arguments: { at: "last" },
+              triggerTag: "route/vault",
+            },
+          ],
+        })
+      : json(200, { values: [] }),
+  );
+  await client.templates.load();
+  render(BatchRoute, { count: 3, onbatch: vi.fn(), onclose: vi.fn() });
+
+  expect(
+    screen.getByRole("button", { name: /To the vault/ }).querySelector("small")
+      ?.textContent,
+  ).toBe("a destination");
+});
+
 test("a tag taken off every row stays offered, to be put back, and once", async () => {
   pool((request) =>
     routeOf(request) === "GET /v1/tags"

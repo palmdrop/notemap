@@ -2,7 +2,9 @@
   import Segmented from "$components/primitives/blocks/Segmented.svelte";
   import { impliedOf } from "$lib/destinations/schema-form";
 
-  import { FIRST_OR_LAST, type Decision } from "./decision.svelte";
+  import { FIRST_OR_LAST } from "$lib/routing/vocabulary";
+
+  import type { Decision } from "./decision.svelte";
 
   /** Whether the append opens what it is filed into or closes it. */
   let { decision }: { decision: Decision } = $props();

@@ -15,13 +15,7 @@ import { client } from "../client/client";
 import { nameOf as destinationName } from "../destinations/destinations";
 import { firings } from "./firings.svelte";
 import { notices } from "../status/notices.svelte";
-import {
-  cancelledKey,
-  keyFor,
-  placeIn,
-  placeShort,
-  type Reading,
-} from "./routing";
+import { cancelledKey, keyFor, placeIn, type Reading } from "./routing";
 import { tallying } from "../status/tallies";
 import { firingOf } from "../log/action-log";
 import { heldName, nameOf, triggeredBy } from "../templates/templates";
@@ -109,7 +103,7 @@ function routedHere(record: RoutedRecord, reading?: Reading): void {
   // hand by the end of the place it named.
   const place =
     applied === undefined
-      ? placeIn(record, undefined, reading)
+      ? placeIn(record, undefined, reading)?.place
       : whereOf(applied.template, target.arguments);
   const tag =
     applied === undefined || applied.firedByTag
@@ -123,9 +117,7 @@ function routedHere(record: RoutedRecord, reading?: Reading): void {
       record.applied === undefined
         ? destinationName(target.destination)
         : nameOf(record.applied.template),
-    ...(place === undefined
-      ? {}
-      : { where: applied === undefined ? placeShort(place) : place }),
+    ...(place === undefined ? {} : { where: place }),
     until: Date.parse(record.until),
     href: itemHref(record.item),
     ...(tag === undefined ? {} : { recalls: tag }),

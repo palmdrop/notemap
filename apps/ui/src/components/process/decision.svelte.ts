@@ -19,6 +19,7 @@ import { nameOf } from "$lib/destinations/destinations";
 import { leafOf, type Said } from "$lib/routing/forecast";
 import { folderIn, withFolder } from "$lib/routing/output";
 import { placeNamed, readingOf } from "$lib/routing/routing";
+import { FIRST_OR_LAST } from "$lib/routing/vocabulary";
 import {
   effectiveOf,
   fieldsOf,
@@ -38,8 +39,6 @@ export const LINE_FIELD = "path";
 const FOLDER_MODE = "folder";
 /** The heading an append files under, which the first-or-last choice is drawn beside. */
 export const HEADING_FIELD = "heading";
-/** Whether an append lands first or last, under the heading or in the whole note. */
-export const FIRST_OR_LAST = "at";
 /** How long the note and heading stand still before what they last took is asked. */
 const SETTLE_MS = 250;
 

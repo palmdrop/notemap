@@ -1,7 +1,7 @@
 import type { RoutingTemplate } from "@notemap/client";
 import { describe, expect, it, vi } from "vitest";
 
-import { offerable } from "./templates";
+import { offerable, placeOf } from "./templates";
 
 vi.mock("../client/client", () => import("$testing/pool"));
 
@@ -30,5 +30,26 @@ describe("the tags a chooser offers", () => {
         ],
       ),
     ).toEqual(["kind/quote", "route/daily", "route/research", "route/reading"]);
+  });
+});
+
+describe("where a template files", () => {
+  const filing = (args: Record<string, string>, asked?: string) =>
+    placeOf({
+      ...template("t"),
+      arguments: args,
+      ...(asked === undefined ? {} : { asked: { [asked]: {} } }),
+    });
+
+  it("leaves first or last out", () => {
+    expect(filing({ path: "projects/", at: "last" })).toBe("projects/");
+    expect(
+      filing({ path: "a.md", heading: "To do / later", at: "first" }),
+    ).toBe("a.md, To do / later");
+  });
+
+  it("says nothing more than that it asks, or has no place, where at is all it holds", () => {
+    expect(filing({ at: "last" })).toBe("—");
+    expect(filing({ path: "a.md", at: "last" }, "path")).toBe("asks each time");
   });
 });

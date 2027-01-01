@@ -140,7 +140,7 @@
           target?.kind === "destination"
             ? readingHeld(target.destination, target.capability)
             : undefined,
-        ),
+        )?.title,
   );
 
   const decided = (at: string): Fact => ({

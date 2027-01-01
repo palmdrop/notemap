@@ -42,6 +42,14 @@ export function actionOf(
 /** The argument a destination names its conversion through. */
 export const SHAPE_FIELD = "conversion";
 
+/** The argument saying whether an append lands first or last, under its heading or in the whole note. */
+export const FIRST_OR_LAST = "at";
+
+/** A field of that name holding anything else is the destination's own. */
+export function saysFirstOrLast(field: string, value: unknown): boolean {
+  return field === FIRST_OR_LAST && (value === "first" || value === "last");
+}
+
 const SHAPES: Readonly<Record<string, string>> = {
   block: "raw",
   "list-item": "list",

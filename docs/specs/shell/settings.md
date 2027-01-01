@@ -292,7 +292,7 @@ already chosen sends nothing.
   fills the field with what was taken, and the field goes on accepting a pattern typed into it.
   A destination that cannot be reached leaves it typable and says so.
 - A template's place holds nothing but what the destination named: a folder mode is drawn under
-  `if missing` and never beside the place.
+  `if missing` and never beside the place, and first or last is left out of it.
 - An unavailable destination reports its reason rather than failing silently or appearing routable.
 - A destination its own check refuses reads `misconfigured`, apart from one that could not be
   reached, and a save it refuses asks before the form closes.

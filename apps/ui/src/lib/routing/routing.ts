@@ -6,7 +6,7 @@ import type {
 } from "@notemap/client";
 
 import { OWN_ARGUMENTS } from "../templates/arguments";
-import { SHAPE_FIELD } from "./vocabulary";
+import { saysFirstOrLast, SHAPE_FIELD } from "./vocabulary";
 import {
   fieldsOf,
   type Field,
@@ -37,6 +37,8 @@ export function placeShort(place: string): string {
 export type Reading = {
   readonly settings: readonly string[];
   readonly pathed: boolean;
+  /** The one field holding the whole path. */
+  readonly whole?: string;
   /** Where the path is split across a folders field and the leaf completing it. */
   readonly split?: Split;
 };
@@ -54,7 +56,7 @@ export function readingOf(
       .filter((field) => field.inherits)
       .map((field) => field.name),
     pathed: path !== undefined,
-    ...(path === undefined || path === "whole" ? {} : { split: path }),
+    ...path,
   };
 }
 
@@ -63,7 +65,9 @@ export function readingOf(
  * folders to complete say nothing a place could be composed from, and mark no
  * path at all — as core reads them.
  */
-function pathOf(fields: readonly Field[]): "whole" | Split | undefined {
+function pathOf(
+  fields: readonly Field[],
+): Pick<Reading, "whole" | "split"> | undefined {
   const named = (role: PathRole) =>
     fields.filter((field) => field.path === role).map((field) => field.name);
   const [whole, ...moreWhole] = named(true);
@@ -74,25 +78,26 @@ function pathOf(fields: readonly Field[]): "whole" | Split | undefined {
   }
 
   if (whole !== undefined) {
-    return folders === undefined && leaf === undefined ? "whole" : undefined;
+    return folders === undefined && leaf === undefined ? { whole } : undefined;
   }
   if (folders === undefined) return undefined;
-  return leaf === undefined ? { folders } : { folders, leaf };
+  return { split: leaf === undefined ? { folders } : { folders, leaf } };
 }
 
+/** A place as a line draws it, and the whole of it in `title`. */
+export type Placed = { readonly place: string; readonly title: string };
+
 /**
- * What one record says on a row: where it went, and the place it landed, cut
- * to its last segment so the line never wraps a long path. The capability is
- * the adapter's vocabulary rather than a person's, and a record that is not
- * pending was delivered — so the words those two spent are the words the place
- * needed. Marking processed is routing whose destination is the person, so it
- * reads as one, named by where it went, and Manual where that is by hand.
+ * What one record says on a row: where it went, and the place it landed, its
+ * path cut to the last segment so the line never wraps a long one. The
+ * capability is the adapter's vocabulary rather than a person's, and a record
+ * that is not pending was delivered — so the words those two spent are the
+ * words the place needed. Marking processed is routing whose destination is the
+ * person, so it reads as one, named by where it went, and Manual where that is
+ * by hand.
  */
-export type Went = {
+export type Went = Partial<Placed> & {
   readonly name: string;
-  readonly place?: string;
-  /** The whole place, where `place` is cut. */
-  readonly title?: string;
   readonly pending?: true;
   /** What the person wrote about a decision made by hand. */
   readonly note?: string;
@@ -116,7 +121,7 @@ export function wentTo(
 
   return {
     name: nameOf(record.target.destination),
-    ...(place === undefined ? {} : { place: placeShort(place), title: place }),
+    ...place,
     ...(record.state === "pending" ? { pending: true } : {}),
   };
 }
@@ -138,39 +143,66 @@ export function wentWhere(
  * does, which is what keeps this from being a table of field names.
  *
  * Notemap's own arguments are left out, and so are the `settings` a schema
- * marks as inheriting: a folder mode or a frontmatter mode is about how a note
- * gets somewhere rather than the somewhere, and `research/2026.md, none` reads
- * as though the note went to two places. A path split across folders and a
- * leaf reads as the one path it is.
+ * marks as inheriting, and first or last: each is about how a note gets
+ * somewhere rather than the somewhere, and `research/2026.md, none` reads as
+ * though the note went to two places. A path split across folders and a leaf
+ * reads as the one path it is.
  */
 export function placeNamed(
   args: Readonly<Record<string, unknown>>,
   called?: Namer,
   reading?: Reading,
 ): string | undefined {
+  return placedBy(args, called, reading)?.title;
+}
+
+/**
+ * The place an argument set names, its path cut before anything is joined to
+ * it: a heading or a channel's name may hold a `/` that separates nothing.
+ * With no reading to say which field is the path, the first is taken for it.
+ */
+function placedBy(
+  args: Readonly<Record<string, unknown>>,
+  called?: Namer,
+  reading?: Reading,
+): Placed | undefined {
   const settings = reading?.settings ?? [];
   const split = reading?.split;
   const path = split === undefined ? undefined : joined(args, split, called);
   const inPath = (name: string) =>
     split !== undefined && (name === split.folders || name === split.leaf);
 
-  let placed = false;
-  const said = Object.entries(args)
+  let pathSaid = false;
+  const parts = Object.entries(args)
     .filter(([name]) => !OWN_ARGUMENTS.includes(name) && name !== SHAPE_FIELD)
     .filter(([name]) => !settings.includes(name))
-    .flatMap(([name, value]): string[] => {
+    .filter(([name, value]) => !saysFirstOrLast(name, value))
+    .flatMap(([name, value]): { said: string; path: boolean }[] => {
       if (inPath(name)) {
-        if (placed || path === undefined) return [];
-        placed = true;
-        return [path];
+        if (pathSaid || path === undefined) return [];
+        pathSaid = true;
+        return [{ said: path, path: true }];
       }
       const known = typeof value === "string" ? fixed(value) : undefined;
       return known === undefined || known === ""
         ? []
-        : [called?.(name, known) ?? known];
+        : [
+            {
+              said: called?.(name, known) ?? known,
+              path: name === reading?.whole,
+            },
+          ];
     });
 
-  return said.length === 0 ? undefined : said.join(", ");
+  if (parts.length === 0) return undefined;
+  return {
+    place: parts
+      .map(({ said, path }, at) =>
+        path || (reading === undefined && at === 0) ? placeShort(said) : said,
+      )
+      .join(", "),
+    title: parts.map(({ said }) => said).join(", "),
+  };
 }
 
 /**
@@ -226,14 +258,22 @@ export function placeIn(
   record: RoutingRecord,
   called?: Namer,
   reading?: Reading | "asking",
-): string | undefined {
+): Placed | undefined {
   if (record.target.kind !== "destination" || reading === "asking") {
     return undefined;
   }
 
-  const named = placeNamed(record.target.arguments, called, reading);
-  if (reading === undefined || reading.pathed) return record.pointer ?? named;
-  return named ?? record.pointer;
+  const { pointer } = record;
+  const named = placedBy(record.target.arguments, called, reading);
+  if (reading === undefined || reading.pathed) {
+    return pointer === undefined
+      ? named
+      : { place: placeShort(pointer), title: pointer };
+  }
+  return (
+    named ??
+    (pointer === undefined ? undefined : { place: pointer, title: pointer })
+  );
 }
 
 /**
