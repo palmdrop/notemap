@@ -311,9 +311,9 @@ const UNUSABLE = {
 
 test.each([
   ["destination", "Vault", {}],
-  ["template into one", "research", RESEARCHING],
+  ["template's destination", "research", RESEARCHING],
 ])(
-  "on a phone a %s that refuses to describe itself goes back to where, which says why",
+  "on a phone a %s refusing to describe itself goes back to where, which says why",
   async (_, name, served) => {
     viewport(390);
     try {
@@ -322,7 +322,7 @@ test.each([
       await choose(name);
 
       await vi.waitFor(() =>
-        expect(screen.getByRole("button", { name: "Vault" }).title).toBe(
+        expect(screen.getByRole("button", { name }).title).toBe(
           "unusable — nothing here speaks the kanban kind",
         ),
       );
@@ -345,8 +345,8 @@ test("on a phone a template the pool will not resolve is refused in where", asyn
     await choose("research");
 
     await vi.waitFor(() =>
-      expect(screen.getByRole("button", { name: "research" }).title).not.toBe(
-        "",
+      expect(screen.getByRole("button", { name: "research" }).title).toBe(
+        "refused: unknown-route",
       ),
     );
     expect(onScreen()).toEqual(["where"]);

@@ -84,7 +84,10 @@ test("a template whose destination cannot describe itself leaves nothing applied
   draw();
   await choose("research");
 
-  await screen.findByText(/nothing here speaks the kanban kind/);
+  // On the template's row and on its destination's.
+  expect(
+    await screen.findAllByText(/nothing here speaks the kanban kind/),
+  ).toHaveLength(2);
   await vi.waitFor(() =>
     expect(document.querySelector("[data-asking]")).toBeNull(),
   );

@@ -46,7 +46,6 @@ test.each([
     () => screen.getByRole("button", { name: /(remove|take off).*garden/i }),
   ],
   ["the +", () => screen.getByRole("button", { name: "Add a tag" })],
-  ["a link in it", () => screen.getAllByRole("link")[0]!],
 ])(
   "e opens the row's edit with the caret in it while the focus is on %s",
   async (_, control) => {

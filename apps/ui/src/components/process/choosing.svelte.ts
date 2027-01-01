@@ -110,7 +110,8 @@ export class Choosing {
     if (destination === undefined) return "its destination was deleted";
     if (destination.retired === true) return "its destination is disabled";
     if (this.#offline()) return "pool out of reach";
-    return this.#decision.refusing[one.id];
+    const { refusing } = this.#decision;
+    return refusing[one.id] ?? refusing[one.destination];
   }
 
   /** The three bands, narrowed together by what the line holds. */

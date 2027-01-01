@@ -82,8 +82,6 @@
     },
   };
 
-  // `autofocus` takes no focus from a control that has it, as the row's time
-  // does once it is pressed.
   onMount(() => {
     if (caretFollows()) field?.focus();
   });
