@@ -108,6 +108,7 @@ export const CATALOGUE = entries({
   unretire: { name: "Enable", group: "Settings" },
   delete: { name: "Delete", group: "Settings" },
   reclaim: { name: "Reclaim storage", group: "Settings" },
+  "reset-keys": { name: "Reset all shortcuts", group: "Settings" },
   "sign-out": { name: "Sign out", group: "Settings" },
 
   back: { name: "Back", group: "General", chord: "escape", fixed: true },
@@ -131,6 +132,7 @@ export const CATALOGUE = entries({
   "go-templates": { name: "Settings → Templates", group: "Go to" },
   "go-accounts": { name: "Settings → Accounts", group: "Go to" },
   "go-pool": { name: "Settings → Pool settings", group: "Go to" },
+  "go-keys": { name: "Settings → Keyboard shortcuts", group: "Go to" },
   "go-access": { name: "Settings → Access", group: "Go to" },
   "go-server": { name: "Settings → Server", group: "Go to" },
   "go-storage": { name: "Settings → Storage", group: "Go to" },
@@ -139,7 +141,37 @@ export const CATALOGUE = entries({
 
 export type CommandId = keyof typeof CATALOGUE;
 
-/** The chord a command answers to, or nothing where it has none. */
-export function chordFor(id: CommandId): string | undefined {
-  return CATALOGUE[id].chord;
+/**
+ * What a command was called in an earlier release, with what it is called now.
+ * A key somebody chose is held by the pool under the id it was chosen on.
+ */
+export const RENAMED: Readonly<Record<string, CommandId>> = {};
+
+export const COMMAND_IDS = Object.keys(CATALOGUE) as readonly CommandId[];
+
+function isCommand(id: string): id is CommandId {
+  return Object.hasOwn(CATALOGUE, id);
+}
+
+/** A name with what it belongs to before it, which `General` is not worth saying of. */
+export function saidUnder(group: Group, name: string): string {
+  return group === "General" ? name : `${group}: ${name}`;
+}
+
+/**
+ * A command's name, or its id where this shell does not know it. Where two
+ * have the same name it is a capture's, and the other's heading is said first.
+ */
+export function nameOf(id: string): string {
+  const known = isCommand(id)
+    ? id
+    : Object.hasOwn(RENAMED, id)
+      ? RENAMED[id]
+      : undefined;
+  if (known === undefined) return id;
+  const { name, group } = CATALOGUE[known];
+  const alone = COMMAND_IDS.every(
+    (other) => other === known || CATALOGUE[other].name !== name,
+  );
+  return alone || group === "Capture" ? name : saidUnder(group, name);
 }

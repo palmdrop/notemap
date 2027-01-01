@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { CATALOGUE, chordFor, type CommandId } from "./catalogue";
-
-const ids = Object.keys(CATALOGUE) as CommandId[];
+import {
+  CATALOGUE,
+  COMMAND_IDS as ids,
+  nameOf,
+  RENAMED,
+  type CommandId,
+} from "./catalogue";
+import { RELEASED } from "./released";
 
 /** The shell's own source. */
 const shell = Object.entries(
@@ -12,7 +17,8 @@ const shell = Object.entries(
     eager: true,
   }),
 ).filter(
-  ([path]) => !/\.test\.ts$|\.fixture\.svelte$|\/catalogue\.ts$/.test(path),
+  ([path]) =>
+    !/\.test\.ts$|\.fixture\.svelte$|\/(catalogue|released)\.ts$/.test(path),
 );
 
 /** What publishes a command, or builds what is published. */
@@ -25,7 +31,7 @@ describe("the catalogue", () => {
   it("shares a default key between two pairs of commands and no others", () => {
     const byChord: Record<string, CommandId[]> = {};
     for (const id of ids) {
-      const chord = chordFor(id);
+      const { chord } = CATALOGUE[id];
       if (chord !== undefined) (byChord[chord] ??= []).push(id);
     }
 
@@ -44,8 +50,8 @@ describe("the catalogue", () => {
 
   it("keeps the two commands every surface shares to the keys they have", () => {
     expect(ids.filter((id) => CATALOGUE[id].fixed)).toEqual(["back", "commit"]);
-    expect(chordFor("back")).toBe("escape");
-    expect(chordFor("commit")).toBe("mod+enter");
+    expect(CATALOGUE.back.chord).toBe("escape");
+    expect(CATALOGUE.commit.chord).toBe("mod+enter");
   });
 
   it("is the one place a key is spelled: no tooltip carries one of its own", () => {
@@ -55,8 +61,29 @@ describe("the catalogue", () => {
     ).toEqual([]);
   });
 
-  it("refuses an id it does not hold", () => {
-    // @ts-expect-error: not a command
-    expect(() => chordFor("nothing-is-called-this")).toThrow();
+  it("says each command by a name no other has", () => {
+    expect(new Set(ids.map(nameOf)).size).toBe(ids.length);
+    expect(nameOf("copy")).toBe("Copy");
+    expect(nameOf("copy-refused")).toBe("Refused capture: Copy");
+    expect(nameOf("nothing-is-called-this")).toBe("nothing-is-called-this");
+    expect(nameOf("constructor")).toBe("constructor");
+  });
+
+  it("still knows every id ever released, or what it was renamed to", () => {
+    const lost = RELEASED.filter(
+      (id) => !Object.hasOwn(CATALOGUE, id) && !Object.hasOwn(RENAMED, id),
+    );
+    expect(lost).toEqual([]);
+  });
+
+  it("has every id it holds written down as released", () => {
+    expect(ids.filter((id) => !RELEASED.includes(id))).toEqual([]);
+  });
+
+  it("renames only ids it no longer holds, to ones it does", () => {
+    for (const [was, is] of Object.entries(RENAMED)) {
+      expect(ids).not.toContain(was);
+      expect(ids).toContain(is);
+    }
   });
 });

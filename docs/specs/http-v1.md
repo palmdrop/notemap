@@ -3,7 +3,7 @@
 **Status**: Draft — capture, feed, assets, the action log, the queue, the archive, classification,
 editing, destinations, routing to one, pool settings, unfurling, storage, health and authentication
 are settled; the rest is stub
-**Last updated**: 2026-12-26
+**Last updated**: 2026-12-31
 
 ---
 
@@ -1940,13 +1940,32 @@ state on `/v1/destinations`' own terms: it answers at once and cannot fail. Unse
 setting's own default.
 
 ```json
-{ "values": [{ "name": "unfurl", "value": true }] }
+{
+  "values": [
+    { "name": "unfurl", "value": true },
+    { "name": "keys", "value": { "discard": "x", "copy": null } }
+  ]
+}
 ```
+
+A value is a boolean, or for `keys` a map of command id to key holding only what was changed, where
+`null` is no key.
 
 `PATCH /v1/settings` — changes one setting, named with its new value:
 
 ```json
 { "unfurl": false }
+```
+
+`keys` is changed one command at a time, by the command and its key, `null` for none, or by a reset,
+which puts the default back:
+
+```json
+{ "keys": { "command": "discard", "key": "x" } }
+```
+
+```json
+{ "keys": { "command": "discard", "reset": true } }
 ```
 
 Answers the same shape as `GET`, as it now stands.
@@ -1959,7 +1978,9 @@ Answers the same shape as `GET`, as it now stands.
 - **Exactly one setting per `PATCH`.** A body naming none or several is `400 malformed-envelope`, so a
   refusal never follows a change that already landed. A name this daemon does not know is
   `404 unknown-pool-setting` carrying the allowed names; a value that is not that setting's own
-  type is `422 pool-setting-invalid` carrying what was expected. Either way nothing is written.
+  type is `422 pool-setting-invalid` carrying what was expected, `boolean` or `key-change`; and one
+  command more than `keys` may hold is `422 pool-setting-full` carrying the limit. Each way nothing
+  is written.
 - Not paginated: there are as many pool settings as core has declared, never more than a handful.
 
 ### Unfurling a link
@@ -2102,6 +2123,7 @@ Every error, from core or from the daemon, is one shape:
 | `422` | `account-secret-missing` | — | daemon |
 | `422` | `unreachable` | `detail` | core |
 | `422` | `pool-setting-invalid` | `setting`, `expected` | core |
+| `422` | `pool-setting-full` | `setting`, `limit` | core |
 | `422` | `bad-url` | `url` | daemon |
 | `422` | `address-refused` | `url` | daemon |
 | `429` | `too-many-attempts` | `retryAfter` | daemon (+ `Retry-After` header) |

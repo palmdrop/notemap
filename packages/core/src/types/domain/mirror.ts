@@ -9,6 +9,7 @@ import type {
   Timestamp,
 } from "./ids";
 import type { ItemRecord } from "./item";
+import type { PoolSettingValue } from "./pool-setting";
 import type { RoutingRecord } from "./routing";
 import type { RoutingTemplateRecord } from "./template";
 
@@ -71,7 +72,7 @@ export type RoutingTemplateMirrorRecord = {
 export type PoolSettingMirrorRecord = {
   readonly kind: "pool-setting";
   readonly setting: PoolSettingName;
-  readonly value: boolean;
+  readonly value: PoolSettingValue;
   /** Compared by verify, never restored. */
   readonly modifiedAt: Timestamp;
 };

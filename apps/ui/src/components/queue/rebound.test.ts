@@ -3,31 +3,37 @@ import { expect, test, vi } from "vitest";
 
 import { anItem, json, routeOf } from "@notemap/client/testing";
 
-import { asked, pool } from "$testing/pool";
+import { asked, client, pool } from "$testing/pool";
 import { keyboard } from "$testing/dom";
 import Listed from "./Queue.fixture.svelte";
 
 keyboard();
 
-vi.mock("$lib/command/catalogue", async (actual) => {
-  const held = await actual<typeof import("$lib/command/catalogue")>();
-  Object.assign(held.CATALOGUE.discard, { chord: "x" });
-  return held;
-});
-
-test("another key in the catalogue is another key on the row and in its tooltip", async () => {
-  pool((request) =>
-    routeOf(request) === "GET /v1/queue"
-      ? json(200, { values: [anItem("one")] })
-      : json(200, { values: [] }),
-  );
+test("a key changed in the pool is another key on the row and in its tooltip, at once", async () => {
+  pool((request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/queue") {
+      return json(200, { values: [anItem("one")] });
+    }
+    return json(200, {
+      values:
+        route === "PATCH /v1/settings"
+          ? [{ name: "keys", value: { discard: "x" } }]
+          : [],
+    });
+  });
   render(Listed);
   const row = (await screen.findByText("one")).closest(
     "[data-row]",
   ) as HTMLElement;
 
   await fireEvent.pointerEnter(row);
-  expect(within(row).getByTitle("Discard (x)")).toBeDefined();
+  expect(within(row).getByTitle("Discard (D)")).toBeDefined();
+
+  await client.settings.change("keys", { command: "discard", key: "x" });
+  await vi.waitFor(() => {
+    expect(within(row).getByTitle("Discard (x)")).toBeDefined();
+  });
 
   await fireEvent.click(within(row).getByRole("button", { expanded: false }));
   await fireEvent.keyDown(window, { key: "D" });

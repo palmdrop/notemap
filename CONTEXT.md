@@ -631,11 +631,11 @@ The closed list of command ids, each with its name, what it belongs to, and its 
 _Avoid_: registry, bindings table, keymap
 
 **Binding**:
-The chord one command answers to, held in the **catalogue** as `id → chord`: the dispatcher reads it
-to resolve a keydown, and a button to say what key does the same. One chord may bind two commands,
-the innermost live one having it. The other direction — what chord is this
-— is a display question, answered by looking a chord up rather than by the table holding it that
-way round.
+The chord one command answers to: the one a person chose, held by the pool as a **pool setting**, or
+else the default the **catalogue** holds. The dispatcher reads it to resolve a keydown, and a button
+to say what key does the same. One chord may bind two commands, the innermost live one having it. The
+other direction — what chord is this — is a display question, answered by looking a chord up. The shell
+says **keyboard shortcut** where a person changes one.
 _Avoid_: keybinding, shortcut, hotkey
 
 **Selected row**:

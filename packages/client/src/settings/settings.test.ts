@@ -113,4 +113,16 @@ describe("changing a pool setting", () => {
 
     expect(read(client.outbox)).toEqual([]);
   });
+
+  it("sends one command's key, and caches the keys the pool answered", async () => {
+    const values = [UNFURL, { name: "keys", value: { discard: "x" } }];
+    const { client, transport } = clientOver(() => json(200, { values }));
+
+    await client.settings.change("keys", { command: "discard", key: "x" });
+
+    expect(await sentTo(transport).at(-1)?.clone().json()).toEqual({
+      keys: { command: "discard", key: "x" },
+    });
+    expect(client.settings.value("keys")).toEqual({ discard: "x" });
+  });
 });

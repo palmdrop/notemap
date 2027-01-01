@@ -437,6 +437,23 @@ export const MIGRATIONS: readonly string[] = [
     ON routing_records (place_destination)
     WHERE place_destination IS NOT NULL;
   `,
+  // 42: a pool setting's value as JSON, now that one is a map of keys and not
+  // a yes or no. The table is built again because SQLite cannot change a
+  // column's type or its check.
+  `
+  CREATE TABLE pool_settings_as_json (
+    name       TEXT    NOT NULL PRIMARY KEY,
+    value      TEXT    NOT NULL CHECK (json_valid(value)),
+    changed_at INTEGER NOT NULL
+  ) STRICT;
+
+  INSERT INTO pool_settings_as_json (name, value, changed_at)
+    SELECT name, CASE value WHEN 1 THEN 'true' ELSE 'false' END, changed_at
+    FROM pool_settings;
+
+  DROP TABLE pool_settings;
+  ALTER TABLE pool_settings_as_json RENAME TO pool_settings;
+  `,
 ];
 
 export const LAST_MODIFIED_AT = "last_modified_at";

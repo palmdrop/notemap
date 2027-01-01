@@ -42,7 +42,10 @@ describe("GET /v1/settings", () => {
     const response = await host.app.request("/v1/settings");
     expect(response.status).toBe(200);
     expect(await body(response)).toEqual({
-      values: [{ name: "unfurl", value: true }],
+      values: [
+        { name: "unfurl", value: true },
+        { name: "keys", value: {} },
+      ],
     });
   });
 });
@@ -54,12 +57,18 @@ describe("PATCH /v1/settings", () => {
     const patched = await patch(host, { unfurl: false });
     expect(patched.status).toBe(200);
     expect(await body(patched)).toEqual({
-      values: [{ name: "unfurl", value: false }],
+      values: [
+        { name: "unfurl", value: false },
+        { name: "keys", value: {} },
+      ],
     });
 
     const read = await host.app.request("/v1/settings");
     expect(await body(read)).toEqual({
-      values: [{ name: "unfurl", value: false }],
+      values: [
+        { name: "unfurl", value: false },
+        { name: "keys", value: {} },
+      ],
     });
   });
 
@@ -72,7 +81,7 @@ describe("PATCH /v1/settings", () => {
       error: {
         code: "unknown-pool-setting",
         setting: "ghost",
-        allowed: ["unfurl"],
+        allowed: ["unfurl", "keys"],
       },
     });
   });
@@ -112,6 +121,7 @@ describe("PATCH /v1/settings", () => {
     expect(await body(read)).toEqual({
       values: [
         { name: "unfurl", value: true },
+        { name: "keys", value: {} },
         { name: "second", value: true },
       ],
     });
@@ -126,8 +136,46 @@ describe("PATCH /v1/settings", () => {
     expect(await body(patched)).toEqual({
       values: [
         { name: "unfurl", value: false },
+        { name: "keys", value: {} },
         { name: "second", value: true },
       ],
+    });
+  });
+
+  it("changes one command's key and leaves the rest, then puts it back", async () => {
+    const host = serving();
+    const keysAfter = async (change: unknown) => {
+      const response = await patch(host, { keys: change });
+      expect(response.status).toBe(200);
+      const { values } = (await response.json()) as {
+        values: { name: string; value: unknown }[];
+      };
+      return values.find((one) => one.name === "keys")?.value;
+    };
+
+    expect(await keysAfter({ command: "discard", key: "x" })).toEqual({
+      discard: "x",
+    });
+    expect(await keysAfter({ command: "copy", key: null })).toEqual({
+      discard: "x",
+      copy: null,
+    });
+    expect(await keysAfter({ command: "discard", reset: true })).toEqual({
+      copy: null,
+    });
+  });
+
+  it("refuses the keys sent whole", async () => {
+    const host = serving();
+
+    const response = await patch(host, { keys: { discard: "x" } });
+    expect(response.status).toBe(422);
+    expect(await body(response)).toEqual({
+      error: {
+        code: "pool-setting-invalid",
+        setting: "keys",
+        expected: "key-change",
+      },
     });
   });
 });

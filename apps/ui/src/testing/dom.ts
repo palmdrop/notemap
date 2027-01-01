@@ -2,7 +2,7 @@ import { afterEach, beforeEach, onTestFinished, vi } from "vitest";
 import { cleanup, createEvent, fireEvent } from "@testing-library/svelte";
 import { arriving } from "$lib/list/arrival";
 import { forgetEverything } from "$lib/destinations/candidate-cache";
-import { chordFor } from "$lib/command/catalogue";
+import { chordFor } from "$lib/command/binding.svelte";
 import { dispatch } from "$lib/command/dispatch";
 import { published } from "$lib/command/stack.svelte";
 import { clearDraft } from "$lib/capture/draft";

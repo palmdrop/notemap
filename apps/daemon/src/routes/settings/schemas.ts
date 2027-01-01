@@ -1,11 +1,15 @@
 import "@hono/zod-openapi";
 import { z } from "zod";
 
+/** Each command given another key than its default, by id: `null` is no key at all. */
+const chosenKeysSchema = z
+  .record(z.string(), z.string().nullable())
+  .openapi("ChosenKeys");
+
 const poolSettingSchema = z
   .object({
     name: z.string(),
-    /** The only value type built so far. */
-    value: z.boolean(),
+    value: z.union([z.boolean(), chosenKeysSchema]),
   })
   .openapi("PoolSetting");
 

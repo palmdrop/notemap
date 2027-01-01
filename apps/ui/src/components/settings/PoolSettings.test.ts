@@ -114,3 +114,16 @@ test("a setting this shell has no words for is shown by its name", async () => {
 
   await screen.findByText("second");
 });
+
+test("leaves out a setting that is not a yes or no", async () => {
+  serving([
+    { name: "unfurl", value: true },
+    { name: "keys", value: { discard: "x" } },
+  ]);
+
+  render(PoolSettings);
+
+  await screen.findByText("show link previews");
+  expect(screen.queryByText("keys")).toBeNull();
+  expect(screen.getAllByRole("radiogroup")).toHaveLength(1);
+});

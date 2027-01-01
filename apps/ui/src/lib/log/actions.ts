@@ -1,5 +1,8 @@
 import { failureOf } from "@notemap/client";
 
+import { nameOf } from "../command/catalogue";
+import { spoken } from "../command/keys";
+
 export type Pair = { readonly key: string; readonly value: string };
 
 /** The refusal's own name, wherever the flattening put it. */
@@ -136,8 +139,21 @@ export const reason: Reading = (detail) => {
   return said === undefined ? undefined : { said };
 };
 
+/** What the one command a change of keys is about was given: a key, none, or its default. */
+function shortcutSaid(detail: Record<string, unknown>): string {
+  if (!("to" in detail)) return "default";
+  const key = text(detail["to"]);
+  return key === undefined ? "not bound" : spoken(key);
+}
+
 export const setting: Reading = (detail) => {
   const setting = text(detail["setting"]);
+  const command = text(detail["command"]);
+  if (setting === "keys" && command !== undefined) {
+    return {
+      said: `shortcut for ${nameOf(command)} → ${shortcutSaid(detail)}`,
+    };
+  }
   return setting === undefined
     ? undefined
     : { said: `${setting} → ${scalar(detail["to"])}` };

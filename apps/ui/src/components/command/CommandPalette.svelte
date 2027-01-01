@@ -3,8 +3,8 @@
 
   import Walked from "$components/primitives/composer/Walked.svelte";
   import Icon from "$components/primitives/icon/Icon.svelte";
-  import { chordFor } from "$lib/command/catalogue";
-  import { chord, spoken } from "$lib/command/keys";
+  import { chordFor } from "$lib/command/binding.svelte";
+  import { chord, spoken, types } from "$lib/command/keys";
   import {
     findListed,
     listed,
@@ -196,7 +196,8 @@
   function onkeydown(event: KeyboardEvent): void {
     if (event.isComposing) return;
     const emptied = step !== undefined && typedToPick === "";
-    if (chord(event) === chordFor("command-palette")) close();
+    const held = chord(event);
+    if (!types(held) && held === chordFor("command-palette")) close();
     else if (event.key === "Escape") back();
     else if (event.key === "Backspace" && emptied) back();
     else if (event.key === "ArrowDown") walk(1);

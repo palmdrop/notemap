@@ -149,7 +149,11 @@ const SAID: {
     "the same template has routed this again since, so the withdrawn delivery stays withdrawn",
   "payload-invalid": "nothing to capture",
   "pool-setting-invalid": (facts) =>
-    `that setting needs a ${String(facts["expected"])}, not what was sent`,
+    facts["expected"] === "key-change"
+      ? "that is not a shortcut this pool can keep"
+      : `that setting needs a ${String(facts["expected"])}, not what was sent`,
+  "pool-setting-full": (facts) =>
+    `${String(facts["limit"])} shortcuts have been changed, the most this pool can keep`,
   "payload-type-changed": "an edit cannot change what kind of thing this is",
   "payload-type-unsupported":
     "that destination does not accept this kind of item",

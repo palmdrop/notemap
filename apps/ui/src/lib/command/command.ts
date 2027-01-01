@@ -63,7 +63,7 @@ export type Command = {
   };
   /** How many of it there are, drawn beside its icon: the tags a filter holds. */
   readonly count?: number;
-  /** Fires even while a field has the caret: a `commit`. */
+  /** Fires while a field has the caret too, on any key the field does not take: a `commit`. */
   readonly whileWriting?: boolean;
 } & (Doable | Goes | Offers);
 

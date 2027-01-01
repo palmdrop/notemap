@@ -1,7 +1,7 @@
 # Spec: The client
 
 **Status**: Draft — offline persistence and replay are built; the sync protocol is not
-**Last updated**: 2026-12-14
+**Last updated**: 2026-12-31
 
 ---
 
@@ -663,7 +663,13 @@ same way, absent where it has not been read, so a reader that must fail closed a
 dropped because the identity changed, treats a setting it has not read as off; one that read it once
 and has since gone offline goes on honouring what it last read, on the destinations cache's own
 terms. Fail-closed therefore bites only on a genuinely cold client, where the cost of being wrong is
-an outbound request nobody asked for.
+an outbound request nobody asked for. **The keys do not fail closed**: the shell takes a command's
+default where `keys` has not been read
+([ADR 89](../adr/0089-the-keys-are-the-pools-and-only-what-was-changed-is-kept.md)).
+
+**A value is a boolean or a map of keys.** `change(name, value)` takes a boolean, or for `keys` one
+command with its key, `null` for none, or a reset. The pool merges it, and the client caches the
+whole list it answers.
 
 **The destination kinds are cached on the pool settings' terms.** `client.destinations.allKinds`
 is the observable a screen draws a destination by: its kind's label, unit and form

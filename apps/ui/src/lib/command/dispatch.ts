@@ -1,5 +1,5 @@
 import type { CommandId } from "./catalogue";
-import { activates, chord, writing } from "./keys";
+import { activates, chord, types, writing } from "./keys";
 import type { Command } from "./command";
 
 /** What a press belongs to while it is open, a question drawn without a `<dialog>` included. */
@@ -18,8 +18,8 @@ function takeable(command: Command): boolean {
  * Four rules live here rather than in any command, none being about a deed:
  * whatever has the press already keeps it, a press while a dialog is open is
  * the dialog's, a chord does not fire while a field has the caret unless its
- * command says `whileWriting`, and `esc` in a field leaves the field instead
- * of reaching anything.
+ * command says `whileWriting` and the chord is none the field takes itself,
+ * and `esc` in a field leaves the field instead of reaching anything.
  */
 export function dispatch(
   event: KeyboardEvent,
@@ -49,7 +49,7 @@ export function dispatch(
       (command) =>
         chordFor(command.id) === key &&
         takeable(command) &&
-        (!inField || command.whileWriting === true),
+        (!inField || (command.whileWriting === true && !types(key))),
     );
     if (found === undefined) continue;
 

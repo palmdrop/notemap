@@ -1,7 +1,7 @@
 # Spec: Core
 
 **Status**: Draft
-**Last updated**: 2026-12-14
+**Last updated**: 2026-12-31
 
 ---
 
@@ -1318,8 +1318,14 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   ([ADR 50](../adr/0050-pool-settings-are-pool-state.md)). The known ones are a closed list core
   exports as `POOL_SETTINGS`, and a host hands back on `PoolConfig.poolSettings`, on
   `PAYLOAD_TYPES`'s own pattern ([ADR 43](../adr/0043-config-holds-what-an-install-is.md)): core
-  validates against what it was given rather than what it found. One entry exists today: `unfurl`,
-  a boolean defaulting to on.
+  validates against what it was given rather than what it found. A setting is of one of two types.
+  `unfurl` is a boolean, defaulting to on. `keys` is a map of keys, defaulting to empty.
+- **`keys` holds only the commands given another key than their default**
+  ([ADR 89](../adr/0089-the-keys-are-the-pools-and-only-what-was-changed-is-kept.md)): a command's id
+  with its key, or with `null` for none. A change names one command and its key, or resets it, which
+  removes its entry; the pool merges it into what it holds, so two changes to two commands are both
+  kept. Core knows neither the commands nor the keys: each is a string of 1 to 64 characters, and
+  at most 500 commands are held.
 - **Unset reads as the setting's default.** The store holds only what changed; a read answers the
   effective value for every known setting, and adding one later is an entry and a migration, never
   a backfill.
@@ -1327,7 +1333,8 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   ordinary change with an ordinary action and an ordinary mirror write, not a delete path. A change
   to the value already stored changes nothing, and so writes no row, no action and no mirror write.
 - **A change is an action**, `pool-setting-changed`, carrying the setting's name and the value
-  before and after. `Action.subject` is not widened: a setting names itself in `detail`, exactly as
+  before and after. For `keys` that is the one command and its key before and after, never the map,
+  with whichever of the two was the default left out. `Action.subject` is not widened: a setting names itself in `detail`, exactly as
   a destination already does.
 - **One mirror record per pool setting**, subject `{ kind: "pool-setting", setting }`. Rebuild is
   not built, so nothing reads these back yet. When it is, a record naming a setting the running code
@@ -1335,7 +1342,10 @@ rebuilt from its mirror alone, driven entirely by a CLI and a test suite.
   leftover `config.toml` key.
 - **The client fails closed** ([client.md](client.md)): a client that has not yet read a setting
   from the pool treats it as off, never guessing from the constant's own default.
-- `unknown-pool-setting` and `pool-setting-invalid` are the two refusals, facts and no sentence, on
+- **The shell's keys are the exception**: a command whose key has not been read has its default, since
+  no keys at all would be worse.
+- `unknown-pool-setting`, `pool-setting-invalid` and `pool-setting-full`, for one more command than
+  `keys` may hold, are the refusals, facts and no sentence, on
   the status table [http-v1.md](http-v1.md) states.
 
 ### What the pool takes on disk

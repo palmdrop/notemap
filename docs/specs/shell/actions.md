@@ -1,7 +1,7 @@
 # Spec: The web shell — actions and batch
 
 **Status**: Implemented
-**Last updated**: 2026-12-30
+**Last updated**: 2026-12-31
 
 Part of [the web shell](../shell.md), which holds what every surface shares.
 
@@ -151,7 +151,7 @@ to know about the other. Between two surfaces neither of which is inside the oth
 most recently has it — which is what a page arriving over the one it replaces wants.
 
 **A key is spelled the way it is pressed.** A printable character *is* the binding — `D`, `+`, `[`
-— and shift is never named beside it; only a named key takes a prefix, as `mod+enter`, where `mod`
+— and shift is never named beside it, nor the AltGr or the Mac's Option that typed it; only a named key takes a prefix, as `mod+enter`, where `mod`
 is ⌘ or ctrl depending on the keyboard. **A command with a refusal has no key**, the same refusal
 that greys its button.
 
@@ -174,7 +174,8 @@ is, so its `esc` stays its own. A question asked in place, which holds the focus
 one too.
 
 **Whatever has the press keeps it.** No chord fires while a field has the caret unless its command
-says otherwise, and `esc` in a field leaves the field rather than reaching anything (the place line
+says otherwise, and none the field takes for itself does then whatever its command says: a character,
+or a key that writes, deletes or moves the caret, `mod+⌫` and the like included. `esc` in a field leaves the field rather than reaching anything (the place line
 steps back a segment first, [the place is one line you type](routing.md#the-place-is-one-line-you-type)),
 so `esc` is the way from writing to working. The same rule covers a control reached by tab: a
 field that kept the press, or a button the browser is about to click, has answered for the press,
@@ -186,10 +187,18 @@ and why a failed `copy` and a failed `undiscard` do too. Fields a command opened
 matter: they are on screen and hold the caret, so what they could not do is said beside them, as
 Manual's fields say a refused mark ([routing](routing.md#manual)).
 
-**The keys are not configurable, and are printed only in a wide window's tooltips**, beside the
-button that has one, and in the capture box as `Ctrl+Enter`. A tooltip is spelled from the catalogue,
-so a key changed there changes in both. The command palette shows them beside each command, at any
-width. A page for changing them does not exist.
+**Every key but the two fixed ones can be changed**, under
+[Keyboard shortcuts in settings](settings.md#settings), for the
+whole pool ([ADR 89](../../adr/0089-the-keys-are-the-pools-and-only-what-was-changed-is-kept.md)). A
+command answers to the key chosen for it, or to none where its key was taken away, and otherwise to
+the catalogue's. A device that has not read the pool, or has just signed in again, uses the
+catalogue's until it has. One out of reach goes on with those it last read. A key held for a command
+this shell does not have is ignored. An id is never dropped from the shell without saying what it
+became, so a chosen key outlives a rename.
+
+**Keys are printed in a wide window's tooltips**, beside the button that has one, and in the capture
+box as `Ctrl+Enter`. The command palette shows them beside each command, at any width. Each says the
+key that holds now, and follows a change at once.
 
 #### The command palette
 

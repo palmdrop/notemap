@@ -1,7 +1,7 @@
 # Spec: The web shell — settings
 
 **Status**: Implemented
-**Last updated**: 2026-12-30
+**Last updated**: 2026-12-31
 
 Part of [the web shell](../shell.md), which holds what every surface shares.
 
@@ -12,11 +12,11 @@ Part of [the web shell](../shell.md), which holds what every surface shares.
 ### Settings
 
 **Settings read as a phone's settings do**: one list of sections, each group under a quiet label —
-Routing (Destinations, Templates, Accounts), The pool (Pool settings, Access, Server, Storage) and
+Routing (Destinations, Templates, Accounts), The pool (Pool settings, Keyboard shortcuts, Access, Server, Storage) and
 This device (Appearance) — rather than a band, each section a row with its icon and, on a phone, a
 chevron. Destinations says how many destinations there are, not counting disabled ones, and
 Templates how many templates; no other row says anything before it is opened. **Each section is a
-route**, `/settings/{destinations | templates | accounts | pool | access | server | storage |
+route**, `/settings/{destinations | templates | accounts | pool | keys | access | server | storage |
 appearance}`. On a phone the list is the page at `/settings` and a section is pushed over it, its
 head a back arrow to the list and its name. **When wide, at every width, the list is a column of
 its own** beside the section, `--spacing-settings` wide and ruled at its right, the open section
@@ -47,7 +47,7 @@ with the destination's reason in red, `Stranded.` for a template whose destinati
 its facts in ruled rows in the one vocabulary, and its destructive ways in a band of their own,
 each asking in a dialog. Its bar is **Check again** and **Edit**. Each of these ways is
 [a command](actions.md#a-command-is-what-a-key-and-a-button-both-reach) about it, as an account's
-Remove, the server's check, the reclaim and Sign out are; `e` is Edit's key, and the rest have none.
+Remove, the server's check, the reclaim, Reset all shortcuts and Sign out are; `e` is Edit's key, and the rest have none.
 What cannot be taken says why: a way in the band on its line, one in the bar in its title. **A
 section's add is a row at the end of its list** — Add a destination, Add a template, Add an
 account, Add a token — with the plus icon, held with its reason where it cannot be taken.
@@ -263,7 +263,7 @@ segmented row kept on this device. Hand is the side the + stands on, on a phone.
 follows it — swipes, bars and sheets stay where they are. The theme is also changed from any page,
 in [the command palette](actions.md#the-command-palette).
 
-**Pool settings** is one row per setting, its label in the shell's words, and a boolean as a
+**Pool settings** is one row per yes or no setting, its label in the shell's words and a
 segmented row, `yes` and `no`, under a line saying the pool keeps them for every device. It is not
 part of Appearance, which is the reader's and lives on the device, and not of Server, which is what
 the daemon is rather than what the pool holds: the heading is what makes the two-word term carry
@@ -273,7 +273,43 @@ rather than as on, never guessing from its own default. The shell reads pool set
 destinations, templates and the tags in use, whenever the pool comes into reach with the door open,
 and the section reads them again whenever it opens or the pool comes back into reach, so what it
 draws is the pool's current answer rather than whatever this device last heard. Choosing the option
-already chosen sends nothing.
+already chosen sends nothing. The keys are a pool setting too, and have a section of their own.
+
+**Keyboard shortcuts**, at `/settings/keys`, lists every command there is, each on a row of its own:
+its name as [the command palette](actions.md#the-command-palette) says it, what it belongs to first
+(`Capture: Discard`), and at the row's end its shortcut in a bordered chip. One with none says
+`Not bound` in a muted chip of the same shape. The motions, the places and those that came with no
+shortcut are listed too, in the catalogue's order, each group together and without a heading. A line
+at the top narrows the list by name, what it belongs to included, and by shortcut, one character
+matching only the shortcut spelled that way. The section is drawn at every width.
+
+- **A row pressed, anywhere on it, waits for a key**, its chip saying `Press a key…` and the row
+  tinted edge to edge, as it is more lightly under the pointer. The next press is its shortcut and
+  reaches nothing else on the page. A modifier alone goes on waiting. `esc` cancels, as does leaving
+  the row, which `⇥` does.
+- **A press that cannot be a shortcut says why**, on the row beside the chip, which goes on waiting:
+  `mod+⏎`, which is always Save; what is only part of typing a character, a dead key or a composition;
+  what editing needs, `mod` with `a`, `c`, `v`, `x`, `y` or `z`; and what no page is handed, `mod` with
+  `w`, `t` or `n`.
+- **A shortcut that is taken is asked about under the row, before anything is changed**:
+  `D is used by Discard.`, with **Take it**, which leaves the other not bound, **Use for both**, and
+  **Cancel**, which has the focus. The question holds the press, so no key on it reaches the page. A
+  pair that shares a shortcut by default is not asked about while both have it.
+- **Clear** takes a row's shortcut away, and **Reset**, on a row that was changed, puts its default
+  back, asking the same question where that is another's by now. Each is a small muted icon beside the
+  chip, named on hover, drawn while the pointer is over the row or the focus is in it, and always
+  where nothing hovers. Pressing a command's default is a reset. **Reset all** puts every default
+  back, and asks in a dialog first.
+- **A row says what its shortcut cannot do**, muted, before the chip: `Also used by Write`, on both
+  rows that share one; `Not while typing`, on a command whose default works while typing; and
+  `The browser may keep it`, on a chosen one with `mod` or `alt` or a function key. **`esc` and `mod+⏎`
+  are listed**, and say `Cannot be changed`. On a phone what a row says stands under its name.
+
+A shortcut changes once the pool has answered, and what changed is said to a screen reader. A change
+that is refused is said in red on its row, and its shortcut stands. Take it gives this command the
+shortcut before taking it from the other, so where the second is refused both have it. The row says
+so, and pressing the key again asks again. Out of reach the shortcuts are read and not changed, which
+a line over the list says.
 
 ---
 

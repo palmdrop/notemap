@@ -40,6 +40,7 @@ export function frameCommands(): readonly Command[] {
     { id: "go-templates", href: settingsHref("templates") },
     { id: "go-accounts", href: settingsHref("accounts") },
     { id: "go-pool", href: settingsHref("pool") },
+    { id: "go-keys", href: settingsHref("keys") },
     { id: "go-access", href: settingsHref("access") },
     { id: "go-server", href: settingsHref("server") },
     { id: "go-storage", href: settingsHref("storage") },

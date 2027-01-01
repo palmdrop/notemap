@@ -3288,13 +3288,29 @@
             "type": "string"
           },
           "value": {
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/components/schemas/ChosenKeys"
+              }
+            ]
           }
         },
         "required": [
           "name",
           "value"
         ]
+      },
+      "ChosenKeys": {
+        "type": "object",
+        "additionalProperties": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       },
       "UpdatePoolSettingsRequest": {
         "type": "object",
@@ -11377,7 +11393,7 @@
           }
         ],
         "summary": "Change one of the pool's own settings",
-        "description": "The body names exactly one setting — `{ \"unfurl\": false }` — so two callers changing two different settings never clobber each other, and a refusal never follows a change that already landed. Answers the full list, on `GET`'s terms.",
+        "description": "The body names exactly one setting — `{ \"unfurl\": false }` — so two callers changing two different settings never clobber each other, and a refusal never follows a change that already landed. `keys` is changed one command at a time, for the same reason: `{ \"keys\": { \"command\": \"discard\", \"key\": \"x\" } }` gives it a key, a `key` of `null` takes its key away, and `{ \"keys\": { \"command\": \"discard\", \"reset\": true } }` puts its default back. Answers the full list, on `GET`'s terms.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11525,7 +11541,7 @@
             }
           },
           "422": {
-            "description": "The value is not of the setting's type.",
+            "description": "The value is not of the setting's type, or the setting holds as many keys as it may.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11537,7 +11553,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "pool-setting-invalid"
+                            "pool-setting-invalid",
+                            "pool-setting-full"
                           ]
                         }
                       },

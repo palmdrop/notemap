@@ -1,4 +1,5 @@
-import { chordFor, type CommandId } from "./catalogue";
+import { chordFor } from "./binding.svelte";
+import type { CommandId } from "./catalogue";
 import { labelOf, type Command } from "./command";
 import { spoken } from "./keys";
 
