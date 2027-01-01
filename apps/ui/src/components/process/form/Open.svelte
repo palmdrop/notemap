@@ -95,7 +95,7 @@
   role="group"
   aria-label={question.label}
   tabindex="-1"
-  class="my-1.5 overflow-hidden rounded-control border border-ink outline-none"
+  class="my-1.5 overflow-hidden border border-ink outline-none"
 >
   <div
     class="grid min-h-11 grid-cols-[4.75rem_minmax(0,1fr)_auto] items-center gap-2 border-b border-tag-line bg-tag pl-3"
@@ -187,7 +187,7 @@
           aria-disabled={row.refusal === undefined ? undefined : "true"}
           onmousedown={(event) => event.preventDefault()}
           onclick={() => walk.press(row)}
-          class="flex min-h-9 cursor-default items-center gap-2 rounded-tag px-2 py-0.5 outline-none {on
+          class="flex min-h-9 cursor-default items-center gap-2 px-2 py-0.5 outline-none {on
             ? 'bg-off'
             : row.refusal === undefined
               ? 'hover:bg-hover'

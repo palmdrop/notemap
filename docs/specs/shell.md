@@ -884,8 +884,8 @@ where it has one:
 - **A band** (`blocks/Band`) heads a group of rows: grey, ruled edge to edge, the display face,
   lower case.
 - **A sheet** (`sheets/Sheet`) rises from the foot over a veil on a phone. When wide it is a panel
-  at the right, or a dialog in the middle for a quick choice or the route form. It closes by its ×, by `esc` and by
-  a press on the veil.
+  at the right, or a dialog in the middle for a quick choice or the route form, rounded for the choice and square for
+  the form. It closes by its ×, by `esc` and by a press on the veil.
 - **A dialog** (`sheets/Dialog`) is for what needs an answer before anything else: losing changes,
   a delete that loses something. Its first way keeps things as they are and has the focus.
 - **The command palette** (`command/CommandPalette`) is a box of its own near the top of the window

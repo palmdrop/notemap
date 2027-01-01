@@ -75,7 +75,7 @@
       : form === "panel"
         ? "inset-y-0 right-0 w-[min(var(--spacing-panel),100vw)] border-l"
         : form === "form"
-          ? "top-[5%] left-1/2 max-h-[86%] w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 rounded-[0.75rem] border"
+          ? "top-[5%] left-1/2 max-h-[86%] w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 border"
           : "top-[12vh] left-1/2 max-h-[76vh] w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 rounded-[0.75rem] border",
   );
 

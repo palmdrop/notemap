@@ -63,7 +63,8 @@ Read from the code.
   another option than the one highlighted.
 - **`l` goes into a folder**, as `h` goes up one.
 - **Choices come after the question they belong to**, so output moves from before the place to after it.
-  Each is opened once on the way down, standing on its default, so `⏎` alone keeps it.
+  Each is opened once on the way down, standing on its default, so `⏎` alone keeps it. Changed after the
+  stage, below.
 - **What will be written is drawn once nothing needed is unanswered**, over Route. The check's list of facts
   goes from the wide form, since the locked answers are that list.
 - **`mod+⏎` with something unanswered** opens the first such question.
@@ -86,6 +87,14 @@ After trying it on a stage, the developer decided two things more, which replace
   opens the first question unanswered. A reason stays where the form cannot show it.
 - **After Route the page stays the form**: the answers where they stood, then the state and what may
   follow as lines of it, and the actions in the same bar. Nothing moves as Route is pressed.
+
+And, trying it again, four more:
+
+- **Shape, frontmatter and hashtags are passed over on the way down**, standing as answered lines on their
+  defaults. They are reached by going back. One with no default is asked.
+- **`mod+⏎` and Route on a folder go into it**, as `⏎` does.
+- **`t` opens the tag line** in the form, as it does on a row.
+- **The form and its box are square.** Buttons and the fields the shell rounds stay rounded.
 
 This reverses parts of the record, each amended in the same change:
 [ADR 72](../../adr/0072-processing-is-a-quick-sheet-and-a-route-in-steps.md), where a route by hand is made

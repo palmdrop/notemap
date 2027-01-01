@@ -49,6 +49,8 @@ export type Stop = {
   readonly begins?: string;
   /** Route waits for it, and it holds no answer. */
   readonly wanting?: boolean;
+  /** Answered by what it comes to by itself, so the way down goes past it. */
+  readonly defaulted?: boolean;
 };
 
 /** The last stop, which is where answering ends. */
@@ -66,7 +68,7 @@ export type Stood = {
  * Where a person stands in a form of questions asked from the top down, and
  * what each key does from there. An open question has the caret in its line,
  * `typing`, or the keys on its rows. One is opened as it is reached on the way
- * down, once, and after that where a person goes to it.
+ * down, once, unless it is `defaulted`, and after that where a person goes to it.
  */
 export class Walk {
   readonly #stops: () => readonly Stop[];
@@ -259,15 +261,18 @@ export class Walk {
     if (this.open && this.marked?.into !== undefined) this.take();
   }
 
-  /** On to the next question not yet met, else to one still wanting, else to the end. */
+  /** On to the next question to be asked, else to one still wanting, else to the end. */
   onward(): void {
     const stops = this.#stops();
     const rest = stops
       .slice(stops.findIndex((one) => one.id === this.at) + 1)
       .filter((one) => one.asks !== undefined);
     const next =
-      rest.find((one) => !this.#met.includes(one.id) || one.wanting === true) ??
-      stops.find((one) => one.wanting === true);
+      rest.find(
+        (one) =>
+          one.wanting === true ||
+          (one.defaulted !== true && !this.#met.includes(one.id)),
+      ) ?? stops.find((one) => one.wanting === true);
     if (next === undefined) this.stand(SEND);
     else this.goTo(next.id);
   }
@@ -293,13 +298,18 @@ export class Walk {
 
   /**
    * What is open is answered by the row stood on, where a person can be taken
-   * to mean it: any choice, and a line they typed in or walked. Whether what
-   * they stand on is an answer at all.
+   * to mean it: any choice, and a line they typed in or walked. A row that
+   * leads further in is gone into instead. Whether what is open is done with.
    */
   answer(): boolean {
-    if (!this.open || !(this.choosing || this.#touched)) return true;
+    if (!this.open) return true;
     const row = this.marked;
-    if (row === undefined || row.into !== undefined) return false;
+    if (row?.into !== undefined) {
+      this.take(row);
+      return false;
+    }
+    if (!this.choosing && !this.#touched) return true;
+    if (row === undefined) return false;
     this.take(row);
     return true;
   }

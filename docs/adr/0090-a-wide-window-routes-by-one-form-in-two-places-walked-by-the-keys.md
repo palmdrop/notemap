@@ -59,7 +59,9 @@ palette is only a way in.
 **An answer locks.** The open question is one box holding its line and what it offers. `⏎` answers it,
 locks it to one line and opens the next. A locked answer stays until the person goes to it and presses
 `⏎`, and leaving it again unanswered keeps what it said. A choice of a few options has no line to type
-in, comes after the question it belongs to, and is opened once on its default.
+in, and comes after the question it belongs to. How a note is written, its shape, frontmatter and
+hashtags, is passed over on the way down where it has a default, and any other choice is opened once on
+its default.
 
 **Two states**: the caret in a line, where letters are typed, or the keys. `esc` goes from the first to
 the second at once, and from the second out. In the keys, `j` and `k` walk what is open and then the
@@ -81,8 +83,8 @@ keeps every press, as before.
 - **Good**: what will be written is drawn in the box, over Route, before anything is sent.
 - **Bad**: a template that asks nothing takes one press more than it did in the sheet: the template,
   then Route.
-- **Bad**: a destination with many choices asks each of them on the way down. `mod+⏎` routes from any of
-  them.
+- **Bad**: how a note is written is never asked where it has a default, so a person who wants it otherwise
+  has to see the line and go back to it.
 - **Bad**: the whole decision is no longer on the page at once, which ADR 76 gave a wide window. The
   locked answers are what is left of it.
 - **Bad**: the wide form and the phone's steps are two drawings of one decision, and a new kind of

@@ -415,8 +415,11 @@ presses it with the pointer, and left again unanswered it keeps what it said.
 heading, first or last, whether to make a folder that is not there, each choice of shape, and what
 goes along. Only those the decision asks are drawn. A question that comes of another's answer waits
 for it: a heading for its note, and everything about how it is written for where it goes. **Each is
-opened once on the way down**, a choice standing on its default, so `⏎` alone keeps it; after that
-one is opened only by going to it. **An answer that changes what follows** drops what no longer
+opened once on the way down**, and after that only by going to it. **How it is written is not asked
+where it has a default**: shape, frontmatter and hashtags stand as answered lines, the way down goes past
+them to the next question or to Route, and a person who wants another goes back to them. One with no
+default is asked. First or last, the folder to be made and what goes along are asked, standing on their
+default, so `⏎` alone keeps it. **An answer that changes what follows** drops what no longer
 applies, such as a heading of another note, which is asked again. The rest stays. Taking another
 template or destination starts over.
 
@@ -433,11 +436,16 @@ back a question, and **`esc` leaves it at once** for the keys. In the keys:
 - `l` and `→` go into the folder stood on.
 - `esc` leaves an open choice as it was, and otherwise leaves the surface, asking first where a route is
   begun. **Stay** puts the focus back where the person stood.
-- `e` opens the words, and in the box `o` opens the form as a page.
+- `t` opens the line a tag is added in, before the route and after it. `e` opens the words, and in the
+  box `o` opens the form as a page.
+
+Everything the form draws is square, the box with it; its buttons, its tags and their line keep the
+shell's rounding.
 
 **`⌘/ctrl+⏎` routes from anywhere**, in a line too. What is open is answered first by the marked row,
-where it is a choice or where something was typed or walked to. With a question still unanswered it
-opens that one instead, and on a folder, which is not an answer, it does nothing.
+where it is a choice or where something was typed or walked to. On a folder, which is not an answer, it
+goes into it as `⏎` does, and routes nothing. With a question still unanswered it opens that one instead.
+Route pressed with the pointer does the same.
 
 **The cursor is the focus.** An ink outline is where the person stands, on a question or on Route, and
 the page's focus is there, so a screen reader follows the walk and a press of the pointer moves it. A

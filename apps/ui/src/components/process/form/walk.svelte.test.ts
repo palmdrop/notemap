@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SEND, Walk, WHERE, type Option, type Stop } from "./walk.svelte";
 
@@ -148,6 +148,25 @@ describe("answering", () => {
     expect(walk.at).toBe(SEND);
   });
 
+  it("passes over one its default answers, unless it is still wanting", () => {
+    const lands = (more: Partial<Stop>): void => {
+      stops = STOPS.map((one) =>
+        one.id === "lands" ? { ...one, defaulted: true, ...more } : one,
+      );
+    };
+    lands({});
+    walk.goTo(WHERE);
+    walk.onward();
+    expect(walk.at).toBe("list");
+    walk.back();
+    expect(at()).toEqual(["lands", true, false]);
+
+    lands({ wanting: true });
+    walk.goTo(WHERE);
+    walk.onward();
+    expect(walk.at).toBe("lands");
+  });
+
   it("goes to one still wanting an answer before it ends", () => {
     walk.goTo(WHERE);
     walk.goTo("list");
@@ -209,6 +228,15 @@ describe("answering what is open, to route", () => {
     offers("a");
     expect(walk.answer()).toBe(true);
     expect(taken).toEqual([]);
+  });
+
+  it("goes into a row that leads further in, and is not done", () => {
+    const into = vi.fn();
+    walk.goTo("list");
+    offers(row("projects/", { into }));
+    expect(walk.answer()).toBe(false);
+    expect(into).toHaveBeenCalledOnce();
+    expect(walk.open).toBe(true);
   });
 
   it("takes a line that was typed in, and refuses where nothing answers it", () => {

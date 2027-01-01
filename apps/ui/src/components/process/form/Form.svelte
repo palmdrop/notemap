@@ -211,7 +211,12 @@
     if (question !== undefined) open(question);
     else if (walk.at === WORDS) edit();
     else if (walk.at === SEND) void commit();
-    else if (walk.at === TAGS) tagging?.add();
+    else if (walk.at === TAGS) tag();
+  }
+
+  function tag(): void {
+    walk.stand(TAGS);
+    tagging?.add();
   }
 
   function edit(): void {
@@ -232,11 +237,15 @@
   }
 
   /**
-   * Routes, what is open answered first by the row stood on. With a question
-   * unanswered it opens that one instead.
+   * Routes, what is open answered first by the row stood on. On a folder it
+   * goes into it, and with a question unanswered it opens that one instead.
    */
   async function commit(): Promise<void> {
-    if (decision.busy || !walk.answer()) return;
+    if (decision.busy) return;
+    if (!walk.answer()) {
+      claim();
+      return;
+    }
     if (!questions.known) return;
     if (questions.missing !== undefined) {
       const { missing } = questions;
@@ -303,6 +312,7 @@
       run: () => act(() => (walk.open ? walk.take() : enter())),
     },
     { id: "search", run: () => act(() => walk.toLine()) },
+    { id: "tag", on, run: () => act(tag) },
     {
       id: "edit",
       on,
@@ -400,7 +410,7 @@
       tabindex="-1"
       role="group"
       aria-label="tags"
-      class="mt-2 grid min-h-9.5 grid-cols-[4.75rem_minmax(0,1fr)] items-baseline gap-2 rounded-control border px-3 py-1.5 outline-none {walk.at ===
+      class="mt-2 grid min-h-9.5 grid-cols-[4.75rem_minmax(0,1fr)] items-baseline gap-2 border px-3 py-1.5 outline-none {walk.at ===
       TAGS
         ? 'border-ink'
         : 'border-transparent'}"
@@ -418,10 +428,7 @@
     </div>
 
     {#if decision.editing && !decision.assetsOnly}
-      <div
-        data-stop={WORDS}
-        class="my-1.5 rounded-control border border-ink p-3"
-      >
+      <div data-stop={WORDS} class="my-1.5 border border-ink p-3">
         <textarea
           bind:this={typing}
           bind:value={decision.words}
@@ -456,7 +463,7 @@
         tabindex="-1"
         role="group"
         aria-label="What will be written"
-        class="mt-3 rounded-control border outline-none {walk.at === PREVIEW
+        class="mt-3 border outline-none {walk.at === PREVIEW
           ? 'border-ink'
           : 'border-transparent'}"
       >

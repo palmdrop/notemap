@@ -24,7 +24,7 @@
   } = $props();
 
   const LINE =
-    "grid min-h-9.5 w-full grid-cols-[4.75rem_minmax(0,1fr)_auto] items-center gap-2 rounded-control border px-3 text-left";
+    "grid min-h-9.5 w-full grid-cols-[4.75rem_minmax(0,1fr)_auto] items-center gap-2 border px-3 text-left";
 </script>
 
 {#snippet answer()}

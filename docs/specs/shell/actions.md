@@ -116,8 +116,8 @@ row that is selected, so no table of deeds exists anywhere:
 - **The route page** publishes Route, Edit, back, previous and next, with Discard and Manual until
   the item is routed there and Cancel while that route can be called off. Once it is routed there, it
   publishes what may follow: routing it again, saving it as a template, opening the item. When wide,
-  [the route form](routing.md#the-route-form-when-wide) publishes its walk, on the page and in the
-  quick route's box.
+  [the route form](routing.md#the-route-form-when-wide) publishes its walk and Tag (`t`), on the page and
+  in the quick route's box.
 - **A row of the queue in its window** publishes Cancel (`x`).
 - **A record's page** publishes what its bar and its band draw: the item, Save as template, Cancel,
   Change, Undo, Withdraw, Reinstate, opening it at the destination, and Copy path, each where the

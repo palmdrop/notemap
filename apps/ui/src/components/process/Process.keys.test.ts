@@ -556,7 +556,7 @@ test("shows what will be written only once nothing is unanswered", async () => {
   expect(screen.queryByText("What will be written")).toBeNull();
 });
 
-test("every choice is opened once, on what it comes to by itself", async () => {
+test("how it is written stands on its defaults, passed on the way down and gone back to", async () => {
   const transport = vault({ description: describes(CREATE_OR_APPEND_HEADED) });
   draw();
   await toThe();
@@ -565,11 +565,16 @@ test("every choice is opened once, on what it comes to by itself", async () => {
   await press("ArrowUp");
   await marks("a-note.md");
   await press("Enter");
-  await asks("shape");
-  expect(marked()).toBe("raw");
-  await press("Enter");
+  await stands("send");
+  expect(locked()).toEqual(
+    expect.arrayContaining(["shape: raw", "frontmatter: none"]),
+  );
+  await press("h");
   await asks("frontmatter");
   expect(marked()).toBe("none");
+  await press("Backspace");
+  await asks("shape");
+  expect(marked()).toBe("raw");
   await press("Enter");
   await stands("send");
   await press("Enter");
@@ -684,7 +689,7 @@ test("how it is written waits for where it goes", async () => {
     description: describes(
       capability("create-or-append", {
         path: { ...ASKABLE, title: "place", "x-notemap-path": true },
-        shape: { type: "string", enum: ["raw", "bullet"], default: "raw" },
+        shape: { type: "string", enum: ["raw", "bullet"] },
       }),
     ),
   });
@@ -695,7 +700,31 @@ test("how it is written waits for where it goes", async () => {
   await type("todo.md");
   await marks("todo.md");
   await press("Enter");
+  // It has no default, so it is asked.
   await asks("shape");
+});
+
+test.each([
+  ["mod+⏎", () => press("Enter", { mod: true })],
+  [
+    "Route",
+    () => fireEvent.click(screen.getByRole("button", { name: "Route" })),
+  ],
+])("%s on a folder goes into it, and routes nothing", async (_, route) => {
+  vault();
+  draw();
+  await toThe();
+  await asks("place");
+  await marks("projects/");
+  await route();
+  await marks("projects/a-note.md");
+  expect(caret()).toBe(true);
+  await press("Escape");
+  await press("j");
+  expect(marked()).toBe("projects/notemap/");
+  await route();
+  await marks("projects/notemap/a-note.md");
+  expect(sent()).toHaveLength(0);
 });
 
 test("a list that cannot be had says why, and not that nothing is there", async () => {
@@ -866,6 +895,44 @@ test("⏎ on the tags opens the line one is added in, and takes none off", async
   await press("Enter");
   await screen.findByRole("combobox", { name: "Add a tag" });
   expect(asked().join()).not.toContain("untag");
+});
+
+test("t opens the line a tag is added in, and is a letter in a line", async () => {
+  vault();
+  draw();
+  await asks("where");
+  await press("t");
+  expect(screen.queryByRole("combobox", { name: "Add a tag" })).toBeNull();
+  expect(opened()).toBe("where");
+
+  await press("Escape");
+  await press("t");
+  const line = await screen.findByRole("combobox", { name: "Add a tag" });
+  await waitFor(() => expect(document.activeElement).toBe(line));
+  await stands("tags");
+  await press("Escape");
+  expect(screen.queryByRole("combobox", { name: "Add a tag" })).toBeNull();
+  await press("k");
+  await stands("where");
+});
+
+test("t opens the line a tag is added in once routed too", async () => {
+  routing({
+    id: "r",
+    item: "one",
+    at: "2026-09-03T10:00:00.000Z",
+    until: new Date(Date.now() + 60_000).toISOString(),
+    state: "pending",
+    target: aTarget,
+  });
+  draw();
+  await toThe();
+  await stands("send");
+  await press("Enter");
+  await stands("state");
+  await press("t");
+  const line = await screen.findByRole("combobox", { name: "Add a tag" });
+  await waitFor(() => expect(document.activeElement).toBe(line));
 });
 
 test("another action asks its questions again", async () => {

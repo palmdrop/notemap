@@ -52,7 +52,7 @@
   const STATE = "state";
   const NEXT = "next";
   const PAIR =
-    "grid min-h-9.5 w-full grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-2 rounded-control border px-3 text-left";
+    "grid min-h-9.5 w-full grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-2 border px-3 text-left";
 
   const walk = new Walk(() => [
     { id: STATE },
@@ -62,6 +62,7 @@
 
   let root = $state<HTMLElement>();
   let list = $state<HTMLElement>();
+  let tagging = $state<ComposerTags>();
   /** Taking the form's place moves nothing; only a person's walk scrolls. */
   let walked = false;
 
@@ -103,6 +104,11 @@
     { id: "down", run: () => move(1) },
     { id: "up", run: () => move(-1) },
     { id: "select", run: enter },
+    {
+      id: "tag",
+      on: { kind: "capture", item: route.decision.item },
+      run: () => tagging?.add(),
+    },
   ];
   publish(commands);
 
@@ -135,12 +141,13 @@
     <div
       role="group"
       aria-label="tags"
-      class="mt-2 grid min-h-9.5 grid-cols-[4.75rem_minmax(0,1fr)] items-baseline gap-2 rounded-control border border-transparent px-3 py-1.5"
+      class="mt-2 grid min-h-9.5 grid-cols-[4.75rem_minmax(0,1fr)] items-baseline gap-2 border border-transparent px-3 py-1.5"
     >
       <span class="text-small" title="The item's own, on every route it takes"
         >tags</span
       >
       <ComposerTags
+        bind:this={tagging}
         item={routed.record.item}
         names={route.tags}
         templates={route.summary?.templates ?? []}
@@ -150,7 +157,7 @@
     <Locked id="words" label="words" {...routed.drawn.words} />
 
     {#if routed.drawn.written !== undefined}
-      <div class="mt-3 rounded-control border border-transparent">
+      <div class="mt-3 border border-transparent">
         <Preview title="What will be written" {...routed.drawn.written} />
       </div>
     {/if}

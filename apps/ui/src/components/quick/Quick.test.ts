@@ -199,6 +199,15 @@ test("o opens it as a page with what is answered, asking nothing", async () => {
   went.to = [];
 });
 
+test("t opens the line a tag is added in", async () => {
+  await open();
+  await asks("where");
+  await press("Escape");
+  await press("t");
+  const line = await screen.findByRole("combobox", { name: "Add a tag" });
+  await vi.waitFor(() => expect(document.activeElement).toBe(line));
+});
+
 test("out of reach is said, and nothing can be taken", async () => {
   await open();
   await offers("Vault");

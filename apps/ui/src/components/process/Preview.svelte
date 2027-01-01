@@ -87,8 +87,8 @@
 </script>
 
 <div
-  class="rounded-control bg-tag px-3 py-2 {title === undefined
-    ? 'border border-tag-line'
+  class="bg-tag px-3 py-2 {title === undefined
+    ? 'rounded-control border border-tag-line'
     : ''}"
 >
   {#if title !== undefined}
