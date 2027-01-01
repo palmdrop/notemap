@@ -50,6 +50,15 @@ export function saysFirstOrLast(field: string, value: unknown): boolean {
   return field === FIRST_OR_LAST && (value === "first" || value === "last");
 }
 
+/** Whether a schema's field is the choice of first or last. */
+export function isFirstOrLast(one: Field): boolean {
+  return (
+    one.name === FIRST_OR_LAST &&
+    one.options?.includes("first") === true &&
+    one.options.includes("last")
+  );
+}
+
 const SHAPES: Readonly<Record<string, string>> = {
   block: "raw",
   "list-item": "list",

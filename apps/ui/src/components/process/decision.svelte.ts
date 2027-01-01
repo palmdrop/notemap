@@ -19,7 +19,7 @@ import { nameOf } from "$lib/destinations/destinations";
 import { leafOf, type Said } from "$lib/routing/forecast";
 import { folderIn, withFolder } from "$lib/routing/output";
 import { placeNamed, readingOf } from "$lib/routing/routing";
-import { FIRST_OR_LAST } from "$lib/routing/vocabulary";
+import { FIRST_OR_LAST, isFirstOrLast } from "$lib/routing/vocabulary";
 import {
   effectiveOf,
   fieldsOf,
@@ -864,14 +864,6 @@ export class Decision {
     this.words = undefined;
     this.editing = false;
   }
-}
-
-function isFirstOrLast(one: Field): boolean {
-  return (
-    one.name === FIRST_OR_LAST &&
-    one.options?.includes("first") === true &&
-    one.options.includes("last")
-  );
 }
 
 /** The value the most recent of these records held. */

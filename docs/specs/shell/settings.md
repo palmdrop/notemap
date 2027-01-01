@@ -136,12 +136,16 @@ the item.
 
 A template's page draws `tag` (the trigger tag with its full `#route/` name under it, or `none:
 picked when routing`), `destination`, `action` — `attachments only` for a template that places the
-attachments alone — and `place`; then **each asked field**, a fact of its own under the name it is
-asked as, reading `asked each time` and its default or `no default`; then **one fact per setting the
-template takes for its deliveries**; then `if missing` and `used`, which names the count and when
-it last fired. The place leaves those settings out, and names no asked field, ending `asks each
-time` instead. First or last is not drawn on the page; the form holds it. A stranded template is repointed by an ordinary edit of its destination, and draws
-no Check again. Its band, **delete**, holds **Delete…**, which asks in a dialog.
+attachments alone — and `place`; then `at`, `first` or `last`, where the template may append; then
+**each asked field**, a fact of its own under the name it is asked as, reading `asked each time` and
+its default or `no default`; then **one fact per setting the template takes for its deliveries**;
+then `if missing` and `used`, which names the count and when it last fired. The place leaves those
+settings out, and names no asked field, ending `asks each time` instead. `at` is not drawn for a
+place that names a folder, which only ever makes a new note; it is for one naming a note, which is
+appended to or made as it stands at delivery, and one saying neither reads `last`, as the form draws
+it. Asked each time, it is drawn as an asked field instead. A stranded template is repointed by an
+ordinary edit of its destination, and draws no Check again. Its band, **delete**, holds **Delete…**,
+which asks in a dialog.
 
 **A template's form** has bands for the template (its name, and its trigger tag after `#route/`,
 which may be left blank for a template picked only when routing), where (the destinations as radio
@@ -292,7 +296,7 @@ already chosen sends nothing.
   fills the field with what was taken, and the field goes on accepting a pattern typed into it.
   A destination that cannot be reached leaves it typable and says so.
 - A template's place holds nothing but what the destination named: a folder mode is drawn under
-  `if missing` and never beside the place, and first or last is left out of it.
+  `if missing` and never beside the place, and first or last under `at`.
 - An unavailable destination reports its reason rather than failing silently or appearing routable.
 - A destination its own check refuses reads `misconfigured`, apart from one that could not be
   reached, and a save it refuses asks before the form closes.

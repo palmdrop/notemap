@@ -15,12 +15,18 @@
   import { headed } from "$lib/frame/heading.svelte";
   import { whereOf } from "$lib/destinations/looks";
   import { reportSaid } from "$lib/templates/template-state";
-  import { actionOf, labelFor, wordFor } from "$lib/routing/vocabulary";
+  import {
+    actionOf,
+    FIRST_OR_LAST,
+    labelFor,
+    wordFor,
+  } from "$lib/routing/vocabulary";
 
   import { editHref, openHref, settingsHref, trailTo } from "./href";
   import { carriesAssets } from "$lib/routing/capability";
   import { argumentsOf } from "$lib/templates/arguments";
   import { askedOf } from "$lib/templates/asked";
+  import { firstOrLastOf } from "$lib/templates/first-or-last";
   import {
     capabilityHeld,
     described,
@@ -90,6 +96,8 @@
   const place = $derived(
     reading === "asking" ? "" : placeOf(one, called, reading),
   );
+
+  const firstOrLast = $derived(firstOrLastOf(one, capability));
 
   const asks = $derived(askedOf(one, capability?.argumentsSchema));
 
@@ -204,6 +212,11 @@
 
       {#snippet placed()}{place}{/snippet}
       {@render row("place", placed)}
+
+      {#if firstOrLast !== undefined}
+        {#snippet landing()}{wordFor(FIRST_OR_LAST, firstOrLast)}{/snippet}
+        {@render row(labelFor({ name: FIRST_OR_LAST }), landing)}
+      {/if}
 
       {#each asks as asked (asked.field)}
         {#snippet question()}
