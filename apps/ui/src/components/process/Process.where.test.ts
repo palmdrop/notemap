@@ -417,6 +417,7 @@ test("with the pool out of reach the composer opens and discards", async () => {
   expect((vault as HTMLButtonElement).disabled).toBe(true);
   expect(vault.textContent).toContain("pool out of reach");
   expect(held(manual)).toBe(true);
+  expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
 
   const discard = await screen.findByRole("button", { name: "Discard" });
   expect(held(discard)).toBe(false);

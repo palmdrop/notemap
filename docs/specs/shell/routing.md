@@ -248,8 +248,8 @@ not know the names. **Taken, it leaves the line** and folds to its row with Chan
 the head of an empty place line does what Change does. A destination is described only once it is
 taken. **A late answer is dropped**: a destination's description, what a template resolves to, or
 a refusal of either, that lands after it was let go changes nothing about what is picked, and what
-was picked since stays picked. A late refusal is still drawn beside what it refused. **One that
-refuses while it is picked is let go**, a template into it too, and its row says why in its line's
+was picked since stays picked. A late refusal is still drawn beside what it refused, unless a later
+asking of the same one has been answered since. **One that refuses while it is picked is let go**, a template into it too, and its row says why in its line's
 place and cannot be taken as it stands (`unusable — nothing here speaks the kanban kind`); on a phone, which has
 moved on from where by then, the page goes back to where to say it. Taking the
 same template or destination again is a new taking, and an answer to the one before is dropped too.

@@ -77,7 +77,7 @@ function deciding(): Decision {
 function templated(decision: Decision): void {
   const taking = decision.take(RESEARCH);
   decision.resolve(taking, RESOLVED);
-  decision.describe(VAULT, described(CREATE, APPEND));
+  decision.describe(VAULT, described(CREATE, APPEND), taking);
   flushSync();
 }
 
@@ -163,9 +163,9 @@ test("settling on a destination lets go of what was decided about the last", () 
 
 test("a description for the destination held is what it can do", () => {
   const decision = deciding();
-  decision.settle(VAULT);
+  const taking = decision.settle(VAULT);
 
-  decision.describe(VAULT, described(CREATE, APPEND));
+  decision.describe(VAULT, described(CREATE, APPEND), taking);
 
   expect(decision.held.placing).toBe(true);
   expect(decision.capabilities.map((one) => one.name)).toEqual([
@@ -178,9 +178,10 @@ test("a description for the destination held is what it can do", () => {
 
 test("a description lands with what a template resolved to there, as strings", () => {
   const decision = deciding();
-  decision.resolve(decision.take(RESEARCH), RESOLVED);
+  const taking = decision.take(RESEARCH);
+  decision.resolve(taking, RESOLVED);
 
-  decision.describe(VAULT, described(CREATE, APPEND));
+  decision.describe(VAULT, described(CREATE, APPEND), taking);
 
   expect(decision.held.capability).toBe("create");
   expect(decision.held.args).toEqual({
@@ -193,10 +194,10 @@ test("a description lands with what a template resolved to there, as strings", (
 
 test("a description for a destination no longer held changes nothing", () => {
   const decision = deciding();
-  decision.settle(VAULT);
+  const taking = decision.settle(VAULT);
   decision.settle(BOARD);
 
-  decision.describe(VAULT, described(CREATE));
+  decision.describe(VAULT, described(CREATE), taking);
 
   expect(decision.held.chosen).toBe(BOARD);
   expect(decision.held.described).toBeUndefined();
@@ -263,10 +264,21 @@ test("a refusal of an earlier taking leaves the same destination's next one pick
   expect(decision.refusing).toEqual({});
 });
 
+test("a refusal landing after a later taking answered is not said", () => {
+  const decision = deciding();
+  const first = decision.settle(VAULT);
+  decision.release();
+  decision.describe(VAULT, described(CREATE), decision.settle(VAULT));
+
+  decision.refuse(VAULT, "timed out", first);
+
+  expect(decision.held.chosen).toBe(VAULT);
+  expect(decision.refusing).toEqual({});
+});
+
 test("picking what it does empties the arguments of the last", () => {
   const decision = deciding();
-  decision.settle(VAULT);
-  decision.describe(VAULT, described(CREATE, APPEND));
+  decision.describe(VAULT, described(CREATE, APPEND), decision.settle(VAULT));
   decision.act("create");
   decision.give("directory", "inbox");
 

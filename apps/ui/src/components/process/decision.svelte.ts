@@ -105,6 +105,8 @@ export class Decision {
   #held = $state<Held>({ ...NOTHING });
   /** Which taking an answer belongs to: a template or a destination may be taken, let go and taken again. */
   #taking = 0;
+  /** The latest taking each template or destination has answered, which an earlier one does not speak over. */
+  readonly #heard: Record<string, number> = {};
 
   get held(): Readonly<Held> {
     return this.#held;
@@ -676,7 +678,9 @@ export class Decision {
    */
   resolve(taking: number, answer: ResolvedRoutingTemplate): boolean {
     if (taking !== this.#taking) return false;
-    if (this.#held.applied !== undefined) this.#answered(this.#held.applied.id);
+    if (this.#held.applied !== undefined) {
+      this.#answered(this.#held.applied.id, taking);
+    }
     this.#held.resolved = answer;
     this.#settleOn(answer.destination);
     return true;
@@ -714,9 +718,9 @@ export class Decision {
   describe(
     destination: string,
     report: DestinationDescription,
-    taking = this.#taking,
+    taking: number,
   ): void {
-    this.#answered(destination);
+    this.#answered(destination, taking);
     if (taking !== this.#taking || this.#held.chosen !== destination) return;
     this.#held.described = report;
 
@@ -739,15 +743,25 @@ export class Decision {
    * it was taken by.
    */
   refuse(id: string, why: string, taking: number): void {
-    this.refusing = { ...this.refusing, [id]: why };
+    if (this.#hears(id, taking)) {
+      this.refusing = { ...this.refusing, [id]: why };
+    }
     if (taking !== this.#taking) return;
     this.#held.chosen = undefined;
     this.#held.applied = undefined;
     this.#held.resolved = undefined;
   }
 
+  /** Whether nothing later has been heard from it, which is then what was. */
+  #hears(id: string, taking: number): boolean {
+    if (taking < (this.#heard[id] ?? 0)) return false;
+    this.#heard[id] = taking;
+    return true;
+  }
+
   /** It answered, so what it refused before no longer stands. */
-  #answered(id: string): void {
+  #answered(id: string, taking: number): void {
+    if (!this.#hears(id, taking)) return;
     const { [id]: _, ...rest } = this.refusing;
     this.refusing = rest;
   }
