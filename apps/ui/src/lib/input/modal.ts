@@ -11,10 +11,16 @@ export function topModal(): Standing | undefined {
   return standing.at(-1);
 }
 
+/** Marks the root while the page is behind a dialog, which is when it does not scroll. */
+function holdPage(): void {
+  document.documentElement.toggleAttribute("data-behind", standing.length > 0);
+}
+
 /**
- * Attached to a `<dialog>`: open as a modal for as long as it is drawn, with
- * the focus on what `first` finds in it. The caret goes back to the field it
- * was in, whether the dialog is closed or only taken out of the page.
+ * Attached to a `<dialog>`: open as a modal for as long as it is drawn, the
+ * page behind it held, with the focus on what `first` finds in it. The caret
+ * goes back to the field it was in, whether the dialog is closed or only taken
+ * out of the page.
  */
 export function modal(
   first: (dialog: HTMLDialogElement) => HTMLElement | null | undefined,
@@ -28,12 +34,14 @@ export function modal(
     let left = (): void => undefined;
     const one = { gone: new Promise<void>((done) => (left = done)) };
     standing.push(one);
+    holdPage();
     return () => {
       if (dialog.open) {
         dialog.close();
         caretBack();
       }
       standing.splice(standing.indexOf(one), 1);
+      holdPage();
       left();
     };
   };

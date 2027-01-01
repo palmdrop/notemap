@@ -96,3 +96,23 @@ test("a field that has taken the focus keeps it, and nothing is put back later",
   field.focus();
   expect(caret(field).slice(0, 2)).toEqual([1, 2]);
 });
+
+const pageHeld = () => document.documentElement.hasAttribute("data-behind");
+
+test("the page is held until the last dialog has gone, one taken out of the page while open included", () => {
+  const second = document.createElement("dialog");
+  document.body.append(second);
+  expect(pageHeld()).toBe(false);
+
+  const gone = open();
+  const secondGone = modal(() => undefined)(second);
+  expect(pageHeld()).toBe(true);
+
+  dialog.remove();
+  gone();
+  expect(pageHeld()).toBe(true);
+
+  second.close();
+  secondGone();
+  expect(pageHeld()).toBe(false);
+});
