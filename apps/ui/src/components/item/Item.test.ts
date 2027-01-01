@@ -696,6 +696,31 @@ test("a double click on the words edits only on a phone", async () => {
   }
 });
 
+test("on a phone a key puts the caret in the edit, and a tap leaves the keyboard down", async () => {
+  viewport(390);
+  try {
+    pool(holding(saying("one", "the words")));
+    render(Item, { id: "one" });
+    const words = await screen.findByText("the words");
+
+    await fireEvent.pointerDown(words);
+    await fireEvent.dblClick(words);
+    const tapped = await screen.findByLabelText("What it says");
+    expect(document.activeElement).not.toBe(tapped);
+
+    await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await vi.waitFor(() =>
+      expect(screen.queryByLabelText("What it says")).toBeNull(),
+    );
+    await fireEvent.keyDown(window, { key: "e" });
+    expect(document.activeElement).toBe(
+      await screen.findByLabelText("What it says"),
+    );
+  } finally {
+    viewport(1024);
+  }
+});
+
 test("on a phone an edit frames the page, the field filling it and the tags under it", async () => {
   viewport(390);
   try {

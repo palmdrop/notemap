@@ -15,6 +15,7 @@
     type Open,
   } from "$lib/frame/leaving.svelte";
   import { receives } from "$lib/capture/receiving.svelte";
+  import { caretFollows } from "$lib/input/caret";
 
   import HeldAttachment from "./HeldAttachment.svelte";
   import { isPicked, type Editing, type Held } from "./editing.svelte";
@@ -81,6 +82,12 @@
     },
   };
 
+  // `autofocus` takes no focus from a control that has it, as the row's time
+  // does once it is pressed.
+  onMount(() => {
+    if (caretFollows()) field?.focus();
+  });
+
   onMount(() => opened(self));
 
   onMount(() =>
@@ -116,11 +123,9 @@
   </div>
 {/if}
 
-<!-- svelte-ignore a11y_autofocus -->
 <textarea
   bind:this={field}
   bind:value={editing.text}
-  autofocus
   {@attach fills ? undefined : fitted(() => editing.text)}
   onkeydown={(event) => {
     if (commits(event)) {
