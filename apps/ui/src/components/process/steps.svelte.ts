@@ -54,11 +54,15 @@ export class Steps {
       if (this.at > this.names.length - 1) this.at = this.names.length - 1;
     });
 
-    // A destination or a template picked is the where answered: on to the next.
+    // A destination picked, or settled on by a template, is the where answered:
+    // on to the next. Let go, as one that refuses is, the where is asked again,
+    // and says beside it why.
     let pickedBefore: string | undefined;
     $effect(() => {
-      const now = decision.held.chosen ?? decision.held.applied?.id;
-      if (now !== undefined && now !== pickedBefore && this.step === "where") {
+      const now = decision.held.chosen;
+      if (now === undefined) {
+        if (pickedBefore !== undefined) this.at = 0;
+      } else if (now !== pickedBefore && this.step === "where") {
         this.at = Math.min(1, this.names.length - 1);
       }
       pickedBefore = now;

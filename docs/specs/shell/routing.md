@@ -248,7 +248,10 @@ not know the names. **Taken, it leaves the line** and folds to its row with Chan
 the head of an empty place line does what Change does. A destination is described only once it is
 taken. **A late answer is dropped**: a destination's description, what a template resolves to, or
 a refusal of either, that lands after it was let go changes nothing about what is picked, and what
-was picked since stays picked. A late refusal is still drawn beside what it refused. Taking the
+was picked since stays picked. A late refusal is still drawn beside what it refused. **One that
+refuses while it is picked is let go**, a template into it too, and its row says why in its line's
+place and cannot be taken (`unusable — nothing here speaks the kanban kind`); on a phone, which has
+moved on from where by then, the page goes back to where to say it. Taking the
 same template again is a new taking, and an answer to the one before is dropped too.
 
 **Discard acts at once, and Manual once its sheet is answered** ([Manual](#manual)), as they do on
@@ -323,8 +326,9 @@ block sit together rather than one of them living only in the place step.
 
 **While a route is asked, Route carries the working mark** in place, and nothing else is drawn for
 it: the line under the check is a failure's alone. **While a template resolves**, the asking mark
-stands under its row in where; **while the chosen destination describes itself**, the place step
-holds the asking mark, naming the destination once it is slow to answer.
+stands under its row in where, and a phone stays there until it has; **while the chosen destination
+describes itself**, the place step holds the asking mark, naming the destination once it is slow to
+answer.
 
 **After Manual or Discard the page moves on to the next item on the queue**, in the queue's order,
 and returns to the queue when there is none. The next item rises into the page, as it does on `[`
@@ -727,6 +731,8 @@ suggestion all produce.
 - When wide, the route page says where an item has gone already on one line under its stamp, and the
   check's tags can be added to without pressing anything first.
 - A change to a settled decision marks the preview as awaited before the next preview is asked.
+- On a phone a destination that refuses to describe itself, or a template that cannot apply, leaves
+  the page at where with the reason on its row, never on a step with nothing on it.
 - On the route page, choosing a destination describes that destination and no other.
 - With the pool out of reach the route page opens, Discard works from it, and its destinations,
   templates and Manual read as unavailable rather than as broken.
