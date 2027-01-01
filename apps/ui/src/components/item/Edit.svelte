@@ -81,6 +81,8 @@
     },
   };
 
+  onMount(() => field?.focus());
+
   onMount(() => opened(self));
 
   onMount(() =>
@@ -116,11 +118,9 @@
   </div>
 {/if}
 
-<!-- svelte-ignore a11y_autofocus -->
 <textarea
   bind:this={field}
   bind:value={editing.text}
-  autofocus
   {@attach fills ? undefined : fitted(() => editing.text)}
   onkeydown={(event) => {
     if (commits(event)) {

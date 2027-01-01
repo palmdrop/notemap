@@ -68,8 +68,8 @@ test("takes a template, draws what it resolved to, and leaves it editable", asyn
 });
 
 /**
- * The refusal lands on the destination's own line; the place section has
- * nothing left to ask about and must not stand there asking.
+ * The refusal lands on the template's row and on its destination's; the place
+ * section has nothing left to ask about and must not stand there asking.
  */
 test("a template whose destination cannot describe itself leaves nothing applied, and asks nothing", async () => {
   serving({
@@ -84,9 +84,31 @@ test("a template whose destination cannot describe itself leaves nothing applied
   draw();
   await choose("research");
 
-  await screen.findByText(/nothing here speaks the kanban kind/);
+  expect(
+    await screen.findAllByText(/nothing here speaks the kanban kind/),
+  ).toHaveLength(2);
   await vi.waitFor(() =>
     expect(document.querySelector("[data-asking]")).toBeNull(),
+  );
+});
+
+test("a destination that refuses is said on a template into it that nobody took", async () => {
+  serving({
+    ...RESEARCHING,
+    description: {
+      kind: "unusable",
+      detail: "nothing here speaks the kanban kind",
+    },
+  });
+
+  draw();
+  await choose("Vault");
+
+  await vi.waitFor(() =>
+    expect(screen.getByRole("button", { name: "research" })).toHaveProperty(
+      "title",
+      "unusable — nothing here speaks the kanban kind",
+    ),
   );
 });
 

@@ -892,6 +892,10 @@ where it has one:
   has the caret, each hands the field its focus and its caret as it goes, the selection as it was,
   however it is closed. A field that has taken the focus since keeps it, and nothing is given back
   where the field is gone.
+- **The page behind any of the four does not scroll**, from when the first opens until the last has
+  gone. It stays where it was, its docked bars with it. What is in front scrolls its own content
+  alone: a swipe or a wheel past its end, or on the veil, moves nothing, and a tap on the veil still
+  closes it.
 - **Under way** is the spinner (`marks/Spinner`); **waiting to send** is the dot (`marks/Dot`).
 
 **Type.** Syne, upright, at one weight, for headings, bands and titles; Arimo, which has Arial's
@@ -1012,6 +1016,8 @@ elsewhere — so the reader's eye goes to the one thing that changed.
   as answered, and its words stand in the same place with a picture as without one.
 - While the pool setting `unfurl` is off, or before it has been read, no request to `/v1/unfurl`
   is made and no block is drawn.
+- With a sheet, a dialog, the drawer or the command palette open, no swipe or wheel moves the page
+  behind it, and the page is where it was once it closes.
 - A bare URL typed in prose is a followable link; an email address is not.
 - Every surface is legible and operable at 375px wide, and at 900px and wider the same views are
   drawn, only the pieces with a wide form changing.

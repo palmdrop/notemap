@@ -8,6 +8,12 @@
     scroll-padding-bottom: calc(var(--spacing-foot) + 0.75rem);
   }
 
+  /* Behind a dialog the page keeps its place, and a pull down does not reload it. */
+  :root[data-behind] {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
   /* A person's own answer, where they have given one. */
   :root[data-theme="light"] {
     color-scheme: light;

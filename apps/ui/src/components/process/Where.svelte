@@ -12,6 +12,7 @@
 
   import type { Choosing } from "./choosing.svelte";
   import type { Decision } from "./decision.svelte";
+  import Refusable from "./Refusable.svelte";
   import StepHead from "./StepHead.svelte";
   import type { Steps } from "./steps.svelte";
 
@@ -58,33 +59,39 @@
       {#if choosing.templatesShown.length > 0}
         <Band>templates</Band>
         {#each choosing.templatesShown as one (one.id)}
-          <LinkRow
-            icon={templateIcon(one, choosing.lookOf(one.destination))}
-            title={one.name}
-            label={one.name}
-            line={whereOf(one)}
-            why={choosing.unusable[one.id]}
-            hit={choosing.hit === one.id}
-            onclick={() => void choosing.take(one)}
-          >
-            {#snippet badge()}
-              {#if Object.keys(one.asked ?? {}).length > 0}<Asks />{/if}
-            {/snippet}
-          </LinkRow>
+          <Refusable {choosing} id={one.id} name={one.name}>
+            <LinkRow
+              icon={templateIcon(one, choosing.lookOf(one.destination))}
+              title={one.name}
+              label={one.name}
+              line={whereOf(one)}
+              why={choosing.unusable[one.id]}
+              chevron={!choosing.mayTryAgain(one.id)}
+              hit={choosing.hit === one.id}
+              onclick={() => void choosing.take(one)}
+            >
+              {#snippet badge()}
+                {#if Object.keys(one.asked ?? {}).length > 0}<Asks />{/if}
+              {/snippet}
+            </LinkRow>
+          </Refusable>
         {/each}
       {/if}
 
       {#if choosing.destinationsShown.length > 0}
         <Band>destinations</Band>
         {#each choosing.destinationsShown as one (one.id)}
-          <LinkRow
-            icon={choosing.lookOf(one.id).icon}
-            title={one.name}
-            label={one.name}
-            why={choosing.unusable[one.id]}
-            hit={choosing.hit === one.id}
-            onclick={() => void choosing.choose(one.id)}
-          />
+          <Refusable {choosing} id={one.id} name={one.name}>
+            <LinkRow
+              icon={choosing.lookOf(one.id).icon}
+              title={one.name}
+              label={one.name}
+              why={choosing.unusable[one.id]}
+              chevron={!choosing.mayTryAgain(one.id)}
+              hit={choosing.hit === one.id}
+              onclick={() => void choosing.choose(one.id)}
+            />
+          </Refusable>
         {/each}
       {/if}
 

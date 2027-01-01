@@ -91,8 +91,11 @@ browser's, selecting a word.
 **`edit` rewrites the capture where it is read — when wide.** **A phone never edits in the row**:
 Edit on a row there opens the item editing ([An item has an address](#an-item-has-an-address)).
 When wide, the body's words become the field, with a ruled edge and no ring or colour from the
-browser, and **the item's editing bar is drawn under the row: Attach and Cancel, and Save at the
-right**. The row's bar and the item's are one bar. **No decision is reached while it is open** — no
+browser. **The caret is in the field as the edit opens**, wherever the focus was — the row's time, a
+tag's `×`, `+`, a link — so what is typed after `e` is the edit's and reaches no command. It is so
+on the item's own page too, and on a phone however the edit was opened, which raises the keyboard:
+an edit is opened to type in. **The item's editing bar is drawn under the row: Attach and
+Cancel, and Save at the right**. The row's bar and the item's are one bar. **No decision is reached while it is open** — no
 key reaches one, and `enter` does not route it — but the tags are: `+`, `×` and `t` work as on any
 selected row, a tag being an outbox operation of its own and not part of the edit. **A trigger tag
 is the exception**: taken while the edit is open it is drawn on the row in the grey, titled and
@@ -630,6 +633,8 @@ decision that was cancelled or abandoned leaves none.
 - A row's capture time is the first thing read on it.
 - A row being edited when wide offers Attach, Cancel and Save, the item's editing bar; no key
   reaches a decision, `enter` included, and its tags stay taken on and off.
+- `e` puts the caret in the edit whatever had the focus, the row's time included, and so does every way
+  an edit opens on a phone.
 - Leaving an edit with changes by any way at all asks in a dialog naming the capture; Save and Lose
   changes answer and go on the way the leaving was asked, `esc` goes back into the field with the
   caret in it, and an unchanged edit closes silently.

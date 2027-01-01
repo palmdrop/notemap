@@ -110,7 +110,25 @@ export class Choosing {
     if (destination === undefined) return "its destination was deleted";
     if (destination.retired === true) return "its destination is disabled";
     if (this.#offline()) return "pool out of reach";
-    return this.#decision.refusing[one.id];
+    const { refusing } = this.#decision;
+    return refusing[one.id] ?? refusing[one.destination];
+  }
+
+  /**
+   * Whether one that was refused is worth taking again, which `taken` does:
+   * only where it was asked and said no, and not where nothing speaks its kind,
+   * which asking again cannot change.
+   */
+  mayTryAgain(id: string): boolean {
+    if (this.#offline()) return false;
+    const template = this.templates.find((one) => one.id === id);
+    const at = template?.destination ?? id;
+    const destination = this.offeredDestinations.find((one) => one.id === at);
+    if (destination === undefined) return false;
+    const spoken = this.#kinds.current?.some(
+      (kind) => kind.name === destination.kind,
+    );
+    return spoken !== false && this.unusable[id] !== undefined;
   }
 
   /** The three bands, narrowed together by what the line holds. */
@@ -174,7 +192,7 @@ export class Choosing {
       return;
     }
     if (!decision.resolve(taking, answer)) return;
-    await this.#describe(answer.destination);
+    await this.#describe(answer.destination, taking);
   }
 
   /**
@@ -195,24 +213,23 @@ export class Choosing {
       return;
     }
 
-    decision.settle(id);
-    await this.#describe(id);
+    await this.#describe(id, decision.settle(id));
   }
 
-  async #describe(id: string): Promise<void> {
+  async #describe(id: string, taking: number): Promise<void> {
     const decision = this.#decision;
     try {
       const report = await client.destinations.describe(id);
       if (report.kind === "described") {
-        decision.describe(id, report);
+        decision.describe(id, report, taking);
         return;
       }
 
       // Present and unavailable: it stays in the list saying why, rather than
       // disappearing or looking routable.
-      decision.refuse(id, `${report.kind} — ${report.detail}`);
+      decision.refuse(id, `${report.kind} — ${report.detail}`, taking);
     } catch (error) {
-      decision.refuse(id, saidBy(error));
+      decision.refuse(id, saidBy(error), taking);
     }
   }
 }

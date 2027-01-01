@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { expect, test, vi } from "vitest";
 import { viewport } from "$testing/dom";
+import { client } from "$testing/pool";
 import { heading } from "$lib/frame/heading.svelte";
 import {
   ENUM,
@@ -18,6 +19,8 @@ import {
   onScreen,
   CARRIER,
   LINE,
+  RESEARCH,
+  settled,
 } from "./process.fixture";
 
 vi.mock("$app/navigation", () => import("./app.fixture"));
@@ -299,6 +302,76 @@ test("on a phone a template that fixes its place goes from where to the check", 
 
   await choose("research");
   await vi.waitFor(() => expect(onScreen()).toEqual(["check"]));
+});
+
+const UNUSABLE = {
+  kind: "unusable",
+  detail: "nothing here speaks the kanban kind",
+};
+
+test.each([
+  ["destination", "Vault", {}],
+  ["template's destination", "research", RESEARCHING],
+])(
+  "on a phone a %s refusing to describe itself goes back to where, which says why",
+  async (_, name, served) => {
+    viewport(390);
+    try {
+      serving({ ...served, description: UNUSABLE });
+      draw();
+      await choose(name);
+
+      await vi.waitFor(() =>
+        expect(screen.getByRole("button", { name }).title).toBe(
+          "unusable — nothing here speaks the kanban kind",
+        ),
+      );
+      expect(onScreen()).toEqual(["where"]);
+      expect(screen.getByRole("button", { name: "Manual" })).toHaveProperty(
+        "disabled",
+        false,
+      );
+    } finally {
+      viewport(1024);
+    }
+  },
+);
+
+test("on a phone a template the pool will not resolve is refused in where", async () => {
+  viewport(390);
+  try {
+    serving({ templates: [RESEARCH] });
+    draw();
+    await choose("research");
+
+    await vi.waitFor(() =>
+      expect(screen.getByRole("button", { name: "research" }).title).toBe(
+        "refused: unknown-route",
+      ),
+    );
+    expect(onScreen()).toEqual(["where"]);
+  } finally {
+    viewport(1024);
+  }
+});
+
+test("on a phone a template still resolving stays at where, drawn as picked", async () => {
+  viewport(390);
+  serving(RESEARCHING);
+  const resolving = vi
+    .spyOn(client.templates, "resolve")
+    .mockReturnValue(new Promise(() => undefined));
+  try {
+    draw();
+    await choose("research");
+
+    await vi.waitFor(() => expect(resolving).toHaveBeenCalled());
+    expect(onScreen()).toEqual(["where"]);
+    expect(settled().textContent).toContain("research");
+  } finally {
+    resolving.mockRestore();
+    viewport(1024);
+  }
 });
 
 test("when wide every step is on the one surface", async () => {
