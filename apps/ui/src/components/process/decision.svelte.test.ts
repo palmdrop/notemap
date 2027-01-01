@@ -204,9 +204,7 @@ test("a description for a destination no longer held changes nothing", () => {
 
 test("a refusal of the destination held lets it go and says why", () => {
   const decision = deciding();
-  decision.settle(BOARD);
-
-  decision.refuse(BOARD, "unmounted");
+  decision.refuse(BOARD, "unmounted", decision.settle(BOARD));
 
   expect(decision.held.chosen).toBeUndefined();
   expect(decision.refusing).toEqual({ [BOARD]: "unmounted" });
@@ -218,38 +216,51 @@ test("a refusal of the taking held, or of its destination, lets the template go"
   decision.refuse(RESEARCH.id, "no such capability", first);
   expect(decision.held.applied).toBeUndefined();
 
-  decision.resolve(decision.take(RESEARCH), RESOLVED);
-  decision.refuse(VAULT, "unmounted");
+  const second = decision.take(RESEARCH);
+  decision.resolve(second, RESOLVED);
+  decision.refuse(VAULT, "unmounted", second);
 
   expect(decision.held.applied).toBeUndefined();
   expect(decision.held.resolved).toBeUndefined();
   expect(decision.held.chosen).toBeUndefined();
-  expect(decision.refusing).toEqual({
-    [RESEARCH.id]: "no such capability",
-    [VAULT]: "unmounted",
-  });
+  expect(decision.refusing).toEqual({ [VAULT]: "unmounted" });
 });
 
 test("a refusal of what is no longer held only says why", () => {
   const decision = deciding();
+  const vault = decision.settle(VAULT);
   const first = decision.take(RESEARCH);
   decision.release();
   decision.take(RESEARCH);
   decision.refuse(RESEARCH.id, "gone", first);
   expect(decision.held.applied?.id).toBe(RESEARCH.id);
 
-  decision.refuse(VAULT, "unmounted");
+  decision.refuse(VAULT, "unmounted", vault);
   expect(decision.held.applied?.id).toBe(RESEARCH.id);
 
   decision.release();
   decision.settle(BOARD);
-  decision.refuse(VAULT, "unmounted");
+  decision.refuse(VAULT, "unmounted", vault);
   expect(decision.held.chosen).toBe(BOARD);
 
   expect(decision.refusing).toEqual({
     [RESEARCH.id]: "gone",
     [VAULT]: "unmounted",
   });
+});
+
+test("a refusal of an earlier taking leaves the same destination's next one picked", () => {
+  const decision = deciding();
+  const first = decision.settle(VAULT);
+  decision.release();
+  const second = decision.settle(VAULT);
+
+  decision.refuse(VAULT, "unmounted", first);
+  expect(decision.held.chosen).toBe(VAULT);
+
+  decision.describe(VAULT, described(CREATE), second);
+  expect(decision.held.described).toBeDefined();
+  expect(decision.refusing).toEqual({});
 });
 
 test("picking what it does empties the arguments of the last", () => {

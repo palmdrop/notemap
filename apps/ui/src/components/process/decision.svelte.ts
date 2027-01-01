@@ -103,7 +103,7 @@ export class Decision {
   readonly #destinations = observed(client.destinations.all);
 
   #held = $state<Held>({ ...NOTHING });
-  /** Which taking of a template an answer belongs to: one template may be taken, let go and taken again. */
+  /** Which taking an answer belongs to: a template or a destination may be taken, let go and taken again. */
   #taking = 0;
 
   get held(): Readonly<Held> {
@@ -676,13 +676,23 @@ export class Decision {
    */
   resolve(taking: number, answer: ResolvedRoutingTemplate): boolean {
     if (taking !== this.#taking) return false;
+    if (this.#held.applied !== undefined) this.#answered(this.#held.applied.id);
     this.#held.resolved = answer;
-    this.settle(answer.destination);
+    this.#settleOn(answer.destination);
     return true;
   }
 
-  /** A destination taken, its description still to come. */
-  settle(id: string): void {
+  /**
+   * A destination taken, its description still to come. Gives back the taking,
+   * which what answers it names.
+   */
+  settle(id: string): number {
+    this.#taking += 1;
+    this.#settleOn(id);
+    return this.#taking;
+  }
+
+  #settleOn(id: string): void {
     this.#held.chosen = id;
     this.#held.described = undefined;
     this.#held.capability = undefined;
@@ -699,10 +709,15 @@ export class Decision {
    * The destination's description, and with it what a template resolved to
    * there, folded: applied in the one step, since a kind with one capability
    * has it picked the moment the description lands. One for a destination no
-   * longer held is dropped.
+   * longer held picks nothing, though what it refused before no longer stands.
    */
-  describe(destination: string, report: DestinationDescription): void {
-    if (this.#held.chosen !== destination) return;
+  describe(
+    destination: string,
+    report: DestinationDescription,
+    taking = this.#taking,
+  ): void {
+    this.#answered(destination);
+    if (taking !== this.#taking || this.#held.chosen !== destination) return;
     this.#held.described = report;
 
     const { resolved } = this.#held;
@@ -720,19 +735,21 @@ export class Decision {
 
   /**
    * Why a template or a destination cannot be routed to, said beside it. Where
-   * it is the one held it is let go, and a template whose destination refused
-   * goes with it. A template's refusal names the taking it answers.
+   * it answers the taking held, that is let go: the destination, and a template
+   * it was taken by.
    */
-  refuse(id: string, why: string, taking?: number): void {
+  refuse(id: string, why: string, taking: number): void {
     this.refusing = { ...this.refusing, [id]: why };
-    const held = this.#held;
-    const destination = held.chosen === id;
-    const template = taking === this.#taking;
-    if (destination) held.chosen = undefined;
-    if (template || (destination && held.applied !== undefined)) {
-      held.applied = undefined;
-      held.resolved = undefined;
-    }
+    if (taking !== this.#taking) return;
+    this.#held.chosen = undefined;
+    this.#held.applied = undefined;
+    this.#held.resolved = undefined;
+  }
+
+  /** It answered, so what it refused before no longer stands. */
+  #answered(id: string): void {
+    const { [id]: _, ...rest } = this.refusing;
+    this.refusing = rest;
   }
 
   /** What it does there, picked. */

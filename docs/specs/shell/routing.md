@@ -250,9 +250,18 @@ taken. **A late answer is dropped**: a destination's description, what a templat
 a refusal of either, that lands after it was let go changes nothing about what is picked, and what
 was picked since stays picked. A late refusal is still drawn beside what it refused. **One that
 refuses while it is picked is let go**, a template into it too, and its row says why in its line's
-place and cannot be taken (`unusable — nothing here speaks the kanban kind`); on a phone, which has
+place and cannot be taken as it stands (`unusable — nothing here speaks the kanban kind`); on a phone, which has
 moved on from where by then, the page goes back to where to say it. Taking the
-same template again is a new taking, and an answer to the one before is dropped too.
+same template or destination again is a new taking, and an answer to the one before is dropped too.
+
+**One that was refused can be tried again where it is**: **Check again** stands beside its row, at
+every width, reached by a press or by tab, and is the same as taking it for the first time. The
+destination is asked afresh, with the asking mark each step has while it waits. Answered, it is
+picked and the steps go on, and no row says the refusal any more; refused again, the row says the
+new reason and offers it still. It is offered where asking can help: not on a template whose
+destination was deleted or disabled, not while the pool is out of reach, and not where no kind the
+pool speaks is the destination's. A kind the shell has not read the list of is offered it, since it
+cannot tell.
 
 **Discard acts at once, and Manual once its sheet is answered** ([Manual](#manual)), as they do on
 the item: the status line saying `manual` or `discarded` with `undo`, and the page moving on. Manual is drawn unavailable while the
@@ -734,6 +743,8 @@ suggestion all produce.
 - A change to a settled decision marks the preview as awaited before the next preview is asked.
 - On a phone a destination that refuses to describe itself, or a template that cannot apply, leaves
   the page at where with the reason on its row, never on a step with nothing on it.
+- A destination that refused is taken with **Check again** beside its row, without leaving the page,
+  and so is a template it refused; one of a kind nothing here speaks offers none.
 - On the route page, choosing a destination describes that destination and no other.
 - With the pool out of reach the route page opens, Discard works from it, and its destinations,
   templates and Manual read as unavailable rather than as broken.

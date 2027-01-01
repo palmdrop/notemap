@@ -169,6 +169,8 @@ const PREVIEWED = {
 export type Served = {
   readonly destinations?: readonly Record<string, unknown>[];
   readonly description?: Record<string, unknown>;
+  /** The kinds the pool speaks, by name; left out, it does not say. */
+  readonly kinds?: readonly string[];
   readonly templates?: readonly Record<string, unknown>[];
   /** What a taken template resolves to. */
   readonly resolved?: Record<string, unknown>;
@@ -185,6 +187,7 @@ export type Served = {
 export function serving({
   destinations = [aDestination()],
   description = describes(CREATE),
+  kinds,
   templates = [],
   resolved,
   candidates,
@@ -195,6 +198,17 @@ export function serving({
     const route = routeOf(request);
     if (route === "GET /v1/destinations") {
       return json(200, { values: destinations });
+    }
+    if (route === "GET /v1/destination-kinds" && kinds !== undefined) {
+      return json(200, {
+        values: kinds.map((name) => ({
+          name,
+          label: name,
+          unit: "note",
+          form: "folder",
+          settingsSchema: {},
+        })),
+      });
     }
     if (route === "GET /v1/templates") return json(200, { values: templates });
     if (route === "GET /v1/items/one/route/resolve" && resolved !== undefined) {
