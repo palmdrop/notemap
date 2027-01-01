@@ -1,7 +1,7 @@
 # Review: A route's line leaves out first or last, and cuts only its path
 
 **Date**: 2027-01-01
-**Status**: Open
+**Status**: Resolved
 **Scope**: `git diff origin/HEAD...HEAD` on `agent/folder-route-line` (PR #204, `fc6f7e61`)
 **Spec**: `docs/specs/shell/row.md`, `docs/specs/shell/settings.md`
 
@@ -89,11 +89,10 @@ paragraph wraps at 100, and `description` is left alone at the start of a short 
 
 ---
 
-## Outcomes
+## Resolution
 
-1. **Parked.** The brief asks for first or last to be left out of a template's summary, and a row of
-   its own is the developer's call. Until then `settings.md` says the page does not draw it and the
-   form holds it, in `4046e59f`.
+1. **Done** in `f4bf6bfb`, as the developer decided: the page draws `at` on a row of its own, where
+   the template may append.
 2. **Fixed** in `4046e59f`. With no description, the path is the field named `path`, never whichever
    came first. A split path with no description is then drawn whole.
 3. **Fixed** in `4046e59f`. The path is said first, whatever order the arguments were stored in.
