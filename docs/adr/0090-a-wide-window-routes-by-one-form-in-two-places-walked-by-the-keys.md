@@ -62,7 +62,8 @@ locks it to one line and opens the next. A locked answer stays until the person 
 in, and comes after the question it belongs to. One with a default is not asked on the way down: it
 stands answered, and is opened by going to it. Two are asked all the same, each on its default: making a
 folder that is not there, which is where a mistyped one is caught, and whatever a template asks for.
-Route waits for the folder, `mod+⏎` stopping at it, so routing by hand makes none unasked.
+Route waits for the folder, `mod+⏎` stopping at it, so a place typed by hand or for a template that asks
+for it makes none unasked. A template that requires its folder, or whose place is fixed, is not asked.
 
 **Two states**: the caret in a line, where letters are typed, or the keys. `esc` goes from the first to
 the second at once, and from the second out. In the keys, `j` and `k` walk what is open and then the

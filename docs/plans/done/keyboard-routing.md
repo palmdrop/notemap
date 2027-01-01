@@ -94,7 +94,8 @@ And, trying it again, five more:
   what a template asks for, which open on their default. Any other stands as an answered line and is
   reached by going to it. One with no default is asked.
 - **`mod+⏎` and Route stop at a folder that is not there**, on "Make it". A second press takes it and
-  routes. Answered, it is not asked again for that folder, and is for another.
+  routes. Answered, it is not asked again for that folder, and is for another. So too for a template that
+  asks for the place, where its own setting is to make the folder.
 - **`mod+⏎` and Route on a folder go into it**, as `⏎` does.
 - **`t` opens the tag line** in the form, as it does on a row.
 - **The form and its box are square.** Buttons and the fields the shell rounds stay rounded.

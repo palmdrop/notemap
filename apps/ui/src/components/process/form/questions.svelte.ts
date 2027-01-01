@@ -88,6 +88,7 @@ export class Questions {
         where,
         ...this.#fixed(),
         ...decision.askedFields.map((one) => this.#field(one, true)),
+        ...this.#newFolder(),
       ];
     }
     // One that comes of another's answer waits for it.
@@ -112,9 +113,7 @@ export class Questions {
     if (to.some((one) => one.wanting === true)) return to;
     return [
       ...to,
-      ...(decision.folderMade === undefined
-        ? []
-        : [this.#newFolder(decision.folderMade)]),
+      ...this.#newFolder(),
       ...decision.howFields.map((one) => this.#choice(one)),
       ...(decision.offersOutput ? [this.#output()] : []),
     ];
@@ -229,11 +228,13 @@ export class Questions {
   }
 
   /** Route waits for it, whatever its default: a mistyped folder is caught before it is made. */
-  #newFolder(field: Field): Question {
-    const asked = this.#choice(field, "new folder", undefined, true);
-    return this.#decision.folderAnswered
-      ? asked
-      : { ...asked, value: undefined, wanting: true };
+  #newFolder(): readonly Question[] {
+    const { folderMade, folderAnswered } = this.#decision;
+    if (folderMade === undefined) return [];
+    const asked = this.#choice(folderMade, "new folder", undefined, true);
+    return [
+      folderAnswered ? asked : { ...asked, value: undefined, wanting: true },
+    ];
   }
 
   #lands(field: Field): Question {

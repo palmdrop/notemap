@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { untrack } from "svelte";
+
   import { nameOf } from "$lib/destinations/destinations";
   import type { Field } from "$lib/destinations/schema-form";
+  import { makingOf } from "$lib/routing/forecast";
   import { Levels } from "$lib/routing/levels.svelte";
   import { ghostFor, levelAt, marked, parsePath } from "$lib/routing/path-line";
 
@@ -42,6 +45,14 @@
     const gone = decision.answer(field.name, path);
     walk.forget((id) => gone.includes(id));
   }
+
+  // A place the template filled in is routed to as it stands, without being taken.
+  $effect(() => {
+    if (!named || walk.typed !== decision.held.args[field.name]) return;
+    const making = makingOf(levels.all, decision.folder);
+    if (making !== undefined)
+      untrack(() => decision.found(making.length === 0));
+  });
 
   function up(): boolean {
     const left = walk.typed;

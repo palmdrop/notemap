@@ -1012,6 +1012,114 @@ test("a template that asks for a place is answered at the top by the note's name
   });
 });
 
+/** A template asking for the place, taken, with what it resolves to beside the place. */
+async function askedForPlace(
+  args: Record<string, string>,
+  asked: Record<string, { label: string }> = ASKS_PLACE.asked,
+) {
+  const transport = vault({
+    templates: [{ ...ASKS_PLACE, asked }],
+    resolved: {
+      destination: VAULT,
+      capability: "create-or-append",
+      arguments: args,
+    },
+  });
+  draw();
+  await toThe("todo");
+  return transport;
+}
+
+const ROUTES: readonly [string, () => Promise<unknown>][] = [
+  ["⏎", () => press("Enter")],
+  ["mod+⏎", () => press("Enter", { mod: true })],
+  [
+    "Route",
+    () => fireEvent.click(screen.getByRole("button", { name: "Route" })),
+  ],
+];
+
+test.each(ROUTES)(
+  "%s on a place typed for a template stops at a folder that is not there",
+  async (_, route) => {
+    const transport = await askedForPlace({ path: "projects/" });
+    await asks("note");
+    await type("porjects/list");
+    await marks("porjects/list.md");
+    await route();
+    await asks("new folder");
+    expect(marked()).toBe("Make it");
+    expect(sent()).toHaveLength(0);
+    await press("Enter", { mod: true });
+    await vi.waitFor(() => expect(sent()).toHaveLength(1));
+    // Made as the template says, so still the template's.
+    expect(await routed(transport)).toEqual({
+      template: ASKS_PLACE.id,
+      arguments: { path: "porjects/list.md" },
+    });
+  },
+);
+
+test.each(ROUTES)(
+  "%s on the place a template filled in stops at it too",
+  async (_, route) => {
+    await askedForPlace({ path: "inbox/" });
+    await asks("note");
+    await marks("inbox/a-note.md");
+    await route();
+    await asks("new folder");
+    expect(sent()).toHaveLength(0);
+  },
+);
+
+test("a template's folder said to have to be there makes the route the person's own", async () => {
+  const transport = await askedForPlace({ path: "inbox/" });
+  await asks("note");
+  await marks("inbox/a-note.md");
+  await press("Enter");
+  await asks("new folder");
+  await press("j");
+  await press("Enter");
+  await stands("send");
+  await press("Enter");
+  await vi.waitFor(() => expect(sent()).toHaveLength(1));
+  expect(await routed(transport)).toMatchObject({
+    destination: VAULT,
+    arguments: { path: "inbox/", folder: "require" },
+  });
+});
+
+test("a template that says the folder must exist asks nothing of it", async () => {
+  const transport = await askedForPlace({
+    path: "projects/",
+    folder: "require",
+  });
+  await asks("note");
+  await type("porjects/list");
+  await marks("porjects/list.md");
+  await press("Enter", { mod: true });
+  await vi.waitFor(() => expect(sent()).toHaveLength(1));
+  expect(await routed(transport)).toEqual({
+    template: ASKS_PLACE.id,
+    arguments: { path: "porjects/list.md" },
+  });
+});
+
+test("a template whose place is fixed is not asked about its folder", async () => {
+  const transport = await askedForPlace(
+    { path: "inbox/", heading: "Next" },
+    { heading: { label: "list" } },
+  );
+  await asks("list");
+  await offers("Next");
+  await press("Enter");
+  await stands("send");
+  expect(locked().join()).not.toContain("new folder");
+  await press("Enter");
+  await vi.waitFor(() => expect(sent()).toHaveLength(1));
+  expect(await routed(transport)).toMatchObject({ template: ASKS_PLACE.id });
+});
+
 test("a template's place changed to a new note routes, though it asked for a heading", async () => {
   const transport = vault({
     templates: [

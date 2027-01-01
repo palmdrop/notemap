@@ -427,7 +427,12 @@ it says to do. Each opens on its default, marked or already typed, so `⏎` alon
 taken, whether the folder is a note's or the attachments' alone. So no way of routing by hand makes one
 unasked. Said once, it holds for that folder, whatever the note in it is called; another that is not there
 is asked about anew, from the default. Where the destination cannot list its places nobody knows, and it
-is not asked. A template's folder mode is the template's.
+is not asked.
+
+**A template that asks for the place is asked about its folder as a route by hand is**, where the template
+would make it, the place filled in and left as it stood included. Made, the route is still the template's;
+said to have to be there, it is the person's own, since that corrects what the template fixed. A template
+that requires its folder is not asked, and neither is one whose place is fixed, which nobody typed.
 
 **An answer that changes what follows** drops what no longer applies, such as a heading of another note,
 which is asked again. The rest stays. Taking another template or destination starts over.
