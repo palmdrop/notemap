@@ -696,23 +696,33 @@ test("a double click on the words edits only on a phone", async () => {
   }
 });
 
-test("on a phone a key puts the caret in the edit, and a tap leaves the keyboard down", async () => {
+/** Each with the focus on a control first, which is what a tap leaves. */
+test.each([
+  [
+    "a double tap on the words",
+    async () => {
+      const words = await screen.findByText("the words");
+      await fireEvent.pointerDown(words);
+      await fireEvent.dblClick(words);
+    },
+  ],
+  [
+    "the way in from a row",
+    async () => {
+      await screen.findByText("the words");
+      await fireEvent.pointerDown(document.body);
+      editOnOpen.ask("one");
+    },
+  ],
+])("on a phone %s opens the edit with the caret in it", async (_, open) => {
   viewport(390);
   try {
     pool(holding(saying("one", "the words")));
     render(Item, { id: "one" });
-    const words = await screen.findByText("the words");
+    (await screen.findByRole("button", { name: "Add a tag" })).focus();
 
-    await fireEvent.pointerDown(words);
-    await fireEvent.dblClick(words);
-    const tapped = await screen.findByLabelText("What it says");
-    expect(document.activeElement).not.toBe(tapped);
+    await open();
 
-    await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    await vi.waitFor(() =>
-      expect(screen.queryByLabelText("What it says")).toBeNull(),
-    );
-    await fireEvent.keyDown(window, { key: "e" });
     expect(document.activeElement).toBe(
       await screen.findByLabelText("What it says"),
     );

@@ -15,7 +15,6 @@
     type Open,
   } from "$lib/frame/leaving.svelte";
   import { receives } from "$lib/capture/receiving.svelte";
-  import { caretFollows } from "$lib/input/caret";
 
   import HeldAttachment from "./HeldAttachment.svelte";
   import { isPicked, type Editing, type Held } from "./editing.svelte";
@@ -82,9 +81,7 @@
     },
   };
 
-  onMount(() => {
-    if (caretFollows()) field?.focus();
-  });
+  onMount(() => field?.focus());
 
   onMount(() => opened(self));
 
