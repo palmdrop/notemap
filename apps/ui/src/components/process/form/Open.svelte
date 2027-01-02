@@ -67,7 +67,8 @@
       !event.shiftKey &&
       walk.marked !== undefined
     ) {
-      walk.take();
+      // Held, it takes no answer of the next question.
+      if (!event.repeat) walk.take();
     } else if (event.key === "Backspace" && emptied) {
       // Held to clear the line, it stops there.
       if (!event.repeat) walk.back();

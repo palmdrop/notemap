@@ -467,6 +467,10 @@ goes into it as `⏎` does, and routes nothing. With a question still unanswered
 so a new note in a folder that is not there stops at the folder, and a second press makes it and routes.
 Route pressed with the pointer does the same.
 
+**A key held down is one press.** `⏎`, `⌘/ctrl+⏎`, `⇥` and a key chosen for taking a row answer one
+question and stop there, so none runs down through the next ones or routes unseen. In the words `⏎` goes
+on making lines.
+
 **The cursor is the focus.** An ink outline is where the person stands, on a question or on Route, and
 the page's focus is there, so a screen reader follows the walk and a press of the pointer moves it. A
 route begun with the pointer goes on with the keys from the question it was in. Rows that arrive late

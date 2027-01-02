@@ -11,7 +11,7 @@
   import type { Command, Subject } from "$lib/command/command";
   import { reaches } from "$lib/command/dispatch";
   import { chordFor } from "$lib/command/binding.svelte";
-  import { chord, writing } from "$lib/command/keys";
+  import { chord, commits, writing } from "$lib/command/keys";
   import { publish, published } from "$lib/command/stack.svelte";
 
   import Preview from "../Preview.svelte";
@@ -325,6 +325,22 @@
   ];
   publish(commands);
 
+  /**
+   * A press that takes an answer takes one, however long it is held: the next
+   * question, or Route, would be answered before it was seen.
+   */
+  function onheld(event: KeyboardEvent): void {
+    if (!event.repeat) return;
+    const typed = event.target instanceof HTMLTextAreaElement;
+    const takes =
+      event.key === "Enter"
+        ? !typed || commits(event)
+        : chord(event) === chordFor("select") && !writing(event.target);
+    if (!takes || !reaches(commands, published())) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
   /** The keys that are always the same, beside the ones a person can choose. */
   function onkeydown(event: KeyboardEvent): void {
     if (event.defaultPrevented || writing(event.target)) return;
@@ -347,6 +363,7 @@
 </script>
 
 <svelte:window
+  onkeydowncapture={onheld}
   {onkeydown}
   {onpointerdown}
   onmouseup={released}
