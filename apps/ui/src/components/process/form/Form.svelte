@@ -143,7 +143,12 @@
   // An answer goes on once what it leads to is known, unless the person has
   // gone elsewhere meanwhile.
   $effect(() => {
-    if (walk.going && questions.known) untrack(() => walk.onward());
+    if (!walk.going || !questions.known) return;
+    untrack(() => {
+      walk.onward();
+      // On the row that was refused, which says why and can be asked again.
+      if (walk.at === WHERE) walk.mark = decision.turnedDown;
+    });
   });
 
   $effect(() => {

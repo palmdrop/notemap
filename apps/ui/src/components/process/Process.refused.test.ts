@@ -107,14 +107,24 @@ test("refused again, it is offered again with what it said", async () => {
   expect(option("Vault").textContent).toContain("Check again");
 });
 
-test("the one that refused is stood on last, until it is walked to", async () => {
+test("the one that refused is stood on, and ⏎ asks it again at once", async () => {
+  const { back } = await refused("Vault", TWO);
+  expect(rows()).toEqual(["Board", "Vault"]);
+  await marks("Vault");
+  // The reason is its own, and Board was never asked.
+  expect(option("Board").textContent).not.toContain("Check again");
+  back();
+  await press("Enter");
+  await asks("directory");
+  expect(locked()).toContain("where: Vault");
+});
+
+test("once something is typed, one that was not refused is marked first", async () => {
   await refused("Board", TWO);
-  // The reason is its own, and Vault was never asked.
-  expect(option("Vault").textContent).not.toContain("Check again");
+  await marks("Board");
+  await type("a");
   expect(rows()).toEqual(["Board", "Vault"]);
   expect(marked()).toBe("Vault");
-  await press("ArrowUp");
-  expect(marked()).toBe("Board");
 });
 
 test("a template its destination refused is asked again, and goes as the template", async () => {

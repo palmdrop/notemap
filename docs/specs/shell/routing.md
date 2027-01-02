@@ -486,8 +486,8 @@ bring them back.
 **Where** offers the templates and then the destinations under one line, each found by its name, with
 where it files or its kind. One that cannot be taken is greyed, says why, and is passed over. One that
 was refused and can be tried again says why with **Check again** beside it, and is taken as any other
-row; the marked row is another until a person walks or types to it. A
-template's own questions follow. A place it fixed is a locked line, and opening it changes it for this
+row. Refused as it was picked, it is the marked one, so its reason is in view and `⏎` asks it again. Once
+something is typed, one that was not refused is marked first. A template's own questions follow. A place it fixed is a locked line, and opening it changes it for this
 route alone.
 
 **The place is walked one folder at a time**, under the path in its line: the folders there, its notes,

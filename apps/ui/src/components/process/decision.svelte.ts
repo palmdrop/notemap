@@ -127,6 +127,8 @@ export class Decision {
 
   /** Why one cannot be routed to, learnt by asking it. Retirement needs no asking. */
   refusing = $state<Record<string, string>>({});
+  /** What was picked as it was refused, until something is picked again. */
+  turnedDown = $state<string | undefined>(undefined);
 
   /**
    * The words this one delivery carries, where a person took them from the
@@ -749,6 +751,7 @@ export class Decision {
   }
 
   #settleOn(id: string): void {
+    this.turnedDown = undefined;
     this.#held.chosen = id;
     this.#held.described = undefined;
     this.#held.capability = undefined;
@@ -806,6 +809,7 @@ export class Decision {
       this.refusing = { ...this.refusing, [id]: why };
     }
     if (taking !== this.#taking) return;
+    this.turnedDown = this.#held.applied?.id ?? this.#held.chosen;
     this.#held.chosen = undefined;
     this.#held.applied = undefined;
     this.#held.resolved = undefined;
@@ -888,6 +892,7 @@ export class Decision {
   restore(held: Readonly<Held>): void {
     this.#taking += 1;
     this.#held = { ...held };
+    this.turnedDown = undefined;
     this.said = "";
   }
 

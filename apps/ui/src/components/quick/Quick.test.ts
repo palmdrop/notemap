@@ -264,6 +264,8 @@ test("a template that cannot apply says why, and the person picks again", async 
       "Check again",
     ),
   );
+  expect(marked()).toBe("todo");
+  await press("ArrowDown");
   expect(marked()).toBe("Vault");
 });
 
