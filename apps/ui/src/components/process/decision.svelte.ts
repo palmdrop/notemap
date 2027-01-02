@@ -61,8 +61,8 @@ export type Held = {
   places: readonly RememberedPlace[];
   /** What committing the line now would do, which decides what else is asked. */
   forecast: "create" | "append" | undefined;
-  /** Whether it would make a folder too, as far as anybody looked. */
-  makes: boolean;
+  /** Whether it would make a folder too, or nothing where nobody has looked. */
+  makes: boolean | undefined;
   /** The folder a person said what to do about, were it not there. */
   folderAnswered: string | undefined;
   /**
@@ -507,14 +507,23 @@ export class Decision {
         MAKES_FOLDER,
   );
 
-  /** Notemap's own folder mode, where the route would make the folder it goes into. */
-  readonly folderMade = $derived(
-    this.#held.makes &&
-      !this.#templateRequires &&
+  /** Notemap's own folder mode, where the route would make the folder it goes into were it not there. */
+  readonly #mayMake = $derived(
+    !this.#templateRequires &&
       this.#held.forecast !== "append" &&
       this.folder !== ""
       ? this.fields.find((one) => OWN_ARGUMENTS.includes(one.name))
       : undefined,
+  );
+
+  /** That mode, where the folder is known not to be there. */
+  readonly folderMade = $derived(
+    this.#held.makes === true ? this.#mayMake : undefined,
+  );
+
+  /** Nobody has looked whether the folder it may make is there. */
+  readonly folderUnseen = $derived(
+    this.#held.makes === undefined && this.#mayMake !== undefined,
   );
 
   /** What to do about the folder it goes into was said of that one, and not of another. */
@@ -778,6 +787,12 @@ export class Decision {
         ]),
       );
       this.#held.placing = false;
+      // A place it asks for is a person's to have got right, and one it fixed is not.
+      this.#held.makes = this.askedFields.some(
+        (one) => one.path === true || one.path === "folders",
+      )
+        ? undefined
+        : false;
     }
   }
 
@@ -827,12 +842,12 @@ export class Decision {
   }
 
   /** What committing the line now would do, as the line forecasts it. */
-  foresee(word: "create" | "append" | undefined, makes = true): void {
+  foresee(word: "create" | "append" | undefined, makes?: boolean): void {
     this.#held.forecast = word;
     this.#held.makes = makes;
   }
 
-  /** The folder of the place as it is held was looked for, and is there or is not. */
+  /** The folder it goes into was looked for, and is there or is not. */
   found(there: boolean): void {
     this.#held.makes = !there;
   }

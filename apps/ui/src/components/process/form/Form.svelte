@@ -17,6 +17,7 @@
   import Preview from "../Preview.svelte";
   import type { Route } from "../route.svelte";
   import Locked from "./Locked.svelte";
+  import { lookForFolder } from "./looking.svelte";
   import OpenChoice from "./OpenChoice.svelte";
   import OpenListed from "./OpenListed.svelte";
   import OpenPlace from "./OpenPlace.svelte";
@@ -52,6 +53,8 @@
     () => route,
   );
 
+  lookForFolder(decision);
+
   const TAGS = "tags";
   const WORDS = "words";
   const PREVIEW = "preview";
@@ -73,8 +76,12 @@
   let claims = true;
   let claimed = $state(0);
 
+  /** Route was taken before its folder had been looked for, and goes on once it has. */
+  let awaiting = $state(false);
+
   /** What a person does here, by key or by pointer. */
   function act(deed: () => void): void {
+    awaiting = false;
     deed();
     claims = true;
     claimed += 1;
@@ -137,6 +144,18 @@
   // gone elsewhere meanwhile.
   $effect(() => {
     if (walk.going && questions.known) untrack(() => walk.onward());
+  });
+
+  $effect(() => {
+    if (!awaiting) return;
+    if (walk.at !== SEND) awaiting = false;
+    else if (!decision.folderUnseen) {
+      untrack(() => {
+        awaiting = false;
+        // Not from under a question asked over the form meanwhile.
+        if (reaches(commands, published())) void commit();
+      });
+    }
   });
 
   $effect(() => {
@@ -255,6 +274,10 @@
     }
     if (!questions.settled) return;
     act(() => walk.stand(SEND));
+    if (decision.folderUnseen) {
+      awaiting = true;
+      return;
+    }
     route.scrolled = list?.scrollTop ?? 0;
     await onsend();
     // The button could not hold the focus while it was sending.
@@ -504,6 +527,14 @@
       </div>
     {/if}
 
+    {#if awaiting}
+      <p
+        {@attach (waits) => waits.scrollIntoView({ block: "nearest" })}
+        class="m-0 px-3 py-2"
+      >
+        <Asking subject={questions.destination} />
+      </p>
+    {/if}
     {#if questions.stuck}
       <p role="status" class="m-0 px-3 py-2">
         Nothing can be routed to {questions.destination}

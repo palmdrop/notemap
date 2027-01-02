@@ -104,6 +104,8 @@ And, once rebased onto the changes beside it, three more:
 
 - **A row that was refused offers Check again**, by a press or `⏎`, where asking can help.
 - **A key held down answers one question**, `⏎` as well as `mod+⏎`, and never routes by being held.
+- **Route waits for the folder to be looked for** where it is taken first, and then asks or goes on. With
+  no list to be had it goes on.
 
 This reverses parts of the record, each amended in the same change:
 [ADR 72](../../adr/0072-processing-is-a-quick-sheet-and-a-route-in-steps.md), where a route by hand is made

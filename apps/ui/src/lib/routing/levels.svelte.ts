@@ -27,6 +27,40 @@ export type Asked = {
   readonly field: string;
 };
 
+function at(asked: Asked, scope: string) {
+  return { ...asked, ...(scope === "" ? {} : { scope }) };
+}
+
+/** What one level holds, asked of the destination. */
+async function levelOf(place: Asked, scope: string): Promise<Level> {
+  const asked = at(place, scope);
+
+  try {
+    const answer = await client.destinations.candidates(
+      asked.destination,
+      asked,
+    );
+
+    if (answer.kind === "answered") {
+      remember(asked, answer);
+      return { scope, entries: answer.entries, truncated: answer.truncated };
+    }
+    return { scope, ...refused(answer) };
+  } catch (error) {
+    return { scope, refusal: "unreachable", why: saidBy(error) };
+  }
+}
+
+/** The levels a folder is under, asked at once, for one that is not being typed. */
+export function levelsTo(
+  asked: Asked,
+  folder: string,
+): Promise<readonly Level[]> {
+  return Promise.all(
+    scopesAlong(parsePath(folder)).map((scope) => levelOf(asked, scope)),
+  );
+}
+
 /**
  * What each level along a typed path holds, asked of the destination as the
  * path moves. Called while a component is being set up, whose lifetime its
@@ -82,7 +116,7 @@ export class Levels {
         this.unanswered = true;
         void (async () => {
           const answers = await Promise.all(
-            wanted.map((scope) => this.#askAbout(scope)),
+            wanted.map((scope) => levelOf(this.#asked(), scope)),
           );
           if (mine !== asking) return;
 
@@ -94,29 +128,6 @@ export class Levels {
 
       return () => clearTimeout(timer);
     });
-  }
-
-  #askedAt(scope: string) {
-    return { ...this.#asked(), ...(scope === "" ? {} : { scope }) };
-  }
-
-  async #askAbout(scope: string): Promise<Level> {
-    const asked = this.#askedAt(scope);
-
-    try {
-      const answer = await client.destinations.candidates(
-        asked.destination,
-        asked,
-      );
-
-      if (answer.kind === "answered") {
-        remember(asked, answer);
-        return { scope, entries: answer.entries, truncated: answer.truncated };
-      }
-      return { scope, ...refused(answer) };
-    } catch (error) {
-      return { scope, refusal: "unreachable", why: saidBy(error) };
-    }
   }
 
   /**
@@ -133,7 +144,7 @@ export class Levels {
   ): readonly Level[] {
     const held: Level[] = [];
     for (const scope of scopes.slice(alignedTo(levels, scopes).length)) {
-      const kept = recall(this.#askedAt(scope));
+      const kept = recall(at(this.#asked(), scope));
       if (kept === undefined) break;
       held.push({ scope, entries: kept.entries, truncated: kept.truncated });
     }

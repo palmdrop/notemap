@@ -430,6 +430,12 @@ unasked. Said once, it holds for that folder, whatever the note in it is called;
 is asked about anew, from the default. Where the destination cannot list its places nobody knows, and it
 is not asked.
 
+**Route taken before the folder has been looked for waits for it**, with the asking mark over it, and
+then goes on: it routes where the folder is there, asks where it is not, and routes where no list can be
+had. This is so for the place a template filled in and for a folder typed by hand. A note typed by hand
+is no row to take before its folder is listed. Anything done elsewhere in the form meanwhile, or leaving
+it, calls the route off.
+
 **A template that asks for the place is asked about its folder as a route by hand is**, where the template
 would make it, the place filled in and left as it stood included. Made, the route is still the template's;
 said to have to be there, it is the person's own, since that corrects what the template fixed. A template

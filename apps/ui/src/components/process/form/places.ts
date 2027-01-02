@@ -134,7 +134,8 @@ export function folderRows({
 }: Asked & {
   /** What the top is called. */
   readonly top: string;
-  readonly take: (path: string, makes: boolean) => void;
+  /** `makes` is nothing where a level it is under is still to answer. */
+  readonly take: (path: string, makes: boolean | undefined) => void;
 }): readonly Option[] {
   const { levels, typed, held } = asked;
   const { typing } = parsePath(typed);
@@ -149,10 +150,13 @@ export function folderRows({
       : levels[0]?.refusal !== undefined ||
         !rows.some((row) => row.key === path);
   if (!there) return rows;
-  // A level still to answer is taken to be missing, and one that cannot is not.
+  const making = makingOf(levels, path.replace(/\/+$/, ""));
   const makes =
-    levels[0]?.refusal === undefined &&
-    makingOf(levels, path.replace(/\/+$/, ""))?.length !== 0;
+    levels[0]?.refusal !== undefined
+      ? false
+      : making === undefined
+        ? undefined
+        : making.length > 0;
   const here: Option = {
     key: "here",
     label: path === "" ? top : path,

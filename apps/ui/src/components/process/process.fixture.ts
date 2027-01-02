@@ -180,7 +180,9 @@ export type Served = {
   /** What a taken template resolves to. */
   readonly resolved?: Record<string, unknown>;
   /** A browse's answer, by what it was asked. */
-  readonly candidates?: (asked: URLSearchParams) => Record<string, unknown>;
+  readonly candidates?: (
+    asked: URLSearchParams,
+  ) => Record<string, unknown> | Promise<Record<string, unknown>>;
   /** What the pool's records hold, by what it was asked; left out, nothing. */
   readonly remembered?: (
     asked: URLSearchParams,
@@ -228,7 +230,9 @@ export function serving({
     }
     if (route.endsWith("/description")) return json(200, description);
     if (route.endsWith("/candidates") && candidates !== undefined) {
-      return json(200, candidates(new URL(request.url).searchParams));
+      return Promise.resolve(
+        candidates(new URL(request.url).searchParams),
+      ).then((answer) => json(200, answer));
     }
     if (route.endsWith("/remembered") && remembered !== undefined) {
       return Promise.resolve(
