@@ -19,6 +19,20 @@ function moved(event: PointerEvent): void {
   }
 }
 
+/** Where the mouse was at its last event, and whether that event came without it moving. */
+let mouse: { x: number; y: number } | undefined;
+let resting = false;
+
+function moused(event: MouseEvent): void {
+  const was = mouse;
+  mouse = { x: event.screenX, y: event.screenY };
+  resting =
+    event.type !== "mousedown" &&
+    was !== undefined &&
+    was.x === mouse.x &&
+    was.y === mouse.y;
+}
+
 // Listening from the start, so the key that opens something is already seen
 // by the time that something asks which way it was opened.
 if (typeof window !== "undefined") {
@@ -33,6 +47,9 @@ if (typeof window !== "undefined") {
   );
   window.addEventListener("pointerover", moved, true);
   window.addEventListener("pointermove", moved, true);
+  for (const heard of ["mouseover", "mousemove", "mousedown"] as const) {
+    window.addEventListener(heard, moused, true);
+  }
 }
 
 /**
@@ -44,5 +61,9 @@ if (typeof window !== "undefined") {
 export const modality = {
   get keys(): boolean {
     return keys;
+  },
+  /** Whether the pointer is over what it is over because the layout moved, for a mouse event to ask. */
+  get resting(): boolean {
+    return resting;
   },
 };

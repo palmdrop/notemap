@@ -1,7 +1,7 @@
 # Spec: The web shell — tagging
 
 **Status**: Implemented
-**Last updated**: 2026-12-15
+**Last updated**: 2026-12-31
 
 Part of [the web shell](../shell.md), which holds what every surface shares.
 
@@ -35,17 +35,30 @@ anything is opened, and opening the line moves nothing — the line is drawn out
 held, rather than widening into it and wrapping when it is done.
 
 **When wide, `+ tag` opens a line where it stood**, a box of a tag's size ruled in ink, taking what
-is left of that row, and the offer opens downward from it. **On a phone `+ tag` opens a sheet
-instead**: titled `tags`, held to what the keyboard leaves of the view, it is the set as a field —
-the line on top taking the caret, what is carried beneath it with each `×`, the offer beneath that —
-and Done at its foot, or in its head beside the `×` while the keyboard is up. **While the keyboard
-is up, what is carried is one row that scrolls sideways**, a tag's height even with none, so the
-offer stands at the same height however many tags there are. A tag taken is scrolled into view as
-it lands, along the row and nothing else; a press on a tag keeps the caret in the line, so the
-keyboard stays up. With the keyboard down the row wraps, and it is scrolled back to where it stood
-when the keyboard comes up. A tag taken lands at once and the line empties for the next; Done, `×`,
-`esc` on an empty line or the veil put the sheet away. A press in the sheet is the sheet's, never
-the row it was opened from.
+is left of that row, and the offer opens downward from it. **A tag taken leaves the line open**,
+emptied and with the caret in it, nothing marked in the offer, so several are added one after
+another: by `⏎`, by pressing an offered row, by the last answer to what a trigger tag asks, and by
+the name of a tag already carried, which adds nothing. `⏎` on an empty line, `esc` and leaving the
+line put it away, and so does a dialog that comes up over it, such as the question a batch or an
+unsaved edit asks. **`mod+⏎` on an empty line with nothing marked puts it away and is the surface's
+press**, so a capture is sent, an edit saved and a route made without leaving the line first; where
+there is nothing to commit it only puts the line away. With something typed or marked it takes the
+tag, as `⏎` does. **A row whose line is opened is selected**, as one whose Manual is, so it is held
+while the line is open, and a trigger tag that routes it does not take it from under the caret.
+**The tagging key, `t` unless it was [changed](settings.md#settings), opens the line of the tags the
+focus is on**, the `+ tag` or a tag's `×`, whether or not their row is the selected one, and the
+selected row's otherwise; while rows are marked it is the batch's. A `×` that takes its tag off
+leaves the focus on the `+ tag` beside it, so the key is still for those tags. On `⏎` or `space` it
+leaves a focused button its press. **On a phone `+ tag` opens a sheet instead**: titled `tags`, held
+to what the keyboard leaves of the view, it is the set as a field — the line on top taking the
+caret, what is carried beneath it with each `×`, the offer beneath that — and Done at its foot, or
+in its head beside the `×` while the keyboard is up. **While the keyboard is up, what is carried is
+one row that scrolls sideways**, a tag's height even with none, so the offer stands at the same
+height however many tags there are. A tag taken is scrolled into view as it lands, along the row and
+nothing else; a press on a tag keeps the caret in the line, so the keyboard stays up. With the
+keyboard down the row wraps, and it is scrolled back to where it stood when the keyboard comes up. A
+tag taken lands at once and the line empties for the next; Done, `×`, `esc` on an empty line or the
+veil put the sheet away. A press in the sheet is the sheet's, never the row it was opened from.
 
 **The offer is a ruled box of 44px rows.** A tag is its name after the `#`; a trigger tag is the
 route icon and its name, with its template's name muted at the right; a typed name no offer holds
@@ -102,18 +115,19 @@ next row's, moving the mark with it and wrapping, the row for a fresh name givin
 typed. The offer stays narrowed by what was typed while it turns, and typing anything else narrows
 it afresh. So `andso`, with `and-so` and `and so` offered, gives `and-so`, then `and so`, then
 `andso`. `↑↓` and the pointer walk the offer without writing in the line or moving the caret out of
-it, and the walk goes on from wherever the mark is — there is no dead press. A row the mark moves
-to by a key is brought into view, the offer scrolling and, where the offer runs past the window,
-the page with it; one the pointer is on already is. `⏎` takes the
-marked row. A name no offer
-holds has a row of its own — how a fresh tag is made — **after what begins with or holds the line
-and ahead of what only holds its letters in order or its words out of order**, so it is the first
-row, and the one marked, exactly where nothing begins with or holds what was typed: `cat` then `⏎`
-makes `cat` rather than taking `chart`. A name that only nearly matches one offered is still a name
-of its own: `To watch` beside `to-watch` marks `to-watch`, and `andso` beside `and-so` marks
-`and-so`, each with the row that makes the typed name beneath it. An asked field's typed value is
-placed the same way. When wide, `esc` or leaving the line puts it away and takes nothing: a name
-half-typed is not a decision, and an offered row is taken without the line ever losing focus.
+it, and the walk goes on from wherever the mark is — there is no dead press. A row the offer moves
+under a pointer at rest is not walked to, and the pool's tags read again leave the mark on the row
+walked to. A row the mark moves to by a key is brought into view, the offer scrolling and, where the
+offer runs past the window, the page with it; one the pointer is on already is. `⏎` takes the marked
+row. A name no offer holds has a row of its own — how a fresh tag is made — **after what begins with
+or holds the line and ahead of what only holds its letters in order or its words out of order**, so
+it is the first row, and the one marked, exactly where nothing begins with or holds what was typed:
+`cat` then `⏎` makes `cat` rather than taking `chart`. A name that only nearly matches one offered
+is still a name of its own: `To watch` beside `to-watch` marks `to-watch`, and `andso` beside
+`and-so` marks `and-so`, each with the row that makes the typed name beneath it. An asked field's
+typed value is placed the same way. When wide, `esc` or leaving the line puts it away and takes
+nothing: a name half-typed is not a decision, and an offered row is taken without the line ever
+losing focus.
 
 **The route page's check carries the chooser too**, in its `tags` band, because classifying and
 filing are one thought and making the person close one surface to finish the other splits it. A

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
+  import { modality } from "$lib/input/modality.svelte";
   import { spendPress } from "$lib/input/pick";
 
   /**
@@ -44,10 +45,14 @@
     /** Depth in a hierarchy, in list steps. Flat lists leave it at zero. */
     indent?: number;
     ontake: () => void;
-    /** The pointer entering the row, for a chooser the mouse marks as it moves. */
+    /** The pointer moving onto the row or within it, and not the row moving under the pointer. */
     onhover?: () => void;
     children: Snippet;
   } = $props();
+
+  function hovered(): void {
+    if (!modality.resting) onhover?.();
+  }
 </script>
 
 <div
@@ -66,7 +71,8 @@
     spendPress();
     ontake();
   }}
-  onmouseenter={onhover}
+  onmouseenter={hovered}
+  onmousemove={hovered}
 >
   {@render children()}
 </div>

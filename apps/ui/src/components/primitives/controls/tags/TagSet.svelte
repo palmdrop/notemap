@@ -9,6 +9,7 @@
   import type { Ask, Supplied } from "$lib/templates/asked";
   import { completed } from "$lib/destinations/candidate-list";
   import { holding, turnedOn, type Turn } from "$lib/input/turn";
+  import { commits } from "$lib/command/keys";
   import { width } from "$lib/frame/breakpoint";
   import { keyboard } from "$lib/input/keyboard.svelte";
   import Hanging from "$components/primitives/controls/Hanging.svelte";
@@ -24,20 +25,22 @@
 
   /**
    * A chooser over known names with free entry. What the item carries is a row
-   * of tags, each taken off by its `×` where tags can be changed. `+` opens a line with the pool's offer in a
-   * panel beneath it — on a phone, a sheet of its own holding the set as a
-   * field, over the keyboard and the words alike — narrowed as the line is typed into: the first match is
-   * marked as soon as the line is typed into, `⇥` completes what was typed as
-   * far as the offer agrees and once there is nothing left to complete walks
-   * the offer, `↑↓` and the pointer walk it too, `⏎` takes the marked row, and
-   * `esc` or leaving the line puts it away and takes nothing — a name
-   * half-typed is not a decision.
+   * of tags, each taken off by its `×` where tags can be changed. `+` opens a
+   * line with the pool's offer in a panel beneath it — on a phone, a sheet of
+   * its own holding the set as a field, over the keyboard and the words alike —
+   * narrowed as the line is typed into: the first match is marked as soon as the
+   * line is typed into, `⇥` completes what was typed as far as the offer agrees
+   * and once there is nothing left to complete walks the offer, `↑↓` and the
+   * pointer walk it too, and `⏎` takes the marked row. A tag taken leaves the
+   * line open and emptied for the next. `⏎` on an empty line, `esc` or leaving
+   * the line puts it away and takes nothing — a name half-typed is not a
+   * decision.
    *
    * A trigger tag whose template asks for something does not land when it is
    * taken: the line asks for each value in turn, the panel offering what the
-   * field allows, and the tag lands with them once the last is given. `⏎` on
-   * an empty line takes the default, `esc` steps back a field and then back to
-   * the tags.
+   * field allows, and the tag lands with them once the last is given, the line
+   * ready again. `⏎` on an empty line takes the default, `esc` steps back a
+   * field and then back to the tags.
    */
   let {
     names,
@@ -121,11 +124,14 @@
   let draft = $state("");
   /** Where the walk stands, and the row that is marked. Nothing, until the line is typed into or walked. */
   let at = $state<number | undefined>(undefined);
+  /** The mark was put where it is by a key or the pointer, rather than on the first match. */
+  let walked = false;
   /** While `⇥` turns the line through the offer, which narrows by what was typed. */
   let turn = $state<Turn<Row> | undefined>(undefined);
   const turning = $derived(holding(turn, draft));
   const narrowing = $derived(holding(turn, draft) ? turn.typed : draft);
   let line = $state<HTMLInputElement | null>(null);
+  let plus = $state<HTMLButtonElement | null>(null);
 
   /** On a phone the `+` opens a sheet: a line hung under a tag, with the keyboard up, has no room. */
   let sheet = $state(false);
@@ -137,42 +143,54 @@
 
   /** Opens the line, for a key that asks for it from outside. */
   export function add(): void {
-    if (!field) open();
-    // `autofocus` takes no focus from a field that has it.
-    void tick().then(() => line?.focus({ preventScroll: true }));
+    if (field) void caret();
+    else open();
+  }
+
+  /**
+   * Gives the line the caret. One that cannot take it, a dialog having come up
+   * over it, would never be left and so never close: it is put away.
+   */
+  async function caret(): Promise<void> {
+    await tick();
+    line?.focus({ preventScroll: true });
+    if (adding && !asking.on && document.activeElement !== line) close();
   }
 
   function open(): void {
     askAhead?.();
-    if (width.wide) adding = true;
-    else sheet = true;
+    if (width.wide) {
+      adding = true;
+      void caret();
+    } else sheet = true;
   }
 
-  function close(): void {
-    adding = false;
+  /** Nothing typed, turned or marked. */
+  function empty(): void {
     draft = "";
     turn = undefined;
+    at = undefined;
+    walked = false;
+  }
+
+  /** Puts the line away and takes nothing. A field only empties: its line is always there. */
+  function close(): void {
+    if (field) {
+      ready();
+      return;
+    }
+    adding = false;
+    empty();
     asking.clear();
     keep.reset();
   }
 
-  /** The question put away unanswered: the tag stays off. */
-  function leaveOff(): void {
-    if (field) done();
-    else close();
-  }
-
-  /** A tag taken: the line is put away, or as a field emptied for the next. */
-  function done(): void {
-    if (!field) {
-      close();
-      return;
-    }
+  /** The line emptied for the next tag, the caret given back where a question took it. */
+  function ready(): void {
     const asked = asking.on;
-    draft = "";
-    turn = undefined;
+    empty();
     asking.clear();
-    if (asked) void tick().then(() => line?.focus({ preventScroll: true }));
+    if (asked) void caret();
   }
 
   const asking = new Asking();
@@ -183,7 +201,7 @@
   $effect(() => {
     if (!asking.on || typeof CloseWatcher === "undefined") return;
     const watcher = new CloseWatcher();
-    watcher.onclose = leaveOff;
+    watcher.onclose = close;
     return () => watcher.destroy();
   });
 
@@ -203,13 +221,35 @@
       : valueRows(asking.values, narrowing, step.closed !== undefined),
   );
 
+  /** The offer the mark was last put on, and what it was for. */
+  let offering: {
+    readonly rows: readonly Row[];
+    readonly typed: string;
+    readonly step: typeof step;
+  } = { rows: [], typed: "", step: undefined };
   $effect(() => {
-    // Whatever the walk was on stops meaning anything once the offer beneath
-    // it has changed. A line with nothing typed marks nothing: a reflex `⏎`
-    // after `+` must not classify the item with whatever is offered first.
-    void rows;
-    at = untrack(() => narrowing).trim() === "" ? undefined : 0;
+    const now = { rows, typed: narrowing, step };
+    untrack(() => {
+      const was = offering;
+      offering = now;
+      // A line with nothing typed marks nothing: a reflex `⏎` after `+` must
+      // not classify the item with whatever is offered first.
+      const first = now.typed.trim() === "" ? undefined : 0;
+      // The pool's tags read again under a walk leave it on the row it was on.
+      const on =
+        walked && now.typed === was.typed && now.step === was.step
+          ? was.rows[at ?? -1]?.label
+          : undefined;
+      const still = now.rows.findIndex((row) => row.label === on);
+      walked = still !== -1;
+      at = walked ? still : first;
+    });
   });
+
+  function mark(index: number): void {
+    at = index;
+    walked = true;
+  }
 
   /** A field's offer, which stands in the flow and changes height in it. */
   let panel = $state<HTMLElement | null>(null);
@@ -225,22 +265,27 @@
     at !== undefined && rows[at] !== undefined ? `${id}-tag-${at}` : undefined,
   );
 
+  /** Its `×` goes with it, so the `+` is given the focus, which would else be lost to the page. */
+  function remove(name: string): void {
+    onremove(name);
+    if (!field) void tick().then(() => plus?.focus({ preventScroll: true }));
+  }
+
   function take(name: string): void {
     if (name === "" || names.includes(name)) {
-      done();
+      ready();
       return;
     }
     const asked = ask?.(name);
     if (asked === undefined) {
-      done();
+      ready();
       onadd(name);
       return;
     }
 
-    draft = "";
-    turn = undefined;
+    empty();
     asking.begin(name, asked, () => {
-      done();
+      ready();
       onadd(name);
     });
   }
@@ -249,11 +294,10 @@
   function give(value: string | undefined): void {
     const landed = asking.give(value);
     if (landed === undefined) {
-      draft = "";
-      turn = undefined;
+      empty();
       return;
     }
-    done();
+    ready();
     onadd(landed.tag, landed.supplied);
   }
 
@@ -279,22 +323,20 @@
 
   function stepBack(): void {
     if (!asking.on) return;
-    draft = "";
-    turn = undefined;
-    if (asking.back()) {
-      void tick().then(() => line?.focus({ preventScroll: true }));
-    }
+    empty();
+    if (asking.back()) void caret();
   }
 
   function walk(step: 1 | -1): void {
     if (rows.length === 0) return;
-    at =
+    const next =
       at === undefined
         ? step === 1
           ? 0
           : rows.length - 1
         : (at + step + rows.length) % rows.length;
-    reveal(at);
+    mark(next);
+    reveal(next);
   }
 
   function reveal(index: number): void {
@@ -342,7 +384,7 @@
       if (next === undefined) return;
       turn = next;
       draft = next.stops[next.at]?.line ?? draft;
-      at = next.at;
+      mark(next.at);
       reveal(next.at);
       return;
     }
@@ -354,14 +396,22 @@
     }
 
     if (event.key === "Enter") {
+      // Nothing to take: the press is the surface's, to commit what it holds.
+      const bare = !asking.on && draft.trim() === "" && at === undefined;
+      if (!field && bare && commits(event)) {
+        close();
+        return;
+      }
       event.preventDefault();
       if (step !== undefined) {
         given();
         return;
       }
       const picked = at === undefined ? undefined : rows[at];
-      if (picked === undefined) done();
-      else take(picked.label);
+      if (picked !== undefined) take(picked.label);
+      // Typed, and nothing to take: the name is one already carried.
+      else if (draft.trim() !== "") ready();
+      else close();
       return;
     }
 
@@ -375,7 +425,7 @@
       event.stopPropagation();
       event.preventDefault();
       if (asking.on) stepBack();
-      else done();
+      else close();
     }
   }
 </script>
@@ -395,7 +445,7 @@
       {addable}
       {field}
       {onadd}
-      {onremove}
+      onremove={remove}
     />
   {/each}
 {/snippet}
@@ -444,6 +494,7 @@
         <!-- Drawn only where it can be taken: selecting a row then moves nothing
          under it. -->
         <button
+          bind:this={plus}
           type="button"
           aria-label={addable ? label : undefined}
           aria-hidden={!addable || undefined}
@@ -467,7 +518,7 @@
     {at}
     label="Tags in use"
     {fires}
-    onhover={(index) => (at = index)}
+    onhover={mark}
     ontake={(row) => take(row.label)}
   />
 {/snippet}
@@ -483,9 +534,9 @@
       {at}
       bind:draft
       {onkeydown}
-      onhover={(index) => (at = index)}
+      onhover={mark}
       ontake={(row) => give(row.value ?? row.label)}
-      onleave={leaveOff}
+      onleave={close}
     />
   {:else if field && rows.length > 0}
     <div class="basis-full">

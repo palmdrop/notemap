@@ -197,6 +197,14 @@
     tags?.add();
   }
 
+  /**
+   * A row whose tag line is open is the selected one, and so held: a trigger
+   * tag would otherwise take it off the list with the caret still in it.
+   */
+  function tagging(): void {
+    if (!selected && !marking && surface !== "item") onselect?.(PLAINLY);
+  }
+
   /** Manual open in place, where the mark's record line will stand. */
   let placing = $state(false);
 
@@ -412,6 +420,7 @@
           (hovered && width.wide && !marking && surface !== "item")}
         fixed={marking && !marked}
         onbatch={marked ? onbatch : undefined}
+        onopen={tagging}
         stacked={false}
       />
     </div>

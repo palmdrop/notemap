@@ -31,7 +31,7 @@
   import { sayItFired } from "$lib/routing/firing";
   import type { Command } from "$lib/command/command";
   import { chordFor } from "$lib/command/binding.svelte";
-  import { commits, spoken } from "$lib/command/keys";
+  import { commits, spoken, writing } from "$lib/command/keys";
   import { take as takeCommand } from "$lib/command/take";
   import { publish } from "$lib/command/stack.svelte";
   import {
@@ -405,7 +405,16 @@
 {/snippet}
 
 {#snippet tagged()}
-  <span class="relative flex min-w-0 flex-wrap items-center gap-1">
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <span
+    onkeydown={(event) => {
+      if (event.defaultPrevented || !writing(event.target)) return;
+      if (!commits(event)) return;
+      event.preventDefault();
+      takeCommand(commit);
+    }}
+    class="relative flex min-w-0 flex-wrap items-center gap-1"
+  >
     <TagSet
       bind:this={chooser}
       names={tags}

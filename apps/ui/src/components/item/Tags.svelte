@@ -4,6 +4,8 @@
   import TagSet from "$components/primitives/controls/tags/TagSet.svelte";
   import { askAhead, askingFor, type Supplied } from "$lib/templates/asked";
   import { client } from "$lib/client/client";
+  import { chordFor } from "$lib/command/binding.svelte";
+  import { activates, chord, writing } from "$lib/command/keys";
   import { tagged } from "$lib/routing/firing";
   import { offerable, triggeredBy } from "$lib/templates/templates";
   import { TRIGGER_NAMESPACE } from "$lib/templates/trigger";
@@ -19,6 +21,7 @@
     editing,
     fixed = false,
     onbatch,
+    onopen,
   }: {
     item: Item;
     filter?: readonly string[];
@@ -31,6 +34,8 @@
     fixed?: boolean;
     /** A row marked for a batch: what is added or taken off here is for every marked row. */
     onbatch?: (action: BatchAction) => void;
+    /** The line for a tag is opening. */
+    onopen?: () => void;
   } = $props();
 
   let set = $state<TagSet | undefined>(undefined);
@@ -52,6 +57,25 @@
   );
 
   export function add(): void {
+    set?.add();
+  }
+
+  /**
+   * The key for tagging, pressed with the focus on these tags, is for them
+   * whichever row is selected. A marked row's is the batch's.
+   */
+  function onkey(event: KeyboardEvent): void {
+    const at = event.target;
+    if (event.defaultPrevented || onbatch !== undefined || writing(at)) return;
+    if (activates(event) || chord(event) !== chordFor("tag")) return;
+    // A sheet or a question opened from the tags is drawn over them.
+    if (
+      at instanceof Element &&
+      at.closest('dialog, [aria-modal="true"]') !== null
+    ) {
+      return;
+    }
+    event.preventDefault();
     set?.add();
   }
 
@@ -77,7 +101,10 @@
   }
 </script>
 
+<!-- Heard on the way down: a key ends a row's hover, which takes the control
+     it was pressed on out of the page before the press comes back up. -->
 <div
+  onkeydowncapture={onkey}
   class="relative flex min-h-6 min-w-0 flex-wrap items-center gap-1 {stacked
     ? 'max-wide:flex-col max-wide:items-start'
     : ''}"
@@ -102,7 +129,10 @@
     }}
     waiting={(name) => waiting.includes(name)}
     ask={askingFor}
-    {askAhead}
+    askAhead={() => {
+      askAhead();
+      onopen?.();
+    }}
     onadd={take}
     onremove={drop}
   />
