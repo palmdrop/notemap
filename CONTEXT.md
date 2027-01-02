@@ -420,7 +420,7 @@ asks the capability rather than knowing it by name. It may say the same of itsel
 a capture's assets and nothing else, which is how a surface finds the one to offer as
 "attachments only".
 _Avoid_: verb, action, method, operation. The shell alone labels it **action** where it reads a
-route out as facts — on the route page's check, a record and a template — beside **shape** for the
+route out as facts — on the route page's check, in the **route form**, a record and a template — beside **shape** for the
 **conversion**, in one vocabulary: new note, append, new note or append, attachments only; raw,
 list, task. That is a label on a drawn fact, as `discard` is drawn for archive, and the glossary's
 words stay what code and docs say.
@@ -658,7 +658,26 @@ _Avoid_: checked, picked
 **Cursor**:
 The row the keys are on while rows are **marked**. It moves, marks and unmarks, and is not itself
 part of the batch unless marked. When the mode ends it becomes the **selected row**.
-_Avoid_: selection, focus, active row
+
+In the **route form** it is where a person stands: a question, one of its rows, or Route. The page's
+focus is there, so a screen reader follows it.
+_Avoid_: selection, active row
+
+**Quick route**:
+Routing an item over the list it is in. On a wide window a box holding the **route form**, by a
+template or by hand; on a phone a sheet of templates.
+_Avoid_: quick sheet, route dialog
+
+**Route form**:
+The stack of questions a wide window decides a route by, from where it goes down to Route, in the
+**quick route** and on the route page alike. A person in it is in a line, typing, or in **the keys**,
+walking. A phone asks the same in steps.
+_Avoid_: wizard, stepper
+
+**Locked answer**:
+A question of the **route form** that is answered and drawn as one line. It stays so until a person
+goes to it and opens it, and left unanswered again it is what it was.
+_Avoid_: collapsed, folded, done
 
 **Hydration**:
 Reading a client's own store back into memory when it starts, before anything is allowed to touch

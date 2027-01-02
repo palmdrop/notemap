@@ -23,11 +23,14 @@ import {
   held,
   commit,
   drawAbout,
+  onPhone,
 } from "./process.fixture";
 
 vi.mock("$app/navigation", () => import("./app.fixture"));
 vi.mock("$app/paths", () => import("./app.fixture"));
 vi.mock("$app/state", () => import("./app.fixture"));
+
+onPhone();
 
 /** The list is pool state; what one can do is I/O, and only the chosen one pays for it. */
 test("describes the destination that was chosen and no other", async () => {
@@ -77,7 +80,7 @@ test("an unavailable destination stays in the list, says why, and is not routabl
     (screen.getByRole("button", { name: /Vault/ }) as HTMLButtonElement)
       .disabled,
   ).toBe(true);
-  expect(held(screen.getByRole("button", { name: "Route" }))).toBe(true);
+  expect(screen.queryByRole("button", { name: "Route" })).toBeNull();
 });
 
 test("a disabled destination is not offered at all", async () => {
@@ -217,31 +220,6 @@ test("the list still works, typing being an accelerator and not a replacement", 
   await choose(/Vault/);
 
   expect(await screen.findByLabelText("directory")).toBeDefined();
-});
-
-/** A composer you type into has to be one the caret is already in. */
-test("the destination line has the caret when the composer opens", async () => {
-  servingVault([]);
-  drawAbout({ text: "a note" });
-
-  const line = await screen.findByRole("combobox", {
-    name: "what became of it",
-  });
-  expect(document.activeElement).toBe(line);
-});
-
-test("the destination line takes it back when the place is released", async () => {
-  servingVault([]);
-  drawAbout({ text: "a note" });
-
-  await choose(/Vault/);
-  const place = await screen.findByRole("combobox", { name: "place" });
-  await fireEvent.keyDown(place, { key: "Backspace" });
-
-  const line = await screen.findByRole("combobox", {
-    name: "what became of it",
-  });
-  expect(document.activeElement).toBe(line);
 });
 
 /** The whole list is drawn below it already; narrowing nothing is not a choice. */

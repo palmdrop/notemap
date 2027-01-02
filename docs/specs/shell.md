@@ -25,7 +25,8 @@ fills in. The values behind the roles are in `apps/ui/src/styles/tokens.css`.
 - The surfaces: **the queue**, whose head is capture; **the feed**; **the log**; **settings**, a
   menu of sections, each a page; **an item** at `/items/{id}`, and **one of its routing records**
   at `/items/{id}/records/{recordId}`; and **the route page**, `/items/{id}/process`, where an item
-  is routed in steps, with **the quick route**, a sheet, in front of it. Capture also has a page of
+  is routed beside its whole content, with **the quick route**, a sheet or a wide window's box, in
+  front of it. Capture also has a page of
 its own, `/capture`, which a phone's + opens and a share arrives at. Signed out, **sign-in** is
 drawn in place of every page.
 - **The row**: one design serving the queue and the feed.
@@ -865,7 +866,7 @@ where it has one:
   word and the main one at the right, and a button with a key says it in its tooltip ("Manual (m)"),
   spelled from [its command](shell/actions.md#a-command-is-what-a-key-and-a-button-both-reach).
   The route page's item has its Discard and Manual at its foot, level with Route at the foot of the
-  steps.
+  form. That form's Route is dashed with no reason said, the questions above it showing what is missing, and a press opens the first one it waits for.
 - **A main action that cannot be taken yet** stays in its place, dashed, and the ruled line over
   the bar says why ("Pick a destination to save."). Pressing it does nothing but say what is
   missing. **Any other action that cannot be taken** is greyed as a disabled one is, and says why in
@@ -875,14 +876,16 @@ where it has one:
   a radio group: one part in the tab order, the arrows moving the choice. Every box, toggle and
   dialog way is 44px tall on a phone and 36px when wide. **Choices that can all be on** are boxes of
   their own (`blocks/Toggle`), filled and ticked when on. **A long choice** is radio rows
-  (`blocks/RadioRows`), each with a line saying what it does where it needs one.
+  (`blocks/RadioRows`), each with a line saying what it does where it needs one. The wide route form
+  draws a choice as [an open question](shell/routing.md#the-route-form-when-wide), which locks to one
+  line.
 - **An action standing alone in a page**, and every other button, is a beige box (`blocks/Box`),
   red words in it where it is destructive.
 - **A band** (`blocks/Band`) heads a group of rows: grey, ruled edge to edge, the display face,
   lower case.
 - **A sheet** (`sheets/Sheet`) rises from the foot over a veil on a phone. When wide it is a panel
-  at the right, or a dialog in the middle for a quick choice. It closes by its ×, by `esc` and by
-  a press on the veil.
+  at the right, or a dialog in the middle for a quick choice or the route form, rounded for the choice and square for
+  the form. It closes by its ×, by `esc` and by a press on the veil.
 - **A dialog** (`sheets/Dialog`) is for what needs an answer before anything else: losing changes,
   a delete that loses something. Its first way keeps things as they are and has the focus.
 - **The command palette** (`command/CommandPalette`) is a box of its own near the top of the window

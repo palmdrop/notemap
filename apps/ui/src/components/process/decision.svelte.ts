@@ -37,6 +37,8 @@ const CREATE_OR_APPEND = "create-or-append";
 export const LINE_FIELD = "path";
 /** Where a folder mode is carried, which core writes and no adapter names. */
 const FOLDER_MODE = "folder";
+/** The mode that makes the folder, which no mode at all comes to as well. */
+const MAKES_FOLDER = "create";
 /** The heading an append files under, which the first-or-last choice is drawn beside. */
 export const HEADING_FIELD = "heading";
 /** How long the note and heading stand still before what they last took is asked. */
@@ -59,6 +61,10 @@ export type Held = {
   places: readonly RememberedPlace[];
   /** What committing the line now would do, which decides what else is asked. */
   forecast: "create" | "append" | undefined;
+  /** Whether it would make a folder too, or nothing where nobody has looked. */
+  makes: boolean | undefined;
+  /** The folder a person said what to do about, were it not there. */
+  folderAnswered: string | undefined;
   /**
    * Whether the form is drawn — the capability choice, the line, the fields —
    * over the read-only summary of what a taken template resolved to. A
@@ -73,6 +79,7 @@ export type Held = {
     | {
         readonly capability: string;
         readonly args: Readonly<Record<string, string>>;
+        readonly forecast: "create" | "append" | undefined;
       }
     | undefined;
 };
@@ -86,6 +93,8 @@ const NOTHING: Readonly<Held> = {
   args: {},
   places: [],
   forecast: undefined,
+  makes: false,
+  folderAnswered: undefined,
   placing: true,
   firstOrLastGiven: false,
   before: undefined,
@@ -118,6 +127,8 @@ export class Decision {
 
   /** Why one cannot be routed to, learnt by asking it. Retirement needs no asking. */
   refusing = $state<Record<string, string>>({});
+  /** What was picked as it was refused, until something is picked again. */
+  turnedDown = $state<string | undefined>(undefined);
 
   /**
    * The words this one delivery carries, where a person took them from the
@@ -447,7 +458,7 @@ export class Decision {
   readonly ready = $derived(
     this.#held.chosen !== undefined &&
       this.#held.capability !== undefined &&
-      this.askedSettled,
+      (this.askedSettled || !this.templated),
   );
 
   readonly line = $derived(this.fields.find((one) => one.name === LINE_FIELD));
@@ -485,6 +496,40 @@ export class Decision {
       ? this.fields.find((one) => OWN_ARGUMENTS.includes(one.name))
       : undefined,
   );
+
+  /** The folder it goes into, or nothing at the top. */
+  readonly folder = $derived(
+    folderIn(this.chosenCapability?.argumentsSchema, this.#held.args),
+  );
+
+  /** A template whose own setting is that the folder must be there, which makes none. */
+  readonly #templateRequires = $derived(
+    this.templated &&
+      (this.#held.resolved?.arguments[FOLDER_MODE] ?? MAKES_FOLDER) !==
+        MAKES_FOLDER,
+  );
+
+  /** Notemap's own folder mode, where the route would make the folder it goes into were it not there. */
+  readonly #mayMake = $derived(
+    !this.#templateRequires &&
+      this.#held.forecast !== "append" &&
+      this.folder !== ""
+      ? this.fields.find((one) => OWN_ARGUMENTS.includes(one.name))
+      : undefined,
+  );
+
+  /** That mode, where the folder is known not to be there. */
+  readonly folderMade = $derived(
+    this.#held.makes === true ? this.#mayMake : undefined,
+  );
+
+  /** Nobody has looked whether the folder it may make is there. */
+  readonly folderUnseen = $derived(
+    this.#held.makes === undefined && this.#mayMake !== undefined,
+  );
+
+  /** What to do about the folder it goes into was said of that one, and not of another. */
+  readonly folderAnswered = $derived(this.#held.folderAnswered === this.folder);
 
   /** What the place step asks beside the line, or every field where there is no line. */
   readonly placeFields = $derived(
@@ -611,6 +656,7 @@ export class Decision {
   give(field: string, value: string): void {
     this.#held.args = { ...this.#held.args, [field]: value };
     if (field === FIRST_OR_LAST) this.#held.firstOrLastGiven = true;
+    if (field === FOLDER_MODE) this.#held.folderAnswered = this.folder;
   }
 
   /**
@@ -625,6 +671,7 @@ export class Decision {
     if (capability === undefined || attachmentsOnly === this.assetsOnly) return;
     this.#held.placing = true;
     this.opened.place = true;
+    const { forecast } = this.#held;
     this.#held.forecast = undefined;
 
     const folder = folderIn(
@@ -636,7 +683,10 @@ export class Decision {
       schema: Record<string, unknown> | undefined,
       held: Readonly<Record<string, string>>,
     ) => {
-      const placed = withFolder(schema, held, folder);
+      const placed =
+        folderIn(schema, held) === folder
+          ? held
+          : withFolder(schema, held, folder);
       const takesMode = fieldsOf(schema).some(
         (one) => one.name === FOLDER_MODE,
       );
@@ -646,13 +696,17 @@ export class Decision {
     };
 
     if (attachmentsOnly) {
-      this.#held.before = { capability, args: this.#held.args };
+      this.#held.before = { capability, args: this.#held.args, forecast };
       this.#held.capability = carrier.name;
       this.#held.args = carried(carrier.argumentsSchema, {});
       return;
     }
 
-    const back = this.#held.before ?? { capability: implied, args: {} };
+    const back = this.#held.before ?? {
+      capability: implied,
+      args: {},
+      forecast: undefined,
+    };
     this.#held.before = undefined;
     this.#held.capability = back.capability;
     this.#held.args = carried(
@@ -660,6 +714,10 @@ export class Decision {
         ?.argumentsSchema,
       back.args,
     );
+    // What was seen of the note holds while it is the same one.
+    if (this.#held.args[LINE_FIELD] === back.args[LINE_FIELD]) {
+      this.#held.forecast = back.forecast;
+    }
   }
 
   /**
@@ -696,6 +754,7 @@ export class Decision {
   }
 
   #settleOn(id: string): void {
+    this.turnedDown = undefined;
     this.#held.chosen = id;
     this.#held.described = undefined;
     this.#held.capability = undefined;
@@ -703,7 +762,8 @@ export class Decision {
     this.#held.firstOrLastGiven = false;
     this.said = "";
     this.#held.places = [];
-    this.#held.forecast = undefined;
+    this.foresee(undefined, false);
+    this.#held.folderAnswered = undefined;
     this.opened.place = true;
     this.#held.placing = true;
   }
@@ -733,6 +793,12 @@ export class Decision {
         ]),
       );
       this.#held.placing = false;
+      // A place it asks for is a person's to have got right, and one it fixed is not.
+      this.#held.makes = this.askedFields.some(
+        (one) => one.path === true || one.path === "folders",
+      )
+        ? undefined
+        : false;
     }
   }
 
@@ -746,6 +812,7 @@ export class Decision {
       this.refusing = { ...this.refusing, [id]: why };
     }
     if (taking !== this.#taking) return;
+    this.turnedDown = this.#held.applied?.id ?? this.#held.chosen;
     this.#held.chosen = undefined;
     this.#held.applied = undefined;
     this.#held.resolved = undefined;
@@ -765,11 +832,14 @@ export class Decision {
     this.refusing = rest;
   }
 
-  /** What it does there, picked. */
-  act(capability: string): void {
+  /** What it does there, picked. Says which fields are to be answered anew. */
+  act(capability: string): readonly string[] {
     this.#held.capability = capability;
     this.#held.args = {};
     this.#held.firstOrLastGiven = false;
+    this.foresee(undefined, false);
+    this.#held.folderAnswered = undefined;
+    return this.declared.map((one) => one.name);
   }
 
   /** A place a template fixed, opened to be changed for this one route. */
@@ -779,8 +849,43 @@ export class Decision {
   }
 
   /** What committing the line now would do, as the line forecasts it. */
-  foresee(word: "create" | "append" | undefined): void {
+  foresee(word: "create" | "append" | undefined, makes?: boolean): void {
     this.#held.forecast = word;
+    this.#held.makes = makes;
+  }
+
+  /** The folder it goes into was looked for, and is there or is not. */
+  found(there: boolean): void {
+    this.#held.makes = !there;
+  }
+
+  /**
+   * A field answered, and what was said of its last value dropped: a heading is
+   * one of a note. What a template fixed stands. Says which fields that were.
+   */
+  answer(field: string, value: string): readonly string[] {
+    const gone =
+      this.#held.args[field] === value
+        ? []
+        : this.declared
+            .filter((one) => one.given?.includes(field) === true)
+            .filter((one) => !this.templated || one.name in this.asking)
+            .map((one) => one.name);
+    this.#held.args = Object.fromEntries(
+      Object.entries(this.#held.args).filter(([name]) => !gone.includes(name)),
+    );
+    this.give(field, value);
+    this.#forgetFolder();
+    return gone;
+  }
+
+  /** What was said of a folder is not said of the next one, which starts on the default. */
+  #forgetFolder(): void {
+    if (this.#held.folderAnswered === undefined || this.folderAnswered) return;
+    const { [FOLDER_MODE]: _said, ...rest } = this.#held.args;
+    const mode = this.declared.filter((one) => one.name === FOLDER_MODE);
+    this.#held.args = { ...rest, ...presetsFrom(mode) };
+    this.#held.folderAnswered = undefined;
   }
 
   /** The decision as it stands, for `restore` to give back. */
@@ -791,6 +896,7 @@ export class Decision {
   restore(held: Readonly<Held>): void {
     this.#taking += 1;
     this.#held = { ...held };
+    this.turnedDown = undefined;
     this.said = "";
   }
 
@@ -811,6 +917,7 @@ export class Decision {
     const untouched =
       applied !== undefined &&
       resolved !== undefined &&
+      this.askedSettled &&
       this.#held.capability === resolved.capability &&
       sameArguments(
         this.#fixedOf(wanted),
@@ -839,10 +946,17 @@ export class Decision {
     };
   }
 
-  /** The arguments without what the template asks, which are the only ones taking it may change. */
+  /**
+   * The arguments without what the template asks, which are the only ones taking
+   * it may change. A folder said to be made is what the template says by silence.
+   */
   #fixedOf(values: Readonly<Record<string, unknown>>): Record<string, unknown> {
     return Object.fromEntries(
-      Object.entries(values).filter(([name]) => !(name in this.asking)),
+      Object.entries(values).filter(
+        ([name, value]) =>
+          !(name in this.asking) &&
+          !(name === FOLDER_MODE && value === MAKES_FOLDER),
+      ),
     );
   }
 

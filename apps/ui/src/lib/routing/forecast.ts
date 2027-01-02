@@ -33,6 +33,27 @@ export type Said = {
 };
 
 /**
+ * The folders along a directory that are not there, outermost first. Absent
+ * where a level never answered: past the first of those there is nothing to
+ * say about anything deeper, and claiming a folder will be made because the
+ * listing has not arrived is a claim on no evidence.
+ */
+export function makingOf(
+  levels: readonly Level[],
+  directory: string,
+): readonly string[] | undefined {
+  const segments = directory === "" ? [] : directory.split("/");
+  for (const [depth, segment] of segments.entries()) {
+    const entries = levels[depth]?.entries;
+    if (entries === undefined) return undefined;
+    if (!entries.some((entry) => isFolder(entry) && entry.label === segment)) {
+      return segments.slice(depth);
+    }
+  }
+  return [];
+}
+
+/**
  * Absent where the destination never answered, or answered only as far as a
  * folder above the one being typed: with nothing to look at there is nothing to
  * forecast, and a word guessed from no evidence is worse than none.
@@ -48,18 +69,8 @@ export function forecastOf(
   const segments = place.directory === "" ? [] : place.directory.split("/");
   const leaf = leafOf(value, said);
 
-  // A level that never answered is no evidence either way, and past the first
-  // of those there is nothing to say about anything deeper: claiming a folder
-  // will be made because the listing has not arrived is a claim on no evidence.
-  const making: string[] = [];
-  for (const [depth, segment] of segments.entries()) {
-    const entries = levels[depth]?.entries;
-    if (entries === undefined) return undefined;
-    if (!entries.some((entry) => isFolder(entry) && entry.label === segment)) {
-      making.push(...segments.slice(depth));
-      break;
-    }
-  }
+  const making = makingOf(levels, place.directory);
+  if (making === undefined) return undefined;
 
   // The folder the note lands in is the level past the last segment, which is
   // the one `scopesAlong` asked about last. A folder that is there but has not

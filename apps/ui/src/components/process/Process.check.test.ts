@@ -21,11 +21,15 @@ import {
   drawAbout,
   holding,
   section,
+  onPhone,
+  toCheck,
 } from "./process.fixture";
 
 vi.mock("$app/navigation", () => import("./app.fixture"));
 vi.mock("$app/paths", () => import("./app.fixture"));
 vi.mock("$app/state", () => import("./app.fixture"));
+
+onPhone();
 
 test("asks for the preview once the place is settled, and not before", async () => {
   serving();
@@ -221,6 +225,7 @@ test("says a destination that could not be reached, and routing is still availab
   // In plain ink: the destination being asleep is ordinary, not a failure.
   const said = await screen.findByText("out of reach");
   expect(said.className).not.toContain("text-danger");
+  await toCheck();
   expect(held(screen.getByRole("button", { name: "Route" }))).toBe(false);
 });
 

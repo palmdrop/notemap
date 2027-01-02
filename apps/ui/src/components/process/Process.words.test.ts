@@ -1,6 +1,5 @@
 import { fireEvent, screen } from "@testing-library/svelte";
 import { expect, test, vi } from "vitest";
-import { tick } from "svelte";
 import { asked as sentTo, json, routeOf } from "@notemap/client/testing";
 import { viewport } from "$testing/dom";
 import { asked, client, pool, sent } from "$testing/pool";
@@ -17,19 +16,15 @@ import {
   held,
   commit,
   drawAbout,
+  onPhone,
+  toCheck,
 } from "./process.fixture";
 
 vi.mock("$app/navigation", () => import("./app.fixture"));
 vi.mock("$app/paths", () => import("./app.fixture"));
 vi.mock("$app/state", () => import("./app.fixture"));
 
-test("draws the capture in the head", async () => {
-  serving();
-
-  draw();
-
-  expect(await screen.findByText("a note")).toBeDefined();
-});
+onPhone();
 
 test("the item's link preview is a link beside the steps", async () => {
   viewport(1024);
@@ -56,19 +51,6 @@ test("the item's link preview is a link beside the steps", async () => {
   expect(preview?.getAttribute("target")).toBe("_blank");
 });
 
-/** The head draws the words this delivery carries; `edit` opens them in place. */
-const head = () => screen.getByText(/a note/, { selector: "div" });
-
-test("the head draws the capture, read-only until edit", async () => {
-  serving();
-
-  draw();
-
-  expect(head()).toBeTruthy();
-  expect(screen.queryByLabelText("words")).toBeNull();
-  expect(screen.getByRole("button", { name: "Edit" })).toBeDefined();
-});
-
 test("edit opens the capture's words in a box, and routing sends what was typed", async () => {
   serving();
 
@@ -85,7 +67,6 @@ test("edit opens the capture's words in a box, and routing sends what was typed"
   await fireEvent.input(field, { target: { value: "a note, tidied" } });
   await choose("Use these words");
   expect(screen.queryByLabelText("words")).toBeNull();
-  expect(screen.getByText("a note, tidied")).toBeDefined();
 
   await choose("Vault");
   await described();
@@ -103,32 +84,6 @@ test("edit opens the capture's words in a box, and routing sends what was typed"
     arguments: { directory: "inbox" },
     content: { text: "a note, tidied" },
   });
-});
-
-/** The item page is where words are edited; a double tap here edits nothing. */
-test("e opens editing too, and no double click on the words does", async () => {
-  serving();
-
-  draw();
-  await fireEvent.keyDown(window, { key: "e" });
-  expect(await screen.findByLabelText("words")).toBeDefined();
-
-  await choose("Use these words");
-  expect(screen.queryByLabelText("words")).toBeNull();
-
-  const words = head();
-  await fireEvent.dblClick(words);
-  await tick();
-  expect(screen.queryByLabelText("words")).toBeNull();
-
-  viewport(390);
-  try {
-    await fireEvent.dblClick(words);
-    await tick();
-    expect(screen.queryByLabelText("words")).toBeNull();
-  } finally {
-    viewport(1024);
-  }
 });
 
 /** A place in one vault means nothing in another; words are not about the destination at all. */
@@ -238,37 +193,6 @@ test("opening the words and typing nothing carries nothing", async () => {
   });
 });
 
-test("restoring the capture's words draws them again and carries nothing", async () => {
-  serving();
-
-  draw();
-  await choose("Edit");
-  await fireEvent.input(await screen.findByLabelText("words"), {
-    target: { value: "a note, tidied" },
-  });
-
-  await choose("Restore");
-
-  expect(screen.queryByLabelText("words")).toBeNull();
-  expect(head()).toBeTruthy();
-
-  await choose("Vault");
-  await described();
-  await fireEvent.input(await screen.findByLabelText("directory"), {
-    target: { value: "inbox" },
-  });
-  await commit();
-
-  await vi.waitFor(() => {
-    expect(asked()).toContain("POST /v1/items/one/route");
-  });
-  expect(await sent()).toContainEqual({
-    destination: VAULT,
-    capability: "create",
-    arguments: { directory: "inbox" },
-  });
-});
-
 /**
  * The one chord that fires with the caret in a field: the decision is finished
  * where the words are, and reaching for the mouse to send it is the gesture
@@ -279,9 +203,8 @@ test("⌘⏎ routes from inside a field, where esc only leaves the field", async
 
   draw();
   await choose(/Vault/);
-  await vi.waitFor(() => {
-    expect(held(screen.getByRole("button", { name: "Route" }))).toBe(false);
-  });
+  await toCheck();
+  expect(held(screen.getByRole("button", { name: "Route" }))).toBe(false);
 
   await fireEvent.keyDown(window, { key: "e" });
   const words = await screen.findByLabelText("words");

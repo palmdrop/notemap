@@ -29,11 +29,21 @@ import {
   servingHeadings,
   ASKABLE,
   CREATE_OR_APPEND_HEADED,
+  onPhone,
+  toCheck,
 } from "./process.fixture";
 
 vi.mock("$app/navigation", () => import("./app.fixture"));
 vi.mock("$app/paths", () => import("./app.fixture"));
 vi.mock("$app/state", () => import("./app.fixture"));
+
+onPhone();
+
+/** Out of the folder gone into, as opposed to the step. */
+const back = () =>
+  fireEvent.click(
+    within(section("place")).getByRole("button", { name: "Back" }),
+  );
 
 /** A field that may name only what the destination has, as an are.na channel is. */
 const CREATE_OFFERED_ONLY = capability(
@@ -213,7 +223,7 @@ test("empties a field browsed to and then left, from the top and only there", as
 
   await entry("inbox/");
   await choose(/Use inbox/);
-  await choose("Back");
+  await back();
   await choose("Clear");
 
   expect((screen.getByLabelText("directory") as HTMLInputElement).value).toBe(
@@ -267,7 +277,7 @@ test("drops an answer for a scope it has already left", async () => {
 
   // Descend into an answer that hangs, then leave before it lands.
   await entry("inbox/");
-  await choose("Back");
+  await back();
   await screen.findByText("inbox/");
 
   release();
@@ -346,9 +356,7 @@ test("enter on a half-typed place completes it and routes nothing, and mod-enter
   await fireEvent.keyDown(line, { key: "Enter" });
 
   expect(line.value).toBe("projects/");
-  expect(
-    screen.getByRole("button", { name: "Route" }).getAttribute("aria-busy"),
-  ).toBeNull();
+  expect(asked()).not.toContain("POST /v1/items/one/route");
 
   await fireEvent.keyDown(line, { key: "Enter", ctrlKey: true });
 
@@ -414,6 +422,7 @@ test("an unreachable destination is still routable", async () => {
   await fireEvent.input(line, { target: { value: "notes/decisions.md" } });
   await screen.findByText("best effort");
 
+  await toCheck();
   const commit = screen.getByRole("button", { name: "Route" });
   expect(held(commit)).toBe(false);
   expect(screen.queryByRole("alert")).toBeNull();
@@ -526,10 +535,9 @@ test("enter never commits from the field, and mod-enter does", async () => {
   const field = (await screen.findByLabelText("directory")) as HTMLInputElement;
   await fireEvent.input(field, { target: { value: "reading" } });
   await fireEvent.keyDown(field, { key: "Enter" });
-  // A send marks the button busy before it awaits anything.
-  expect(
-    screen.getByRole("button", { name: "Route" }).getAttribute("aria-busy"),
-  ).toBeNull();
+  expect(sentTo(transport).map(routeOf)).not.toContain(
+    "POST /v1/items/one/route",
+  );
 
   await fireEvent.keyDown(field, { key: "Enter", metaKey: true });
 
@@ -709,16 +717,6 @@ test("gives the destination back from an empty field", async () => {
   await fireEvent.keyDown(field, { key: "Backspace" });
 
   expect(await screen.findByRole("button", { name: /Vault/ })).toBeDefined();
-});
-
-test("the place line takes the caret when a destination is taken", async () => {
-  servingVault([{ label: "notes", scope: "notes" }]);
-  drawAbout({ text: "a note" });
-
-  await choose(/Vault/);
-
-  const place = await screen.findByRole("combobox", { name: "place" });
-  expect(document.activeElement).toBe(place);
 });
 
 /** On a phone the caret raises the keyboard over the step it lands in. */
@@ -924,7 +922,6 @@ test("offers the note's own headings once the line names the note", async () => 
   const line = await screen.findByRole("combobox", { name: "place" });
 
   expect(screen.getByRole("combobox", { name: "under" })).toBeDefined();
-  expect(document.activeElement).toBe(line);
   expect(askedForHeadings(transport)).toEqual([]);
 
   await fireEvent.input(line, { target: { value: "todo.md" } });

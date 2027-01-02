@@ -55,7 +55,7 @@ A new ADR adds its row here, and adds its number to the **Changed by** of every 
 | 44 | [Naming a value is a second question a destination answers](0044-naming-a-value-is-a-second-question-a-destination-answers.md) | Accepted |  |
 | 45 | [A delivery may carry its own content, and the reservation holds it](0045-a-delivery-may-carry-its-own-content.md) | Accepted | 61 |
 | 46 | [The shell is one face, one size, ink on white, and processing is a surface](0046-the-shell-is-one-face-one-size-ink-on-white-and-processing-is-a-surface.md) | Superseded | 52, 54, 71, 72 |
-| 47 | [A command is published by the surface, and a binding names its key](0047-a-command-is-published-by-the-surface-and-a-binding-names-its-key.md) | Accepted | 87, 89 |
+| 47 | [A command is published by the surface, and a binding names its key](0047-a-command-is-published-by-the-surface-and-a-binding-names-its-key.md) | Accepted | 87, 89, 90 |
 | 48 | [An operation is leased for sending](0048-an-operation-is-leased-for-sending.md) | Accepted |  |
 | 49 | [An account may be held by the daemon and set from the settings page](0049-an-account-may-be-held-by-the-daemon.md) | Accepted |  |
 | 50 | [A pool setting is pool state, its list closed and handed to core](0050-pool-settings-are-pool-state.md) | Accepted | 51, 89 |
@@ -80,11 +80,11 @@ A new ADR adds its row here, and adds its number to the **Changed by** of every 
 | 69 | [Every decision that makes a delivery waits a short window](0069-every-decision-that-makes-a-delivery-waits-a-short-window.md) | Accepted |  |
 | 70 | [A filter may name words](0070-a-filter-may-name-words.md) | Accepted |  |
 | 71 | [The shell is drawn for a phone first, in blocks on three surfaces](0071-the-shell-is-drawn-for-a-phone-first-in-blocks-on-three-surfaces.md) | Accepted | 72, 76 |
-| 72 | [Processing is a quick sheet and a route in steps](0072-processing-is-a-quick-sheet-and-a-route-in-steps.md) | Accepted | 76 |
+| 72 | [Processing is a quick sheet and a route in steps](0072-processing-is-a-quick-sheet-and-a-route-in-steps.md) | Accepted | 76, 90 |
 | 73 | [The register is read by day, and the rail goes](0073-the-register-is-read-by-day-and-the-rail-goes.md) | Accepted | 85 |
 | 74 | [The status line is at the foot of the lists, while something is true](0074-the-status-line-is-at-the-foot-of-the-lists-while-something-is-true.md) | Accepted |  |
 | 75 | [A setting left unset is drawn as its default](0075-a-setting-left-unset-is-drawn-as-its-default.md) | Accepted |  |
-| 76 | [A wide window draws the same views, with a wide form of each piece](0076-a-wide-window-draws-the-same-views-with-a-wide-form-of-each-piece.md) | Proposed |  |
+| 76 | [A wide window draws the same views, with a wide form of each piece](0076-a-wide-window-draws-the-same-views-with-a-wide-form-of-each-piece.md) | Proposed | 90 |
 | 77 | [The command line runs on Bun and draws with OpenTUI](0077-the-command-line-runs-on-bun-and-draws-with-opentui.md) | Accepted |  |
 | 78 | [The pool orders what a person picks from, by frecency](0078-the-pool-orders-what-a-person-picks-from-by-frecency.md) | Accepted |  |
 | 79 | [A link Karakeep already keeps is appended to, never resaved](0079-a-link-already-kept-is-appended-to-never-resaved.md) | Accepted |  |
@@ -98,3 +98,4 @@ A new ADR adds its row here, and adds its number to the **Changed by** of every 
 | 87 | [Command ids are a typed catalogue, which holds no deeds](0087-command-ids-are-a-typed-catalogue-which-holds-no-deeds.md) | Accepted | 88, 89 |
 | 88 | [The command palette lists commands only, on a subject fixed when it opens](0088-the-command-palette-lists-commands-only-on-a-subject-fixed-when-it-opens.md) | Accepted |  |
 | 89 | [The keys are the pool's, and only what was changed is kept](0089-the-keys-are-the-pools-and-only-what-was-changed-is-kept.md) | Accepted |  |
+| 90 | [A wide window routes by one form in two places, walked by the keys](0090-a-wide-window-routes-by-one-form-in-two-places-walked-by-the-keys.md) | Accepted |  |

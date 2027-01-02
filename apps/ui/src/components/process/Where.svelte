@@ -13,7 +13,6 @@
   import type { Choosing } from "./choosing.svelte";
   import type { Decision } from "./decision.svelte";
   import Refusable from "./Refusable.svelte";
-  import StepHead from "./StepHead.svelte";
   import type { Steps } from "./steps.svelte";
 
   /**
@@ -39,7 +38,6 @@
   aria-label="where"
   class={steps.shows("where") ? "" : "hidden"}
 >
-  <StepHead name="where" phone={steps.onPhone} />
   {#if decision.held.chosen === undefined && decision.held.applied === undefined}
     <div class="border-b border-rule px-gutter py-3">
       <DestinationLine
@@ -49,7 +47,7 @@
           ...HAND,
         ]}
         unusable={choosing.unusable}
-        focus={!steps.onPhone}
+        focus={false}
         ontake={(id) => void choosing.taken(id)}
         ontyped={(text) => (decision.typed = text)}
       />
@@ -97,7 +95,7 @@
 
       <!-- What the shell invents: `manual` is a destination the pool records
            and never lists, `discard` is not a destination at all. -->
-      {#if choosing.handShown.length > 0 && steps.onPhone}
+      {#if choosing.handShown.length > 0}
         <Band>other</Band>
         {#each choosing.handShown as one (one.id)}
           <LinkRow

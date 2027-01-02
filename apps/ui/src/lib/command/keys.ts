@@ -86,6 +86,7 @@ const CLICKED = ["BUTTON", "A", "SUMMARY"];
  */
 export function activates(event: KeyboardEvent): boolean {
   if (event.key !== "Enter" && event.key !== " ") return false;
+  if (event.ctrlKey || event.metaKey) return false;
 
   const target = event.target;
   return (

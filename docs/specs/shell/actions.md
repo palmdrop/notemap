@@ -22,7 +22,7 @@ selected row.
 What an item offers falls in two groups.
 
 **The decisions**: **Route**, **Manual** and **Discard**. Route opens the quick route
-([routing](routing.md#the-quick-route)), whose More options leads to the route page. Manual asks
+([routing](routing.md#the-quick-route)), which leads on to the route page. Manual asks
 where the item went: when wide on a row and on the item in place, where its record line will
 stand, and elsewhere in the same sheet's Manual mode ([routing](routing.md#manual)). Discard needs no destination and acts at once. **Undiscard** is offered on a discarded item instead:
 not processing — it puts the item back rather than sending it away.
@@ -114,7 +114,11 @@ row that is selected, so no table of deeds exists anywhere:
 - **The item's own surface** publishes one item's, with Undo on a standing manual mark, and its
   header back, previous and next.
 - **The route page** publishes Route, Edit, back, previous and next, with Discard and Manual until
-  the item is routed there and Cancel while that route can be called off.
+  the item is routed there and Cancel while that route can be called off. Once it is routed there, it
+  publishes what may follow: routing it again, saving it as a template, opening the item. When wide,
+  [the route form](routing.md#the-route-form-when-wide) publishes its walk and Tag (`t`), on the page and
+  in the quick route's box.
+- **A row of the queue in its window** publishes Cancel (`x`).
 - **A record's page** publishes what its bar and its band draw: the item, Save as template, Cancel,
   Change, Undo, Withdraw, Reinstate, opening it at the destination, and Copy path, each where the
   record allows it.
@@ -157,9 +161,9 @@ that greys its button.
 
 **`esc` is always `back`, and `mod+⏎` always `commit`.** Leaving a page, closing a panel or an edit
 and letting a row go are one command; so are saving an edit or a form, capturing, and routing. Each
-surface gives it the word it draws. These two keys are the fixed ones. **Two pairs share a key on
-purpose**: `e` edits a capture and goes into the capture box's field, and `o` opens an item from a
-row and its History on its own surface.
+surface gives it the word it draws. These two keys are the fixed ones. **Three pairs share a key on
+purpose**: `e` edits a capture and goes into the capture box's field, `o` opens an item from a
+row and its History on its own surface, and `l` follows a link and goes into a folder.
 
 **An editable shape publishes its own way out.** A capture being edited publishes Attach, `back` as
 Cancel and `commit` as Save for as long as it is drawn — so the shape is what `esc` leaves, wherever
@@ -170,7 +174,8 @@ puts it first. Once it is left the next press is the surface's own: deselecting 
 leaving the item on the item's own surface.
 
 **A press while a dialog is open is the dialog's**: no chord reaches past it, wherever the focus
-is, so its `esc` stays its own. A question asked in place, which holds the focus as a dialog does, is
+is, so its `esc` stays its own. **A dialog may publish commands of its own**, as the quick route's box
+does: while it is the innermost one open, those and no others are live. A question asked in place, which holds the focus as a dialog does, is
 one too.
 
 **Whatever has the press keeps it.** No chord fires while a field has the caret unless its command
@@ -250,7 +255,7 @@ veil as a sheet.
 **Route, Manual and Discard are the one group of decisions.** What a person has is one question
 with several answers: *this item is finished with, and here is what became of it*. The answers
 that need no destination, Manual and Discard, are taken at once; the one that does, routing, is
-the quick route's, and the route page's behind it ([routing](routing.md#the-process-surface)).
+the quick route's and the route page's ([routing](routing.md#the-process-surface)).
 Where an unprocessed item's actions are drawn in full — the item's bar, and the queue row's
 hover — the three are drawn together.
 

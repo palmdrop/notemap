@@ -13,11 +13,14 @@ import {
   commit,
   aPaper,
   CARRIER,
+  onPhone,
 } from "./process.fixture";
 
 vi.mock("$app/navigation", () => import("./app.fixture"));
 vi.mock("$app/paths", () => import("./app.fixture"));
 vi.mock("$app/state", () => import("./app.fixture"));
+
+onPhone();
 
 test("offers attachments only where the item has attachments and the destination a carrier", async () => {
   serving(CARRIER);

@@ -16,6 +16,8 @@ const SETTLING = 400;
  */
 export class Previewing {
   readonly #decision: Decision;
+  /** Whether the surface still waits for an answer the arguments do not. */
+  readonly #settled: () => boolean;
 
   shown = $state<RoutingPreview | undefined>(undefined);
   /** A preview asked for the decision as it stands, and not yet answered. */
@@ -24,12 +26,14 @@ export class Previewing {
   #answeredFor = $state<string | undefined>(undefined);
   failed = $state("");
 
-  constructor(decision: Decision) {
+  constructor(decision: Decision, settled: () => boolean = () => true) {
     this.#decision = decision;
+    this.#settled = settled;
 
     $effect(() => {
       void decision.key;
       if (!decision.ready || !decision.settledArguments) return;
+      if (!settled()) return;
 
       const timer = setTimeout(() => void this.#show(), SETTLING);
       return () => clearTimeout(timer);
@@ -46,6 +50,7 @@ export class Previewing {
     return (
       decision.ready &&
       decision.settledArguments &&
+      this.#settled() &&
       (this.#asking || this.#answeredFor !== decision.key)
     );
   });

@@ -77,3 +77,34 @@ test("an edit with nothing changed is left without asking", () => {
   expect(then).toHaveBeenCalled();
   expect(question.about).toBeUndefined();
 });
+
+test("a box over an edit asks about itself alone, and leaving the page asks about both", async () => {
+  const under = anEdit(true);
+  const box = anEdit(true);
+  const closes = [opened(under), opened(box)];
+  closing = () => closes.forEach((close) => close());
+
+  const close = vi.fn();
+  leave(close, box);
+  expect(question.about).toBe(box);
+  await answer("stay");
+
+  const then = vi.fn();
+  leave(then);
+  expect(question.about).toBe(box);
+  await answer("revert");
+  expect(then).not.toHaveBeenCalled();
+  expect(question.about).toBe(under);
+  await answer("revert");
+  expect(then).toHaveBeenCalledOnce();
+});
+
+test("a box with nothing begun closes though the edit under it has changes", () => {
+  const closes = [opened(anEdit(true)), opened(anEdit(false))];
+  closing = () => closes.forEach((close) => close());
+  const box = anEdit(false);
+  const close = vi.fn();
+  leave(close, box);
+  expect(close).toHaveBeenCalledOnce();
+  expect(unsaved()).toBe(true);
+});

@@ -1,3 +1,4 @@
+import { viewport } from "$testing/dom";
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { expect, test, vi } from "vitest";
 import { asked as sentTo, json, routeOf } from "@notemap/client/testing";
@@ -26,17 +27,19 @@ import {
   draw,
   choose,
   described,
-  held,
   commit,
   RESEARCH,
   RESOLVED,
   RESEARCHING,
   drawAbout,
+  onPhone,
 } from "./process.fixture";
 
 vi.mock("$app/navigation", () => import("./app.fixture"));
 vi.mock("$app/paths", () => import("./app.fixture"));
 vi.mock("$app/state", () => import("./app.fixture"));
+
+onPhone();
 
 /**
  * Whatever kind the template's destination is, taking it draws what it resolved
@@ -508,6 +511,7 @@ test("draws a tag taken in its own row as taken, at once", async () => {
   });
   await client.item("one");
 
+  viewport(1024);
   draw();
   await screen.findByText("tags");
 
@@ -782,7 +786,7 @@ const ASKING = {
   asked: { filename: { label: "name" } },
 };
 
-test("a template that asks draws the field open, gives it the caret, and commits as the template", async () => {
+test("a template that asks draws the field open, and commits as the template", async () => {
   serving({ templates: [ASKING], resolved: RESOLVED });
 
   draw();
@@ -790,10 +794,6 @@ test("a template that asks draws the field open, gives it the caret, and commits
   await screen.findByRole("button", { name: /for this route$/ });
 
   const name = (await screen.findByLabelText("name")) as HTMLInputElement;
-  await vi.waitFor(() => {
-    expect(document.activeElement).toBe(name);
-  });
-  expect(held(screen.getByRole("button", { name: "Route" }))).toBe(true);
 
   await fireEvent.input(name, { target: { value: "milk.md" } });
   await commit();
@@ -804,28 +804,6 @@ test("a template that asks draws the field open, gives it the caret, and commits
   expect(await sent()).toContainEqual({
     template: RESEARCH.id,
     arguments: { filename: "milk.md" },
-  });
-});
-
-test("mod-enter on the emptied tag line routes, and with a tag typed takes the tag", async () => {
-  serving({ templates: [RESEARCH], resolved: RESOLVED });
-  draw();
-  await choose("research");
-  await vi.waitFor(() => {
-    expect(held(screen.getByRole("button", { name: "Route" }))).toBe(false);
-  });
-
-  const line = await addingTag();
-  await fireEvent.input(line, { target: { value: "idea" } });
-  await fireEvent.keyDown(line, { key: "Enter", ctrlKey: true });
-  await vi.waitFor(() => {
-    expect(asked()).toContain("POST /v1/items/one/tag");
-  });
-  expect(asked()).not.toContain("POST /v1/items/one/route");
-
-  await fireEvent.keyDown(line, { key: "Enter", ctrlKey: true });
-  await vi.waitFor(() => {
-    expect(asked()).toContain("POST /v1/items/one/route");
   });
 });
 

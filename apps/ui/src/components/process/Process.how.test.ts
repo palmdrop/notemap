@@ -19,11 +19,15 @@ import {
   routed,
   section,
   servingHeadings,
+  onPhone,
+  toCheck,
 } from "./process.fixture";
 
 vi.mock("$app/navigation", () => import("./app.fixture"));
 vi.mock("$app/paths", () => import("./app.fixture"));
 vi.mock("$app/state", () => import("./app.fixture"));
+
+onPhone();
 
 /** One capability that asks for nothing: taking the destination is the whole decision. */
 test("a capability that asks for nothing is one choice away from routed", async () => {
@@ -32,6 +36,7 @@ test("a capability that asks for nothing is one choice away from routed", async 
   draw();
   await choose(/Vault/);
 
+  await toCheck();
   const commit = screen.getByRole("button", { name: "Route" });
   await vi.waitFor(() => {
     expect(held(commit)).toBe(false);

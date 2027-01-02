@@ -70,6 +70,18 @@ export const CATALOGUE = entries({
     chord: "K",
     motion: true,
   },
+  "step-back": {
+    name: "Back one step",
+    group: "List",
+    chord: "h",
+    motion: true,
+  },
+  "step-in": {
+    name: "Into a folder",
+    group: "List",
+    chord: "l",
+    motion: true,
+  },
   "mark-all": { name: "Select all", group: "List" },
   previous: { name: "Previous item", group: "List", chord: "[" },
   next: { name: "Next item", group: "List", chord: "]" },
@@ -83,7 +95,11 @@ export const CATALOGUE = entries({
   write: { name: "Write", group: "New capture", chord: "e" },
   "clear-draft": { name: "Clear draft", group: "New capture" },
 
-  "cancel-route": { name: "Cancel route", group: "Routing record" },
+  "cancel-route": {
+    name: "Cancel route",
+    group: "Routing record",
+    chord: "x",
+  },
   "change-mark": { name: "Change mark", group: "Routing record" },
   withdraw: { name: "Withdraw", group: "Routing record" },
   reinstate: { name: "Reinstate", group: "Routing record" },

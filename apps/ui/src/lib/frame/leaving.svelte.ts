@@ -26,7 +26,14 @@ export type Open = {
   readonly resume: () => void;
 };
 
-let open: Open | undefined;
+/** What is open, the latest last: a route begun in a box over an edit is two. */
+let standing: readonly Open[] = [];
+
+/** The one a way out would lose first. */
+function losing(): Open | undefined {
+  return standing.findLast((one) => one.changed());
+}
+
 let asking = $state.raw<
   | {
       readonly edit: Open;
@@ -44,28 +51,43 @@ let asking = $state.raw<
  */
 let settling = false;
 
-/** Holds the edit as the open one until the returned function lets it go. */
+/** Holds the edit as open until the returned function lets it go. */
 export function opened(edit: Open): () => void {
-  open = edit;
+  standing = [...standing, edit];
   return () => {
-    if (open !== edit) return;
-    open = undefined;
+    standing = standing.filter((one) => one !== edit);
     if (asking?.edit === edit) asking = undefined;
   };
 }
 
-/** Whether leaving now would lose something. */
-export function unsaved(): boolean {
-  return open?.changed() ?? false;
+/** What else is open and would lose something, for a surface over it that goes on to another page. */
+export function beneath(edit: Open): Open | undefined {
+  return standing.findLast((one) => one !== edit && one.changed());
 }
 
-export function leave(then: () => void): void {
+/** Whether leaving now would lose something. */
+export function unsaved(): boolean {
+  return losing() !== undefined;
+}
+
+/**
+ * Goes on once nothing would be lost by it. `only` is the one thing a way out
+ * closes, where it leaves the rest of the page standing.
+ */
+export function leave(then: () => void, only?: Open): void {
   if (asking !== undefined || settling) return;
-  if (open === undefined || !open.changed()) {
+  const edit =
+    only === undefined ? losing() : only.changed() ? only : undefined;
+  if (edit === undefined) {
     then();
     return;
   }
-  asking = { edit: open, then, under: topModal() };
+  asking = {
+    edit,
+    // Something else begun is asked about in its turn.
+    then: only === undefined ? () => leave(then) : then,
+    under: topModal(),
+  };
 }
 
 /**
@@ -128,9 +150,9 @@ export async function answer(
       edit.revert();
     }
 
-    if (open === edit) open = undefined;
-    then();
+    standing = standing.filter((one) => one !== edit);
   } finally {
     settling = false;
   }
+  then();
 }

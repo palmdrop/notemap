@@ -1946,6 +1946,56 @@ test("two routes in their windows on one row are both said, each with its own Ca
   }
 });
 
+test("x takes back the selected row's route while it is in its window", async () => {
+  pool((request) => {
+    const route = routeOf(request);
+    if (route === "GET /v1/queue") {
+      return json(200, { values: ["one", "two"].map((id) => anItem(id)) });
+    }
+    return json(200, { values: [] });
+  });
+  render(Listed);
+  await screen.findByText("one");
+  const until = Date.now() + 10_000;
+  firings.opened({ record: "r2", item: "two", name: "Vault", until });
+  const cancels = () => asked().filter((one) => one.endsWith("/cancel"));
+
+  await fireEvent.keyDown(window, { key: "x" });
+  await fireEvent.keyDown(window, { key: "j" });
+  await fireEvent.keyDown(window, { key: "x" });
+  expect(cancels()).toEqual([]);
+
+  await fireEvent.keyDown(window, { key: "j" });
+  await fireEvent.keyDown(window, { key: "x" });
+  await vi.waitFor(() =>
+    expect(cancels()).toEqual(["POST /v1/routing/r2/cancel"]),
+  );
+});
+
+test("x with several in their windows asks which, and past the window does nothing", async () => {
+  pool(queued("one"));
+  render(Listed);
+  await screen.findByText("one");
+  const until = Date.now() + 10_000;
+  firings.opened({ record: "r1", item: "one", name: "Vault", until });
+  firings.opened({ record: "r2", item: "one", name: "Wiki", until });
+  firings.opened({
+    record: "r3",
+    item: "one",
+    name: "Late",
+    until: Date.now() - 1_000,
+  });
+  await fireEvent.keyDown(window, { key: "j" });
+
+  expect(choicesOf("cancel-route").map((one) => one.label)).toEqual([
+    "Vault",
+    "Wiki",
+  ]);
+  online(false);
+  await tick();
+  expect(commandOf("cancel-route")).toBeUndefined();
+});
+
 /** Whether `row` is ever taken out of the document, however soon it is put back. */
 function watchDropped(row: Element): () => boolean {
   let dropped = false;

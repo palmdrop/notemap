@@ -16,9 +16,9 @@ import {
 import { LINE_FIELD, type Decision } from "./decision.svelte";
 
 /**
- * On a phone the steps come one at a time: where, then a template's
- * questions, or how and the place where a template does not fix them, then
- * the check. When wide every step is on the one surface.
+ * A phone's steps, one at a time: where, then a template's questions, or how
+ * and the place where a template does not fix them, then the check. A wide
+ * window asks the same as one form.
  */
 export type StepName = "where" | "how" | "place" | "check" | `ask:${string}`;
 
@@ -141,7 +141,7 @@ export class Steps {
   );
 
   shows(name: StepName): boolean {
-    return !this.onPhone || this.step === name;
+    return this.step === name;
   }
 
   forward(): void {
@@ -152,17 +152,10 @@ export class Steps {
     this.at = Math.max(0, this.at - 1);
   }
 
-  /** Goes to a step: on a phone it takes the screen, when wide it is scrolled to. */
   async goTo(name: StepName): Promise<void> {
     await tick();
     const at = this.names.indexOf(name);
-    if (this.onPhone) {
-      if (at !== -1) this.at = at;
-      return;
-    }
-    document
-      .getElementById(`step-${name}`)
-      ?.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (at !== -1) this.at = at;
   }
 
   /** A place a template fixed, changed for this one route, which then goes by hand. */
@@ -200,19 +193,19 @@ export class Steps {
   });
 
   /**
-   * A choice made on the step on screen. Pressed on a phone, on a step that
-   * held a single choice before it was made, it moves on.
+   * A choice made on the step on screen. Pressed, on a step that held a single
+   * choice before it was made, it moves on.
    */
   pick(change: () => void, pressed = true): void {
-    const moves = this.onPhone && pressed && this.#single;
+    const moves = pressed && this.#single;
     change();
     if (moves) this.forward();
   }
 
-  /** An answer taken: on a phone it moves on, when wide it is picked and stays. */
+  /** An answer taken, which moves on. */
   answer(field: string, value: string): void {
     this.#decision.give(field, value);
-    if (this.onPhone) this.forward();
+    this.forward();
   }
 
   /** Why Route cannot be pressed yet, said over the bar. */

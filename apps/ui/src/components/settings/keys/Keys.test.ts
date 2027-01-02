@@ -90,19 +90,19 @@ const shown = () =>
   );
 
 test("lists every command once, group by group, named as the command palette names it", async () => {
-  await opened({ discard: "x", copy: null });
+  await opened({ discard: "z", copy: null });
 
   expect([...shown()].sort()).toEqual([...COMMAND_IDS].sort());
   const groups = shown().map((id) => CATALOGUE[id].group);
   expect(groups.filter((one, at) => one !== groups[at - 1])).toEqual([
     ...new Set(groups),
   ]);
-  expect(words("discard")).toContain("Capture: Discard x");
+  expect(words("discard")).toContain("Capture: Discard z");
   expect(words("copy")).toContain("Capture: Copy Not bound");
   expect(words("down")).toContain("List: Next row j");
   expect(words("notices")).toMatch(/^ ?Notices n/);
   expect(words("go-feed")).toContain("Go to: Feed Not bound");
-  screen.getByRole("button", { name: "Capture: Discard x" });
+  screen.getByRole("button", { name: "Capture: Discard z" });
 });
 
 test("the line narrows by name and by key, a letter as it is spelled", async () => {
@@ -131,13 +131,13 @@ test("a row pressed takes the next key, which reaches nothing else", async () =>
 
   await press("Shift");
   expect(words("discard")).toContain("Press a key…");
-  await press("x");
+  await press("z");
 
-  await waitFor(() => expect(words("discard")).toContain("Discard x"));
-  expect(await sent()).toEqual([{ keys: { command: "discard", key: "x" } }]);
+  await waitFor(() => expect(words("discard")).toContain("Discard z"));
+  expect(await sent()).toEqual([{ keys: { command: "discard", key: "z" } }]);
   expect(past).not.toHaveBeenCalled();
-  expect(chordFor("discard")).toBe("x");
-  await screen.findByText("Discard is now x.");
+  expect(chordFor("discard")).toBe("z");
+  await screen.findByText("Discard is now z.");
   expect(document.activeElement).toBe(button("discard"));
 
   await press("j");
@@ -265,7 +265,7 @@ test("clear takes a key away, and reset puts the default back", async () => {
 });
 
 test("pressing its default again removes the change rather than storing it", async () => {
-  await opened({ discard: "x" });
+  await opened({ discard: "z" });
   await waitingOn("discard");
   await press("D");
 
@@ -282,7 +282,7 @@ test("a key of its own cleared from a command that came with none is no change a
 });
 
 test("a default that is another's by now is asked about when it is put back", async () => {
-  await opened({ discard: "x", tag: "D" });
+  await opened({ discard: "z", tag: "D" });
   await fireEvent.click(way("discard", "Reset"));
 
   expect(words("discard")).toContain("D is used by Tag.");
@@ -290,7 +290,7 @@ test("a default that is another's by now is asked about when it is put back", as
 });
 
 test("reset all asks first, and leaves a command this shell does not know", async () => {
-  await opened({ discard: "x", copy: null, later: "q" });
+  await opened({ discard: "z", copy: null, later: "q" });
 
   await taking("reset-keys");
   await fireEvent.click(await screen.findByRole("button", { name: "Keep" }));
@@ -327,14 +327,14 @@ test("says what a chosen key cannot do", async () => {
 });
 
 test("out of reach the keys are read and not changed", async () => {
-  const transport = await opened({ discard: "x" });
+  const transport = await opened({ discard: "z" });
   transport.unreachable(true);
   await client.settings.load().catch(() => undefined);
 
   await screen.findByText(
     "The pool is out of reach. Shortcuts can be read but not changed.",
   );
-  expect(words("discard")).toContain("Discard x");
+  expect(words("discard")).toContain("Discard z");
   await fireEvent.click(button("discard") as HTMLElement);
   expect(words("discard")).not.toContain("Press a key…");
   expect(way("discard", "Clear").hasAttribute("disabled")).toBe(true);
@@ -343,7 +343,7 @@ test("out of reach the keys are read and not changed", async () => {
 test("a change the pool refuses is said on its row, and the key stands", async () => {
   await opened({}, "tag");
   await waitingOn("tag");
-  await press("x");
+  await press("z");
 
   await waitFor(() =>
     expect(words("tag")).toContain(

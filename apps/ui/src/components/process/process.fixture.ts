@@ -10,7 +10,7 @@ import {
   json,
   routeOf,
 } from "@notemap/client/testing";
-import { keyboard, online } from "$testing/dom";
+import { keyboard, online, viewport } from "$testing/dom";
 import { asked, pool } from "$testing/pool";
 import { notices } from "$lib/status/notices.svelte";
 import { held as guarded } from "$lib/frame/leaving.svelte";
@@ -29,6 +29,11 @@ afterEach(() => {
   online(true);
   went.to = [];
 });
+
+/** For a file about the steps, which are a phone's: called at its top. */
+export function onPhone(): void {
+  beforeEach(() => viewport(390));
+}
 
 /** Where the surface went when it was done: the queue, or the next item. */
 export const left = () => went.to.at(-1);
@@ -175,12 +180,16 @@ export type Served = {
   /** What a taken template resolves to. */
   readonly resolved?: Record<string, unknown>;
   /** A browse's answer, by what it was asked. */
-  readonly candidates?: (asked: URLSearchParams) => Record<string, unknown>;
+  readonly candidates?: (
+    asked: URLSearchParams,
+  ) => Record<string, unknown> | Promise<Record<string, unknown>>;
   /** What the pool's records hold, by what it was asked; left out, nothing. */
   readonly remembered?: (
     asked: URLSearchParams,
   ) => Record<string, unknown> | Promise<Record<string, unknown>>;
   readonly preview?: Record<string, unknown>;
+  /** The keys chosen in settings, read once the client is asked to load them. */
+  readonly keys?: Record<string, string | null>;
 };
 
 /** A pool holding destinations, answering for whichever is taken, and taking every decision sent. */
@@ -193,6 +202,7 @@ export function serving({
   candidates,
   remembered,
   preview = PREVIEWED,
+  keys,
 }: Served = {}) {
   return pool((request) => {
     const route = routeOf(request);
@@ -210,13 +220,19 @@ export function serving({
         })),
       });
     }
+    if (route === "GET /v1/settings" && keys !== undefined) {
+      return json(200, { values: [{ name: "keys", value: keys }] });
+    }
     if (route === "GET /v1/templates") return json(200, { values: templates });
+    if (route === "GET /v1/items/one") return json(200, aCapture());
     if (route === "GET /v1/items/one/route/resolve" && resolved !== undefined) {
       return json(200, resolved);
     }
     if (route.endsWith("/description")) return json(200, description);
     if (route.endsWith("/candidates") && candidates !== undefined) {
-      return json(200, candidates(new URL(request.url).searchParams));
+      return Promise.resolve(
+        candidates(new URL(request.url).searchParams),
+      ).then((answer) => json(200, answer));
     }
     if (route.endsWith("/remembered") && remembered !== undefined) {
       return Promise.resolve(
@@ -322,12 +338,24 @@ export const stayed = async () => {
   ).toBeDefined();
 };
 
+/** On a phone, on through the steps to the one that holds Route. */
+export async function toCheck(): Promise<void> {
+  if (window.innerWidth >= 900) return;
+  for (let step = 0; step < 8; step += 1) {
+    if (screen.queryByRole("button", { name: "Route" }) !== null) return;
+    const next = await screen.findByRole("button", { name: "Next" });
+    await vi.waitFor(() => expect(held(next)).toBe(false));
+    await fireEvent.click(next);
+  }
+}
+
 /** A main action that cannot be taken yet stays in its place, dashed, rather than disabled. */
 export const held = (button: HTMLElement) =>
   (button as HTMLButtonElement).disabled ||
   button.getAttribute("aria-disabled") === "true";
 
 export const commit = async () => {
+  await toCheck();
   const button = (await screen.findByRole("button", {
     name: "Route",
   })) as HTMLButtonElement;

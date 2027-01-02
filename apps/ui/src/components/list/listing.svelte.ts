@@ -17,6 +17,7 @@ import { anchored } from "$lib/motion/anchored.svelte";
 import { cameBack } from "$lib/list/arrival";
 import { batched } from "$lib/batch/batched.svelte";
 import { client } from "$lib/client/client";
+import { cancelling } from "$lib/command/cancelling";
 import type { Command } from "$lib/command/command";
 import { commandsFor, whileEditing } from "$lib/command/item";
 import { listCommands, markCommands } from "$lib/command/list";
@@ -332,6 +333,11 @@ export function listing(of: {
       : commands;
   }
 
+  /** The selected row's route, while it can still be taken back. */
+  const cancel = $derived(
+    current === undefined || !pool.yes ? undefined : cancelling(current),
+  );
+
   /** Back to the whole list, while anything narrows it. */
   const clearing = $derived<Command | undefined>(
     isWhole(list.filter)
@@ -363,6 +369,7 @@ export function listing(of: {
     }),
     // Nothing one row is given is offered while many are marked.
     ...(marking.on ? [] : reached()),
+    ...(marking.on || cancel === undefined ? [] : [cancel]),
     {
       id: "filter",
       count: filterSize(reading.filter),

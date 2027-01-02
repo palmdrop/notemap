@@ -49,7 +49,14 @@
     return template !== undefined && templates.includes(template.id);
   }
 
-  function add(name: string): void {
+  let set = $state<TagSet>();
+
+  /** Opens the line a tag is added in. */
+  export function add(): void {
+    set?.add();
+  }
+
+  function put(name: string): void {
     const template = triggeredBy(name);
     if (template !== undefined) ontemplate(template);
     else void client.tag(item, name);
@@ -58,11 +65,12 @@
 
 <div class="relative -ml-tag flex min-w-0 flex-wrap items-baseline">
   <TagSet
+    bind:this={set}
     {names}
     {offered}
     {fires}
     {held}
-    onadd={add}
+    onadd={put}
     onremove={(name) => void client.untag(item, name)}
   />
 </div>

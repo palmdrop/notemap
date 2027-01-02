@@ -8,6 +8,7 @@ window).
 Amended 2026-11-18: the item opens across the window beside the menu, not beside its list
 (see [Amendment](#amendment-2026-11-18)).
 Amended 2026-12-15: the route page's item carries Discard and Manual at its foot (see [Amendment](#amendment-2026-12-15)).
+Amended by [ADR 90](0090-a-wide-window-routes-by-one-form-in-two-places-walked-by-the-keys.md): the route page asks one question at a time beside the item, rather than drawing every step at once.
 **Deciders**: palmdrop, with Claude
 
 ---

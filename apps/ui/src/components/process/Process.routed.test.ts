@@ -38,11 +38,15 @@ import {
   aTarget,
   holding,
   onScreen,
+  held,
+  onPhone,
 } from "./process.fixture";
 
 vi.mock("$app/navigation", () => import("./app.fixture"));
 vi.mock("$app/paths", () => import("./app.fixture"));
 vi.mock("$app/state", () => import("./app.fixture"));
+
+onPhone();
 
 const UNTIL = "2026-09-03T10:00:05.000Z";
 
@@ -199,31 +203,52 @@ test("Cancel back into the steps leaves the route begun again, so leaving asks",
   }
 });
 
-test("cancel beside the item's line, when wide, goes back into the steps as well", async () => {
-  viewport(1024);
-  const transport = routingToDrafts();
-  await client.item("one");
-
-  draw();
-  await choose("Vault");
-  await fireEvent.input(await described(), { target: { value: "drafts" } });
-  const before = checked();
-
-  await commit();
-  expect(await screen.findByText("and then")).toBeDefined();
-
-  await fireEvent.click(await screen.findByRole("button", { name: "cancel" }));
-  await vi.waitFor(() => expect(screen.queryByText("and then")).toBeNull());
-  expect(asked()).toContain("POST /v1/routing/u/cancel");
-  expect(checked()).toEqual(before);
-
-  await commit();
-  await vi.waitFor(async () =>
-    expect(await routesSent(transport)).toHaveLength(2),
+/** The form's answers, question by question. */
+const answers = () =>
+  [...document.querySelectorAll("button[data-stop]")].map((one) =>
+    one.textContent.replace(/\s+/g, " ").trim(),
   );
-  const [first, second] = await routesSent(transport);
-  expect(second).toEqual(first);
-});
+
+const taken = async (name: string) =>
+  fireEvent.click(
+    await screen.findByRole("option", { name: new RegExp(`^${name}`) }),
+  );
+
+test.each(["cancel", "Cancel"])(
+  "%s, when wide, goes back into the form with every answer as it was",
+  async (cancel) => {
+    viewport(1024);
+    const transport = routingToDrafts();
+    await client.item("one");
+
+    draw();
+    await taken("Vault");
+    await fireEvent.input(
+      await screen.findByRole("combobox", { name: "directory" }),
+      { target: { value: "drafts" } },
+    );
+    await taken("drafts");
+    await vi.waitFor(() => expect(answers().join()).toContain("drafts"));
+    await taken("no filename");
+    await vi.waitFor(() => expect(answers()).toHaveLength(4));
+    const before = answers();
+
+    await fireEvent.keyDown(window, { key: "Enter", ctrlKey: true });
+    expect(await screen.findByText("and then")).toBeDefined();
+
+    await fireEvent.click(await screen.findByRole("button", { name: cancel }));
+    await vi.waitFor(() => expect(screen.queryByText("and then")).toBeNull());
+    expect(asked()).toContain("POST /v1/routing/u/cancel");
+    expect(answers()).toEqual(before);
+
+    await fireEvent.keyDown(window, { key: "Enter", ctrlKey: true });
+    await vi.waitFor(async () =>
+      expect(await routesSent(transport)).toHaveLength(2),
+    );
+    const [first, second] = await routesSent(transport);
+    expect(second).toEqual(first);
+  },
+);
 
 test("Cancel inside the window gives a template's route back as the template's", async () => {
   viewport(1024);
@@ -231,19 +256,19 @@ test("Cancel inside the window gives a template's route back as the template's",
   await client.item("one");
 
   draw();
-  await choose("research");
-  await screen.findByRole("button", { name: /for this route$/ });
-  const before = checked();
-  expect(before.join(" ")).toContain("research");
+  await taken("research");
+  await vi.waitFor(() =>
+    expect(held(screen.getByRole("button", { name: "Route" }))).toBe(false),
+  );
+  const before = answers();
 
-  await commit();
-  expect(await screen.findByText("and then")).toBeDefined();
-
+  await fireEvent.keyDown(window, { key: "Enter", ctrlKey: true });
+  await screen.findByText("and then");
   await fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
   await vi.waitFor(() => expect(screen.queryByText("and then")).toBeNull());
-  expect(checked()).toEqual(before);
+  expect(answers()).toEqual(before);
 
-  await commit();
+  await fireEvent.keyDown(window, { key: "Enter", ctrlKey: true });
   await vi.waitFor(async () =>
     expect(await routesSent(transport)).toHaveLength(2),
   );
@@ -588,6 +613,7 @@ test("says where the item has gone already, on one line under its stamp", async 
     return json(404, { error: { code: "unknown-route" } });
   });
 
+  viewport(1024);
   draw(
     aCapture({
       routing: {

@@ -28,7 +28,7 @@ const sources = shell.filter(
 );
 
 describe("the catalogue", () => {
-  it("shares a default key between two pairs of commands and no others", () => {
+  it("shares a default key between three pairs of commands and no others", () => {
     const byChord: Record<string, CommandId[]> = {};
     for (const id of ids) {
       const { chord } = CATALOGUE[id];
@@ -37,6 +37,7 @@ describe("the catalogue", () => {
 
     expect(Object.values(byChord).filter((held) => held.length > 1)).toEqual([
       ["edit", "write"],
+      ["follow", "step-in"],
       ["open", "history"],
     ]);
   });
