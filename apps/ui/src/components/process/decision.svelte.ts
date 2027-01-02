@@ -683,7 +683,10 @@ export class Decision {
       schema: Record<string, unknown> | undefined,
       held: Readonly<Record<string, string>>,
     ) => {
-      const placed = withFolder(schema, held, folder);
+      const placed =
+        folderIn(schema, held) === folder
+          ? held
+          : withFolder(schema, held, folder);
       const takesMode = fieldsOf(schema).some(
         (one) => one.name === FOLDER_MODE,
       );
@@ -858,7 +861,7 @@ export class Decision {
 
   /**
    * A field answered, and what was said of its last value dropped: a heading is
-   * one of a note. Says which fields that were.
+   * one of a note. What a template fixed stands. Says which fields that were.
    */
   answer(field: string, value: string): readonly string[] {
     const gone =
@@ -866,6 +869,7 @@ export class Decision {
         ? []
         : this.declared
             .filter((one) => one.given?.includes(field) === true)
+            .filter((one) => !this.templated || one.name in this.asking)
             .map((one) => one.name);
     this.#held.args = Object.fromEntries(
       Object.entries(this.#held.args).filter(([name]) => !gone.includes(name)),

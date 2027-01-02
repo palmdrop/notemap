@@ -269,6 +269,25 @@ test("a template that cannot apply says why, and the person picks again", async 
   expect(marked()).toBe("Vault");
 });
 
+test("o while the route is being sent takes nothing to the page", async () => {
+  await open();
+  await offers("Vault");
+  await press("Enter");
+  await asks("place");
+  await offers("projects/");
+  await press("ArrowUp");
+  await press("Enter");
+  await stands("send");
+  await Promise.all([
+    fireEvent.click(screen.getByRole("button", { name: "Route" })),
+    fireEvent.keyDown(document.body, { key: "o" }),
+  ]);
+  await vi.waitFor(() => expect(sent()).toHaveLength(1));
+  await vi.waitFor(() => expect(quick.item).toBeUndefined());
+  expect(went.to).toEqual([]);
+  expect(taken("one")).toBeUndefined();
+});
+
 test("a route the pool turns down is said, and the box stays", async () => {
   pool((request) => {
     const route = routeOf(request);

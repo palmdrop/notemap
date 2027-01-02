@@ -241,7 +241,8 @@ export class Walk {
   #beside(by: 1 | -1): string | undefined {
     const stops = this.#stops();
     const at = stops.findIndex((one) => one.id === this.at);
-    return at === -1 ? undefined : stops[at + by]?.id;
+    // The one stood on has gone, and the walk goes on from the first.
+    return (at === -1 ? stops[0] : stops[at + by])?.id;
   }
 
   /** Takes the row a pointer pressed. */

@@ -309,3 +309,10 @@ describe("gone on with somewhere else", () => {
     expect(walk.at).toBe(SEND);
   });
 });
+
+it("goes on from the first where the one stood on has gone", () => {
+  walk.stand("list");
+  stops = STOPS.filter((one) => one.id !== "list");
+  walk.move(1);
+  expect(walk.at).toBe(WHERE);
+});

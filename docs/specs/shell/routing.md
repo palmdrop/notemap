@@ -442,7 +442,7 @@ said to have to be there, it is the person's own, since that corrects what the t
 that requires its folder is not asked, and neither is one whose place is fixed, which nobody typed.
 
 **An answer that changes what follows** drops what no longer applies, such as a heading of another note,
-which is asked again. The rest stays. Taking another template or destination starts over.
+which is asked again. The rest stays, and so does whatever a template fixed. Taking another template or destination starts over.
 
 **A person is in a line, or in the keys.** The caret opens in the first question's line. In a line,
 letters are typed, `↑` and `↓` walk its rows round the ends, `⏎` and `⇥` take the marked row, `⇧⇥` goes
@@ -499,7 +499,8 @@ A place routed to before is the line's greyed end, as [below](#the-place-is-one-
 `→`. A place that is a folder offers the one stood in, `into this folder`, before those inside it. Where a
 template asks for the place, the top alone is no answer: a new note there is given by its name, and
 no row takes the top as a folder. A
-destination that cannot list its places says so, and what is typed is taken as it stands.
+destination that cannot list its places says so, and what is typed is taken as it stands. So too in one
+folder that is there and cannot be listed.
 
 **A listed field offers what the destination lists**, narrowed as it is typed, and what is typed where no
 row says it: `a new heading`, or `as typed`. A field that may be left empty offers that first, a heading

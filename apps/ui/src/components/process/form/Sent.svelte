@@ -5,10 +5,9 @@
 
   import ActionBar from "$components/primitives/blocks/ActionBar.svelte";
   import BarAction from "$components/primitives/blocks/BarAction.svelte";
-  import Icon, { type IconName } from "$components/primitives/icon/Icon.svelte";
+  import Icon from "$components/primitives/icon/Icon.svelte";
   import Spinner from "$components/primitives/marks/Spinner.svelte";
   import ComposerTags from "$components/routing/ComposerTags.svelte";
-  import type { CommandId } from "$lib/command/catalogue";
   import { labelOf, type Command } from "$lib/command/command";
   import { reaches } from "$lib/command/dispatch";
   import { chordFor } from "$lib/command/binding.svelte";
@@ -17,6 +16,7 @@
   import { take } from "$lib/command/take";
   import { titleOf } from "$lib/command/tooltip";
 
+  import { AFTER } from "../after";
   import Preview from "../Preview.svelte";
   import type { Route } from "../route.svelte";
   import type { Routed } from "../sending.svelte";
@@ -43,12 +43,6 @@
     next: Command;
     ontemplate: (template: RoutingTemplate) => void;
   } = $props();
-
-  const ICONS: Partial<Record<CommandId, IconName>> = {
-    process: "route",
-    "save-template": "template",
-    open: "file",
-  };
 
   const STATE = "state";
   const NEXT = "next";
@@ -193,7 +187,7 @@
     {/if}
 
     {#each after as command, index (command.id)}
-      {@const icon = ICONS[command.id]}
+      {@const icon = AFTER[command.id]}
       {@const name = labelOf(command)}
       <button
         type="button"

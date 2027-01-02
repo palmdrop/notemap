@@ -39,6 +39,23 @@ function folderOf(typed: string): string {
   return withTyping(parsePath(typed), "");
 }
 
+/**
+ * The level that could not be listed where the line stands, the top's before any
+ * other. A folder known not to be there is none: it has nothing to list.
+ */
+export function unlisted(
+  levels: readonly Level[],
+  typed: string,
+): Level | undefined {
+  const [top] = levels;
+  if (top?.refusal !== undefined) return top;
+  const at = levelAt(levels, parsePath(typed));
+  const missing = makingOf(levels, folderOf(typed).replace(/\/+$/, ""));
+  return at?.refusal !== undefined && (missing ?? []).length === 0
+    ? at
+    : undefined;
+}
+
 function found(asked: Asked): readonly CandidateEntry[] {
   const path = parsePath(asked.typed);
   return matching(levelAt(asked.levels, path)?.entries ?? [], path.typing);
@@ -91,7 +108,7 @@ export function noteRows({
       ? `${folder}${typing}`
       : `${folder}${typing}.md`;
 
-  if (levels[0]?.refusal !== undefined) {
+  if (unlisted(levels, typed) !== undefined) {
     if (spelled === true && named === "") return rows;
     return [
       ...rows,

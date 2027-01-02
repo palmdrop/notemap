@@ -6,7 +6,7 @@
 
   import type { Decision } from "../decision.svelte";
   import Open from "./Open.svelte";
-  import { above, folderRows, noteRows } from "./places";
+  import { above, folderRows, noteRows, unlisted } from "./places";
   import type { Question } from "./questions.svelte";
   import type { Offer, Walk } from "./walk.svelte";
 
@@ -36,7 +36,8 @@
   );
 
   const notes = $derived(field.path === true);
-  const refusal = $derived(levels.all[0]?.refusal);
+  const refused = $derived(unlisted(levels.all, walk.typed));
+  const refusal = $derived(refused?.refusal);
 
   function answer(path: string): void {
     const gone = decision.answer(field.name, path);
@@ -93,7 +94,7 @@
         : {
             lead: refusal,
             rest: refusal === "unreachable" ? "best effort" : undefined,
-            why: levels.all[0]?.why,
+            why: refused?.why,
           },
     truncated: levelAt(levels.all, parsePath(walk.typed))?.truncated,
     ghost: notes

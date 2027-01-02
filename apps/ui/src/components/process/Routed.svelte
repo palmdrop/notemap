@@ -2,12 +2,11 @@
   import Band from "$components/primitives/blocks/Band.svelte";
   import Spinner from "$components/primitives/marks/Spinner.svelte";
   import Facts from "$components/primitives/rows/Facts.svelte";
-  import type { IconName } from "$components/primitives/icon/Icon.svelte";
   import LinkRow from "$components/primitives/rows/LinkRow.svelte";
-  import type { CommandId } from "$lib/command/catalogue";
   import { labelOf, type Command } from "$lib/command/command";
   import { rise } from "$lib/motion/motion";
 
+  import { AFTER } from "./after";
   import type { Routed, Sending } from "./sending.svelte";
 
   /**
@@ -24,12 +23,6 @@
     /** What to do next, as the page publishes it. */
     after: readonly Command[];
   } = $props();
-
-  const ICONS: Partial<Record<CommandId, IconName>> = {
-    process: "route",
-    "save-template": "template",
-    open: "file",
-  };
 </script>
 
 <div in:rise>
@@ -56,6 +49,6 @@
   {/if}
   <Band>and then</Band>
   {#each after as command (command.id)}
-    <LinkRow icon={ICONS[command.id]} title={labelOf(command)} {command} />
+    <LinkRow icon={AFTER[command.id]} title={labelOf(command)} {command} />
   {/each}
 </div>

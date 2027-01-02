@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import type { Level } from "$lib/routing/path-line";
 
-import { above, folderRows, noteRows, type Taken } from "./places";
+import { above, folderRows, noteRows, unlisted, type Taken } from "./places";
 
 const LEVELS: readonly Level[] = [
   {
@@ -159,4 +159,28 @@ test("up is what is typed gone, then a folder at a time", () => {
   expect(above("a/b/")).toBe("a/");
   expect(above("a/")).toBe("");
   expect(above("")).toBeUndefined();
+});
+
+test("in a folder that is there and cannot be listed, what is typed is taken as it stands", () => {
+  const levels: readonly Level[] = [
+    LEVELS[0]!,
+    { scope: "projects", refusal: "unreachable" },
+  ];
+  const { labels, take } = notes("projects/new", levels);
+  expect(labels).toEqual(["projects/new.md"]);
+  expect(take("projects/new.md")).toEqual({ path: "projects/new.md" });
+  expect(unlisted(levels, "projects/new")?.scope).toBe("projects");
+  expect(unlisted(levels, "pro")).toBeUndefined();
+});
+
+test("a folder that is not there is no list that cannot be had", () => {
+  const levels: readonly Level[] = [
+    LEVELS[0]!,
+    { scope: "nowhere", refusal: "unreachable" },
+  ];
+  expect(unlisted(levels, "nowhere/new")).toBeUndefined();
+  expect(notes("nowhere/new", levels).take("nowhere/new.md")).toMatchObject({
+    word: "create",
+    makes: true,
+  });
 });

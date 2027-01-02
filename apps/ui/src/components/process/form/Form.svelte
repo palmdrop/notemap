@@ -216,7 +216,7 @@
     else if (target.dataset["key"] !== undefined) {
       walk.typing = false;
       walk.mark = target.dataset["key"];
-    }
+    } else walk.typing = false;
   }
 
   function open(question: Question): void {
@@ -227,7 +227,9 @@
     const { field } = question.how;
     decision.unpin();
     walk.meetAll();
-    walk.goTo(field.name);
+    // A heading whose note is still to be answered is not asked before it.
+    const asked = questions.all.some((one) => one.id === field.name);
+    walk.goTo(asked ? field.name : (questions.missing?.id ?? WHERE));
   }
 
   /** Opens what is stood on, where that is not a row of an open question. */
@@ -307,6 +309,7 @@
           id: "open",
           label: "Open as a page",
           on,
+          refusal: decision.busy ? "the route is being sent" : undefined,
           run: () => onpage(walk.hold()),
         },
   );
