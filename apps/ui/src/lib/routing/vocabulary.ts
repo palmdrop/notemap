@@ -42,6 +42,23 @@ export function actionOf(
 /** The argument a destination names its conversion through. */
 export const SHAPE_FIELD = "conversion";
 
+/** The argument saying whether an append lands first or last, under its heading or in the whole note. */
+export const FIRST_OR_LAST = "at";
+
+/** A field of that name holding anything else is the destination's own. */
+export function saysFirstOrLast(field: string, value: unknown): boolean {
+  return field === FIRST_OR_LAST && (value === "first" || value === "last");
+}
+
+/** Whether a schema's field is the choice of first or last. */
+export function isFirstOrLast(one: Field): boolean {
+  return (
+    one.name === FIRST_OR_LAST &&
+    one.options?.includes("first") === true &&
+    one.options.includes("last")
+  );
+}
+
 const SHAPES: Readonly<Record<string, string>> = {
   block: "raw",
   "list-item": "list",
@@ -57,7 +74,7 @@ const FOLDER_MODES: Readonly<Record<string, { word: string; line: string }>> = {
 };
 
 /** The argument a file destination names its place through. */
-const PLACE_FIELD = "path";
+export const PLACE_FIELD = "path";
 
 /**
  * A field's label as this shell draws it: one word for each argument a route

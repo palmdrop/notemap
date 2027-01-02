@@ -199,8 +199,8 @@ test("a pointer that is not a path gives way to the place the decision named", (
   const called = (field: string, value: string) =>
     field === "channel" && value === "1234" ? "Reading" : undefined;
 
-  expect(placeIn(record, called, readingOf(HANDLED))).toBe("Reading");
-  expect(placeIn(record, called, readingOf(PATHED))).toBe("48213077");
+  expect(placeIn(record, called, readingOf(HANDLED))?.title).toBe("Reading");
+  expect(placeIn(record, called, readingOf(PATHED))?.title).toBe("48213077");
 });
 
 /** Drawn and then taken back, the handle would read as a place for the length of a request. */
@@ -220,7 +220,7 @@ test("a place is held back while the capability is still being described", () =>
     name: nameOf("vault"),
   });
   // A destination nothing could describe still says where it landed.
-  expect(placeIn(record, undefined, undefined)).toBe("48213077");
+  expect(placeIn(record, undefined, undefined)?.title).toBe("48213077");
 });
 
 const SPLIT = {
@@ -350,4 +350,83 @@ test.each([
   ["a leaf with no folders", { a: "leaf" }],
 ])("a capability that marks %s marks no path", (_, roles) => {
   expect(readingOf(marking(roles))).toEqual({ settings: [], pathed: false });
+});
+
+const LINED = {
+  name: "create-or-append",
+  accepts: ["text"],
+  argumentsSchema: {
+    type: "object",
+    properties: {
+      path: { type: "string", "x-notemap-path": true },
+      heading: { type: "string" },
+      at: { type: "string", enum: ["first", "last"], default: "last" },
+    },
+  },
+} as unknown as Capability;
+
+/** What the form sends, its first-or-last default with it. */
+test.each([
+  ["a new note in a folder", { path: "projects/" }, "projects/", "projects/"],
+  [
+    "a new note in a nested folder",
+    { path: "projects/2026/" },
+    "…/2026/",
+    "projects/2026/",
+  ],
+  ["a new note in the top folder", {}, undefined, undefined],
+  ["a named note", { path: "projects/a.md" }, "…/a.md", "projects/a.md"],
+  [
+    "a heading holding a slash",
+    { path: "projects/a.md", heading: "To do / later" },
+    "…/a.md, To do / later",
+    "projects/a.md, To do / later",
+  ],
+  [
+    "a heading stored before the path",
+    { heading: "To do / later", path: "projects/a.md" },
+    "…/a.md, To do / later",
+    "projects/a.md, To do / later",
+  ],
+  [
+    "a heading in the top folder",
+    { heading: "To do / later" },
+    "To do / later",
+    "To do / later",
+  ],
+])(
+  "%s is drawn without first or last, described or not",
+  (_, args, place, title) => {
+    for (const at of ["first", "last"]) {
+      const record = pendingWith("create-or-append", { ...args, at });
+      for (const reading of [readingOf(LINED), undefined]) {
+        const said = wentTo(record, nameOf, undefined, reading);
+        expect(said.place).toBe(place);
+        expect(said.title).toBe(title);
+      }
+    }
+  },
+);
+
+test("a field called at that holds something else is the destination's own", () => {
+  const said = wentTo(
+    pendingWith("create", { channel: "Reading", at: "noon" }),
+    nameOf,
+    undefined,
+    readingOf(HANDLED),
+  );
+
+  expect(said.place).toBe("Reading, noon");
+});
+
+/** Nothing there is a path, so a `/` in a channel's name separates nothing. */
+test("a name holding a slash comes out whole where the capability marks no path", () => {
+  const said = wentTo(
+    pendingWith("create", { channel: "1234" }),
+    nameOf,
+    () => "Art / Design",
+    readingOf(HANDLED),
+  );
+
+  expect(said.place).toBe("Art / Design");
 });

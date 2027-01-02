@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { anItem, json, read, routeOf } from "@notemap/client/testing";
 
 import { asked, client, pool } from "$testing/pool";
-import { sayItFired, tagged } from "./firing";
+import { routeHere, sayItFired, tagged } from "./firing";
 import { firings } from "./firings.svelte";
 
 const RESEARCH = {
@@ -214,4 +214,33 @@ test("a trigger tag taken back before it was sent draws no older route", async (
   expect(asked().filter((route) => route.endsWith("/routing"))).toEqual([]);
   expect(firings.open).toEqual([]);
   expect(firings.awaited).toEqual([]);
+});
+
+test.each([
+  [{ path: "projects/", at: "last" }, "projects/"],
+  [{ at: "last" }, undefined],
+])("a route by hand of %o is said in flight at %s", async (args, where) => {
+  const { applied: _, ...byHand } = pending("one");
+  const target = {
+    ...byHand.target,
+    capability: "create-or-append",
+    arguments: args,
+  };
+  pool((request) =>
+    routeOf(request) === "POST /v1/items/one/route"
+      ? json(201, { ...byHand, target })
+      : json(200, { values: [] }),
+  );
+
+  await routeHere(
+    "one",
+    {
+      destination: target.destination,
+      capability: target.capability,
+      arguments: args,
+    },
+    { settings: [], pathed: true, whole: "path" },
+  );
+
+  expect(firings.open.find((one) => one.record === "r1")?.where).toBe(where);
 });

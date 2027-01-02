@@ -9,8 +9,7 @@
   import { takenAs } from "$lib/destinations/candidate-list";
   import { itemCount } from "$lib/batch/batching";
   import { client } from "$lib/client/client";
-  import { nameOf } from "$lib/destinations/destinations";
-  import { placeOf } from "$lib/templates/templates";
+  import { whereOf } from "$lib/destinations/looks";
   import { steady } from "$lib/list/steady";
 
   /**
@@ -126,9 +125,7 @@
             <span class="min-w-0">
               <span class="block">{template.name}</span>
               <small class="block truncate text-small text-muted"
-                >{placeOf(template).replace(/,? ?asks each time$/, "")} in {nameOf(
-                  template.destination,
-                )}</small
+                >{whereOf(template)}</small
               >
             </span>
             <Icon name="chevron" class="size-5" />

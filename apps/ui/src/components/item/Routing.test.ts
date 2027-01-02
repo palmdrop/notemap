@@ -40,7 +40,9 @@ test("keeps a record to two lines, the mark at the end of the place", async () =
             accepts: ["text"],
             argumentsSchema: {
               type: "object",
-              properties: { directory: { type: "string" } },
+              properties: {
+                directory: { type: "string", "x-notemap-path": true },
+              },
             },
           },
         ],

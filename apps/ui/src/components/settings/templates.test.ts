@@ -1417,6 +1417,59 @@ test("an opened template names what it asks for, and what it falls back to", asy
   expect(await said("project")).toBe("asked each time default inbox");
 });
 
+const APPENDING = {
+  ...CREATE_OR_APPEND,
+  argumentsSchema: {
+    ...CREATE_OR_APPEND.argumentsSchema,
+    properties: {
+      ...CREATE_OR_APPEND.argumentsSchema.properties,
+      at: {
+        type: "string",
+        title: "at",
+        enum: ["first", "last"],
+        default: "last",
+      },
+    },
+  },
+};
+
+const openedWith = async (overrides: Record<string, unknown>) => {
+  serving(
+    [aTemplate({ capability: "create-or-append", ...overrides })],
+    { kind: "fits" },
+    [aDestination()],
+    [APPENDING],
+  );
+  render(Templates);
+  await open(/research/);
+};
+
+test("an opened template that may append says first or last under its place", async () => {
+  await openedWith({ arguments: { path: "todo.md", at: "first" } });
+
+  await vi.waitFor(async () => expect(await said("at")).toBe("first"));
+  expect(await said("place")).toBe("todo.md");
+});
+
+test("an opened template that only makes new notes says neither first nor last", async () => {
+  await openedWith({ arguments: { path: "projects/", at: "first" } });
+
+  await vi.waitFor(async () => expect(await said("place")).toBe("projects/"));
+  expect(document.querySelector('[data-fact="at"]')).toBeNull();
+});
+
+test("an opened template asking first or last says so once, as it says the rest it asks", async () => {
+  await openedWith({
+    arguments: { path: "todo.md", at: "first" },
+    asked: { at: {} },
+  });
+
+  await vi.waitFor(async () =>
+    expect(await said("at")).toBe("asked each time default first"),
+  );
+  expect(document.querySelectorAll('[data-fact="at"]')).toHaveLength(1);
+});
+
 test("an open template's ways are commands about it, and Delete asks", async () => {
   serving([aTemplate()]);
   render(Templates);
