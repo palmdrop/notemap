@@ -2,14 +2,15 @@ import { impliedOf, labelOf, type Field } from "$lib/destinations/schema-form";
 import { nameFor } from "$lib/destinations/names.svelte";
 import { nameOf } from "$lib/destinations/destinations";
 import { OWN_ARGUMENTS } from "$lib/templates/arguments";
-import { actionOf, labelFor, lineFor, wordFor } from "$lib/routing/vocabulary";
-
 import {
+  actionOf,
   FIRST_OR_LAST,
-  HEADING_FIELD,
-  LINE_FIELD,
-  type Decision,
-} from "../decision.svelte";
+  labelFor,
+  lineFor,
+  wordFor,
+} from "$lib/routing/vocabulary";
+
+import { HEADING_FIELD, LINE_FIELD, type Decision } from "../decision.svelte";
 import { WHERE, type Stop } from "./walk.svelte";
 
 /** One of a few a choice holds out. */

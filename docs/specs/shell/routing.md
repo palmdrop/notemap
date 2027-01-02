@@ -453,6 +453,10 @@ back a question, and **`esc` leaves it at once** for the keys. In the keys:
 - `t` opens the line a tag is added in, before the route and after it. `e` opens the words, and in the
   box `o` opens the form as a page.
 
+**The letters, `/` and `⏎` in the keys follow [Keyboard shortcuts](settings.md#settings)**, changed or
+taken away there. The arrows, `⌫`, `esc`, `⌘/ctrl+⏎` and every key in a line stay as they are, but an
+arrow or `⌫` chosen for something the form does is that here.
+
 Everything the form draws is square, the box with it; its buttons, its tags and their line keep the
 shell's rounding.
 

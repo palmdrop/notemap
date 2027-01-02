@@ -92,7 +92,8 @@ keeps every press, as before.
 - **Bad**: the wide form and the phone's steps are two drawings of one decision, and a new kind of
   question has to be drawn in both.
 - **Neutral**: the arrows, `⇥` and `⌫` are not in the catalogue. They are what they are in every line,
-  and a rebound `j` or `h` works beside them.
+  and a rebound `j` or `h` works beside them. An arrow or `⌫` a person chooses for something the form
+  does is that instead.
 
 ---
 

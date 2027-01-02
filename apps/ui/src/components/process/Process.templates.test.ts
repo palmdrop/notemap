@@ -807,28 +807,6 @@ test("a template that asks draws the field open, and commits as the template", a
   });
 });
 
-test("mod-enter on the emptied tag line routes, and with a tag typed takes the tag", async () => {
-  serving({ templates: [RESEARCH], resolved: RESOLVED });
-  draw();
-  await choose("research");
-  await vi.waitFor(() => {
-    expect(held(screen.getByRole("button", { name: "Route" }))).toBe(false);
-  });
-
-  const line = await addingTag();
-  await fireEvent.input(line, { target: { value: "idea" } });
-  await fireEvent.keyDown(line, { key: "Enter", ctrlKey: true });
-  await vi.waitFor(() => {
-    expect(asked()).toContain("POST /v1/items/one/tag");
-  });
-  expect(asked()).not.toContain("POST /v1/items/one/route");
-
-  await fireEvent.keyDown(line, { key: "Enter", ctrlKey: true });
-  await vi.waitFor(() => {
-    expect(asked()).toContain("POST /v1/items/one/route");
-  });
-});
-
 test("a trigger tag typed in whose template asks takes the template, asking here", async () => {
   serving({ templates: [ASKING], resolved: RESOLVED });
 

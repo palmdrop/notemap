@@ -186,6 +186,8 @@ export type Served = {
     asked: URLSearchParams,
   ) => Record<string, unknown> | Promise<Record<string, unknown>>;
   readonly preview?: Record<string, unknown>;
+  /** The keys chosen in settings, read once the client is asked to load them. */
+  readonly keys?: Record<string, string | null>;
 };
 
 /** A pool holding destinations, answering for whichever is taken, and taking every decision sent. */
@@ -198,6 +200,7 @@ export function serving({
   candidates,
   remembered,
   preview = PREVIEWED,
+  keys,
 }: Served = {}) {
   return pool((request) => {
     const route = routeOf(request);
@@ -214,6 +217,9 @@ export function serving({
           settingsSchema: {},
         })),
       });
+    }
+    if (route === "GET /v1/settings" && keys !== undefined) {
+      return json(200, { values: [{ name: "keys", value: keys }] });
     }
     if (route === "GET /v1/templates") return json(200, { values: templates });
     if (route === "GET /v1/items/one") return json(200, aCapture());

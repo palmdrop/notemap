@@ -10,7 +10,8 @@
   import ComposerTags from "$components/routing/ComposerTags.svelte";
   import type { Command, Subject } from "$lib/command/command";
   import { reaches } from "$lib/command/dispatch";
-  import { writing } from "$lib/command/keys";
+  import { chordFor } from "$lib/command/binding.svelte";
+  import { chord, writing } from "$lib/command/keys";
   import { publish, published } from "$lib/command/stack.svelte";
 
   import Preview from "../Preview.svelte";
@@ -327,6 +328,8 @@
   /** The keys that are always the same, beside the ones a person can choose. */
   function onkeydown(event: KeyboardEvent): void {
     if (event.defaultPrevented || writing(event.target)) return;
+    // One a person chose for something here is that.
+    if (commands().some((one) => chordFor(one.id) === chord(event))) return;
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
       return;
     }

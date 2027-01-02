@@ -1,7 +1,8 @@
 import { render } from "@testing-library/svelte";
 import { expect, test } from "vitest";
 
-import { chordFor, type CommandId } from "./catalogue";
+import { chordFor } from "./binding.svelte";
+import type { CommandId } from "./catalogue";
 import Fixture from "./dialog.fixture.svelte";
 import { dispatch, reaches } from "./dispatch";
 import { commandOf, published } from "./stack.svelte";

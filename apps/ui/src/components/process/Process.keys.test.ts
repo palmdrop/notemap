@@ -24,6 +24,7 @@ import {
   stands,
   type,
 } from "./form/form.fixture";
+import { sent, toThe, TREE, vault } from "./form/vault.fixture";
 import {
   aCapture,
   aDestination,
@@ -50,50 +51,6 @@ vi.mock("$app/navigation", () => import("./app.fixture"));
 vi.mock("$app/paths", () => import("./app.fixture"));
 vi.mock("$app/state", () => import("./app.fixture"));
 
-/** A vault with a folder in a folder, a note at the top, and headings in the notes. */
-const TREE: Record<string, readonly Record<string, unknown>[]> = {
-  "": [
-    { label: "projects", scope: "projects" },
-    { label: "todo.md", value: "todo.md" },
-  ],
-  projects: [
-    { label: "notemap", scope: "projects/notemap" },
-    { label: "shell.md", value: "projects/shell.md" },
-  ],
-  "projects/notemap": [{ label: "keys.md", value: "projects/notemap/keys.md" }],
-};
-const HEADINGS: Record<string, readonly string[]> = {
-  "todo.md": ["Next", "Soon"],
-  "projects/shell.md": ["Open"],
-};
-
-const PLAIN = capability("create-or-append", {
-  path: { ...ASKABLE, title: "place", "x-notemap-path": true },
-  heading: {
-    ...ASKABLE,
-    title: "under",
-    "x-notemap-candidates-given": ["path"],
-  },
-  at: { type: "string", enum: ["first", "last"], default: "last" },
-  folder: { type: "string", enum: ["create", "require"], default: "create" },
-});
-
-function vault(more: Parameters<typeof serving>[0] = {}) {
-  return serving({
-    description: describes(PLAIN),
-    candidates: (wanted) =>
-      wanted.get("field") === "heading"
-        ? answered(
-            (HEADINGS[wanted.get("given[path]") ?? ""] ?? []).map((one) => ({
-              label: `## ${one}`,
-              value: one,
-            })),
-          )
-        : answered(TREE[wanted.get("scope") ?? ""] ?? []),
-    ...more,
-  });
-}
-
 /** The answers of a form that has been sent, as `locked` reads one that has not. */
 const stood = () =>
   [...document.querySelectorAll("[data-answer]")].map((one) =>
@@ -101,17 +58,6 @@ const stood = () =>
       .map((part) => part.textContent.trim())
       .join(": "),
   );
-
-const sent = () => asked().filter((one) => one === "POST /v1/items/one/route");
-
-/** The destination taken, from the line. */
-async function toThe(destination = "Vault"): Promise<void> {
-  await asks("where");
-  await offers(destination);
-  await type(destination.slice(0, 3));
-  await marks(destination);
-  await press("Enter");
-}
 
 test("the caret is in the first question as the page opens", async () => {
   vault();
@@ -1184,6 +1130,23 @@ test("t opens the line a tag is added in, and is a letter in a line", async () =
   expect(screen.queryByRole("combobox", { name: "Add a tag" })).toBeNull();
   await press("k");
   await stands("where");
+});
+
+test("mod+⏎ on the tag line takes the tag typed, and on the emptied line routes", async () => {
+  vault();
+  draw();
+  await under("todo.md", () => press("ArrowDown"));
+  await press("Enter");
+  await stands("send");
+  await press("t");
+  await waitFor(() => expect(caret()).toBe(true));
+  await type("idea");
+  await press("Enter", { mod: true });
+  await vi.waitFor(() => expect(asked()).toContain("POST /v1/items/one/tag"));
+  expect(caret()).toBe(true);
+  expect(sent()).toHaveLength(0);
+  await press("Enter", { mod: true });
+  await vi.waitFor(() => expect(sent()).toHaveLength(1));
 });
 
 test("t opens the line a tag is added in once routed too", async () => {

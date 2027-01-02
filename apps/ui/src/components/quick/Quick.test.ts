@@ -173,6 +173,8 @@ test("a template by keys alone, its question answered", async () => {
   });
 });
 
+const behind = () => document.documentElement.hasAttribute("data-behind");
+
 test("esc goes from the line to the keys, then closes with nothing begun", async () => {
   await open();
   await asks("where");
@@ -201,11 +203,14 @@ test.each([
   await vi.waitFor(() =>
     expect(screen.queryByText("Leave without routing?")).toBeNull(),
   );
+  // The box still holds the page with the question over it gone.
+  expect(behind()).toBe(true);
   expect(locked()).toContain("where: Vault");
   await stands("path");
   await fireEvent.click(screen.getByRole("button", { name: "Close" }));
   await fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
   await vi.waitFor(() => expect(quick.item).toBeUndefined());
+  await vi.waitFor(() => expect(behind()).toBe(false));
 });
 
 test("o opens it as a page with what is answered, asking nothing", async () => {

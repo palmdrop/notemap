@@ -20,6 +20,8 @@ export const RELEASED: readonly string[] = [
   "history",
   "down",
   "up",
+  "step-back",
+  "step-in",
   "select",
   "mark",
   "mark-down",

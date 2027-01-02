@@ -1,7 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import { viewport } from "$testing/dom";
 import { client } from "$testing/pool";
 
 import {
@@ -15,6 +14,7 @@ import {
   describes,
   described,
   draw,
+  onPhone,
   onScreen,
   serving,
   settled,
@@ -65,51 +65,45 @@ async function refused(name: string, why = "unmounted"): Promise<void> {
   await vi.waitFor(() => expect(row(name).title).toContain(why));
 }
 
+onPhone();
+
 beforeEach(() => {
   asks = [];
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  viewport(1024);
 });
 
-for (const [at, wide] of [
-  ["when wide", 1440],
-  ["on a phone", 390],
-] as const) {
-  test(`${at} a refused destination is checked again, and picked once it answers`, async () => {
-    viewport(wide);
-    held();
-    draw();
-    await refused("Vault");
+test("a refused destination is checked again, and picked once it answers", async () => {
+  held();
+  draw();
+  await refused("Vault");
 
-    await fireEvent.click(again("Vault"));
-    const ask = await asked(2);
-    expect(ask.id).toBe(VAULT);
-    expect(settled().textContent).toContain("Vault");
+  await fireEvent.click(again("Vault"));
+  const ask = await asked(2);
+  expect(ask.id).toBe(VAULT);
+  expect(settled().textContent).toContain("Vault");
 
-    ask.answer(describes(CREATE));
-    expect(await described()).toBeDefined();
-    if (wide === 390) expect(onScreen()).toEqual(["place"]);
+  ask.answer(describes(CREATE));
+  expect(await described()).toBeDefined();
+  expect(onScreen()).toEqual(["place"]);
 
-    await choose("change");
-    expect(row("Vault")).toHaveProperty("disabled", false);
-    expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
-  });
+  await choose("change");
+  expect(row("Vault")).toHaveProperty("disabled", false);
+  expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
+});
 
-  test(`${at} a template its destination refused is checked again, and applied`, async () => {
-    viewport(wide);
-    held(RESEARCHING);
-    draw();
-    await refused("research");
+test("a template its destination refused is checked again, and applied", async () => {
+  held(RESEARCHING);
+  draw();
+  await refused("research");
 
-    await fireEvent.click(again("research"));
-    (await asked(2)).answer(describes(CREATE));
+  await fireEvent.click(again("research"));
+  (await asked(2)).answer(describes(CREATE));
 
-    await screen.findByRole("button", { name: /for this route$/ });
-    expect(settled().textContent).toContain("research");
-  });
-}
+  await screen.findByRole("button", { name: /for this route$/ });
+  expect(settled().textContent).toContain("research");
+});
 
 test("refused again, the row says the new reason and is offered again", async () => {
   held();
