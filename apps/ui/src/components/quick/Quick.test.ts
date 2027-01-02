@@ -260,11 +260,9 @@ test("a template that cannot apply says why, and the person picks again", async 
   await press("Enter");
   await asks("where");
   await waitFor(() =>
-    expect(
-      screen
-        .getByRole("option", { name: /todo/ })
-        .getAttribute("aria-disabled"),
-    ).toBe("true"),
+    expect(screen.getByRole("option", { name: /todo/ }).textContent).toContain(
+      "Check again",
+    ),
   );
   expect(marked()).toBe("Vault");
 });

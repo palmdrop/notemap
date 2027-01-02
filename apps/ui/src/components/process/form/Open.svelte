@@ -175,6 +175,7 @@
           </div>
         {/if}
         {@const on = index === at}
+        {@const passed = row.refusal !== undefined && row.again !== true}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <div
           id="{id}-{index}"
@@ -184,14 +185,14 @@
           data-walk={on ? "on" : undefined}
           aria-selected={on}
           aria-checked={row.on}
-          aria-disabled={row.refusal === undefined ? undefined : "true"}
+          aria-disabled={passed ? "true" : undefined}
           onmousedown={(event) => event.preventDefault()}
           onclick={() => walk.press(row)}
           class="flex min-h-9 cursor-default items-center gap-2 px-2 py-0.5 outline-none {on
             ? 'bg-off'
-            : row.refusal === undefined
-              ? 'hover:bg-hover'
-              : 'text-muted'}"
+            : passed
+              ? 'text-muted'
+              : 'hover:bg-hover'}"
         >
           {#if row.icon === "#"}
             <span
@@ -207,9 +208,15 @@
               : ''}">{row.label}</span
           >
           <small
+            title={row.refusal}
             class="min-w-0 flex-1 truncate text-right text-small text-muted"
             >{row.refusal ?? row.said ?? ""}</small
           >
+          {#if row.again === true}
+            <span class="flex flex-none items-center gap-1 text-small">
+              <Icon name="refresh" class="size-4" />Check again
+            </span>
+          {/if}
           {#if row.into !== undefined}
             <Icon name="chevron" class="size-4" />
           {:else if row.on === true && question.asks === "line"}

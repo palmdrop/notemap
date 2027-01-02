@@ -100,6 +100,10 @@ And, trying it again, five more:
 - **`t` opens the tag line** in the form, as it does on a row.
 - **The form and its box are square.** Buttons and the fields the shell rounds stay rounded.
 
+And, once rebased onto the changes beside it, three more:
+
+- **A row that was refused offers Check again**, by a press or `⏎`, where asking can help.
+
 This reverses parts of the record, each amended in the same change:
 [ADR 72](../../adr/0072-processing-is-a-quick-sheet-and-a-route-in-steps.md), where a route by hand is made
 on the page and the quick route holds templates alone; and the spec's `esc` in

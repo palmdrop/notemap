@@ -54,6 +54,7 @@
                 : `${whereOf(one)}, asks ${asks.join(", ")}`,
             on: one.id === template,
             refusal: choosing.unusable[one.id],
+            again: choosing.mayTryAgain(one.id),
             take: () => take(one.id),
           };
         },
@@ -70,6 +71,7 @@
           said: look.label,
           on: one.id === destination,
           refusal: choosing.unusable[one.id],
+          again: choosing.mayTryAgain(one.id),
           take: () => take(one.id),
         };
       }),

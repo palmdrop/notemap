@@ -14,10 +14,16 @@ export type Option = {
   readonly on?: boolean;
   /** Why it cannot be taken, for one that is drawn and passed over. */
   readonly refusal?: string;
+  /** Refused, and taken all the same: taking it asks again. */
+  readonly again?: boolean;
   /** Goes further in rather than answering. */
   readonly into?: () => void;
   readonly take?: () => void;
 };
+
+function takeable(row: Option): boolean {
+  return row.refusal === undefined || row.again === true;
+}
 
 /** What an open question draws under its line, and what its keys reach there. */
 export type Offer = {
@@ -102,14 +108,16 @@ export class Walk {
   readonly rows = $derived.by(() =>
     this.open ? (this.offer?.rows ?? []) : [],
   );
-  readonly #takeable = $derived(
-    this.rows.filter((row) => row.refusal === undefined),
-  );
+  readonly #takeable = $derived(this.rows.filter(takeable));
 
-  /** The row `⏎` takes: the one stood on, else what the question holds, else the first. */
+  /**
+   * The row `⏎` takes: the one stood on, else what the question holds, else the
+   * first, one that was refused after the rest.
+   */
   readonly marked = $derived(
     this.#takeable.find((row) => row.key === this.mark) ??
       this.#takeable.find((row) => row.on === true) ??
+      this.#takeable.find((row) => row.refusal === undefined) ??
       this.#takeable[0],
   );
 
@@ -122,7 +130,7 @@ export class Walk {
     // Until a person moves, what the question holds is stood on once it is there.
     const holds =
       !this.#touched &&
-      offer.rows.some((row) => row.on === true && row.refusal === undefined);
+      offer.rows.some((row) => row.on === true && takeable(row));
     if (same && this.marked !== undefined) {
       this.mark = holds ? undefined : this.marked.key;
     }
@@ -244,7 +252,7 @@ export class Walk {
 
   /** Takes a row, the one stood on unless another is given. */
   take(row = this.marked): void {
-    if (row === undefined || row.refusal !== undefined) return;
+    if (row === undefined || !takeable(row)) return;
     if (row.into !== undefined) {
       this.#touched = true;
       row.into();

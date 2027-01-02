@@ -598,22 +598,6 @@ test("routing from an open choice takes the option stood on", async () => {
   expect((await routed(transport)).arguments).toMatchObject({ at: "first" });
 });
 
-test("a destination that refuses is said, passed over, and asked for again", async () => {
-  serving({
-    description: { kind: "unavailable", detail: "the drive is not mounted" },
-  });
-  draw();
-  await toThe();
-  await waitFor(() =>
-    expect(screen.getByRole("option", { name: /Vault/ })).toHaveProperty(
-      "ariaDisabled",
-    ),
-  );
-  await screen.findByText(/the drive is not mounted/);
-  expect(opened()).toBe("where");
-  expect(marked()).toBeUndefined();
-});
-
 test("does not take a person back who has gone elsewhere meanwhile", async () => {
   vault();
   draw();

@@ -268,8 +268,9 @@ place and cannot be taken as it stands (`unusable — nothing here speaks the ka
 moved on from where by then, the page goes back to where to say it. Taking the
 same template or destination again is a new taking, and an answer to the one before is dropped too.
 
-**One that was refused can be tried again where it is**: **Check again** stands beside its row, at
-every width, reached by a press or by tab, and is the same as taking it for the first time. The
+**One that was refused can be tried again where it is**: **Check again** stands beside its row
+in the phone's list, reached by a press or by tab, and on the row in the wide form, where a press of the
+row or `⏎` on it takes it. It is the same as taking it for the first time. The
 destination is asked afresh, with the asking mark each step has while it waits. Answered, it is
 picked and the steps go on, and no row says the refusal any more; refused again, the row says the
 new reason and offers it still. It is offered where asking can help: not on a template whose
@@ -473,7 +474,9 @@ do not move the marked one, and an answer that arrives after the person went els
 bring them back.
 
 **Where** offers the templates and then the destinations under one line, each found by its name, with
-where it files or its kind. One that cannot be taken is greyed, says why, and is passed over. A
+where it files or its kind. One that cannot be taken is greyed, says why, and is passed over. One that
+was refused and can be tried again says why with **Check again** beside it, and is taken as any other
+row; the marked row is another until a person walks or types to it. A
 template's own questions follow. A place it fixed is a locked line, and opening it changes it for this
 route alone.
 
@@ -872,8 +875,8 @@ suggestion all produce.
 - A change to a settled decision marks the preview as awaited before the next preview is asked.
 - On a phone a destination that refuses to describe itself, or a template that cannot apply, leaves
   the page at where with the reason on its row, never on a step with nothing on it.
-- A destination that refused is taken with **Check again** beside its row, without leaving the page,
-  and so is a template it refused; one of a kind nothing here speaks offers none.
+- A destination that refused is taken with **Check again** on or beside its row, without leaving the page
+  or the box, and by `⏎` when wide, and so is a template it refused; one of a kind nothing here speaks offers none.
 - On the route page, choosing a destination describes that destination and no other.
 - With the pool out of reach the route page opens, Discard works from it, and its destinations,
   templates and Manual read as unavailable rather than as broken.
